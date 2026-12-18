@@ -12,22 +12,26 @@ const expect = (ok: boolean, what: string): void => {
 const get = (path: string, init: RequestInit = {}): Promise<Response> =>
   fetch(`${base}${path}`, { redirect: 'manual', ...init, headers: { 'Sec-Fetch-Mode': 'navigate', ...init.headers } });
 
-async function homeShowsCommit(): Promise<boolean> {
-  if (!commit) return true;
-  for (let attempt = 0; attempt < 12; attempt++) {
-    const html = await (await get('/')).text();
-    if (html.includes(commit.slice(0, 7))) return true;
+/** A fresh deploy can take a minute to reach the edge, so wait until / answers with this commit before judging it. */
+async function deployedHome(): Promise<{ response: Response; html: string }> {
+  const ready = (response: Response, html: string): boolean =>
+    response.status === 200 && (!commit || html.includes(commit.slice(0, 7)));
+  let response = await get('/');
+  let html = await response.text();
+  for (let attempt = 1; attempt < 12 && !ready(response, html); attempt++) {
     await new Promise((resolve) => setTimeout(resolve, 5000));
+    response = await get('/');
+    html = await response.text();
   }
-  return false;
+  return { response, html };
 }
 
-const home = await get('/');
+const { response: home, html } = await deployedHome();
 const csp = home.headers.get('content-security-policy') ?? '';
 expect(home.status === 200, `/ answered ${home.status}`);
 expect(csp.includes("'wasm-unsafe-eval'") && csp.includes("frame-ancestors 'none'"), '/ lacks the CSP');
 expect((home.headers.get('strict-transport-security') ?? '').startsWith('max-age=31536000'), '/ lacks HSTS');
-expect(await homeShowsCommit(), `the footer never showed commit ${commit?.slice(0, 7)}`);
+expect(!commit || html.includes(commit.slice(0, 7)), `the footer never showed commit ${commit?.slice(0, 7)}`);
 
 const gone = await get('/prince');
 expect(gone.status === 410, `/prince answered ${gone.status}, not 410`);
