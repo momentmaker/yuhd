@@ -1,0 +1,251 @@
+{
+  "meta": {
+    "convention": "activationsSha256 is the SHA-256 hex of the UTF-8 string: personality gate.line values in HD_BODIES order joined by ',', then '|', then design the same way; gmtUtc is the chart's GMT line",
+    "policy": "No Jovian Archive output values or PDFs are committed, only SHA-256 hashes and UTC instants; only people who have died are named, everyone else is a fixture ID"
+  },
+  "charts": [
+    {
+      "id": "jovian-01",
+      "gmtUtc": "1810-11-06T05:43:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": 40.713,
+      "lon": -74.006,
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ],
+      "activationsSha256": "1ff933bba6b2df5b81c5502e1f52700a746b98d4db6e452165ca7aad9dcb7942"
+    },
+    {
+      "id": "jovian-02",
+      "gmtUtc": "1879-12-09T09:41:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": 19.433,
+      "lon": -99.133,
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ],
+      "activationsSha256": "b8a35fa4e9a748921d144398dc4b8d7b0394fb0b9e4c77f37f718585ff2adcda"
+    },
+    {
+      "id": "jovian-03",
+      "gmtUtc": "1912-08-03T23:18:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": 19.433,
+      "lon": -99.133,
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ],
+      "activationsSha256": "a091bf237b8fbd61886e2ff406b1478e445efbf9944b29b40560194e1101f2a1"
+    },
+    {
+      "id": "jovian-04",
+      "gmtUtc": "1966-03-20T06:53:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": -36.848,
+      "lon": 174.763,
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ],
+      "activationsSha256": "98b9753727e4732f739c1e776fc272de33f4f0406f937fcf5635127099decf9b"
+    },
+    {
+      "id": "jovian-05",
+      "gmtUtc": "2004-07-21T08:15:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": 35.676,
+      "lon": 139.65,
+      "nodeSplitSides": [
+        "design"
+      ],
+      "activationsSha256": "b1eb85eca487072074324e2e6ec4ee56d8dc53c9230d8c45badb35a39f19dfd9"
+    },
+    {
+      "id": "jovian-06",
+      "gmtUtc": "1860-04-27T23:12:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": 19.433,
+      "lon": -99.133,
+      "nodeSplitSides": [],
+      "activationsSha256": "ba3170488c76bed7df7488b7c392b234cab73783a3e72b1be4caf438eb6b2d7c"
+    },
+    {
+      "id": "jovian-07",
+      "gmtUtc": "1921-11-18T01:01:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": 30.044,
+      "lon": 31.236,
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ],
+      "activationsSha256": "b02d1dbef43e73fa163c9da251d220f8816f14271a76683042bade2fde93d24f"
+    },
+    {
+      "id": "jovian-08",
+      "gmtUtc": "2011-08-17T11:27:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": -33.925,
+      "lon": 18.424,
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ],
+      "activationsSha256": "97cc5c80031cf4a6f4a252e5b3fb23b1fd4ada61f7570cdbf3eeab7787c19a31"
+    },
+    {
+      "id": "jovian-09",
+      "gmtUtc": "1887-07-05T05:57:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": 30.044,
+      "lon": 31.236,
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ],
+      "activationsSha256": "123af23015a100d7cd6d97bc9fb43b9cc6f5ea5e4054727a9992b5a22f2e122c"
+    },
+    {
+      "id": "jovian-10",
+      "gmtUtc": "1953-12-30T04:38:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": -33.925,
+      "lon": 18.424,
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ],
+      "activationsSha256": "d370a711efe5b9426f9b50e3aee5a9532938af3b76dae862c50b53f12c6e819e"
+    },
+    {
+      "id": "jovian-11",
+      "gmtUtc": "1866-05-06T00:36:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": -36.848,
+      "lon": 174.763,
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ],
+      "activationsSha256": "90173f6b24bf042dcdca7835eb85e974d4cbc0e0e90d57174ebd272fb33c53f0"
+    },
+    {
+      "id": "jovian-12",
+      "gmtUtc": "1991-05-17T11:49:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": -12.046,
+      "lon": -77.043,
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ],
+      "activationsSha256": "5cc5caf10616d5ec031777c699d1f534f265295bef63b8c08fbd50fb8e193a45"
+    },
+    {
+      "id": "jovian-13",
+      "gmtUtc": "2004-02-29T01:02:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": 40.713,
+      "lon": -74.006,
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ],
+      "activationsSha256": "c319a45669985b0a8b49a416950ac49ff4cd1308738ed55a3e465d23c2f49913"
+    },
+    {
+      "id": "jovian-14",
+      "gmtUtc": "1834-10-14T04:06:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": -33.925,
+      "lon": 18.424,
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ],
+      "activationsSha256": "d96269f32e2e74a451243367c18b287bdcf2ba8a6e85263e924d4a15147f44f9"
+    },
+    {
+      "id": "jovian-15",
+      "gmtUtc": "1869-06-30T09:16:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": -1.286,
+      "lon": 36.817,
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ],
+      "activationsSha256": "6903193b979d31ca0a4a6a4b1c9b30816dc3d29e96db7d9f3dacd2cb890c6d4e"
+    },
+    {
+      "id": "jovian-16",
+      "gmtUtc": "1906-02-14T14:34:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": 19.433,
+      "lon": -99.133,
+      "nodeSplitSides": [],
+      "activationsSha256": "04e8c84aba8a0893306403b40d281d26565a98eeba0915abf53a4bd67aefe566"
+    },
+    {
+      "id": "jovian-17",
+      "gmtUtc": "2003-11-01T16:02:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": 51.507,
+      "lon": -0.128,
+      "nodeSplitSides": [
+        "personality"
+      ],
+      "activationsSha256": "a57bd5b99313a139f6a0df7490e715b19c28450021eeb0b06de7fe2349fa30d2"
+    },
+    {
+      "id": "jovian-18",
+      "gmtUtc": "1813-10-09T11:29:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": 19.076,
+      "lon": 72.878,
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ],
+      "activationsSha256": "3aa4d189313d9831bc53faa1b1f0b6c2efd145bb37e45ef3e58206a04957ab90"
+    },
+    {
+      "id": "jovian-19",
+      "gmtUtc": "1880-10-04T10:28:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": 19.433,
+      "lon": -99.133,
+      "nodeSplitSides": [
+        "personality"
+      ],
+      "activationsSha256": "737bd93460deedeedae505475dd97ebc3166b23074ecd8556f6b1df9ee835c83"
+    },
+    {
+      "id": "jovian-20",
+      "gmtUtc": "1963-01-03T06:50:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": 35.676,
+      "lon": 139.65,
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ],
+      "activationsSha256": "8bab0ee175fbc8e603a9bf9d8dcbd0c0ff185a98c3e352997cf7c3771f8f406f"
+    },
+    {
+      "id": "ra-uru-hu",
+      "gmtUtc": "1948-04-09T05:05:00Z",
+      "source": "Jovian Archive free chart calculator (jovianarchive.com), collected 2026-12-17; values not committed, SHA-256 only",
+      "lat": null,
+      "lon": null,
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ],
+      "activationsSha256": "ec80129e43700c1fb67334ae3eea8952c1f86e2e5e3b2beb63a9a4af7539c107"
+    }
+  ]
+}

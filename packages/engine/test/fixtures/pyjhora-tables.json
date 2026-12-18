@@ -1,0 +1,242 @@
+{
+ "enemies": {
+  "jupiter": [
+   "mercury",
+   "venus"
+  ],
+  "mars": [
+   "mercury"
+  ],
+  "mercury": [
+   "moon"
+  ],
+  "moon": [],
+  "saturn": [
+   "sun",
+   "moon",
+   "mars"
+  ],
+  "sun": [
+   "venus",
+   "saturn"
+  ],
+  "venus": [
+   "sun",
+   "moon"
+  ]
+ },
+ "friends": {
+  "jupiter": [
+   "sun",
+   "moon",
+   "mars"
+  ],
+  "mars": [
+   "sun",
+   "moon",
+   "jupiter"
+  ],
+  "mercury": [
+   "sun",
+   "venus"
+  ],
+  "moon": [
+   "sun",
+   "mercury"
+  ],
+  "saturn": [
+   "mercury",
+   "venus"
+  ],
+  "sun": [
+   "moon",
+   "mars",
+   "jupiter"
+  ],
+  "venus": [
+   "mercury",
+   "saturn"
+  ]
+ },
+ "houseStrengths": {
+  "jupiter": [
+   3,
+   1,
+   1,
+   4,
+   3,
+   1,
+   1,
+   3,
+   5,
+   0,
+   2,
+   5
+  ],
+  "mars": [
+   5,
+   2,
+   1,
+   0,
+   3,
+   1,
+   2,
+   5,
+   3,
+   4,
+   2,
+   3
+  ],
+  "mercury": [
+   2,
+   3,
+   5,
+   1,
+   3,
+   5,
+   3,
+   2,
+   2,
+   2,
+   2,
+   0
+  ],
+  "moon": [
+   2,
+   4,
+   3,
+   5,
+   3,
+   3,
+   2,
+   0,
+   2,
+   2,
+   2,
+   2
+  ],
+  "saturn": [
+   0,
+   3,
+   3,
+   1,
+   1,
+   3,
+   4,
+   1,
+   2,
+   5,
+   5,
+   2
+  ],
+  "sun": [
+   4,
+   1,
+   2,
+   2,
+   5,
+   2,
+   0,
+   3,
+   3,
+   1,
+   1,
+   3
+  ],
+  "venus": [
+   2,
+   5,
+   3,
+   1,
+   1,
+   0,
+   5,
+   2,
+   3,
+   3,
+   3,
+   4
+  ]
+ },
+ "meta": {
+  "PyJHora": "5.0.6",
+  "generator": "tools/references/pyjhora_tables.py",
+  "python": "3.12.8",
+  "source": "jhora/const.py"
+ },
+ "moolatrikona": {
+  "jupiter": [
+   8,
+   0.0,
+   10.0
+  ],
+  "mars": [
+   0,
+   0.0,
+   12.0
+  ],
+  "mercury": [
+   5,
+   15.0,
+   20.0
+  ],
+  "moon": [
+   1,
+   3.0,
+   30.0
+  ],
+  "saturn": [
+   10,
+   0.0,
+   20.0
+  ],
+  "sun": [
+   4,
+   0.0,
+   20.0
+  ],
+  "venus": [
+   6,
+   0.0,
+   15.0
+  ]
+ },
+ "neutrals": {
+  "jupiter": [
+   "saturn"
+  ],
+  "mars": [
+   "venus",
+   "saturn"
+  ],
+  "mercury": [
+   "mars",
+   "jupiter",
+   "saturn"
+  ],
+  "moon": [
+   "mars",
+   "jupiter",
+   "venus",
+   "saturn"
+  ],
+  "saturn": [
+   "jupiter"
+  ],
+  "sun": [
+   "mercury"
+  ],
+  "venus": [
+   "mars",
+   "jupiter"
+  ]
+ },
+ "strengthCodes": {
+  "debilitated": 0,
+  "enemy": 1,
+  "exalted": 4,
+  "friend": 3,
+  "neutral": 2,
+  "own": 5
+ }
+}

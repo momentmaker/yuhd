@@ -1,0 +1,35 @@
+{
+  "meta": {
+    "policy": "published charts of people who have died, each with a cited source; pillars as published",
+    "instants": "utc is the source's stated birth time converted with the IANA time zone in force on that date (tzdata); lon is the birthplace",
+    "citations": "each source gives the work's title, site, date, URL and a Web Archive snapshot; authors are not named (spec §13: no living person is named in the repo)",
+    "retrieved": "2026-12-17",
+    "excluded": "deng-xiaoping: no published source gives the candidate hour pillar ding-si; published hours disagree (ren-zi at 00:30; yi-mao at 05:00-07:00 from the family genealogy)"
+  },
+  "charts": [
+    {
+      "id": "bruce-lee",
+      "utc": "1940-11-27T16:00:00Z",
+      "lon": -122.41,
+      "birthAsPublished": "27 Nov 1940, 7:00-9:00 am (8.00 am local time), San Francisco",
+      "pillars": { "year": "geng-chen", "month": "ding-hai", "day": "jia-xu", "hour": "wu-chen" },
+      "source": "'Ba Zi Eight Characters vs Zi Wei Dou Shu: Astrology of Bruce Lee', Gui World of Culture, article FS10/apr3, 1 April 2010, https://www.guiculture.com/fs10zwbazi4.htm (snapshot https://web.archive.org/web/20260814224022/https://www.guiculture.com/fs10zwbazi4.htm)"
+    },
+    {
+      "id": "elizabeth-ii",
+      "utc": "1926-04-21T01:40:00Z",
+      "lon": -0.1453,
+      "birthAsPublished": "21 April 1926, 2:40 am (birth certificate), London, under British Summer Time",
+      "pillars": { "year": "bing-yin", "month": "ren-chen", "day": "geng-chen", "hour": "ding-chou" },
+      "source": "'What every astrologer should not do', Wandering in Metaphysics (blog), 23 April 2016, quoting a Hong Kong astrologer's published reading, https://kenlai.wordpress.com/2016/04/23/what-every-astrologer-should-not-do/ (snapshot https://web.archive.org/web/20251026210107/https://kenlai.wordpress.com/2016/04/23/what-every-astrologer-should-not-do/)"
+    },
+    {
+      "id": "mao-zedong",
+      "utc": "1893-12-26T00:00:00Z",
+      "lon": 112.53,
+      "birthAsPublished": "26 December 1893, 08:00 Beijing time, for the chen hour of Guangxu 19, eleventh month, nineteenth day recorded in the Shaoshan clan genealogy (fourth revision, volume 15), Shaoshan, Hunan",
+      "pillars": { "year": "gui-si", "month": "jia-zi", "day": "ding-you", "hour": "jia-chen" },
+      "source": "'毛泽东的生辰八字分析', yangyide.net, 15 November 2013, https://www.yangyide.net/bazi/1640.html (snapshot https://web.archive.org/web/20250824224742/https://www.yangyide.net/bazi/1640.html)"
+    }
+  ]
+}

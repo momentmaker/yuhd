@@ -1,0 +1,20 @@
+[
+  "_swe_version",
+  "_swe_set_ephe_path",
+  "_swe_utc_to_jd",
+  "_swe_jdut1_to_utc",
+  "_swe_julday",
+  "_swe_revjul",
+  "_swe_deltat_ex",
+  "_swe_calc_ut",
+  "_swe_houses_ex",
+  "_swe_set_sid_mode",
+  "_swe_get_ayanamsa_ex_ut",
+  "_swe_sidtime",
+  "_swe_time_equ",
+  "_swe_solcross_ut",
+  "_swe_get_current_file_data",
+  "_swe_close",
+  "_malloc",
+  "_free"
+]

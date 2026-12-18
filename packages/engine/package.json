@@ -1,0 +1,33 @@
+{
+  "name": "@yuhd/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "exports": {
+    ".": "./src/index.ts",
+    "./ids": "./src/ids/index.ts",
+    "./worker": "./src/worker/client.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "vite build --config vite.worker.config.ts",
+    "test": "vitest run",
+    "test:node": "vitest run --project node",
+    "test:browser": "vitest run --project \"browser*\"",
+    "budget:size": "node scripts/size-budget.ts",
+    "budget:speed": "node scripts/speed-budget.ts"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@vitest/browser-playwright": "5.1.2",
+    "lunar-javascript": "1.7.9",
+    "playwright": "1.66.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "tyme4ts": "1.5.6"
+  }
+}

@@ -1,0 +1,226 @@
+---
+import GateWheel from '../components/GateWheel.astro';
+import Mark from '../components/Mark.astro';
+import NakshatraWheel from '../components/NakshatraWheel.astro';
+import Pillars from '../components/Pillars.astro';
+import Base from '../layouts/Base.astro';
+import { CITIES } from '../scripts/sky/places';
+
+const today = new Date().toISOString().slice(0, 10);
+---
+
+<Base
+  title="yuhd · one sky, three readings"
+  description="The real sky over you right now, read three ways: Jyotish, Human Design and BaZi. Computed in your browser, every line pointing back to the sky."
+>
+  <header class="top">
+    <a class="brand" href="/" aria-label="yuhd, home"><Mark />yuhd</a>
+    <nav aria-label="The three traditions">
+      <a href="#jyotish">Jyotish</a>
+      <a href="#human-design">Human Design</a>
+      <a href="#bazi">BaZi</a>
+      <a class="source" href="https://github.com/momentmaker/yuhd">Source</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="hero" aria-labelledby="hero-title">
+      <div class="stage" data-stage>
+        <canvas class="sky" data-sky aria-hidden="true"></canvas>
+        <div class="mist" aria-hidden="true"></div>
+        <canvas class="hills" data-hills aria-hidden="true"></canvas>
+        <svg class="grain" aria-hidden="true"><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"></feTurbulence><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#grain)"></rect></svg>
+        <div class="sky-labels" data-labels aria-hidden="true"></div>
+
+        <div class="lead">
+          <h1 id="hero-title" data-title>One sky,<br />three readings.</h1>
+          <p class="lead-prose" data-prose>
+            The real sky over you right now, worked out in your browser. Below the hills, three old traditions read
+            it, and every line points back to the sky.
+          </p>
+          <div class="controls">
+            <div class="control" data-lift-control hidden>
+              <label for="lift">Daylight hides the stars. Lift it</label>
+              <input id="lift" type="range" min="0" max="100" value="0" />
+            </div>
+            <div class="control">
+              <label for="scrub">Move through time</label>
+              <input id="scrub" type="range" min="-1000" max="1000" step="1" value="0" aria-describedby="scrub-out" />
+              <output id="scrub-out" for="scrub" data-scrub-out>now</output>
+              <button class="now-button" type="button" data-now hidden>Back to now</button>
+            </div>
+          </div>
+          <a class="jump" href="#yours">Read my sky</a>
+        </div>
+        <p class="sigil-caption" data-sigil-caption aria-hidden="true">
+          Your mark: the seven bodies of your birth on one orbit, around the meridian.
+        </p>
+        <p class="clock" data-clock aria-hidden="true"></p>
+      </div>
+
+      <svg class="threads" data-threads aria-hidden="true"></svg>
+
+      <div class="ground">
+        <p class="drag-hint" data-drag-hint aria-hidden="true">Drag the sky to look around</p>
+        <ol class="readings" data-readings aria-label="Three readings of this moment">
+          <li class="reading" data-tradition="jyotish" tabindex="-1">
+            <h3>Jyotish <span>Vedic astrology</span></h3>
+            <p data-reading-text>The Moon's mansion tonight, read the way India has read it for two thousand years.</p>
+            <div class="cite"><code data-cite></code><a class="more" href="#jyotish">What is Jyotish?</a></div>
+          </li>
+          <li class="reading" data-tradition="human-design" tabindex="-1">
+            <h3>Human Design <span>Bodygraph</span></h3>
+            <p data-reading-text>The gate the Sun stands in, one of the I Ching's 64 hexagrams laid around the sky.</p>
+            <div class="cite"><code data-cite></code><a class="more" href="#human-design">What is Human Design?</a></div>
+          </li>
+          <li class="reading" data-tradition="bazi" tabindex="-1">
+            <h3>BaZi <span>Four Pillars</span></h3>
+            <p data-reading-text>Today as a pillar of the Chinese calendar: one stem over one branch, from a cycle of sixty.</p>
+            <div class="cite"><code data-cite></code><a class="more" href="#bazi">What is BaZi?</a></div>
+          </li>
+        </ol>
+      </div>
+
+      <form class="yours" id="yours" data-form novalidate aria-labelledby="yours-title">
+        <h2 id="yours-title" data-form-title>Now read yours.</h2>
+        <p class="sentence">
+          <label for="born-date">I was born on</label>
+          <input id="born-date" name="date" type="date" min="1900-01-01" max={today} required />
+          <span class="break"></span>
+          <label for="born-time">at</label>
+          <input id="born-time" name="time" type="time" value="" />
+          <label for="born-place">in</label>
+          <input id="born-place" name="place" list="cities" placeholder="city" autocomplete="off" required />
+        </p>
+        <datalist id="cities">{CITIES.map((c) => <option value={c.name} />)}</datalist>
+        <label class="unknown"><input class="unknown-box" type="checkbox" name="unknown" /> I don't know the time</label>
+        <div class="actions">
+          <button class="go" type="submit" data-go>
+            <span data-go-label>Read my sky</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10h13M11 4.5 16.5 10 11 15.5"></path></svg>
+          </button>
+          <button class="back" type="button" data-back hidden>Back to tonight</button>
+        </div>
+        <p class="keep" data-keep-row hidden>
+          <button class="back" type="button" data-keep>Keep this sky on this device</button>
+        </p>
+        <p class="keep" data-kept-row hidden>
+          Kept in this browser only. <button class="back" type="button" data-forget>Forget it</button>
+        </p>
+        <p class="stays">Your chart stays in this browser.</p>
+        <p class="form-error" data-error role="alert"></p>
+      </form>
+    </section>
+
+    <section class="coming" aria-labelledby="coming-title">
+      <h2 id="coming-title">Coming up in the sky</h2>
+      <p class="for-you" data-for-you hidden></p>
+      <ol class="events" data-events></ol>
+    </section>
+
+    <section class="ways" aria-labelledby="ways-title">
+      <div class="ways-intro">
+        <h2 id="ways-title">Three ways to read one sky</h2>
+        <p>
+          All three start from the same sky. They measure it differently and ask it different questions. yuhd computes
+          each with its own conventions, states them on every chart, and lays the three side by side.
+        </p>
+      </div>
+
+      <article class="way" id="jyotish" aria-labelledby="jyotish-title">
+        <div class="way-text">
+          <h3 id="jyotish-title">Jyotish <span>Vedic astrology · India</span></h3>
+          <p>
+            Jyotish means the science of light. It has been practiced in India for more than two thousand years, and it
+            reads the planets against the stars themselves, so its zodiac sits about 24° behind the seasonal one used in
+            the West.
+          </p>
+          <p>
+            Its finest measure is the nakshatra: 27 mansions of the Moon, each 13°20′ wide, roughly one for each night
+            of the Moon's circuit. The mansion your Moon stood in at birth sets your dashas, the run of planetary
+            periods across your life.
+          </p>
+          <p class="now" data-now="jyotish">&nbsp;</p>
+          <p class="rules">yuhd uses the Lahiri ayanamsa, the mean node and whole-sign houses.</p>
+        </div>
+        <figure class="way-figure"><NakshatraWheel /></figure>
+      </article>
+
+      <article class="way" id="human-design" aria-labelledby="hd-title">
+        <div class="way-text">
+          <h3 id="hd-title">Human Design <span>Bodygraph · 1987</span></h3>
+          <p>
+            Human Design was set out by Ra Uru Hu in 1987. It lays the 64 hexagrams of the I Ching around the zodiac
+            as 64 gates, and reads them through a bodygraph of nine centers.
+          </p>
+          <p>
+            It reads two moments: your birth, and the moment about three months earlier when the Sun stood 88° behind.
+            The gates your planets light at those two moments give your type, your authority and your profile.
+          </p>
+          <p class="now" data-now="human-design">&nbsp;</p>
+          <p class="rules">yuhd uses the true node and the 88° solar arc.</p>
+        </div>
+        <figure class="way-figure"><GateWheel /></figure>
+      </article>
+
+      <article class="way" id="bazi" aria-labelledby="bazi-title">
+        <div class="way-text">
+          <h3 id="bazi-title">BaZi <span>Four Pillars · China</span></h3>
+          <p>
+            BaZi, the Four Pillars, has been read in China for about a thousand years. It doesn't plot planets. It
+            reads time itself.
+          </p>
+          <p>
+            The year, month, day and hour of your birth each become a pillar: one of ten Heavenly Stems over one of
+            twelve Earthly Branches, from a cycle of sixty. The months turn on the 24 solar terms, set by the Sun. Your
+            day stem is your day master, the element your whole chart is read from.
+          </p>
+          <p class="now" data-now="bazi">&nbsp;</p>
+          <p class="rules">
+            yuhd reads the year and month on China's clock, the day and hour on true solar time where you were born,
+            and turns the day at 23:00.
+          </p>
+        </div>
+        <figure class="way-figure"><Pillars /></figure>
+      </article>
+    </section>
+
+    <section class="close" aria-labelledby="close-title">
+      <h2 id="close-title">How yuhd reads</h2>
+      <div class="principles">
+        <div>
+          <h3>Worked out where you are</h3>
+          <p>
+            The sky and your chart are computed in this browser. Your birth details stay on your device unless you
+            ask for a reading, and then we tell you exactly where they go.
+          </p>
+        </div>
+        <div>
+          <h3>Every line cites the sky</h3>
+          <p>
+            Each sentence of a reading carries a tag, like <code>⟦hd:gate:11.4⟧</code>, naming the chart factor behind
+            it, so you can check it.
+          </p>
+        </div>
+        <div>
+          <h3>Open to check</h3>
+          <p>The code is open source under AGPL-3.0, so anyone can read the math and run its tests.</p>
+        </div>
+      </div>
+      <a class="again" href="#yours">Read my sky</a>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>yuhd · one sky, three readings</p>
+    <p>
+      This preview places the planets with a simplified model, good to a fraction of a degree. Charts will be computed
+      with the full Swiss Ephemeris engine.
+    </p>
+  </footer>
+</Base>
+
+<script>
+  import { startHome } from '../scripts/home';
+  startHome();
+</script>

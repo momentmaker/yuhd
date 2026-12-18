@@ -1,0 +1,22 @@
+---
+const COLUMNS = [
+  ['hour', 'Hour'],
+  ['day', 'Day'],
+  ['month', 'Month'],
+  ['year', 'Year'],
+] as const;
+---
+
+<ol class="pillars" aria-label="The four pillars of this moment, written in the traditional order, hour to year">
+  {
+    COLUMNS.map(([key, label]) => (
+      <li class:list={['pillar', { 'is-master': key === 'day' }]} data-pillar={key}>
+        <span class="which">{label}</span>
+        <span class="han" data-part="stem" lang="zh">·</span>
+        <span class="han" data-part="branch" lang="zh">·</span>
+        <span class="words" data-part="words">&nbsp;</span>
+      </li>
+    ))
+  }
+</ol>
+<p class="pillars-note">Read in the traditional order, hour to year. The day stem is the day master.</p>

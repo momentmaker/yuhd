@@ -1,0 +1,335 @@
+{
+  "targets": [
+    {
+      "id": "jovian-01",
+      "utc": "1810-11-06T05:44:00Z",
+      "city": "New York, United States",
+      "zone": "America/New_York",
+      "lat": 40.713,
+      "lon": -74.006,
+      "localTime": "1810-11-06, 00:47",
+      "expected": {
+        "type": "projector",
+        "authority": "self-projected"
+      },
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ]
+    },
+    {
+      "id": "jovian-02",
+      "utc": "1879-12-09T09:42:00Z",
+      "city": "Mexico City, Mexico",
+      "zone": "America/Mexico_City",
+      "lat": 19.433,
+      "lon": -99.133,
+      "localTime": "1879-12-09, 03:05",
+      "expected": {
+        "type": "projector",
+        "authority": "emotional"
+      },
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ]
+    },
+    {
+      "id": "jovian-03",
+      "utc": "1912-08-03T23:19:00Z",
+      "city": "Mexico City, Mexico",
+      "zone": "America/Mexico_City",
+      "lat": 19.433,
+      "lon": -99.133,
+      "localTime": "1912-08-03, 16:42",
+      "expected": {
+        "type": "manifesting-generator",
+        "authority": "sacral"
+      },
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ]
+    },
+    {
+      "id": "jovian-04",
+      "utc": "1966-03-20T06:53:00Z",
+      "city": "Auckland, New Zealand",
+      "zone": "Pacific/Auckland",
+      "lat": -36.848,
+      "lon": 174.763,
+      "localTime": "1966-03-20, 18:53",
+      "expected": {
+        "type": "manifesting-generator",
+        "authority": "emotional"
+      },
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ]
+    },
+    {
+      "id": "jovian-05",
+      "utc": "2004-07-21T08:15:00Z",
+      "city": "Tokyo, Japan",
+      "zone": "Asia/Tokyo",
+      "lat": 35.676,
+      "lon": 139.65,
+      "localTime": "2004-07-21, 17:15",
+      "expected": {
+        "type": "generator",
+        "authority": "emotional"
+      },
+      "nodeSplitSides": [
+        "design"
+      ]
+    },
+    {
+      "id": "jovian-06",
+      "utc": "1860-04-27T23:13:00Z",
+      "city": "Mexico City, Mexico",
+      "zone": "America/Mexico_City",
+      "lat": 19.433,
+      "lon": -99.133,
+      "localTime": "1860-04-27, 16:36",
+      "expected": {
+        "type": "projector",
+        "authority": "mental"
+      },
+      "nodeSplitSides": []
+    },
+    {
+      "id": "jovian-07",
+      "utc": "1921-11-18T01:01:00Z",
+      "city": "Cairo, Egypt",
+      "zone": "Africa/Cairo",
+      "lat": 30.044,
+      "lon": 31.236,
+      "localTime": "1921-11-18, 03:01",
+      "expected": {
+        "type": "manifestor",
+        "authority": "emotional"
+      },
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ]
+    },
+    {
+      "id": "jovian-08",
+      "utc": "2011-08-17T11:27:00Z",
+      "city": "Cape Town, South Africa",
+      "zone": "Africa/Johannesburg",
+      "lat": -33.925,
+      "lon": 18.424,
+      "localTime": "2011-08-17, 13:27",
+      "expected": {
+        "type": "reflector",
+        "authority": "lunar"
+      },
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ]
+    },
+    {
+      "id": "jovian-09",
+      "utc": "1887-07-05T05:57:00Z",
+      "city": "Cairo, Egypt",
+      "zone": "Africa/Cairo",
+      "lat": 30.044,
+      "lon": 31.236,
+      "localTime": "1887-07-05, 08:02",
+      "expected": {
+        "type": "projector",
+        "authority": "splenic"
+      },
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ]
+    },
+    {
+      "id": "jovian-10",
+      "utc": "1953-12-30T04:38:00Z",
+      "city": "Cape Town, South Africa",
+      "zone": "Africa/Johannesburg",
+      "lat": -33.925,
+      "lon": 18.424,
+      "localTime": "1953-12-30, 06:38",
+      "expected": {
+        "type": "manifestor",
+        "authority": "ego-manifested"
+      },
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ]
+    },
+    {
+      "id": "jovian-11",
+      "utc": "1866-05-06T00:37:00Z",
+      "city": "Auckland, New Zealand",
+      "zone": "Pacific/Auckland",
+      "lat": -36.848,
+      "lon": 174.763,
+      "localTime": "1866-05-06, 12:16",
+      "expected": {
+        "type": "projector",
+        "authority": "ego-projected"
+      },
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ]
+    },
+    {
+      "id": "jovian-12",
+      "utc": "1991-05-17T11:49:00Z",
+      "city": "Lima, Peru",
+      "zone": "America/Lima",
+      "lat": -12.046,
+      "lon": -77.043,
+      "localTime": "1991-05-17, 06:49",
+      "expected": {
+        "type": "generator",
+        "authority": "emotional"
+      },
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ]
+    },
+    {
+      "id": "jovian-13",
+      "utc": "2004-02-29T01:02:00Z",
+      "city": "New York, United States",
+      "zone": "America/New_York",
+      "lat": 40.713,
+      "lon": -74.006,
+      "localTime": "2004-02-28, 20:02",
+      "expected": {
+        "type": "manifestor",
+        "authority": "emotional"
+      },
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ]
+    },
+    {
+      "id": "jovian-14",
+      "utc": "1834-10-14T03:28:00Z",
+      "city": "Cape Town, South Africa",
+      "zone": "Africa/Johannesburg",
+      "lat": -33.925,
+      "lon": 18.424,
+      "localTime": "1834-10-14, 05:20",
+      "expected": {
+        "type": "manifestor",
+        "authority": "splenic"
+      },
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ]
+    },
+    {
+      "id": "jovian-15",
+      "utc": "1869-06-30T09:17:00Z",
+      "city": "Nairobi, Kenya",
+      "zone": "Africa/Nairobi",
+      "lat": -1.286,
+      "lon": 36.817,
+      "localTime": "1869-06-30, 11:44",
+      "expected": {
+        "type": "manifesting-generator",
+        "authority": "sacral"
+      },
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ]
+    },
+    {
+      "id": "jovian-16",
+      "utc": "1906-02-14T14:35:00Z",
+      "city": "Mexico City, Mexico",
+      "zone": "America/Mexico_City",
+      "lat": 19.433,
+      "lon": -99.133,
+      "localTime": "1906-02-14, 07:58",
+      "expected": {
+        "type": "projector",
+        "authority": "emotional"
+      },
+      "nodeSplitSides": []
+    },
+    {
+      "id": "jovian-17",
+      "utc": "2003-11-01T16:02:00Z",
+      "city": "London, United Kingdom",
+      "zone": "Europe/London",
+      "lat": 51.507,
+      "lon": -0.128,
+      "localTime": "2003-11-01, 16:02",
+      "expected": {
+        "type": "projector",
+        "authority": "emotional"
+      },
+      "nodeSplitSides": [
+        "personality"
+      ]
+    },
+    {
+      "id": "jovian-18",
+      "utc": "1813-10-09T10:28:00Z",
+      "city": "Mumbai, India",
+      "zone": "Asia/Kolkata",
+      "lat": 19.076,
+      "lon": 72.878,
+      "localTime": "1813-10-09, 16:21",
+      "expected": {
+        "type": "reflector",
+        "authority": "lunar"
+      },
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ]
+    },
+    {
+      "id": "jovian-19",
+      "utc": "1880-10-04T10:29:00Z",
+      "city": "Mexico City, Mexico",
+      "zone": "America/Mexico_City",
+      "lat": 19.433,
+      "lon": -99.133,
+      "localTime": "1880-10-04, 03:52",
+      "expected": {
+        "type": "manifestor",
+        "authority": "splenic"
+      },
+      "nodeSplitSides": [
+        "personality"
+      ]
+    },
+    {
+      "id": "jovian-20",
+      "utc": "1963-01-03T06:50:00Z",
+      "city": "Tokyo, Japan",
+      "zone": "Asia/Tokyo",
+      "lat": 35.676,
+      "lon": 139.65,
+      "localTime": "1963-01-03, 15:50",
+      "expected": {
+        "type": "projector",
+        "authority": "emotional"
+      },
+      "nodeSplitSides": [
+        "personality",
+        "design"
+      ]
+    }
+  ]
+}

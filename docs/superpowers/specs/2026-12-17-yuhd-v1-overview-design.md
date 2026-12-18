@@ -68,7 +68,7 @@ yuhd Worker (same origin, Cloudflare Workers with static assets)
 The engine is one package that runs in browsers and Node, with three layers on top of a shared position core.
 
 **Position core.**
-- Swiss Ephemeris compiled to WASM. Production uses our own pinned build of SE 2.10.04 with the DE441 `.se1` files. The prototype uses `swisseph-wasm` 1.0.0, whose release we reproduced byte for byte from source.
+- Swiss Ephemeris compiled to WASM. Production uses our own pinned build of SE 2.10.04 with the DE441 `.se1` files. The prototype uses `swisseph-wasm` 1.1.0. We reproduced its 1.0.0 release byte for byte from source, and 1.1.0 fixed our report #9.
 - The core exposes positions, houses, sidereal time, equation of time and time-scale conversion.
 - It surfaces Swiss's return flags, so a silent fallback to the Moshier ephemeris becomes a visible warning.
 - Input before 1972 is treated as UT1.
@@ -277,7 +277,7 @@ Each phase gets its own spec, then a plan, then a build.
 **Upstream reports filed during evaluation** (2026-12-17):
 - tyme4ts [#46](https://github.com/6tail/tyme4ts/issues/46)
 - natalengine [#19](https://github.com/Unforced-Dev/natalengine/issues/19)
-- swisseph-wasm [#9](https://github.com/prolaxu/swisseph-wasm/issues/9)
+- swisseph-wasm [#9](https://github.com/prolaxu/swisseph-wasm/issues/9) (fixed in 1.1.0)
 - astrology [#2](https://github.com/adarshsrii/astrology/issues/2), [#3](https://github.com/adarshsrii/astrology/issues/3)
 - jyotish [#2](https://github.com/prisriorg/jyotish/issues/2), [#3](https://github.com/prisriorg/jyotish/issues/3)
 - openastrology-library [#1](https://github.com/nikolamilenkovic/openastrology-library/issues/1), [#2](https://github.com/nikolamilenkovic/openastrology-library/issues/2)
