@@ -38,15 +38,15 @@ import Base from '../layouts/Base.astro';
             it, and every line points back to the sky.
           </p>
           <div class="controls">
-            <div class="control" data-lift-control hidden>
-              <label for="lift">Daylight hides the stars. Lift it</label>
-              <input id="lift" type="range" min="0" max="100" value="0" />
-            </div>
             <div class="control">
               <label for="scrub">Move through time</label>
               <input id="scrub" type="range" min="-1000" max="1000" step="1" value="0" aria-describedby="scrub-out" />
               <output id="scrub-out" for="scrub" data-scrub-out>now</output>
               <button class="now-button" type="button" data-now hidden>Back to now</button>
+            </div>
+            <div class="control" data-lift-control hidden>
+              <label for="lift">Daylight hides the stars. Lift it</label>
+              <input id="lift" type="range" min="0" max="100" value="0" />
             </div>
           </div>
           <a class="jump" href="#yours">Read my sky</a>

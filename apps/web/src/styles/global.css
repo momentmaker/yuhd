@@ -322,7 +322,9 @@ a:hover {
   z-index: 3;
   left: var(--gutter);
   top: 104px;
-  width: min(620px, calc(100% - 2 * var(--gutter)));
+  width: min(620px, calc(100% - 2 * var(--gutter) - var(--form-width) - var(--column-gap)));
+  --form-width: 400px;
+  --column-gap: 48px;
 }
 
 .lead h1 {
@@ -483,6 +485,18 @@ a:hover {
 
 .control[hidden] {
   display: none;
+}
+
+.ground > .controls {
+  margin: 0 0 34px;
+}
+
+.readings + .controls {
+  margin: 44px 0 0;
+}
+
+.ground > .controls .control {
+  text-shadow: none;
 }
 
 .now-button {
@@ -1368,6 +1382,11 @@ a:hover {
     width: 340px;
   }
 
+  .lead {
+    --form-width: 340px;
+    --column-gap: 36px;
+  }
+
   .sentence {
     font-size: 21px;
   }
@@ -1407,6 +1426,7 @@ a:hover {
 
   .lead {
     top: 86px;
+    width: calc(100% - 2 * var(--gutter));
   }
 
   .lead h1 {
@@ -1426,15 +1446,9 @@ a:hover {
     white-space: pre-line;
   }
 
-  .ground > .controls {
-    margin: 0 0 34px;
-    max-width: none;
-    text-shadow: none;
-  }
-
+  .ground > .controls,
   .ground > .controls .control {
     max-width: none;
-    text-shadow: none;
   }
 
   .drag-hint {

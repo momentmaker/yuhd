@@ -172,12 +172,11 @@ export function startHome(): void {
   let textBoxes: Rect[] = [];
   let textLines: Rect[] = [];
   let horizon = 620;
-  /** The lowest a sky label may sit: on a phone the far ridge rises well into the short sky, so labels stop above it. */
-  const skyFloor = (): number => horizon - (innerWidth < 860 ? 56 : 6);
+  /** The lowest a sky label may sit: above the far ridge, which rises up to about 52px over the horizon. */
+  const skyFloor = (): number => horizon - 56;
   let lastInfo: FrameInfo | null = null;
   let threadPaths: SVGPathElement[] = [];
   let pulses: SVGCircleElement[] = [];
-  let springBack = 0;
 
   const renderer = new SkyRenderer(must<HTMLCanvasElement>(stage, '[data-sky]'), {
     reducedMotion,
@@ -200,16 +199,31 @@ export function startHome(): void {
     }
   }
 
-  function writeNowProse(): void {
+  function nowProse(when: string): [string, HTMLSpanElement] {
     const where = place.name === 'your time zone' ? 'in your time zone' : `over ${place.name}`;
+    const more = document.createElement('span');
+    more.className = 'prose-more';
+    more.textContent = ' Below the hills, three old traditions read it, and every line points back to the sky.';
+    return [`The real sky ${where} ${when}, worked out in your browser.`, more];
+  }
+
+  function writeNowProse(): void {
     const when =
       offset === 0
         ? `at ${clockTime(moment, place.timeZone)}`
         : `on ${shortDate(moment, place.timeZone)} at ${clockTime(moment, place.timeZone)}`;
-    const more = document.createElement('span');
-    more.className = 'prose-more';
-    more.textContent = ' Below the hills, three old traditions read it, and every line points back to the sky.';
-    prose.replaceChildren(`The real sky ${where} ${when}, worked out in your browser.`, more);
+    prose.replaceChildren(...nowProse(when));
+  }
+
+  /** Moving through time adds a date to the lead; keep room for it so the controls below never move under a finger. */
+  function reserveProseRoom(): void {
+    prose.style.minHeight = '';
+    const shown = [...prose.childNodes];
+    const longest = new Date(Date.UTC(2026, 8, 30, 12));
+    prose.replaceChildren(...nowProse(`on ${shortDate(longest, place.timeZone)} at 23:59`));
+    const room = Math.ceil(prose.getBoundingClientRect().height);
+    prose.replaceChildren(...shown);
+    prose.style.minHeight = `${room}px`;
   }
 
   function writeDetails(f: MomentFacts, born: boolean): void {
@@ -696,10 +710,17 @@ export function startHome(): void {
       .flatMap((el) => (el.matches('.control, .jump, .actions > *') ? [rel(el, 8)] : lineRects(el)));
   }
 
-  /** On a phone the sky leads, so the time and daylight controls wait under the hills, above the readings. */
-  function placeControls(narrow: boolean): void {
-    if (narrow && controls.parentElement === lead) readingsList.before(controls);
-    if (!narrow && controls.parentElement !== lead) jump.before(controls);
+  /**
+   * Where the lead column is too narrow to hold them clear of the sky, the time and daylight controls leave it:
+   * on phones they sit right under the hills; at middle widths, after the readings, clear of the threads.
+   */
+  function placeControls(): void {
+    const width = innerWidth;
+    if (width >= 1100) {
+      if (controls.parentElement !== lead) jump.before(controls);
+    } else if (width < 860) {
+      if (controls.nextElementSibling !== readingsList) readingsList.before(controls);
+    } else if (readingsList.nextElementSibling !== controls) readingsList.after(controls);
   }
 
   function layout(): void {
@@ -707,7 +728,8 @@ export function startHome(): void {
     horizon = narrow
       ? clamp(innerHeight * 0.7, innerHeight < 500 ? 330 : 540, 640)
       : clamp(innerHeight * 0.69, 520, 760);
-    placeControls(narrow);
+    placeControls();
+    reserveProseRoom();
     hero.style.setProperty('--horizon', `${Math.round(horizon)}px`);
     renderer.resize(stage.clientWidth, stage.clientHeight, horizon);
     measureText();
@@ -738,22 +760,8 @@ export function startHome(): void {
   }
 
   scrub.addEventListener('input', () => {
-    cancelAnimationFrame(springBack);
     setOffset(scrubOffsetMs(Number(scrub.value)));
   });
-  const release = (): void => {
-    const start = Number(scrub.value);
-    if (start === 0) return;
-    const t0 = performance.now();
-    const step = (t: number): void => {
-      const u = reducedMotion ? 1 : clamp((t - t0) / 700);
-      scrub.value = String(Math.round(start * (1 - easeOut(u))));
-      setOffset(scrubOffsetMs(Number(scrub.value)));
-      if (u < 1) springBack = requestAnimationFrame(step);
-    };
-    springBack = requestAnimationFrame(step);
-  };
-  scrub.addEventListener('pointerup', release);
   scrub.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       scrub.value = '0';

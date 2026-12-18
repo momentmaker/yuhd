@@ -46,3 +46,30 @@ test("the footer's license and source sentences are apart", async ({ page }) => 
   await page.goto('/gone');
   await expect(page.getByRole('contentinfo')).toContainText(/AGPL-3\.0\. (This site runs commit|Read the source)/);
 });
+
+test('time moved by hand stays where it was left until Back to now', async ({ page }, info) => {
+  test.skip(info.project.name === 'phone-webkit', 'WebKit touch emulation does not drag a range input with the mouse');
+  await page.goto('/?place=Chicago&at=2026-12-18T04:30:00Z&still');
+  const scrub = page.locator('#scrub');
+  const box = await scrub.boundingBox();
+  if (!box) throw new Error('the time slider has no box');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(900);
+  await expect(page.locator('#scrub-out')).not.toHaveText('now');
+  await page.getByRole('button', { name: 'Back to now' }).click();
+  await expect(page.locator('#scrub-out')).toHaveText('now');
+});
+
+test('the time slider stays put when the daylight control comes and goes', async ({ page }) => {
+  await page.goto('/?place=Chicago&at=2026-12-18T22:10:00Z&still');
+  const lift = page.locator('[data-lift-control]');
+  await expect(lift).toBeVisible();
+  const before = await page.locator('#scrub').boundingBox();
+  await page.locator('#scrub').fill('102');
+  await expect(lift).toBeHidden();
+  const after = await page.locator('#scrub').boundingBox();
+  expect({ x: after?.x, y: after?.y }).toEqual({ x: before?.x, y: before?.y });
+});

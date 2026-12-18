@@ -237,7 +237,7 @@ Each control is at most 340px wide, in three rows: the italic 15px Ink 2 label w
 
 ### Sky Tags
 
-HTML labels over the canvas, never clickable. A planet tag is an italic 20px name ("Jupiter, rising") over a meta-caps line ("magha · gate 29.3") in Ink 3, right-aligned when it sits left of its body. The arc's name is italic 17px Arc Light over its scale line in meta caps Arc Light Soft. It is never dropped: it goes near the apex in the upper half of the arc, clear of the two lines under each tag; failing that, anywhere in the upper half clear of the tags themselves; failing that, at any point of the arc. No tag sits below the horizon minus 6px. The Sun below the hills is marked the same way at the horizon. Stars and meteors are italic 15px; compass points meta caps at 0.3em. By day sublines lift to Ink 2.
+HTML labels over the canvas, never clickable. A planet tag is an italic 20px name ("Jupiter, rising") over a meta-caps line ("magha · gate 29.3") in Ink 3, right-aligned when it sits left of its body. The arc's name is italic 17px Arc Light over its scale line in meta caps Arc Light Soft. It is never dropped: it goes near the apex in the upper half of the arc, clear of the two lines under each tag; failing that, anywhere in the upper half clear of the tags themselves; failing that, at any point of the arc. No tag sits on the hills: every sky label stays above the far ridge, about 56px over the horizon; only the Sun's own horizon mark sits lower. The Sun below the hills is marked the same way at the horizon (on phones, just above the ridges, without its subline). Stars and meteors are italic 15px; compass points meta caps at 0.3em. By day sublines lift to Ink 2.
 
 ### Lore Overlay
 
