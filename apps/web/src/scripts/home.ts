@@ -34,7 +34,9 @@ const HOVER: Record<string, { body: BodyName; lore: Lore }> = {
   bazi: { body: 'Sun', lore: 'bazi' },
 };
 const ARC_NAME = "the Sun's path";
-const ARC_SCALES = '27 nakshatras · 64 gates · 24 solar terms';
+const ARC_SCALES = '27\u00a0nakshatras · 64\u00a0gates · 24\u00a0solar\u00a0terms';
+/** On a phone the three scales take two lines, broken between whole scales. */
+const ARC_SCALES_NARROW = '27\u00a0nakshatras · 64\u00a0gates\n24\u00a0solar\u00a0terms';
 const SCRUB_DAYS = 30;
 const DAY_MS = 86_400_000;
 const KEPT = 'Kept on this device.';
@@ -43,8 +45,10 @@ const FORGOTTEN = 'Everything this site kept on this device is gone.';
 
 const clamp = (v: number, lo = 0, hi = 1): number => Math.min(hi, Math.max(lo, v));
 const easeOut = (t: number): number => 1 - (1 - clamp(t)) ** 3;
+/** Labels keep a word's width of air between them sideways, so two names never read as one line. */
+const LABEL_GAP = 10;
 const overlaps = (a: Rect, b: Rect): boolean =>
-  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  a.left < b.right + LABEL_GAP && a.right + LABEL_GAP > b.left && a.top < b.bottom && a.bottom > b.top;
 
 function must<T extends Element>(root: ParentNode, selector: string): T {
   const el = root.querySelector<T>(selector);
@@ -130,6 +134,8 @@ export function startHome(): void {
   const threads = must<SVGSVGElement>(hero, '[data-threads]');
   const readingsList = must<HTMLElement>(hero, '[data-readings]');
   const lead = must<HTMLElement>(hero, '.lead');
+  const controls = must<HTMLElement>(lead, '.controls');
+  const jump = must<HTMLElement>(lead, '.jump');
   const sigilCaption = must<HTMLElement>(hero, '[data-sigil-caption]');
   const liftControl = must<HTMLElement>(hero, '[data-lift-control]');
   const lift = must<HTMLInputElement>(hero, '#lift');
@@ -166,6 +172,8 @@ export function startHome(): void {
   let textBoxes: Rect[] = [];
   let textLines: Rect[] = [];
   let horizon = 620;
+  /** The lowest a sky label may sit: on a phone the far ridge rises well into the short sky, so labels stop above it. */
+  const skyFloor = (): number => horizon - (innerWidth < 860 ? 56 : 6);
   let lastInfo: FrameInfo | null = null;
   let threadPaths: SVGPathElement[] = [];
   let pulses: SVGCircleElement[] = [];
@@ -198,7 +206,10 @@ export function startHome(): void {
       offset === 0
         ? `at ${clockTime(moment, place.timeZone)}`
         : `on ${shortDate(moment, place.timeZone)} at ${clockTime(moment, place.timeZone)}`;
-    prose.textContent = `The real sky ${where} ${when}, worked out in your browser. Below the hills, three old traditions read it, and every line points back to the sky.`;
+    const more = document.createElement('span');
+    more.className = 'prose-more';
+    more.textContent = ' Below the hills, three old traditions read it, and every line points back to the sky.';
+    prose.replaceChildren(`The real sky ${where} ${when}, worked out in your browser.`, more);
   }
 
   function writeDetails(f: MomentFacts, born: boolean): void {
@@ -395,7 +406,7 @@ export function startHome(): void {
           ? `gate ${gate.gate}.${gate.line} · ${facts.solarTerm}`
           : `${nakshatraOf(b.body.lon, moment).nakshatra.name} · gate ${gate.gate}.${gate.line}`;
       const gap = b.name === 'Moon' ? 26 : 16;
-      const sky = horizon - 6;
+      const sky = skyFloor();
       const fitTag = (el: HTMLElement, sides: Array<'right' | 'left' | 'above' | 'below'>): Rect | null => {
         const w = Number(el.dataset['w']);
         const h = Number(el.dataset['h']);
@@ -432,11 +443,13 @@ export function startHome(): void {
         'sun',
         'sun-mark',
         'the Sun, below the hills',
-        `gate ${facts.sun.gate}.${facts.sun.line} · ${facts.solarTerm}`,
+        innerWidth < 860 ? '' : `gate ${facts.sun.gate}.${facts.sun.line} · ${facts.solarTerm}`,
       );
       const x = clamp(info.sun.x, Number(el.dataset['w']) + 16, width - 16);
-      let r = put(el, x, horizon - Number(el.dataset['h']) - 10, show, true);
-      if (used.some((u) => overlaps(u, r))) r = put(el, x, horizon + 30, show, true);
+      const h = Number(el.dataset['h']);
+      const rows = innerWidth < 860 ? [skyFloor() - h - 4, skyFloor() - 2 * h - 12] : [horizon - h - 10, horizon + 30];
+      let r = put(el, x, rows[0] ?? horizon, show, true);
+      if (used.some((u) => overlaps(u, r))) r = put(el, x, rows[1] ?? horizon, show, true);
       keep(r, 'sun');
     }
 
@@ -454,7 +467,7 @@ export function startHome(): void {
     }
 
     if (info.arcPoints.length && mode !== 'rewinding') {
-      const el = label('arc', 'arc-label', ARC_NAME, ARC_SCALES);
+      const el = label('arc', 'arc-label', ARC_NAME, innerWidth < 860 ? ARC_SCALES_NARROW : ARC_SCALES);
       const w = Number(el.dataset['w']);
       const h = Number(el.dataset['h']);
       const apex = info.arcPoints.reduce((a, b) => (b.y < a.y ? b : a));
@@ -480,7 +493,7 @@ export function startHome(): void {
           if (pass.spread && crowded(p)) continue;
           for (const top of [p.y - h - 20, p.y + 22]) {
             const r = { left: p.x - w / 2, top, right: p.x + w / 2, bottom: top + h };
-            if (r.left < 8 || r.right > width - 8 || r.top < 70 || r.bottom > horizon - 8) continue;
+            if (r.left < 8 || r.right > width - 8 || r.top < 70 || r.bottom > skyFloor() - 2) continue;
             const pad = { left: r.left - 8, top: r.top - 6, right: r.right + 8, bottom: r.bottom + 6 };
             if ([...textLines, ...pass.blockers].some((u) => overlaps(u, pad))) continue;
             keep(put(el, r.left, r.top, show * 0.95), 'arc');
@@ -517,7 +530,7 @@ export function startHome(): void {
         bottom: Math.max(r.bottom, ring.bottom),
       };
       const occupied = [...textLines, ...used.filter((u) => !textBoxes.includes(u))];
-      const offSky = r.left < 4 || r.right > width - 4 || mark.bottom > horizon - 6;
+      const offSky = r.left < 4 || r.right > width - 4 || mark.bottom > skyFloor();
       if (offSky || occupied.some((u) => overlaps(u, mark))) {
         el.style.opacity = '0';
         hiddenLore.add(l.key);
@@ -529,11 +542,11 @@ export function startHome(): void {
 
     let starCount = 0;
     for (const s of info.stars) {
-      if (starCount >= 6 || s.y > horizon - 24 || info.loreAlpha > 0.3) continue;
+      if (starCount >= 6 || s.y > skyFloor() - 18 || info.loreAlpha > 0.3) continue;
       const key = `star-${s.name}`;
       const el = label(key, 'starname', s.name);
       const r = put(el, s.x + 10, s.y - 26, show * 0.9);
-      if (r.right > width - 8 || used.some((u) => overlaps(u, r))) {
+      if (r.left < 4 || r.right > width - 8 || used.some((u) => overlaps(u, r))) {
         el.style.opacity = '0';
         continue;
       }
@@ -683,9 +696,18 @@ export function startHome(): void {
       .flatMap((el) => (el.matches('.control, .jump, .actions > *') ? [rel(el, 8)] : lineRects(el)));
   }
 
+  /** On a phone the sky leads, so the time and daylight controls wait under the hills, above the readings. */
+  function placeControls(narrow: boolean): void {
+    if (narrow && controls.parentElement === lead) readingsList.before(controls);
+    if (!narrow && controls.parentElement !== lead) jump.before(controls);
+  }
+
   function layout(): void {
     const narrow = innerWidth < 860;
-    horizon = narrow ? clamp(innerHeight * 0.7, 540, 640) : clamp(innerHeight * 0.69, 520, 760);
+    horizon = narrow
+      ? clamp(innerHeight * 0.7, innerHeight < 500 ? 330 : 540, 640)
+      : clamp(innerHeight * 0.69, 520, 760);
+    placeControls(narrow);
     hero.style.setProperty('--horizon', `${Math.round(horizon)}px`);
     renderer.resize(stage.clientWidth, stage.clientHeight, horizon);
     measureText();
