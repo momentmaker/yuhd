@@ -78,3 +78,13 @@ test('the time slider stays put when the daylight control comes and goes', async
   await expect(lift).toBeHidden();
   expect(await onPage()).toEqual(before);
 });
+
+test('two words lift the daylight away and let it back', async ({ page }) => {
+  await page.goto('/?place=Chicago&at=2026-12-18T18:00:00Z&still');
+  const hero = page.locator('#hero');
+  await expect(hero).toHaveClass(/is-day/);
+  await page.getByRole('button', { name: 'Lift it' }).click();
+  await expect(hero).not.toHaveClass(/is-day/);
+  await page.getByRole('button', { name: 'Let the day back' }).click();
+  await expect(hero).toHaveClass(/is-day/);
+});

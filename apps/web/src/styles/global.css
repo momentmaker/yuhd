@@ -382,10 +382,46 @@ a:hover {
 
 .controls {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 10px 28px;
+  grid-template-columns: minmax(0, 340px);
+  gap: 12px;
   margin-top: 22px;
-  max-width: 560px;
+}
+
+.lift-line {
+  margin: 0;
+  font-size: 15px;
+  font-style: italic;
+  color: var(--ink-2);
+  text-shadow: 0 0 16px var(--night-0);
+}
+
+.lift-line[hidden] {
+  display: none;
+}
+
+.lift-toggle {
+  margin-left: 0.3em;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--hair);
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+  transition: text-decoration-color 0.25s var(--ease-out);
+}
+
+.lift-toggle:hover,
+.lift-toggle[aria-pressed="true"] {
+  text-decoration-color: var(--arc);
+}
+
+.lift-toggle:focus-visible {
+  outline: 1.5px solid var(--arc);
+  outline-offset: 3px;
+  border-radius: 2px;
 }
 
 .control {
@@ -495,7 +531,8 @@ a:hover {
   margin: 44px 0 0;
 }
 
-.ground > .controls .control {
+.ground > .controls .control,
+.ground > .controls .lift-line {
   text-shadow: none;
 }
 
@@ -1446,7 +1483,10 @@ a:hover {
     white-space: pre-line;
   }
 
-  .ground > .controls,
+  .ground > .controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .ground > .controls .control {
     max-width: none;
   }

@@ -138,7 +138,7 @@ export function startHome(): void {
   const jump = must<HTMLElement>(lead, '.jump');
   const sigilCaption = must<HTMLElement>(hero, '[data-sigil-caption]');
   const liftControl = must<HTMLElement>(hero, '[data-lift-control]');
-  const lift = must<HTMLInputElement>(hero, '#lift');
+  const lift = must<HTMLButtonElement>(hero, '[data-lift]');
   const scrub = must<HTMLInputElement>(hero, '#scrub');
   const scrubOut = must<HTMLOutputElement>(hero, '[data-scrub-out]');
   const nowButton = must<HTMLButtonElement>(hero, '[data-now]');
@@ -774,9 +774,26 @@ export function startHome(): void {
     scrub.focus();
   });
 
-  lift.addEventListener('input', () => {
-    renderer.setLift(Number(lift.value) / 100);
-    writeNowProse();
+  /** Two words lift the daylight away or let it back, easing the sky between the two. */
+  let lifted = false;
+  let liftShown = 0;
+  let liftFrame = 0;
+  lift.addEventListener('click', () => {
+    lifted = !lifted;
+    lift.setAttribute('aria-pressed', String(lifted));
+    lift.textContent = lifted ? 'Let the day back' : 'Lift it';
+    cancelAnimationFrame(liftFrame);
+    const from = liftShown;
+    const to = lifted ? 1 : 0;
+    const t0 = performance.now();
+    const step = (now: number): void => {
+      const u = reducedMotion ? 1 : clamp((now - t0) / 1200);
+      liftShown = from + (to - from) * easeOut(u);
+      renderer.setLift(liftShown);
+      if (u < 1) liftFrame = requestAnimationFrame(step);
+      else writeNowProse();
+    };
+    liftFrame = requestAnimationFrame(step);
   });
 
   // ---- the rewind
