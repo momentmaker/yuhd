@@ -1,0 +1,96 @@
+# yuhd.com cutover runbook
+
+From the 3a spec (§7.4, §7.5) and Task 8 of the 3a part 1 plan, revised after the whole-branch review (ruling R24) so the domain is never dark for more than a few seconds and every step can be undone until the teardown. Every step marked GATE waits for the maintainer's explicit OK in that moment; approval of an earlier step does not carry over. Steps marked MAINTAINER are done by the maintainer (credentials or irreversible deletions).
+
+The branch holds Stages 1, 2, 4, 5 and 6, so the first push to main in step 3 merges all of them.
+
+## Step 2 (MAINTAINER): Credentials
+
+Done 2026-12-18:
+
+1. A Cloudflare API token with Account · Workers Scripts · Edit; Zone (yuhd.com) · Workers Routes · Edit; Zone (yuhd.com) · DNS · Edit.
+2. `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are repository secrets of momentmaker/yuhd. The deploy job names the `production` environment, which GitHub creates on its first run; repository secrets are visible there.
+3. Repository variable `SITE_URL` = `https://yuhd.pilgrim.workers.dev` (the account's workers.dev subdomain is `pilgrim`).
+
+Optional tightening: create the `production` environment with "Deployment branches: main only" and move the two secrets into it, so a workflow on another branch cannot read them.
+
+## Step 3 (GATE): First deploy to workers.dev
+
+With the maintainer's OK, merge the branch into `main` and push. Watch the `site` workflow: lint, tests, build, e2e, Lighthouse, then the deploy and smoke steps pass against `SITE_URL`. Then, on the workers.dev address:
+
+1. `/engine-check` says "Engine ready" in desktop Chrome, desktop Safari, iOS Safari and Android Chrome.
+2. The browser console shows no Content Security Policy violation on `/`, `/profiles`, `/engine-check` and a 404 page.
+3. Offline works: after one visit, turn the network off and reload `/` and `/profiles`; both open.
+4. Umami (realtime) counts the visit to `/`.
+
+Record results in the Log.
+
+## Step 4 (GATE): Move traffic to the new Worker, keeping the old DNS
+
+Record first, in the Log, as the rollback:
+
+- every DNS record for `yuhd.com` and `www.yuhd.com` (type, name, content, proxied);
+- the 7 routes of Worker `yuhd-intake-paused` (`/intake`, `/confirm`, `/chat`, `/api/intake/*`, `/api/checkout`, `/api/chat`, `/api/return-optin`, with their exact patterns);
+- zone-level settings left from the old site that could change the new one: Cache Rules and Page Rules (HTML must not be cached at the edge), Transform Rules that add response headers (a second CSP would go unnoticed by the smoke check), Rocket Loader, Web Analytics automatic injection, Always Use HTTPS and HSTS. Turn off anything that conflicts, with the maintainer's OK, and note it in the Log.
+
+Confirm that the `yuhd.com` and `www.yuhd.com` records are proxied (orange cloud): a Worker route runs only on proxied records. Then, with the maintainer's OK, in one dashboard session:
+
+1. Remove the 7 routes from `yuhd-intake-paused`. Keep the Worker itself until step 7.
+2. Add the Worker routes `yuhd.com/*` and `www.yuhd.com/*` to Worker `yuhd`.
+
+The old DNS records stay, so the hostnames keep resolving, and every request now reaches the new Worker. No push to `main` between this step and step 5.
+
+Check: `curl -sI https://yuhd.com/` serves the new site; `curl -sI https://yuhd.com/prince` → 410; `curl -sI https://yuhd.com/intake` → 410.
+
+**Rollback for this step:** remove the two routes from `yuhd`; restore the 7 routes on `yuhd-intake-paused`.
+
+## Step 5 (GATE): Make yuhd.com the Worker's own domain
+
+1. Commit in `apps/web/wrangler.jsonc`:
+
+   ```jsonc
+     "routes": [{ "pattern": "yuhd.com", "custom_domain": true }],
+   ```
+
+   (`ci(web): serve yuhd.com from the new Worker`). Do not push yet.
+2. With the maintainer's OK, in the dashboard, back to back: delete the `yuhd.com` DNS record(s) that point at the old server, then add the Custom Domain `yuhd.com` to Worker `yuhd` (Settings → Domains & Routes → Add → Custom Domain). The hostname may fail to resolve for the seconds between the two.
+3. Remove the route `yuhd.com/*` from `yuhd`.
+4. `www`: replace its old record with `AAAA www 100::` proxied, remove the route `www.yuhd.com/*`, and add Rules → Redirect Rules → Single Redirect: when hostname equals `www.yuhd.com`, dynamic redirect to `concat("https://yuhd.com", http.request.uri.path)`, status 301, preserve query string.
+5. Rules → Compression Rules: when URI path starts with `/engine/` and ends with `.se1`, enable Brotli and Gzip.
+6. Set the repository variable `SITE_URL` to `https://yuhd.com`.
+7. With the maintainer's OK, push the commit from 5.1. The deploy keeps the custom domain it now finds attached, and smoke runs against `https://yuhd.com`.
+
+## Step 6 (GATE): Verify the live site
+
+1. The `site` workflow from step 5.7 is green, smoke included.
+2. `curl -sI https://yuhd.com/prince` → 410; `curl -sI https://www.yuhd.com/bazi` → 301 to `https://yuhd.com/bazi`, which then 301s to `/#bazi`.
+3. `curl -s -H 'Accept-Encoding: br, gzip' -o /dev/null -w '%{size_download} %{content_type}\n' -D - https://yuhd.com/engine/<sepl file from dist/engine>` shows `content-encoding: br` or `gzip`.
+4. Exactly one `content-security-policy` header on `/` (`curl -sI https://yuhd.com/ | grep -ci content-security-policy` → 1), and no CSP violation in the console on `/`, `/profiles` and `/engine-check`.
+5. Umami (realtime) shows the visit to `/` from the maintainer's browser.
+6. `https://yuhd.com/engine-check` says "Engine ready" in the four browsers of step 3, and `/profiles` opens offline after one visit.
+
+**Rollback** (only if step 6 fails and cannot be fixed forward within the hour): remove the custom domain from `yuhd`, restore the DNS records and the 7 routes recorded in step 4, delete the `www` redirect rule from step 5 (the compression rule is harmless and can stay), and revert the `routes` commit on `main`. The old stack and `yuhd-intake-paused` are still there until step 7.
+
+## Step 7 (MAINTAINER, irreversible): Teardown
+
+Only after step 6 passes. Remove only yuhd's own resources; the Umami instance at `analytics.walktalkmeditate.org` and any other site on the same server stay untouched. Tick each in the Log with the date:
+
+1. The Worker `yuhd-intake-paused`.
+2. The prod database and its backups.
+3. The fulfill-workdir named volume on the server, and the local `.fulfill-workdir` in the yuhd-archive checkout.
+4. SES: the yuhd.com identity and its configuration sets.
+5. The Telegram bot (BotFather → /deletebot).
+6. Stripe: archive the old products and delete the webhook endpoint; keep the account.
+7. Coolify: delete yuhd's applications and services (this also retires the clone-by-name trap noted in memory).
+
+## Step 8: Close out
+
+Append the final Log entries, commit the runbook (`docs: cutover log`), and update the controller's memory notes (`yuhd-rebuild-handoff-2026-12-17.md`: old site retired, routes gone, teardown done).
+
+## Step 9: Search engines (optional, MAINTAINER)
+
+If the maintainer uses Google Search Console for yuhd.com: submit `https://yuhd.com/sitemap.xml`.
+
+## Log
+
+- 2026-12-18: step 2 done (secrets as repository secrets; `SITE_URL` set to the workers.dev address).

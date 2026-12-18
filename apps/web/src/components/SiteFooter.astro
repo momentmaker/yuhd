@@ -1,0 +1,26 @@
+---
+import { buildCommit } from '../lib/build-info';
+
+const commit = buildCommit();
+const known = commit !== 'unknown';
+---
+
+<footer class="foot">
+  <p>yuhd · one sky, three readings</p>
+  <p><a href="/profiles">Your profiles</a></p>
+  <slot />
+  <p>We count page visits with Umami, without cookies. Your birth details are never sent.</p>
+  <p>Place data from <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0).</p>
+  <p>
+    Open source under AGPL-3.0.{' '}
+    {
+      known ? (
+        <>
+          This site runs commit <a href={`https://github.com/momentmaker/yuhd/commit/${commit}`}>{commit.slice(0, 7)}</a>.
+        </>
+      ) : (
+        <a href="https://github.com/momentmaker/yuhd">Read the source</a>
+      )
+    }
+  </p>
+</footer>

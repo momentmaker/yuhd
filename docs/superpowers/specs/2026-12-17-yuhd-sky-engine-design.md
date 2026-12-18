@@ -22,7 +22,7 @@ The sky engine turns a confirmed birth moment into one versioned chart envelope 
 
 | # | Decision | Why |
 |---|---|---|
-| D1 | pnpm monorepo; the engine is `packages/engine` | Resolves overview question 3. One workspace for engine, site and Worker; `pnpm patch` covers the tyme4ts fix. |
+| D1 | pnpm monorepo; the engine is `packages/engine` | Resolves overview question 3. One workspace for engine, site and Worker; tyme4ts 1.5.7 carries the upstream fix for #46. |
 | D2 | Vimshottari year = 365.256364 days (mean sidereal year), switchable | Resolves overview question 2. It is PyJHora's constant, our Jyotish reference; a sidereal year suits a sidereal system. |
 | D3 | BaZi solar-term instants come from tyme4ts's own series, not from Swiss | It agrees with DE440 within 3.3 s for 1900–2050. For 1800–1899 it runs up to 7.05 s late (worst in 1817; 133 of 2,400 terms over 5 s), so §13 checks that century at 7.5 s; only a birth timed to within about 7 s of a month-starting term before 1900 could get the other month. Re-deriving terms from Swiss would mean re-implementing most of tyme4ts. The overview's "one core" line gets this one stated exception. |
 | D4 | Unknown time is a window, not a flag. A conclusion that holds for at least 90% of the window is kept and labeled with its share | The default window is the whole local day, and the day master holds for about 23 of its 24 hours. Strictly marking it missing would drop it for nearly everyone without a time. This amends the overview's unknown-time rule, which marked anything that varies as missing. Phase 3 can offer "roughly morning" to narrow the window. |
@@ -137,7 +137,7 @@ It still bundles SE 2.10.03, so the production build in §4.1 stays. A function 
 - **Speed:** swisseph-wasm measured 0.03–0.04 ms per full set of positions in a worker (`results/browser_worker_test.json`).
   - first chart ≤ 1 s after `init()` on a mid-range phone;
   - sensitivity ≤ 1 s after that.
-  - CI checks both with Playwright, running Chromium at 4× CPU throttling.
+  - CI checks both with Playwright in Chromium. CDP throttling does not reach a dedicated worker, so the check times the shipped worker, times a fixed reference workload in the same page, scales the worker's times to the reference desktop (an Apple M5 Pro, where the workload takes 23 ms in Chromium) and multiplies by 4 for a mid-range phone (R69, recalibrated 2026-12-18 after GitHub's slower runner failed the unscaled × 4).
 
 ## 6. System layers
 
@@ -188,7 +188,7 @@ All three take positions only from the core, with one exception: BaZi solar-term
 
 ### 6.3 BaZi (tyme4ts behind a clock adapter)
 
-- **Dependency:** `tyme4ts` 1.5.6 (MIT), exact version. It carries a `pnpm patch` with the three-line `getTerm()` fix from upstream #46. Without it, 31 节 between 1701 and 1898 give the wrong month pillar and 起运 when the birth falls between the exact term and midnight. The patch had 0 failures over 6,012 节 and changed nothing on 200,000 random instants (`eval/bazi/results/getterm_bug_verify.txt`). Drop the patch when upstream ships a fix.
+- **Dependency:** `tyme4ts` 1.5.7 (MIT), exact version. 1.5.7 fixes `getTerm()` (upstream #46): before it, 31 节 between 1701 and 1898 gave the wrong month pillar and 起运 when the birth fell between the exact term and midnight. Our patch for 1.5.6 (0 failures over 6,012 节, no change on 200,000 random instants) was dropped on 2026-12-18; `test/bazi/tyme-getterm.test.ts` keeps the 31 cases.
 - **Clock adapter:**
   - Year pillar, month pillar and `ChildLimit` (起运) use the birth instant on UTC+8, the library's solar-term clock.
   - Day and hour pillars use true solar time: UT + longitude/15 h + the core's `equationOfTimeMinutes`.
@@ -471,7 +471,7 @@ Reference generators live in `tools/references/` (Python, pinned with hashes) an
 |---|---|---|
 | Swiss Ephemeris 2.10.04 C sources and DE441 `.se1` files | AGPL-3.0 (Astrodienst dual license) | Vendored and built. Astrodienst forbids using the authors' names in promotion. |
 | natalengine 1.6.1 mechanics | MIT | Vendored, with the notice in each file |
-| tyme4ts 1.5.6 | MIT | Dependency, plus our patch for #46 |
+| tyme4ts 1.5.7 | MIT | Dependency |
 | @prisri/jyotish dasha model | ISC | Model followed, with attribution in the source header |
 | JPL DE440, Skyfield | public domain, MIT | Offline fixture generation only |
 | PyJHora 5.0.6 | not verified (the GitHub repo now returns 404) | Offline fixture generation only, never shipped |
@@ -484,7 +484,7 @@ Reference generators live in `tools/references/` (Python, pinned with hashes) an
 1. Scaffold (pnpm, TypeScript, Vitest with both projects, Biome, CI), plus the position core on swisseph-wasm with the DE441 files swapped in. Position, ΔT and node fixtures.
 2. Human Design layer: vendor, seam, authority fix, then collect the new Jovian references and commit them as fixtures.
 3. Jyotish layer: PyJHora fixtures, dashas.
-4. BaZi layer: tyme4ts patch, clock adapter, balance method, published and lunar-javascript fixtures.
+4. BaZi layer: tyme4ts, clock adapter, balance method, published and lunar-javascript fixtures.
 5. Envelope, IDs, sensitivity, unknown-time window, timing.
 6. Own SE 2.10.04 WASM build, worker and client, size and speed budgets, reproducibility job.
 

@@ -97,6 +97,39 @@ a:hover {
   white-space: nowrap;
 }
 
+/* ---- plain pages (404, gone) */
+
+.plain {
+  display: grid;
+  gap: 24px;
+  max-width: 680px;
+  padding: clamp(80px, 12vw, 168px) var(--gutter);
+}
+
+.plain h1 {
+  font-weight: 300;
+  font-size: clamp(40px, 5vw, 72px);
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+
+.plain p {
+  color: var(--ink-2);
+  max-width: 58ch;
+}
+
+.plain a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-4);
+  text-underline-offset: 0.22em;
+}
+
+:where(.plain) a:hover,
+:where(.plain) a:focus-visible {
+  text-decoration-color: var(--arc);
+}
+
 /* ---- top bar */
 
 .top {
@@ -521,28 +554,180 @@ a:hover {
 }
 
 .sentence input[name="place"] {
-  width: 6.4em;
+  width: 9.2em;
 }
 
 .sentence input::-webkit-calendar-picker-indicator {
   display: none;
 }
 
-.unknown {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 2px;
-  font-size: 16px;
-  color: var(--ink-3);
+.sentence input:disabled {
+  opacity: 0.4;
+}
+
+.place-results {
+  list-style: none;
+  margin: 2px 0 6px;
+  padding: 0 0 0 12px;
+  border-left: 1px solid var(--ink-4);
+  font-size: 18px;
+  font-style: italic;
+  color: var(--ink-2);
+}
+
+.place-results[hidden] {
+  display: none;
+}
+
+.place-results li {
+  padding: 3px 0;
+}
+
+.place-results [role="option"] {
   cursor: pointer;
 }
 
-.unknown-box {
-  width: 16px;
-  height: 16px;
+.place-results [role="option"][aria-selected="true"],
+.place-results [role="option"]:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--arc);
+  text-underline-offset: 0.22em;
+}
+
+.place-note {
+  margin: 0 0 6px;
+  padding-left: 13px;
+  font-size: 16px;
+  font-style: italic;
+  color: var(--ink-3);
+}
+
+.place-note:empty {
+  margin: 0;
+}
+
+.time-mode,
+.sex {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+  font-size: 16px;
+  color: var(--ink-3);
+}
+
+.time-mode label,
+.sex label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.time-mode input[type="radio"],
+.sex input[type="radio"] {
+  width: 15px;
+  height: 15px;
   margin: 0;
   accent-color: var(--arc);
+}
+
+.sex legend {
+  float: left;
+  margin-right: 4px;
+  padding: 0;
+}
+
+.sex .why {
+  flex-basis: 100%;
+  font-size: 14px;
+  font-style: italic;
+}
+
+.rough select {
+  font: inherit;
+  font-size: 17px;
+  font-style: italic;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--ink-3);
+  border-radius: 0;
+  padding: 0 2px 1px;
+}
+
+.rough select:focus-visible {
+  outline: none;
+  border-bottom-color: var(--arc);
+}
+
+.rough select option {
+  background: var(--night-1);
+  color: var(--ink);
+}
+
+.rough[hidden],
+.confirm[hidden],
+.fold[hidden] {
+  display: none;
+}
+
+.label-field {
+  margin-top: 6px;
+  font-size: 16px;
+  color: var(--ink-3);
+}
+
+.label-field input[type="text"] {
+  font: inherit;
+  font-style: italic;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--ink-4);
+  border-radius: 0;
+  padding: 0 4px 1px;
+  margin-left: 6px;
+  width: 10em;
+  caret-color: var(--arc);
+}
+
+.label-field input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--arc);
+}
+
+.confirm {
+  margin-top: 14px;
+}
+
+.confirm-place {
+  margin-bottom: 2px;
+  font-size: 17px;
+  color: var(--ink-2);
+}
+
+.confirm-text {
+  font-size: 21px;
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.fold {
+  display: flex;
+  gap: 18px;
+  margin-top: 8px;
+}
+
+.yours:has(:where(#born-place[aria-expanded="true"])) .place-results ~ :not(.place-note),
+.yours:has(.confirm:not([hidden])) :is(.time-mode, .rough, .sex, .label-field),
+.hero.is-born .yours :is(.time-mode, .rough, .sex, .label-field) {
+  display: none;
 }
 
 .actions {
@@ -550,6 +735,10 @@ a:hover {
   align-items: center;
   gap: 18px;
   margin-top: 18px;
+}
+
+.actions[hidden] {
+  display: none;
 }
 
 .go {
@@ -585,6 +774,10 @@ a:hover {
 .go:disabled {
   opacity: 0.55;
   cursor: progress;
+}
+
+.go[hidden] {
+  display: none;
 }
 
 .go svg {
@@ -827,9 +1020,14 @@ a:hover {
 }
 
 .keep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 18px;
   margin-top: 6px;
   font-size: 16px;
   color: var(--ink-3);
+  text-wrap: pretty;
 }
 
 .keep[hidden] {
@@ -972,6 +1170,12 @@ a:hover {
   fill: var(--arc);
 }
 
+.wheel-marker-ring {
+  fill: none;
+  stroke: var(--arc);
+  stroke-width: 1.5;
+}
+
 .wheel-marker-label {
   font-size: 13px;
   font-style: italic;
@@ -1089,6 +1293,17 @@ a:hover {
   max-width: 64ch;
 }
 
+.foot :where(a) {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-4);
+  text-underline-offset: 0.22em;
+}
+
+.foot :where(a:hover, a:focus-visible) {
+  text-decoration-color: var(--arc);
+}
+
 /* ---- narrow screens */
 
 @media (max-width: 1100px) {
@@ -1189,4 +1404,12 @@ a:hover {
   .mist {
     animation: none;
   }
+}
+
+.hero.is-still .mist {
+  animation: none;
+}
+
+.page-head {
+  padding: 28px var(--gutter) 0;
 }

@@ -1,8 +1,14 @@
 import { wheelPoint } from '../components/wheel-geometry';
+import { offsetAt } from '../lib/birth/resolve';
+import { onProfilesChange } from '../lib/storage/device';
+import { migrateKeptSky } from '../lib/storage/migrate-kept-sky';
+import { openProfileStore, type Profile } from '../lib/storage/profiles';
+import { type BirthConfirmed, prefillBirthForm } from './birth-form';
+import { editIdFromHash, type HomeProfiles, homeProfiles, keptSkyOf } from './home-profile';
 import { type Body, type BodyName, bodies } from './sky/astro';
 import { type SkyEvent, upcomingEvents } from './sky/calendar';
-import { forgetSky, type KeptSky, keepSky, loadKeptSky } from './sky/kept-sky';
-import { findCity, type Place, placeForTimeZone, zonedTimeToUtc } from './sky/places';
+import type { KeptSky } from './sky/kept-sky';
+import { findCity, type Place, placeForTimeZone } from './sky/places';
 import { seasonTint } from './sky/season';
 import { type FrameInfo, type Lore, type Point, type Rect, SkyRenderer } from './sky/sky-renderer';
 import {
@@ -31,6 +37,9 @@ const ARC_NAME = "the Sun's path";
 const ARC_SCALES = '27 nakshatras · 64 gates · 24 solar terms';
 const SCRUB_DAYS = 30;
 const DAY_MS = 86_400_000;
+const KEPT = 'Kept on this device.';
+const NOT_KEPT = "This window can't keep your sky. It's gone when you close it.";
+const FORGOTTEN = 'Everything this site kept on this device is gone.';
 
 const clamp = (v: number, lo = 0, hi = 1): number => Math.min(hi, Math.max(lo, v));
 const easeOut = (t: number): number => 1 - (1 - clamp(t)) ** 3;
@@ -112,6 +121,7 @@ export function startHome(): void {
   const baseNow = (): Date => (fixedAt ? new Date(fixedAt) : new Date());
 
   const hero = must<HTMLElement>(document, '#hero');
+  hero.classList.toggle('is-still', reducedMotion);
   const stage = must<HTMLElement>(hero, '[data-stage]');
   const labels = must<HTMLElement>(hero, '[data-labels]');
   const title = must<HTMLElement>(hero, '[data-title]');
@@ -132,10 +142,14 @@ export function startHome(): void {
   const go = must<HTMLButtonElement>(form, '[data-go]');
   const back = must<HTMLButtonElement>(form, '[data-back]');
   const error = must<HTMLElement>(form, '[data-error]');
-  const keepRow = must<HTMLElement>(form, '[data-keep-row]');
   const keptRow = must<HTMLElement>(form, '[data-kept-row]');
+  const keptText = must<HTMLElement>(form, '[data-kept-text]');
+  const profilesLink = must<HTMLAnchorElement>(form, '[data-profiles-link]');
+  const notice = must<HTMLElement>(form, '[data-notice]');
   const events = must<HTMLElement>(document, '[data-events]');
   const forYou = must<HTMLElement>(document, '[data-for-you]');
+  const forYouText = must<HTMLElement>(forYou, '[data-for-you-text]');
+  const forYouProfiles = must<HTMLAnchorElement>(forYou, '[data-for-you-profiles]');
   const readingEls = [...readingsList.querySelectorAll<HTMLElement>('.reading')];
 
   let mode: Mode = 'now';
@@ -143,9 +157,12 @@ export function startHome(): void {
   let offset = 0;
   let moment = baseNow();
   let facts = factsFor(moment, place.lon);
-  let birth: { at: Date; place: Place; timeKnown: boolean } | null = null;
-  let kept: KeptSky | null = loadKeptSky();
-  let natal: Body[] | null = kept ? bodies(new Date(kept.at)) : null;
+  let kept: KeptSky | null = null;
+  let natal: Body[] | null = null;
+  let keeps = true;
+  let editingId: string | null = null;
+  let keptRowId: string | null = null;
+  const profilesReady = openProfiles();
   let textBoxes: Rect[] = [];
   let textLines: Rect[] = [];
   let horizon = 620;
@@ -272,9 +289,10 @@ export function startHome(): void {
         (t) =>
           `${t.moving === 'Sun' || t.moving === 'Moon' ? `The ${t.moving}` : t.moving} is ${t.orb.toFixed(1)}° from your birth ${t.natal}.`,
       );
-      forYou.textContent = said.length
+      forYouText.textContent = said.length
         ? `For your kept sky: ${said.join(' ')}`
         : 'Your kept sky is marked on the arc above as dashed rings, one for each body at your birth.';
+      forYouProfiles.hidden = !keeps;
       forYou.hidden = false;
     } else {
       forYou.hidden = true;
@@ -629,11 +647,8 @@ export function startHome(): void {
 
   // ---- layout
 
-  function layout(): void {
+  function measureText(): void {
     const narrow = innerWidth < 860;
-    horizon = narrow ? clamp(innerHeight * 0.7, 540, 640) : clamp(innerHeight * 0.69, 520, 760);
-    hero.style.setProperty('--horizon', `${Math.round(horizon)}px`);
-    renderer.resize(stage.clientWidth, stage.clientHeight, horizon);
     const stageBox = stage.getBoundingClientRect();
     const rel = (el: Element, pad = 10): Rect => {
       const r = el.getBoundingClientRect();
@@ -660,16 +675,36 @@ export function startHome(): void {
     if (!narrow)
       texty.push(
         ...form.querySelectorAll(
-          'h2, .sentence, .unknown, .actions > :not([hidden]), .keep:not([hidden]), .stays, .form-error',
+          'h2, .sentence, .place-results:not([hidden]), .place-note, .time-mode, .rough:not([hidden]), .sex, .label-field, .confirm:not([hidden]), .actions > :not([hidden]), .keep:not([hidden]), .stays, .form-error',
         ),
       );
-    textLines = texty.flatMap((el) => (el.matches('.control, .jump, .actions > *') ? [rel(el, 8)] : lineRects(el)));
+    textLines = texty
+      .filter((el) => el.getClientRects().length > 0)
+      .flatMap((el) => (el.matches('.control, .jump, .actions > *') ? [rel(el, 8)] : lineRects(el)));
+  }
+
+  function layout(): void {
+    const narrow = innerWidth < 860;
+    horizon = narrow ? clamp(innerHeight * 0.7, 540, 640) : clamp(innerHeight * 0.69, 520, 760);
+    hero.style.setProperty('--horizon', `${Math.round(horizon)}px`);
+    renderer.resize(stage.clientWidth, stage.clientHeight, horizon);
+    measureText();
     buildThreads();
     if (lastInfo) {
       placeLabels(lastInfo);
       drawThreads(lastInfo);
     }
   }
+
+  let formChanged = 0;
+  const partAroundForm = (): void => {
+    cancelAnimationFrame(formChanged);
+    formChanged = requestAnimationFrame(() => {
+      measureText();
+      if (lastInfo) placeLabels(lastInfo);
+      renderer.redraw();
+    });
+  };
 
   // ---- move through time
 
@@ -729,8 +764,10 @@ export function startHome(): void {
     });
   }
 
-  async function rewind(target: Date, birthPlace: Place, timeKnown: boolean): Promise<void> {
+  /** The birth's own clock: offsetSeconds is the birthplace's offset at target, local mean time included. */
+  async function rewind(target: Date, birthPlace: Place, timeKnown: boolean, offsetSeconds: number): Promise<void> {
     mode = 'rewinding';
+    hero.classList.add('is-born');
     go.disabled = true;
     error.textContent = '';
     renderer.resetPan();
@@ -767,7 +804,6 @@ export function startHome(): void {
 
     moment = target;
     place = birthPlace;
-    birth = { at: target, place: birthPlace, timeKnown };
     facts = factsFor(target, birthPlace.lon);
     renderer.setSkyFade(1);
     renderer.setMoment(target, birthPlace);
@@ -778,8 +814,9 @@ export function startHome(): void {
     const daylight = (lastInfo?.sunAltitude ?? -90) > -8 ? ' It was daytime.' : '';
     const unknown = timeKnown
       ? ''
-      : ' Without a birth time this is the sky at noon, so your Moon may sit one mansion off.';
-    prose.textContent = `${birthPlace.name}, ${longDate(target, birthPlace.timeZone)}, at ${clockTime(target, birthPlace.timeZone)}.${daylight}${unknown}`;
+      : ' Without an exact birth time this is the sky at the middle of the possible times, so your Moon may sit one mansion off.';
+    const stated = new Date(target.getTime() + offsetSeconds * 1000);
+    prose.textContent = `${birthPlace.name}, ${longDate(stated, 'UTC')}, at ${clockTime(stated, 'UTC')}.${daylight}${unknown}`;
     writeReadings(readingsBorn(facts));
     writeDetails(facts, true);
     applySeason();
@@ -788,55 +825,64 @@ export function startHome(): void {
     goLabel.textContent = 'Read it again';
     back.hidden = false;
     go.disabled = false;
-    keepRow.hidden = Boolean(kept && kept.at === target.toISOString());
-    keptRow.hidden = !keepRow.hidden;
     title.setAttribute('tabindex', '-1');
     title.focus({ preventScroll: false });
     layout();
   }
 
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
+  form.addEventListener('yuhd:birth', (event) => {
     if (mode === 'rewinding') return;
-    const data = new FormData(form);
-    const date = String(data.get('date') ?? '');
-    const timeKnown = !data.get('unknown') && Boolean(data.get('time'));
-    const time = timeKnown ? String(data.get('time')) : '12:00';
-    const city = findCity(String(data.get('place') ?? ''));
-    const [y, mo, d] = date.split('-').map(Number);
-    const [h, mi] = time.split(':').map(Number);
-    if (!y || !mo || !d) {
-      error.textContent = 'Add the date you were born.';
-      return;
-    }
-    if (!city) {
-      error.textContent = 'Choose a city from the list for now. Search for any place is coming.';
-      return;
-    }
-    const target = zonedTimeToUtc({ year: y, month: mo, day: d, hour: h ?? 12, minute: mi ?? 0 }, city.timeZone);
-    if (target.getUTCFullYear() < 1900 || target.getTime() > Date.now()) {
-      error.textContent = 'Choose a date between 1900 and today.';
-      return;
-    }
+    const confirmed = (event as CustomEvent<BirthConfirmed>).detail;
+    const { details, resolved } = confirmed;
+    const at = new Date(Math.round((resolved.start.utcMs + resolved.end.utcMs) / 2));
+    const birthPlace: Place = {
+      name: details.place.name,
+      lat: details.place.lat,
+      lon: details.place.lon,
+      timeZone: details.place.timeZone,
+    };
     scrub.value = '0';
     offset = 0;
-    rewind(target, city, timeKnown).catch((e: unknown) => {
+    rewind(at, birthPlace, details.time.kind === 'exact', offsetAt(details.place, at.getTime())).catch((e: unknown) => {
       mode = 'born';
       go.disabled = false;
-      hero.classList.remove('is-rewinding');
+      hero.classList.remove('is-rewinding', 'is-born');
       error.textContent = 'Something went wrong while turning the sky. Please try again.';
       console.error(e);
     });
+    const editing = editingId;
+    profilesReady
+      .then((profiles) => profiles.save(confirmed, editing))
+      .then(showKept)
+      .catch((e: unknown) => {
+        keptRow.hidden = true;
+        error.textContent = 'This browser is not letting the page keep anything. Your sky was not saved.';
+        console.error(e);
+      });
   });
+
+  /** The kept row names the profile this confirmation saved, and the rings come from it. */
+  function showKept(profile: Profile): void {
+    if (editingId) {
+      editingId = null;
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+    keptRowId = profile.id;
+    kept = keptSkyOf(profile);
+    natal = bodies(new Date(kept.at));
+    keptText.textContent = keeps ? KEPT : NOT_KEPT;
+    profilesLink.hidden = !keeps;
+    keptRow.hidden = false;
+    writeEvents();
+  }
 
   back.addEventListener('click', () => {
     mode = 'now';
-    birth = null;
+    hero.classList.remove('is-born');
     title.replaceChildren('One sky,', document.createElement('br'), 'three readings.');
     formTitle.textContent = 'Now read yours.';
     goLabel.textContent = 'Read my sky';
     back.hidden = true;
-    keepRow.hidden = true;
     keptRow.hidden = true;
     renderer.clearSigil();
     renderer.setNatal(natal);
@@ -844,48 +890,76 @@ export function startHome(): void {
     layout();
   });
 
-  must<HTMLButtonElement>(form, '[data-keep]').addEventListener('click', () => {
-    if (!birth) return;
-    const sky: KeptSky = { at: birth.at.toISOString(), place: birth.place.name, timeKnown: birth.timeKnown };
-    if (!keepSky(sky)) {
-      error.textContent = 'This browser is not letting the page keep anything. Your sky was not saved.';
-      return;
-    }
-    kept = sky;
-    natal = bodies(birth.at);
-    keepRow.hidden = true;
-    keptRow.hidden = false;
-    writeEvents();
-  });
-
   must<HTMLButtonElement>(form, '[data-forget]').addEventListener('click', () => {
-    forgetSky();
-    kept = null;
-    natal = null;
-    renderer.setNatal(null);
-    keptRow.hidden = true;
-    if (mode === 'born') keepRow.hidden = false;
-    writeEvents();
+    const id = keptRowId;
+    if (!id) return;
+    profilesReady
+      .then((profiles) => profiles.forget(id))
+      .then(() => {
+        keptRowId = null;
+        kept = null;
+        natal = null;
+        renderer.setNatal(null);
+        keptRow.hidden = true;
+        writeEvents();
+      })
+      .catch((e: unknown) => {
+        error.textContent = 'Something went wrong. Try again.';
+        console.error(e);
+      });
   });
 
-  function prefillFromKept(): void {
-    if (!kept) return;
-    const city = findCity(kept.place);
-    if (!city) return;
-    const at = new Date(kept.at);
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: city.timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    }).formatToParts(at);
-    const get = (t: Intl.DateTimeFormatPartTypes): string => parts.find((x) => x.type === t)?.value ?? '';
-    must<HTMLInputElement>(form, '#born-date').value = `${get('year')}-${get('month')}-${get('day')}`;
-    if (kept.timeKnown) must<HTMLInputElement>(form, '#born-time').value = `${get('hour')}:${get('minute')}`;
-    must<HTMLInputElement>(form, '#born-place').value = city.name;
+  // ---- profiles kept on this device
+
+  /** One store for the page: when the browser refuses IndexedDB, the fallback lasts only as long as this page. */
+  async function openProfiles(): Promise<HomeProfiles> {
+    const store = await openProfileStore();
+    keeps = store.persistent;
+    try {
+      await migrateKeptSky(store);
+    } catch (e) {
+      console.warn('yuhd: the sky an older version of this page kept could not be moved into a profile', e);
+    }
+    return homeProfiles(store);
+  }
+
+  /** The active profile's bodies return as dashed rings on today's arc. */
+  async function showActive(): Promise<void> {
+    const active = await (await profilesReady).active();
+    kept = active ? keptSkyOf(active) : null;
+    natal = kept ? bodies(new Date(kept.at)) : null;
+    if (mode === 'now') renderer.setNatal(natal);
+    writeEvents();
+  }
+
+  async function editFromHash(): Promise<void> {
+    const id = editIdFromHash(location.hash);
+    const editing = id ? await (await profilesReady).get(id) : undefined;
+    if (!editing) return;
+    editingId = editing.id;
+    prefillBirthForm(form, { details: editing.details, sex: editing.sex, label: editing.label });
+    bringFormIntoView();
+    must<HTMLInputElement>(form, '#born-date').focus({ preventScroll: true });
+  }
+
+  /** On phones the form sits below the readings; on a desktop it is already in view and the page stays put. */
+  function bringFormIntoView(): void {
+    if (form.getBoundingClientRect().bottom > innerHeight) form.scrollIntoView({ block: 'start' });
+  }
+
+  function showForgotten(): void {
+    notice.textContent = FORGOTTEN;
+    history.replaceState(null, '', location.pathname + location.search);
+    bringFormIntoView();
+  }
+
+  async function startProfiles(): Promise<void> {
+    onProfilesChange((change) => {
+      if (change.type === 'forgotten') location.reload();
+      else showActive().catch((e: unknown) => console.error('yuhd: the kept sky could not be shown', e));
+    });
+    await showActive();
+    await editFromHash();
   }
 
   // ---- hover a reading: light what it reads, and draw the sky the way it does
@@ -962,11 +1036,17 @@ export function startHome(): void {
   document.addEventListener('visibilitychange', wake);
 
   new ResizeObserver(() => layout()).observe(document.documentElement);
-  renderer.setNatal(natal);
-  prefillFromKept();
+  new MutationObserver(partAroundForm).observe(form, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ['hidden', 'aria-expanded'],
+  });
   showNow();
   layout();
   wake();
-  showNow();
-  writeEvents();
+  updateLiftControl();
+  if (location.hash === '#forgotten') showForgotten();
+  startProfiles().catch((e: unknown) => console.error('yuhd: profiles on this device could not be read', e));
 }

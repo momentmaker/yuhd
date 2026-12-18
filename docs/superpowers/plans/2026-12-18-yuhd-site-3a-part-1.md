@@ -90,7 +90,7 @@ docs/runbooks/2026-12-18-yuhd-cutover.md (new)
 **Goal:** `main` CI green again, tyme4ts upstream fix adopted, the five parked engine items closed.
 **Success Criteria:** the speed budget passes on GitHub's runner and on the maintainer's machine with the same meaning; the patch is gone and every BaZi golden test still passes; `./worker` builds no source worker.
 **Tests:** `packages/engine/test/**` on node, chromium and webkit; `budget:size`; `budget:speed`.
-**Status:** Not Started
+**Status:** Complete
 
 ### Task 1: Calibrate the speed budget to a reference desktop
 
@@ -479,7 +479,7 @@ Update Stage 1 **Status** to Complete.
 **Goal:** a deployable Worker serving the current site with the spec's headers, Umami, SEO files and footer commit; the engine wired into the site behind a lazy store; CI that deploys `main`.
 **Success Criteria:** `wrangler deploy` from CI serves the site on the Worker's `workers.dev` address; the smoke check passes there (headers, 410, 404, 301, footer commit, engine cache headers); `/engine-check` computes a chart in Chrome and Safari.
 **Tests:** `apps/web` Vitest node project (`worker/`, `scripts/`, `src/lib/`), `scripts/smoke.ts` after deploy.
-**Status:** Not Started
+**Status:** Complete
 
 ### Task 4: The Worker: old paths answer 410 or 301, anything else 404
 
@@ -1909,7 +1909,7 @@ Update Stage 3 **Status** to Complete.
 **Goal:** the home form takes any of ~34k places, an exact, rough or unknown time, and sex; it shows how the time was read and asks when clocks make it ambiguous.
 **Success Criteria:** every case in spec §3.3 resolves as specified (folds, gaps, local mean time, windows across DST, 23 h and 25 h days, a skipped date); "München", "Bombay" and "springfield il" find their places; the confirmation sentence matches §3.4.
 **Tests:** `src/lib/places/*.test.ts`, `src/lib/birth/*.test.ts` (node), `src/scripts/birth-form.browser.test.ts` (chromium, webkit).
-**Status:** Not Started
+**Status:** Complete
 
 Stages 4 and 5 merge to `main` together, so the live site never has the new form without profiles.
 
@@ -3945,7 +3945,7 @@ Update Stage 4 **Status** to Complete.
 **Goal:** confirmed birth details become profiles kept in IndexedDB; `/profiles` lists, renames, deletes, exports and imports them and forgets everything; the site installs and opens offline.
 **Success Criteria:** spec §6 holds end to end in Playwright (save, reload, export, import, forget, offline); storage that refuses still lets the visitor continue; Lighthouse and axe budgets pass.
 **Tests:** `src/lib/storage/*.test.ts` (node, fake-indexeddb), `src/components/profiles/*.browser.test.ts`, `e2e/*.spec.ts`, Lighthouse CI.
-**Status:** Not Started
+**Status:** Complete
 
 ### Task 14: The profile store
 

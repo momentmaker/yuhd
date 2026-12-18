@@ -4,21 +4,37 @@
   "type": "module",
   "license": "AGPL-3.0-only",
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro check && astro build",
+    "dev": "pnpm --filter @yuhd/engine build && astro dev",
+    "build": "astro check && astro build && node scripts/postbuild.ts",
     "preview": "astro preview",
-    "check": "astro check",
-    "test": "vitest run"
+    "check": "astro check && svelte-check --tsconfig ./tsconfig.svelte.json --fail-on-warnings",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "lighthouse": "lhci autorun",
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
+    "@astrojs/svelte": "9.1.7",
+    "@fontsource-variable/noto-serif-sc": "5.3.2",
     "@fontsource-variable/ysabeau": "5.3.1",
     "@fontsource-variable/ysabeau-sc": "5.3.1",
+    "@yuhd/engine": "workspace:*",
     "astro": "7.5.2",
-    "@fontsource-variable/noto-serif-sc": "5.3.2"
+    "idb": "8.0.4",
+    "svelte": "5.61.1"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.14.1",
+    "@lhci/cli": "0.18.0",
+    "@playwright/test": "1.66.0",
+    "@sveltejs/vite-plugin-svelte": "7.3.3",
+    "@vitest/browser-playwright": "5.1.2",
+    "fake-indexeddb": "6.2.9",
+    "svelte-check": "4.8.1",
     "typescript": "6.0.3",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "vitest-browser-svelte": "3.1.0",
+    "wrangler": "4.176.0"
   }
 }

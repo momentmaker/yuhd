@@ -230,7 +230,10 @@ export class SkyRenderer {
   // ---- public controls
 
   resize(width: number, height: number, horizonY: number): void {
-    this.dpr = Math.min(window.devicePixelRatio || 1, width < 700 ? 1.75 : 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, width < 700 ? 1.75 : 2);
+    const was = this.layout;
+    if (dpr === this.dpr && width === was.width && height === was.height && horizonY === was.horizonY) return;
+    this.dpr = dpr;
     this.layout = { width, height, horizonY, scale: 1, az0: this.facing() };
     for (const c of [this.canvas, this.deep, this.lines, this.markLayer]) {
       c.width = Math.round(width * this.dpr);
@@ -298,6 +301,11 @@ export class SkyRenderer {
   /** Boxes the arc and meridian should part around, in stage pixels. */
   setMasks(rects: Rect[]): void {
     this.masks = rects;
+  }
+
+  /** Draws a frame now if the loop is not running (reduced motion), so changed masks show at once. */
+  redraw(): void {
+    this.drawOnce();
   }
 
   /** The bodies of a kept birth chart, drawn as faint marks on today's arc. */
@@ -553,22 +561,24 @@ export class SkyRenderer {
       const b = this.grains[i] as SkyPoint;
       const h = this.altAz(b.ra, b.dec, lst);
       if (h.alt < 0) continue;
-      const a = b.alpha * this.fade(h.alt) * starFactor;
-      c.fillStyle = b.warm ? `rgba(236,220,200,${a})` : `rgba(200,210,236,${a})`;
+      c.globalAlpha = b.alpha * this.fade(h.alt) * starFactor;
+      c.fillStyle = b.warm ? 'rgb(236,220,200)' : 'rgb(200,210,236)';
       for (const p of this.screen(h.alt, h.az)) c.fillRect(p.x, p.y, 1, 1);
     }
     c.globalCompositeOperation = 'source-over';
+    c.fillStyle = 'rgb(240,236,226)';
     for (let i = 0; i < this.field.length; i += every) {
       const s = this.field[i] as SkyPoint;
       const h = this.altAz(s.ra, s.dec, lst);
       if (h.alt < 0) continue;
-      c.fillStyle = `rgba(240,236,226,${s.alpha * this.fade(h.alt) * starFactor})`;
+      c.globalAlpha = s.alpha * this.fade(h.alt) * starFactor;
       for (const p of this.screen(h.alt, h.az)) {
         c.beginPath();
         c.arc(p.x, p.y, s.size, 0, TAU);
         c.fill();
       }
     }
+    c.globalAlpha = 1;
   }
 
   private paintHillsIfNeeded(tint: Rgb): void {

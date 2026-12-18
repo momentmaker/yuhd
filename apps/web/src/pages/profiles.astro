@@ -1,0 +1,16 @@
+---
+import Mark from '../components/Mark.astro';
+import ProfilesPage from '../components/profiles/ProfilesPage.svelte';
+import SiteFooter from '../components/SiteFooter.astro';
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Your profiles · yuhd" description="The birth details this browser keeps for you." path="/profiles" noindex>
+  <header class="page-head">
+    <a class="brand" href="/" aria-label="yuhd, home"><Mark />yuhd</a>
+  </header>
+  <main>
+    <ProfilesPage client:only="svelte" />
+  </main>
+  <SiteFooter />
+</Base>

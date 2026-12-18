@@ -1,6 +1,6 @@
 {
   "name": "@yuhd/engine",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
@@ -28,6 +28,6 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
-    "tyme4ts": "1.5.6"
+    "tyme4ts": "1.5.7"
   }
 }

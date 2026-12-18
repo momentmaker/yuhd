@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "yuhd",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-12-18",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "none",
+    "html_handling": "auto-trailing-slash",
+    // An explicit list turns off the navigate-header heuristic, so every unmatched path reaches the Worker.
+    "run_worker_first": ["/api/*"]
+  }
+}

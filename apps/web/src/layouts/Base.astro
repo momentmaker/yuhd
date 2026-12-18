@@ -8,9 +8,14 @@ import '../styles/global.css';
 interface Props {
   title: string;
   description: string;
+  /** The page's own path, for the canonical and social URLs. */
+  path?: string;
+  noindex?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, path = '/', noindex = false } = Astro.props;
+const canonical = new URL(path, 'https://yuhd.com').toString();
+const image = 'https://yuhd.com/og.png';
 ---
 
 <!doctype html>
@@ -22,9 +27,38 @@ const { title, description } = Astro.props;
     <meta name="theme-color" content="#03050b" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {!noindex && <link rel="canonical" href={canonical} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="yuhd" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    <link rel="preconnect" href="https://analytics.walktalkmeditate.org" />
+    <script
+      is:inline
+      defer
+      src="https://analytics.walktalkmeditate.org/script.js"
+      data-website-id="eb1b5920-d138-4b0a-b110-8b5ab11bc090"
+      data-domains="yuhd.com"
+      data-exclude-search="true"
+      data-exclude-hash="true"
+      data-do-not-track="true"></script>
   </head>
   <body>
     <slot />
+    <script>
+      import '../scripts/register-sw';
+    </script>
   </body>
 </html>

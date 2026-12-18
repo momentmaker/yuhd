@@ -45,6 +45,13 @@ describe('engine client over a message port', () => {
     });
   });
 
+  it('rejects a request that cannot be cloned with invalid-input and stays usable', async () => {
+    const withFunction = { ...gandhi, note: () => 'not cloneable' } as unknown as BirthInput;
+    await expect(engine.chart(withFunction)).rejects.toMatchObject({ code: 'invalid-input' });
+    const next = await engine.chart(gandhi);
+    expect(next.status).toBe('ok');
+  });
+
   it('drops a stale chart when a newer one was requested', async () => {
     const [first, second] = await Promise.all([engine.chart(gandhi), engine.chart({ ...gandhi, sex: 'female' })]);
     expect(first.status).toBe('stale');
@@ -248,5 +255,12 @@ describe('request handler', () => {
   ])('rejects positions with %s naming the field', async (_title, fields, field) => {
     const response = await createRequestHandler(sharedRuntime)({ id: 3, type: 'positions', ...fields });
     expect(response).toMatchObject({ id: 3, ok: false, error: { code: 'invalid-input', detail: { field } } });
+  });
+});
+
+describe('the ./worker entry', () => {
+  it('names no source worker, so a site bundler cannot emit a second worker', async () => {
+    const source = await import('../../src/worker/client.ts?raw');
+    expect(source.default).not.toContain("'./worker.ts'");
   });
 });

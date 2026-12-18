@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Me · yuhd (chart page mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ysabeau:ital,wght@0,300..620;1,300..620&family=Ysabeau+SC:wght@400..620&family=Noto+Serif+SC:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="chart.css">
+</head>
+<body>
+<a class="skip" href="#charts">Skip to the charts</a>
+<nav class="top" aria-label="Site">
+  <a class="brand" href="#">yuhd<i aria-hidden="true"></i></a>
+  <span class="sp"></span>
+  <a class="quiet edit" href="#">Edit birth details</a>
+  <a class="quiet" href="#">Your profiles</a>
+  <button class="switch" type="button" aria-haspopup="listbox"><span>Me</span><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+</nav>
+
+<div class="band" aria-hidden="true"><svg class="band-svg"></svg><span class="band-name"></span></div>
+
+<header class="hero">
+  <svg class="sky" role="img" aria-label=""></svg>
+  <div class="who">
+    <h1 class="name">Me</h1>
+    <p class="confirm"></p>
+    <p class="conv"><span class="conv-text"></span> · <a class="quiet" href="#conventions">change</a></p>
+    <p class="warn" hidden></p>
+  </div>
+  <div class="tags" aria-hidden="true"></div>
+</header>
+
+<section class="lit" aria-labelledby="lit-title">
+  <h2 id="lit-title" class="sr"></h2>
+  <div class="three"></div>
+  <div class="bodies" role="group" aria-label="Touch a body to light it">
+    <span class="ask">Touch a body to light it</span>
+    <div class="body-list"></div>
+  </div>
+</section>
+
+<section class="failed" hidden aria-live="polite">
+  <p class="failed-title">The sky engine couldn't start in this browser.</p>
+  <p class="failed-why">This browser blocked the engine's worker, so your charts can't be drawn here yet. Your birth details are kept on this device.</p>
+  <button class="ember" type="button">Try again<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+</section>
+
+<section class="now" aria-labelledby="now-title">
+  <h2 id="now-title" class="headline">Right now</h2>
+  <ol class="now-list"></ol>
+  <h3 class="ahead-title">Turning points ahead</h3>
+  <ol class="ahead-list"></ol>
+</section>
+
+<main id="charts">
+  <section class="chart hd" aria-labelledby="hd-title">
+    <div class="chart-head"><h2 id="hd-title" class="title">Human Design</h2><p class="meta hd-meta"></p></div>
+    <div class="chart-body">
+      <figure class="fig"><svg class="bodygraph" viewBox="0 0 520 560" role="img" aria-label="Bodygraph. The facts list beside it says the same."></svg>
+        <figcaption class="lights"><span class="li design">design, about three months before</span><span class="li personality">personality, at birth</span></figcaption></figure>
+      <div class="facts" data-system="human-design"></div>
+    </div>
+  </section>
+
+  <section class="chart jy" aria-labelledby="jy-title">
+    <div class="chart-head"><h2 id="jy-title" class="title">Jyotish</h2><p class="meta jy-meta"></p></div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Divisional chart"><button type="button" data-varga="d1">D1</button><button type="button" data-varga="d9">D9</button><button type="button" data-varga="d10">D10</button></div>
+      <div class="seg" role="group" aria-label="Chart style"><button type="button" data-style="south">South Indian</button><button type="button" data-style="north">North Indian</button></div>
+    </div>
+    <div class="chart-body">
+      <figure class="fig"><svg class="rasi" viewBox="0 0 480 480" role="img" aria-label="Jyotish chart. The facts list beside it says the same."></svg></figure>
+      <div class="facts" data-system="jyotish"></div>
+    </div>
+  </section>
+
+  <section class="chart bz" aria-labelledby="bz-title">
+    <div class="chart-head"><h2 id="bz-title" class="title">BaZi</h2><p class="meta bz-meta"></p></div>
+    <div class="chart-body">
+      <figure class="fig">
+        <div class="pillars"></div>
+        <svg class="balance" viewBox="0 0 440 120" role="img" aria-label="Element balance"></svg>
+        <svg class="luck" viewBox="0 0 440 110" role="img" aria-label="Luck pillars"></svg>
+      </figure>
+      <div class="facts" data-system="bazi"></div>
+    </div>
+  </section>
+
+  <details class="conventions" id="conventions">
+    <summary><span class="title-s">Conventions</span><span class="meta">for practitioners: change how the charts are computed</span></summary>
+    <div class="conv-grid"></div>
+    <p class="note">A change recomputes the chart and is saved with this profile. The line under your name then says "changed from default".</p>
+  </details>
+</main>
+
+<footer class="foot"><span>yuhd · engine 0.1.1</span><a class="quiet" href="#">Your profiles</a><a class="quiet" href="#">Source</a></footer>
+
+<svg class="threads" aria-hidden="true"></svg>
+<script src="data.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>

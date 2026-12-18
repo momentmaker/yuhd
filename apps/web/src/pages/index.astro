@@ -3,13 +3,12 @@ import GateWheel from '../components/GateWheel.astro';
 import Mark from '../components/Mark.astro';
 import NakshatraWheel from '../components/NakshatraWheel.astro';
 import Pillars from '../components/Pillars.astro';
+import SiteFooter from '../components/SiteFooter.astro';
 import Base from '../layouts/Base.astro';
-import { CITIES } from '../scripts/sky/places';
-
-const today = new Date().toISOString().slice(0, 10);
 ---
 
 <Base
+  path="/"
   title="yuhd · one sky, three readings"
   description="The real sky over you right now, read three ways: Jyotish, Human Design and BaZi. Computed in your browser, every line pointing back to the sky."
 >
@@ -85,36 +84,94 @@ const today = new Date().toISOString().slice(0, 10);
         <h2 id="yours-title" data-form-title>Now read yours.</h2>
         <p class="sentence">
           <label for="born-date">I was born on</label>
-          <input id="born-date" name="date" type="date" min="1900-01-01" max={today} required />
+          <input id="born-date" name="date" type="date" min="1800-01-01" required />
           <span class="break"></span>
           <label for="born-time">at</label>
           <input id="born-time" name="time" type="time" value="" />
           <label for="born-place">in</label>
-          <input id="born-place" name="place" list="cities" placeholder="city" autocomplete="off" required />
+          <input
+            id="born-place"
+            name="place"
+            type="text"
+            placeholder="city"
+            autocomplete="off"
+            spellcheck="false"
+            required
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="place-results"
+          />
         </p>
-        <datalist id="cities">{CITIES.map((c) => <option value={c.name} />)}</datalist>
-        <label class="unknown"><input class="unknown-box" type="checkbox" name="unknown" /> I don't know the time</label>
-        <div class="actions">
+        <ul class="place-results" id="place-results" role="listbox" aria-label="Places" data-place-results hidden></ul>
+        <p class="place-note" role="status" data-place-note></p>
+        <fieldset class="time-mode">
+          <legend class="visually-hidden">How sure are you of the time?</legend>
+          <label><input type="radio" name="mode" value="exact" checked /> exact</label>
+          <label><input type="radio" name="mode" value="rough" /> roughly</label>
+          <label><input type="radio" name="mode" value="unknown" /> I don't know</label>
+        </fieldset>
+        <p class="rough" data-rough hidden>
+          <label class="visually-hidden" for="born-rough">How rough</label>
+          <select id="born-rough" name="rough">
+            <option value="15">give or take 15 minutes</option>
+            <option value="60" selected>give or take an hour</option>
+            <option value="180">give or take 3 hours</option>
+            <option value="night">sometime at night (midnight to 6 AM)</option>
+            <option value="morning">in the morning (6 AM to noon)</option>
+            <option value="afternoon">in the afternoon (noon to 6 PM)</option>
+            <option value="evening">in the evening (6 PM to midnight)</option>
+          </select>
+        </p>
+        <fieldset class="sex">
+          <legend>For BaZi luck pillars</legend>
+          <label><input type="radio" name="sex" value="female" /> female</label>
+          <label><input type="radio" name="sex" value="male" /> male</label>
+          <label><input type="radio" name="sex" value="" checked /> skip</label>
+          <p class="why">This only sets which way your BaZi luck pillars run. Skip it and we leave them out.</p>
+        </fieldset>
+        <p class="label-field">
+          <label for="born-label">Name this sky</label>
+          <input id="born-label" name="label" type="text" maxlength="60" placeholder="optional" autocomplete="off" />
+        </p>
+        <div class="actions" data-form-actions>
           <button class="go" type="submit" data-go>
             <span data-go-label>Read my sky</span>
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10h13M11 4.5 16.5 10 11 15.5"></path></svg>
           </button>
           <button class="back" type="button" data-back hidden>Back to tonight</button>
         </div>
-        <p class="keep" data-keep-row hidden>
-          <button class="back" type="button" data-keep>Keep this sky on this device</button>
-        </p>
+        <div class="confirm" data-confirm hidden>
+          <p class="confirm-place" data-confirm-place></p>
+          <p class="confirm-text" data-confirm-text aria-live="polite"></p>
+          <p class="fold" data-fold hidden>
+            <button class="back" type="button" data-fold-choice="earlier">The first time</button>
+            <button class="back" type="button" data-fold-choice="later">The second time</button>
+          </p>
+          <div class="actions">
+            <button class="go" type="button" data-confirm-yes>
+              <span>Looks right</span>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10h13M11 4.5 16.5 10 11 15.5"></path></svg>
+            </button>
+            <button class="back" type="button" data-confirm-change>Change</button>
+          </div>
+        </div>
         <p class="keep" data-kept-row hidden>
-          Kept in this browser only. <button class="back" type="button" data-forget>Forget it</button>
+          <span data-kept-text>Kept on this device.</span>
+          <a class="back" href="/profiles" data-profiles-link>Your profiles</a>
+          <button class="back" type="button" data-forget>Forget it</button>
         </p>
-        <p class="stays">Your chart stays in this browser.</p>
+        <p class="stays" role="status" data-notice>Your chart stays in this browser.</p>
         <p class="form-error" data-error role="alert"></p>
       </form>
     </section>
 
     <section class="coming" aria-labelledby="coming-title">
       <h2 id="coming-title">Coming up in the sky</h2>
-      <p class="for-you" data-for-you hidden></p>
+      <p class="for-you" data-for-you hidden>
+        <span data-for-you-text></span>{' '}
+        <a href="/profiles" data-for-you-profiles hidden>Your profiles</a>
+      </p>
       <ol class="events" data-events></ol>
     </section>
 
@@ -211,16 +268,24 @@ const today = new Date().toISOString().slice(0, 10);
     </section>
   </main>
 
-  <footer class="foot">
-    <p>yuhd · one sky, three readings</p>
+  <SiteFooter>
     <p>
-      This preview places the planets with a simplified model, good to a fraction of a degree. Charts will be computed
+      This sky places the planets with a simplified model, good to a fraction of a degree. Charts will be computed
       with the full Swiss Ephemeris engine.
     </p>
-  </footer>
+  </SiteFooter>
 </Base>
 
 <script>
   import { startHome } from '../scripts/home';
   startHome();
+</script>
+
+<script>
+  import { attachBirthForm } from '../scripts/birth-form';
+  import { loadPlaces } from '../lib/places/places';
+  import placesUrl from '../data/places.json?url';
+
+  const form = document.querySelector<HTMLFormElement>('[data-form]');
+  if (form) attachBirthForm(form, { places: () => loadPlaces(placesUrl) });
 </script>

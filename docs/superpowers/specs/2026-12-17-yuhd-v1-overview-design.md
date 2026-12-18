@@ -38,7 +38,7 @@ yuhd reads a person's birth moment through three traditions at once: **Jyotish**
 | **v1** | Sky engine for the three systems, birth-time sensitivity, stated conventions; birth details with time-zone confirmation; chart pages with plain-language meanings; profiles on the device with export, import and "forget everything"; the reading menu, voice options and child mode; the shared prompt builder; three AI paths (copy, your own key with many providers, free Opus); every sentence linked to the sky, with fact-checking and paste-back; print keepsake; live-sky design |
 | **v1.1** | Astrocartography with three-tradition geography; the reference library (one public page per gate, nakshatra, day master and channel) |
 | **Later** | Gallery of notable people who have passed away, read through the exact public pipeline; Pairs (two charts across three systems); your sigil share card; chart as sound; turning-points calendar export; "Ask the three"; engine on npm plus an MCP server; donations (sliding-scale); translations |
-| **Not doing** | Accounts; storing charts or readings on our servers; any "reading about someone else" flow; payments in v1; celebrity pages |
+| **Not doing** | Accounts; storing charts or readings on our servers; readings framed as about another adult (profiles may hold anyone's birth details; phase 3b decides how readings treat them); payments in v1; celebrity pages |
 
 ## 4. Architecture
 
@@ -68,7 +68,7 @@ yuhd Worker (same origin, Cloudflare Workers with static assets)
 The engine is one package that runs in browsers and Node, with three layers on top of a shared position core.
 
 **Position core.**
-- Swiss Ephemeris compiled to WASM. Production uses our own pinned build of SE 2.10.04 with the DE441 `.se1` files. The prototype uses `swisseph-wasm` 1.1.0. We reproduced its 1.0.0 release byte for byte from source, and 1.1.0 fixed our report #9.
+- Swiss Ephemeris compiled to WASM. Production uses our own pinned build of SE 2.10.04 with the DE441 `.se1` files. The evaluation used `swisseph-wasm`; we reproduced its 1.0.0 release byte for byte from source, and 1.1.0 fixed our report #9.
 - The core exposes positions, houses, sidereal time, equation of time and time-scale conversion.
 - It surfaces Swiss's return flags, so a silent fallback to the Moshier ephemeris becomes a visible warning.
 - Input before 1972 is treated as UT1.
@@ -206,6 +206,7 @@ Adding a provider means a pull request. Arbitrary custom endpoints are not allow
   - request `navigator.storage.persist()`;
   - make the site installable as a PWA;
   - right after a reading, prompt the visitor to download it, print it or email it to themselves.
+- Analytics: Umami page views only (no query, hash or Do Not Track visitors), stated in the site's data note
 
 ### 4.6 Content
 
@@ -259,9 +260,9 @@ Each phase gets its own spec, then a plan, then a build.
 
 1. **Sky engine:** §4.1, with the golden suite.
 2. **Design:** Impeccable `init` to write PRODUCT.md, then a new visual world, the logo and the live sky. Runs in parallel with phase 1.
-3. **The site:** §4.2–4.6 and the copy and own-key paths.
+3. **The site,** split into 3a (site, charts, profiles and the yuhd.com cutover), 3b (readings: prompt builder, copy and own-key paths, citations, paste-back, keepsake) and 3c (meanings)
 4. **Free reading service:** the Worker in §4.4 path 3.
-5. **Launch:** domain cutover, retiring the previous stack, Hacker News.
+5. **Launch:** Hacker News (the domain cutover and the old stack's retirement moved to 3a)
 
 ## 8. Licenses and attribution
 
@@ -277,7 +278,7 @@ Each phase gets its own spec, then a plan, then a build.
 **Upstream reports filed during evaluation** (2026-12-17):
 - tyme4ts [#46](https://github.com/6tail/tyme4ts/issues/46)
 - natalengine [#19](https://github.com/Unforced-Dev/natalengine/issues/19)
-- swisseph-wasm [#9](https://github.com/prolaxu/swisseph-wasm/issues/9) (fixed in 1.1.0)
+- swisseph-wasm [#9](https://github.com/prolaxu/swisseph-wasm/issues/9) (fixed in 1.1.0; upstream then pinned emsdk 6.0.3 and made CI fail on WASM drift, #12)
 - astrology [#2](https://github.com/adarshsrii/astrology/issues/2), [#3](https://github.com/adarshsrii/astrology/issues/3)
 - jyotish [#2](https://github.com/prisriorg/jyotish/issues/2), [#3](https://github.com/prisriorg/jyotish/issues/3)
 - openastrology-library [#1](https://github.com/nikolamilenkovic/openastrology-library/issues/1), [#2](https://github.com/nikolamilenkovic/openastrology-library/issues/2)

@@ -1,0 +1,17 @@
+[
+  {
+    "file": "cities15000.zip",
+    "sha256": "06983a085103c092e15be145473b553c245f45624865715d435ab2b5c5752ab4",
+    "retrieved": "2026-12-18"
+  },
+  {
+    "file": "admin1CodesASCII.txt",
+    "sha256": "e70739fd1214e071a2230a87081a31778b7e25646e9700e1997f37d4cd22ab3a",
+    "retrieved": "2026-12-18"
+  },
+  {
+    "file": "countryInfo.txt",
+    "sha256": "79f8f59ea01cbb40438bf1856dd6c2ff201f03f8fc72d0530b2646aaf603ef04",
+    "retrieved": "2026-12-18"
+  }
+]

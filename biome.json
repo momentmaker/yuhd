@@ -16,6 +16,8 @@
       "!research-local",
       "!docs",
       "!**/test/fixtures",
+      "!**/src/lib/chart/fixtures",
+      "!**/src/data/places.json",
       "!**/wasm/swisseph.mjs",
       "!**/*.md"
     ]
@@ -51,7 +53,7 @@
   },
   "overrides": [
     {
-      "includes": ["**/*.astro"],
+      "includes": ["**/*.astro", "**/*.svelte"],
       "linter": {
         "rules": {
           "correctness": {

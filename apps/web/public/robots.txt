@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /engine-check
+
+Sitemap: https://yuhd.com/sitemap.xml

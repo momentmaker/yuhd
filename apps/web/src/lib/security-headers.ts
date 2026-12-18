@@ -1,0 +1,30 @@
+export const ANALYTICS_ORIGIN = 'https://analytics.walktalkmeditate.org';
+export const UMAMI_WEBSITE_ID = 'eb1b5920-d138-4b0a-b110-8b5ab11bc090';
+
+export type InlineHashes = { scripts: readonly string[]; styles: readonly string[] };
+
+/** The site's one Content Security Policy (spec section 7.2), with the build's inline hashes when there are any. */
+export function contentSecurityPolicy(inline: InlineHashes = { scripts: [], styles: [] }): string {
+  const quoted = (hashes: readonly string[]): string => hashes.map((hash) => ` '${hash}'`).join('');
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'wasm-unsafe-eval' ${ANALYTICS_ORIGIN}${quoted(inline.scripts)}`,
+    "worker-src 'self'",
+    `connect-src 'self' ${ANALYTICS_ORIGIN}`,
+    "img-src 'self' data:",
+    `style-src 'self'${quoted(inline.styles)}`,
+    "font-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ');
+}
+
+export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  'Strict-Transport-Security': 'max-age=31536000',
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+};

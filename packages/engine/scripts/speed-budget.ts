@@ -7,8 +7,18 @@ const WORKER_DIST = new URL('../dist/worker/', import.meta.url);
 const BENCH_WORKER_DIR = new URL('../dist/bench/worker/', import.meta.url);
 const WORKER_ENTRY = 'src/worker/worker.ts';
 const BUDGET_MS = 1000;
-const CPU_SLOWDOWN = 4;
-type Timings = { initMs: number; chartMs: number; sensitivityMs: number; window24hMs: number; window36hMs: number };
+/** A mid-range phone is taken as about 4x slower than the reference desktop (engine spec section 5, R69). */
+const PHONE_SLOWDOWN = 4;
+/** Median reference-kernel time in Chromium on the reference desktop (Apple M5 Pro), measured 2026-12-18. */
+const REFERENCE_KERNEL_MS = 23;
+type Timings = {
+  referenceMs: number;
+  initMs: number;
+  chartMs: number;
+  sensitivityMs: number;
+  window24hMs: number;
+  window36hMs: number;
+};
 type Bench = Timings | { error: string };
 const TASKS: readonly [keyof Timings, string][] = [
   ['chartMs', 'first chart'],
@@ -45,16 +55,27 @@ try {
     console.error(`BENCH FAILED: the shipped worker (dist/worker/${workerFile}) did not run: ${bench.error}`);
     process.exitCode = 1;
   } else {
-    const measured = TASKS.map(([key, label]) => ({ label, ms: bench[key], scaled: bench[key] * CPU_SLOWDOWN }));
+    const speed = REFERENCE_KERNEL_MS / bench.referenceMs;
+    const measured = TASKS.map(([key, label]) => {
+      const onReference = bench[key] * speed;
+      return { label, ms: bench[key], onReference, estimate: onReference * PHONE_SLOWDOWN };
+    });
+    console.log(
+      `reference kernel ${bench.referenceMs.toFixed(0)} ms here, ${REFERENCE_KERNEL_MS} ms on the reference desktop ` +
+        `(this machine runs at ${speed.toFixed(2)}x the reference)`,
+    );
     console.log(
       `shipped worker dist/worker/${workerFile}: init ${bench.initMs.toFixed(0)} ms; ${measured
-        .map((t) => `${t.label} ${t.ms.toFixed(0)} ms (x${CPU_SLOWDOWN} estimate ${t.scaled.toFixed(0)} ms)`)
-        .join(', ')}; budget ${BUDGET_MS} ms at ${CPU_SLOWDOWN}x slower CPU, estimated by scaling`,
+        .map(
+          (t) =>
+            `${t.label} ${t.ms.toFixed(0)} ms (${t.onReference.toFixed(0)} ms on the reference, phone estimate ${t.estimate.toFixed(0)} ms)`,
+        )
+        .join(', ')}; budget ${BUDGET_MS} ms on a phone ${PHONE_SLOWDOWN}x slower than the reference desktop`,
     );
-    const over = measured.filter((t) => t.scaled > BUDGET_MS);
+    const over = measured.filter((t) => t.estimate > BUDGET_MS);
     if (over.length > 0) {
       console.error(
-        `OVER BUDGET: each scaled estimate must be at most ${BUDGET_MS} ms (${over.map((t) => t.label).join(', ')})`,
+        `OVER BUDGET: each phone estimate must be at most ${BUDGET_MS} ms (${over.map((t) => t.label).join(', ')})`,
       );
       process.exitCode = 1;
     }

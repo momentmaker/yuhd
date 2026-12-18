@@ -1,0 +1,18 @@
+---
+import SiteFooter from '../components/SiteFooter.astro';
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Engine check · yuhd" description="Checks that the chart engine runs in this browser." path="/engine-check" noindex>
+  <main class="plain">
+    <h1>Engine check</h1>
+    <p>This page starts the chart engine in your browser and computes one chart for noon UTC on January 1, 2000, at Greenwich. The chart is computed here; nothing about it is sent.</p>
+    <p data-engine-status role="status">Starting the engine…</p>
+    <p><button class="back" type="button" data-engine-retry hidden>Try again</button></p>
+  </main>
+  <SiteFooter />
+</Base>
+
+<script>
+  import '../scripts/engine-check';
+</script>

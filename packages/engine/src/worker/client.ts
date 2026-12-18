@@ -1,4 +1,4 @@
-import { EngineError } from '../core/errors.ts';
+import { EngineError, messageOf } from '../core/errors.ts';
 import type { Body, Position, SwissInfo, Zodiac } from '../core/types.ts';
 import type { BirthInput, ChartEnvelope, ConventionsOverride, Sensitivity } from '../envelope/types.ts';
 import type { TimingReport } from '../timing/types.ts';
@@ -29,10 +29,9 @@ type Pending = {
 };
 type Unsent = Request extends infer R ? (R extends Request ? Omit<R, 'id'> : never) : never;
 
-/** Without a URL, a bundler builds the worker from source (dev, tests, bench); production passes the dist/worker entry URL. */
-export function createEngineWorker(url?: string | URL): Worker {
-  if (url !== undefined) return new Worker(url, { type: 'module' });
-  return new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+/** Starts the shipped engine worker: pass the URL of dist/worker's entry as the site serves it. */
+export function createEngineWorker(url: string | URL): Worker {
+  return new Worker(url, { type: 'module' });
 }
 
 function workerFailure(event: Event): EngineError {
@@ -45,7 +44,7 @@ function workerFailure(event: Event): EngineError {
   );
 }
 
-export function createEngine(port: EnginePort = createEngineWorker()): EngineClient {
+export function createEngine(port: EnginePort): EngineClient {
   let nextId = 1;
   const pending = new Map<number, Pending>();
   const latest = new Map<Request['type'], number>();
@@ -77,10 +76,16 @@ export function createEngine(port: EnginePort = createEngineWorker()): EngineCli
   const send = <T>(request: Unsent): Promise<Outcome<T>> => {
     if (closed) return Promise.reject(closed);
     const id = nextId++;
+    try {
+      port.postMessage({ ...request, id } as Request);
+    } catch (error) {
+      return Promise.reject(
+        new EngineError('invalid-input', `the engine could not be sent this request: ${messageOf(error)}`),
+      );
+    }
     latest.set(request.type, id);
     return new Promise((resolve, reject) => {
       pending.set(id, { type: request.type, resolve: resolve as (o: Outcome<unknown>) => void, reject });
-      port.postMessage({ ...request, id } as Request);
     });
   };
   return {

@@ -14,6 +14,8 @@ yuhd's sky engine: Swiss Ephemeris positions, Jyotish, Human Design and BaZi cha
 | `assets/__vite-browser-external-<hash>.js` | A stub for the glue's Node branch. Browsers never fetch it. |
 | `.vite/manifest.json` | The build manifest. `manifest["src/worker/worker.ts"].file` names the worker entry. Read it at deploy time; browsers never fetch it. |
 
+WASM gzip (level 9): 197,697 B of the 200,000 B budget, measured 2026-12-18.
+
 Every asset URL inside the worker is relative to the worker script (Vite `base: './'`), so the folder works under any path, for example `/engine/`.
 
 ## Serving it (Phase 3)
@@ -26,7 +28,7 @@ Every asset URL inside the worker is relative to the worker script (Vite `base: 
    - `script-src` includes `'wasm-unsafe-eval'`, because the worker compiles the WASM bytes with `WebAssembly.compile`;
    - `connect-src` allows the engine path, because the worker fetches the `.wasm` and `.se1` files.
 5. Add a Cloudflare Compression Rule for `*.se1` under the engine path. Cloudflare compresses only listed content types, and `.se1` is `application/octet-stream`; without the rule the two files go out raw (about 2.17 MB instead of about 2.03 MB gzip).
-6. The engine needs a secure context (HTTPS, or localhost in development): it verifies its files with `crypto.subtle`, which browsers provide only there. Elsewhere `init()` rejects with `wasm-load-failed`, saying a secure context is needed.
+6. The engine needs a secure context (HTTPS, or localhost in development): it verifies its files with `crypto.subtle`, which browsers provide only there. Elsewhere `init()` rejects with `wasm-load-failed` or `ephemeris-load-failed` (whichever file check runs first), and the message says a secure context is needed.
 
 ## Public API
 
@@ -34,11 +36,13 @@ Every asset URL inside the worker is relative to the worker script (Vite `base: 
 
 This entry loads no engine code, only the client and the error class, so the page stays small.
 
-- `createEngineWorker(url?)` starts the module worker. Pass the shipped worker's URL in production. Without a URL it uses `new Worker(new URL('./worker.ts', import.meta.url))`, which a bundler builds from source; that path is for development, tests and the bench. A bundler that sees this default may still emit a source-built worker chunk even when you always pass a URL.
-- `createEngine(port?)` wraps a worker (or any `MessagePort`-like port) and returns an `EngineClient`:
+- `createEngineWorker(url)` starts the module worker from the shipped worker's URL. The URL is required: this entry names no source worker, so a site bundler never emits one. Tests and the bench use `src/worker/dev-worker.ts`, which builds the worker from source.
+- `createEngine(port)` wraps a worker (or any `MessagePort`-like port) and returns an `EngineClient`:
   - `init()`, `chart(input, conventions?)`, `sensitivity(input, conventions?)`, `timing(envelope, asOfUtc, horizonYears?)`, `positions(utc, bodies, zodiac)`. Each resolves to `{ status: 'ok', value }`, or to `{ status: 'stale' }` when a newer request of the same kind was sent before it finished; ignore stale results.
   - Failures reject with `EngineError`, whose `code` is one of `invalid-input` (with `detail.field` naming the field), `wasm-load-failed`, `ephemeris-load-failed`, `swiss-error` or `internal`.
   - If the worker fails to load or throws, every pending request rejects with `wasm-load-failed`, and so does every later one: start a new engine to retry. A reply the page cannot read fails the requests then pending the same way, and the engine stays usable.
+  - After such a failure, call `terminate()` on the old client before creating a new one, so the dead worker's memory is released.
+  - A request the structured-clone algorithm cannot copy (for example, one holding a function) rejects with `invalid-input` and leaves no pending entry.
   - `terminate()` stops the worker, settles pending requests as stale and makes later requests reject.
 - `EngineError`, and the types `EngineErrorCode`, `EngineClient`, `EnginePort`, `Outcome`.
 

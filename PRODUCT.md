@@ -47,16 +47,17 @@ Success means:
 
 **v1.1:** astrocartography; the public reference library (one page per gate, nakshatra, day master and channel).
 
-**Not doing:** accounts; storing charts or readings on our servers; any reading about someone else; payments in v1; celebrity pages.
+**Not doing:** accounts; storing charts or readings on our servers; readings framed as about another adult (profiles may hold anyone's birth details; phase 3b decides how readings treat them); payments in v1; celebrity pages.
 
 **Constraints:**
 
 - Each AI path states plainly where data goes. "Nothing leaves your device" is said only where it is true.
-- The Content Security Policy allows only the site's origin, the preset AI providers and `localhost`. Adding a provider takes a pull request.
+- The Content Security Policy allows only the site's origin, the Umami analytics origin, the preset AI providers and `localhost`. Adding a provider takes a pull request.
 - Readings never cover lifespan or death timing, medical claims, pregnancy or fertility predictions, or investment advice. Crisis-like messages get care and support resources.
 - Engine at most about 2.5 MB gzipped, loaded lazily; first chart within 1 s of the engine loading on a mid-range phone.
 - Mobile-first and smooth on mid-range phones; animation pauses when the page is hidden; text stays readable before WebGL arrives.
 - English only in v1, in American spelling. Translations come later.
+- Page views are counted with Umami, without cookies; nothing else tracks.
 
 **Terminology:** _chart envelope_ (the versioned chart JSON), _conventions_, _sensitivity window_, _ticks_ (reading menu choices), _voice_ (gentle, straight talk, poetic), _the three paths_ (copy, your own key, free reading), _citation tags_ such as `⟦hd:gate:34.2⟧`, _paste-back_, _keepsake_, _profile_.
 

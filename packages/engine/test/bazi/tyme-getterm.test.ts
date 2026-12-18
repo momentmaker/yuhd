@@ -36,7 +36,7 @@ const AFFECTED: [number, string][] = [
 ];
 const month = (t: SolarTime): string => t.getLunarHour().getEightChar().getMonth().getName();
 
-describe('tyme4ts getTerm() patch (upstream 46)', () => {
+describe('tyme4ts getTerm() after the term, before midnight (fixed upstream in 1.5.7, issue 46)', () => {
   it('gives 1883-10-08 23:30 (UTC+8) the 壬戌 month', () => {
     const t = SolarTime.fromYmdHms(1883, 10, 8, 23, 30, 0);
     expect([t.getTerm().getName(), month(t)]).toEqual(['寒露', '壬戌']);
@@ -67,5 +67,13 @@ describe('tyme4ts getTerm() patch (upstream 46)', () => {
       }
     }
     expect(misses).toEqual([]);
+  });
+});
+
+describe.runIf(typeof process !== 'undefined' && !!process.versions?.node)('tyme4ts version', () => {
+  it('is 1.5.7, the first release with the getTerm() fix', async () => {
+    const { readFileSync } = await import('node:fs');
+    const pkg = JSON.parse(readFileSync(new URL('../../node_modules/tyme4ts/package.json', import.meta.url), 'utf8'));
+    expect(pkg.version).toBe('1.5.7');
   });
 });

@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import { ANALYTICS_ORIGIN, contentSecurityPolicy, SECURITY_HEADERS } from './security-headers.ts';
+
+describe('content security policy', () => {
+  it('allows the engine, Umami and nothing inline by default', () => {
+    const csp = contentSecurityPolicy();
+    expect(csp).toContain(`script-src 'self' 'wasm-unsafe-eval' ${ANALYTICS_ORIGIN}`);
+    expect(csp).toContain(`connect-src 'self' ${ANALYTICS_ORIGIN}`);
+    expect(csp).toContain("worker-src 'self'");
+    expect(csp).toContain("style-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).not.toContain('unsafe-inline');
+  });
+
+  it('quotes inline hashes into script-src and style-src', () => {
+    const csp = contentSecurityPolicy({ scripts: ['sha256-abc='], styles: ['sha256-def='] });
+    expect(csp).toContain(`script-src 'self' 'wasm-unsafe-eval' ${ANALYTICS_ORIGIN} 'sha256-abc='`);
+    expect(csp).toContain("style-src 'self' 'sha256-def='");
+  });
+
+  it('sets HSTS without includeSubDomains and no referrer', () => {
+    expect(SECURITY_HEADERS['Strict-Transport-Security']).toBe('max-age=31536000');
+    expect(SECURITY_HEADERS['Referrer-Policy']).toBe('no-referrer');
+  });
+});
