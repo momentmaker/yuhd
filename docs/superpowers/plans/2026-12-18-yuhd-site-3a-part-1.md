@@ -1818,7 +1818,7 @@ Update Stage 2 **Status** to Complete.
 **Goal:** yuhd.com serves the new site; the old stack is gone.
 **Success Criteria:** the smoke check passes against `https://yuhd.com`; old paths answer 410 or 301; Umami counts a visit; every teardown item is confirmed removed by the maintainer.
 **Tests:** `scripts/smoke.ts` against `https://yuhd.com`; the manual checks in the runbook.
-**Status:** Not Started
+**Status:** In Progress
 
 ### Task 8: Cutover runbook and its execution (controller task, maintainer-gated)
 
@@ -6185,7 +6185,7 @@ Update Stage 5 **Status** to Complete.
 **Goal:** everything the chart page shows, as tested data (facts with citation IDs, sensitivity sentences, window variations, the now strip, conventions, cross-tradition links, "what this is" lines, meaning slots); then approved mockups of the chart page.
 **Success Criteria:** every fact's IDs are in the engine's closed ID set for that chart; window charts never show a guessed value; the maintainer approves the mockups.
 **Tests:** `src/lib/chart/*.test.ts` (node, against envelopes the real engine computes).
-**Status:** Not Started
+**Status:** Complete
 
 ### Task 22: Names, facts and sensitivity sentences
 
