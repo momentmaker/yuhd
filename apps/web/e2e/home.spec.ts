@@ -67,9 +67,14 @@ test('the time slider stays put when the daylight control comes and goes', async
   await page.goto('/?place=Chicago&at=2026-12-18T22:10:00Z&still');
   const lift = page.locator('[data-lift-control]');
   await expect(lift).toBeVisible();
-  const before = await page.locator('#scrub').boundingBox();
-  await page.locator('#scrub').fill('102');
+  const scrub = page.locator('#scrub');
+  const onPage = (): Promise<{ x: number; y: number }> =>
+    scrub.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left + window.scrollX, y: r.top + window.scrollY };
+    });
+  const before = await onPage();
+  await scrub.fill('102');
   await expect(lift).toBeHidden();
-  const after = await page.locator('#scrub').boundingBox();
-  expect({ x: after?.x, y: after?.y }).toEqual({ x: before?.x, y: before?.y });
+  expect(await onPage()).toEqual(before);
 });
