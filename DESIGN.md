@@ -225,11 +225,11 @@ Warm, round, the only filled thing on the page. Ember with Ember Ink text, 24px 
 
 ### Quiet Link
 
-Inherited color, 1px underline in Hairline at 0.22em offset; hover turns the underline Arc Light. "Back to tonight", "Back to now", "Keep this sky on this device" and "Forget it" are buttons styled the same way in Ink 2.
+Inherited color, 1px underline in Hairline at 0.22em offset; hover turns the underline Arc Light. "Back to tonight", "Back to now" and "Forget it" are buttons styled the same way in Ink 2, and "Your profiles" is a quiet link.
 
 ### Sentence Form
 
-The birth moment is written as one sentence ("I was born on __ at __ in __") at Sentence size in Ink 2. Each input is the value itself: italic 420 Starlight Ink, transparent, a 1px Ink 3 bottom rule, Arc Light caret. Hover strengthens the rule to Ink 2; focus turns it Arc Light with a faint arc wash (0.06). Native picker icons are hidden. Below it: an "I don't know the time" checkbox (16px, accent Arc Light), the actions row (gap 18px), the keep row (16px Ink 3), a privacy line in italic Ink 3, and the error line in Error.
+The birth moment is written as one sentence ("I was born on __ at __ in __") at Sentence size in Ink 2. Each input is the value itself: italic 420 Starlight Ink, transparent, a 1px Ink 3 bottom rule, Arc Light caret. Hover strengthens the rule to Ink 2; focus turns it Arc Light with a faint arc wash (0.06). Native picker icons are hidden. Below it: the time mode (exact, roughly or "I don't know"), the actions row (gap 18px), the kept row ("Kept on this device." with "Your profiles" and "Forget it", 16px Ink 3), a privacy line in italic Ink 3, and the error line in Error.
 
 ### Range Controls
 
@@ -257,7 +257,7 @@ After the rewind, stardust (560 points; 320 under 700px wide) gathers over 2600m
 
 ### Kept Sky
 
-A kept birth chart is stored only in the browser. Its bodies return on today's arc as dashed Arc Light rings with italic "your Moon" names in Arc Light Soft, and the for-you line under "Coming up in the sky" names close passes or explains the rings.
+The active profile is stored only in the browser. Its bodies return on today's arc as dashed Arc Light rings with italic "your Moon" names in Arc Light Soft, and the for-you line under "Coming up in the sky" names close passes or explains the rings.
 
 ### Event List
 

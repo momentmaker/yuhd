@@ -1,6 +1,6 @@
 # Chart page mockups (phase 3a, Task 25)
 
-Status: **waiting for the maintainer's approval.** Part 2 of the 3a plan builds the `/chart` page from these mockups once they are approved.
+Status: **approved by the maintainer on 2026-12-18**, with the eight decisions below as drawn. Part 2 of the 3a plan builds the `/chart` page from these mockups.
 
 ## How to open
 
@@ -27,7 +27,7 @@ Resize the window under 860 px for the phone layout. You can also touch a body i
 - Under the hills, three readings of the selected body (Human Design, Jyotish, BaZi) are threaded up to it. The body row closes the first screen.
 - Below come the now strip, then the three charts, each with its facts list, then the conventions panel.
 
-## Decisions to approve
+## Decisions (approved)
 
 1. **The Sun is selected by default.** It is the one body all three traditions read; its solar term sets the BaZi month pillar.
 2. **Two lights for Human Design.** Personality, at birth, is warm arc light (#ffe2b4). Design, about three months before, is a cooler starlight (#cdd8ff). The cool starlight is a new token for DESIGN.md.
