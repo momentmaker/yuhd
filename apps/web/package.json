@@ -10,7 +10,7 @@
     "check": "astro check && svelte-check --tsconfig ./tsconfig.svelte.json --fail-on-warnings",
     "test": "vitest run",
     "e2e": "playwright test",
-    "lighthouse": "lhci autorun",
+    "lighthouse": "node scripts/lighthouse.ts",
     "deploy": "wrangler deploy"
   },
   "dependencies": {
