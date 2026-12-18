@@ -26,6 +26,16 @@ async function deployedHome(): Promise<{ response: Response; html: string }> {
   return { response, html };
 }
 
+/** Each deploy names its engine files afresh, and the edge can serve them a few seconds after the pages. */
+async function deployedFile(path: string, init: RequestInit): Promise<Response> {
+  let response = await get(path, init);
+  for (let attempt = 1; attempt < 12 && response.status === 404; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    response = await get(path, init);
+  }
+  return response;
+}
+
 const { response: home, html } = await deployedHome();
 const csp = home.headers.get('content-security-policy') ?? '';
 expect(home.status === 200, `/ answered ${home.status}`);
@@ -47,7 +57,7 @@ if (dist) {
   const worker = readdirSync(`${dist}/engine`).find((file) => /^worker-.*\.js$/.test(file));
   expect(Boolean(worker), 'no engine worker in dist/engine');
   if (worker) {
-    const response = await get(`/engine/${worker}`, { headers: { 'Sec-Fetch-Mode': 'cors' } });
+    const response = await deployedFile(`/engine/${worker}`, { headers: { 'Sec-Fetch-Mode': 'cors' } });
     expect(response.status === 200, `/engine/${worker} answered ${response.status}`);
     expect((response.headers.get('cache-control') ?? '').includes('immutable'), 'the engine worker is not immutable');
     expect(
