@@ -15,6 +15,7 @@ export const SNAP_PX = 28;
 export const SUNRISE_ALTITUDE = -0.833;
 const SUN_STEP_MS = 10 * MINUTE_MS;
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
 export interface Moment {
   at: number;
@@ -82,6 +83,9 @@ export function stepMoment(moments: readonly Moment[], at: number, direction: -1
 
 const plural = (n: number, unit: string): string => `${n} ${unit}${n === 1 ? '' : 's'}`;
 
+/** Under a minute from the ruler's zero is the zero itself: the readout says so and the way back hides. */
+export const atZero = (ms: number): boolean => Math.abs(ms) < MINUTE_MS;
+
 /** An offset split the way a person says it: hours and minutes under a day, days and hours past it. */
 function parts(ms: number): { days: number; hours: number; minutes: number } {
   const abs = Math.abs(ms);
@@ -91,9 +95,20 @@ function parts(ms: number): { days: number; hours: number; minutes: number } {
   return { days: Math.floor(hours / 24), hours: hours % 24, minutes: 0 };
 }
 
-/** The readout: "now", "+3 h 20 min", "−2 days 4 h". */
-export function offsetWords(ms: number): string {
-  if (Math.abs(ms) < MINUTE_MS) return 'now';
+/** The same split, spelled out for a screen reader: "2 days 4 hours". */
+function spokenParts(ms: number): string {
+  const { days, hours, minutes } = parts(ms);
+  const words = [
+    days ? plural(days, 'day') : '',
+    hours ? plural(hours, 'hour') : '',
+    minutes ? plural(minutes, 'minute') : '',
+  ];
+  return words.filter(Boolean).join(' ');
+}
+
+/** The readout: "now" (or the zero's own word), "+3 h 20 min", "−2 days 4 h". */
+export function offsetWords(ms: number, zeroWord = 'now'): string {
+  if (atZero(ms)) return zeroWord;
   const sign = ms < 0 ? '−' : '+';
   const { days, hours, minutes } = parts(ms);
   const said = days
@@ -104,17 +119,30 @@ export function offsetWords(ms: number): string {
 
 /** What the slider says to a screen reader: "3 hours 20 minutes ahead", then the moment's sentence when on one. */
 export function sliderValueText(ms: number, moment: Moment | null): string {
-  let said = 'now';
-  if (Math.abs(ms) >= MINUTE_MS) {
-    const { days, hours, minutes } = parts(ms);
-    const words = [
-      days ? plural(days, 'day') : '',
-      hours ? plural(hours, 'hour') : '',
-      minutes ? plural(minutes, 'minute') : '',
-    ];
-    said = `${words.filter(Boolean).join(' ')} ${ms > 0 ? 'ahead' : 'back'}`;
-  }
+  const said = atZero(ms) ? 'now' : `${spokenParts(ms)} ${ms > 0 ? 'ahead' : 'back'}`;
   return moment ? `${said}. ${moment.sentence}` : said;
+}
+
+/** The same around a birth: "at your arrival", "3 hours after your arrival", "2 days before your arrival". */
+export function arrivalValueText(ms: number, moment: Moment | null): string {
+  const said = atZero(ms) ? 'at your arrival' : `${spokenParts(ms)} ${ms > 0 ? 'after' : 'before'} your arrival`;
+  return moment ? `${said}. ${moment.sentence}` : said;
+}
+
+/** An offset in one rounded unit, as a title says it: minutes under an hour, hours under a day, otherwise days. */
+function roundedWords(ms: number): string {
+  const abs = Math.abs(ms);
+  const minutes = Math.round(abs / MINUTE_MS);
+  if (minutes < 60) return plural(minutes, 'minute');
+  const hours = Math.round(abs / HOUR_MS);
+  if (hours < 24) return plural(hours, 'hour');
+  return plural(Math.round(abs / DAY_MS), 'day');
+}
+
+/** The title over a birth's sky: "The sky when you arrived.", "The sky 3 hours after you arrived." */
+export function arrivalTitle(ms: number): string {
+  if (atZero(ms)) return 'The sky when you arrived.';
+  return `The sky ${roundedWords(ms)} ${ms > 0 ? 'after' : 'before'} you arrived.`;
 }
 
 /**
@@ -156,22 +184,33 @@ export function localDays(from: number, to: number, timeZone: string): LocalDay[
   return days;
 }
 
-/** The label under a day's midnight tick: "today", or "fri 19". */
-export function dayLabel(day: LocalDay, todayKey: number): string {
-  return day.key === todayKey ? 'today' : `${WEEKDAYS[day.weekday]} ${day.date}`;
+/** The label under a day's midnight tick: the zero's own day by its word ("today", "born"), others as "fri 19". */
+export function dayLabel(day: LocalDay, zeroKey: number, zeroWord = 'today'): string {
+  return day.key === zeroKey ? zeroWord : `${WEEKDAYS[day.weekday]} ${day.date}`;
 }
+
+/** A zone's wall clock at an instant, read back as UTC fields. */
+const wallAt = (at: number, timeZone: string): Date => new Date(at + zoneOffsetSeconds(timeZone, at) * 1000);
+const clockOf = (wall: Date): string =>
+  `${String(wall.getUTCHours()).padStart(2, '0')}:${String(wall.getUTCMinutes()).padStart(2, '0')}`;
 
 /** When a moment falls, said from now: "tomorrow, 21:32", "today, 04:10", or "wed 23, 19:28". */
 export function momentDate(at: number, now: number, timeZone: string): string {
   const key = localDayKey(at, timeZone);
   const words: Record<number, string> = { [-1]: 'yesterday', 0: 'today', 1: 'tomorrow' };
   const day = words[key - localDayKey(now, timeZone)];
-  const wall = new Date(at + zoneOffsetSeconds(timeZone, at) * 1000);
-  const clock = `${String(wall.getUTCHours()).padStart(2, '0')}:${String(wall.getUTCMinutes()).padStart(2, '0')}`;
-  return `${day ?? `${WEEKDAYS[wall.getUTCDay()]} ${wall.getUTCDate()}`}, ${clock}`;
+  const wall = wallAt(at, timeZone);
+  return `${day ?? `${WEEKDAYS[wall.getUTCDay()]} ${wall.getUTCDate()}`}, ${clockOf(wall)}`;
 }
 
-function sunAltitude(ms: number, lat: number, lon: number): number {
+/** When a moment falls around a birth, where "today" and "tomorrow" mean nothing: "dec 31, 04:12". */
+export function plainMomentDate(at: number, timeZone: string): string {
+  const wall = wallAt(at, timeZone);
+  return `${MONTHS[wall.getUTCMonth()]} ${wall.getUTCDate()}, ${clockOf(wall)}`;
+}
+
+/** The Sun's altitude in degrees at a place and instant, from the home page's own sky model. */
+export function sunAltitude(ms: number, lat: number, lon: number): number {
   const date = new Date(ms);
   const sun = sunAt(date);
   return horizontal(sun.ra, sun.dec, localSiderealDegrees(date, lon), lat).alt;

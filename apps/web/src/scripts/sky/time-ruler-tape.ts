@@ -30,6 +30,13 @@ function svgEl<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Attrs, paren
 /** A 1px line falls on a pixel's center. */
 const crisp = (x: number): number => Math.round(x) + 0.5;
 
+/** Where the tape stands: the place whose days it marks, the instant it is drawn from, and its zero day's word. */
+export interface TapeFrame {
+  place: Place;
+  origin: number;
+  zeroWord: string;
+}
+
 /**
  * The ruler's tape: day bands, midnight and six-hour ticks, day labels and moments, drawn once in time
  * coordinates and slid under a fixed needle, so a drag moves one transform instead of redrawing.
@@ -47,12 +54,11 @@ export class RulerTape {
   private moments: readonly Moment[] = [];
   private width = 0;
   private pxPerDay = 170;
-  private todayKey = Number.NaN;
+  private zeroKey = Number.NaN;
 
   constructor(
     svg: SVGSVGElement,
-    private readonly place: Place,
-    private readonly origin: number,
+    private frame: TapeFrame,
   ) {
     const defs = svgEl('defs', {}, svg);
     const fade = svgEl('linearGradient', { id: 'ruler-fade' }, defs);
@@ -79,6 +85,16 @@ export class RulerTape {
     this.drawMoments();
   }
 
+  /** Another place or zero: its days, daylight and moments are worked out afresh. */
+  setFrame(frame: TapeFrame): void {
+    this.frame = frame;
+    this.zeroKey = Number.NaN;
+    this.calendar = [];
+    this.bands.clear();
+    this.clearDays();
+    this.setMoments([]);
+  }
+
   /** A new width or scale; a new scale redraws everything at it. */
   resize(width: number, pxPerDay: number): void {
     this.width = width;
@@ -91,10 +107,11 @@ export class RulerTape {
     this.drawMoments();
   }
 
-  draw(shown: number, needleX: number, now: number): void {
-    const today = localDayKey(now, this.place.timeZone);
-    if (today !== this.todayKey) {
-      this.todayKey = today;
+  /** Slide the tape so `shown` sits under the needle; `zero` is the instant the ruler's offsets count from. */
+  draw(shown: number, needleX: number, zero: number): void {
+    const zeroKey = localDayKey(zero, this.frame.place.timeZone);
+    if (zeroKey !== this.zeroKey) {
+      this.zeroKey = zeroKey;
       this.clearDays();
     }
     const from = shown - (needleX / this.pxPerDay + 1) * DAY_MS;
@@ -111,7 +128,7 @@ export class RulerTape {
   }
 
   private x(ms: number): number {
-    return ((ms - this.origin) / DAY_MS) * this.pxPerDay;
+    return ((ms - this.frame.origin) / DAY_MS) * this.pxPerDay;
   }
 
   private daysOver(from: number, to: number): LocalDay[] {
@@ -119,7 +136,7 @@ export class RulerTape {
     const last = this.calendar.at(-1);
     if (!first || !last || from < first.start || to > last.end) {
       const margin = CALENDAR_MARGIN_DAYS * DAY_MS;
-      this.calendar = localDays(from - margin, to + margin, this.place.timeZone);
+      this.calendar = localDays(from - margin, to + margin, this.frame.place.timeZone);
     }
     return this.calendar.filter((d) => d.end > from && d.start < to);
   }
@@ -133,7 +150,7 @@ export class RulerTape {
     const g = svgEl('g', {}, this.daysLayer);
     let bands = this.bands.get(day.key);
     if (!bands) {
-      bands = daylight(day, this.place.lat, this.place.lon);
+      bands = daylight(day, this.frame.place.lat, this.frame.place.lon);
       this.bands.set(day.key, bands);
     }
     for (const band of bands) {
@@ -147,8 +164,8 @@ export class RulerTape {
       svgEl('line', { class: 'tape-quarter', x1: x, x2: x, y1: BASELINE, y2: BASELINE + 4 }, g);
     }
     const label = svgEl('text', { class: 'tape-label', x: midnight + 3.5, y: BASELINE + 22 }, g);
-    label.textContent = dayLabel(day, this.todayKey);
-    if (day.key === this.todayKey) label.classList.add('is-today');
+    label.textContent = dayLabel(day, this.zeroKey, this.frame.zeroWord);
+    if (day.key === this.zeroKey) label.classList.add('is-zero');
     return g;
   }
 

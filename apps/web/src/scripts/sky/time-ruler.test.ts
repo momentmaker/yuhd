@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { SkyEvent } from './calendar';
 import {
+  arrivalTitle,
+  arrivalValueText,
   clampOffset,
   DAY_MS,
   dayLabel,
@@ -14,6 +16,7 @@ import {
   momentNear,
   momentsAround,
   offsetWords,
+  plainMomentDate,
   SCRUB_DAYS,
   sliderValueText,
   snapTarget,
@@ -26,6 +29,9 @@ const word = (e: SkyEvent): string => `${e.kind}: ${e.name}`;
 const moment = (at: number, sentence = 'The Moon is full.'): Moment => ({ at, kind: 'full-moon', sentence });
 const MOMENTS = [moment(NOW - 2 * DAY_MS), moment(NOW + 3 * HOUR_MS), moment(NOW + 30 * HOUR_MS)];
 const utc = (iso: string): number => new Date(iso).getTime();
+const KYOTO_ZONE = 'Asia/Tokyo';
+/** 30 December 1990, 22:49 in Kyoto. */
+const BIRTH = utc('1990-12-30T13:49:00Z');
 
 describe('the moments on the ruler', () => {
   const moments = momentsAround(NOW, SCRUB_DAYS, word);
@@ -126,6 +132,12 @@ describe('local days', () => {
     const today = localDayKey(NOW, CHICAGO.timeZone);
     expect(days.map((d) => dayLabel(d, today))).toEqual(['today', 'fri 18']);
   });
+
+  it("label the birth's own day as born around a birth", () => {
+    const days = localDays(BIRTH, BIRTH + DAY_MS, KYOTO_ZONE);
+    const born = localDayKey(BIRTH, KYOTO_ZONE);
+    expect(days.map((d) => dayLabel(d, born, 'born'))).toEqual(['born', 'mon 31']);
+  });
 });
 
 describe('the moment under the needle', () => {
@@ -143,6 +155,10 @@ describe('the moment under the needle', () => {
 
   it('is dated by weekday and date beyond tomorrow', () => {
     expect(momentDate(utc('2026-12-24T01:28:00Z'), NOW, CHICAGO.timeZone)).toBe('wed 23, 19:28');
+  });
+
+  it("is dated plainly in the birthplace's time around a birth", () => {
+    expect(plainMomentDate(utc('1990-12-30T19:12:00Z'), KYOTO_ZONE)).toBe('dec 31, 04:12');
   });
 });
 
@@ -208,6 +224,10 @@ describe('the readout', () => {
   ])('says %d ms as %s', (ms, said) => {
     expect(offsetWords(ms)).toBe(said);
   });
+
+  it('says born at the birth itself', () => {
+    expect(offsetWords(0, 'born')).toBe('born');
+  });
 });
 
 describe("the slider's value text", () => {
@@ -229,5 +249,53 @@ describe("the slider's value text", () => {
 
   it("adds the moment's sentence when on one", () => {
     expect(sliderValueText(DAY_MS, moment(NOW + DAY_MS, 'The Moon is full.'))).toBe('1 day ahead. The Moon is full.');
+  });
+});
+
+describe('the title around a birth', () => {
+  it.each([
+    [0, 'The sky when you arrived.'],
+    [40_000, 'The sky when you arrived.'],
+    [-40_000, 'The sky when you arrived.'],
+    [MINUTE_MS, 'The sky 1 minute after you arrived.'],
+    [45 * MINUTE_MS, 'The sky 45 minutes after you arrived.'],
+    [-(59 * MINUTE_MS + 40_000), 'The sky 1 hour before you arrived.'],
+    [3 * HOUR_MS, 'The sky 3 hours after you arrived.'],
+    [2 * HOUR_MS + 40 * MINUTE_MS, 'The sky 3 hours after you arrived.'],
+    [23 * HOUR_MS + 40 * MINUTE_MS, 'The sky 1 day after you arrived.'],
+    [DAY_MS, 'The sky 1 day after you arrived.'],
+    [-2 * DAY_MS, 'The sky 2 days before you arrived.'],
+    [-(DAY_MS + 13 * HOUR_MS), 'The sky 2 days before you arrived.'],
+    [-30 * DAY_MS, 'The sky 30 days before you arrived.'],
+  ])('says %d ms as %s', (ms, said) => {
+    expect(arrivalTitle(ms)).toBe(said);
+  });
+});
+
+describe("the slider's value text around a birth", () => {
+  it('says at your arrival at the birth', () => {
+    expect(arrivalValueText(0, null)).toBe('at your arrival');
+  });
+
+  it('says hours after the arrival', () => {
+    expect(arrivalValueText(3 * HOUR_MS, null)).toBe('3 hours after your arrival');
+  });
+
+  it('says days before the arrival', () => {
+    expect(arrivalValueText(-2 * DAY_MS, null)).toBe('2 days before your arrival');
+  });
+
+  it('says as much as the readout shows', () => {
+    expect(arrivalValueText(-(2 * DAY_MS + 4 * HOUR_MS), null)).toBe('2 days 4 hours before your arrival');
+  });
+
+  it('keeps one hour singular', () => {
+    expect(arrivalValueText(HOUR_MS, null)).toBe('1 hour after your arrival');
+  });
+
+  it("adds the moment's sentence when on one", () => {
+    expect(arrivalValueText(DAY_MS, moment(BIRTH + DAY_MS, 'The Moon is new.'))).toBe(
+      '1 day after your arrival. The Moon is new.',
+    );
   });
 });

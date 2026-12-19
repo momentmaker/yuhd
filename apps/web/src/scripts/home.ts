@@ -12,6 +12,9 @@ import { findCity, type Place, placeForTimeZone } from './sky/places';
 import { seasonTint } from './sky/season';
 import { type FrameInfo, type Lore, type Point, type Rect, SkyRenderer } from './sky/sky-renderer';
 import {
+  arrivalTitle,
+  arrivalValueText,
+  atZero,
   clampOffset,
   DAY_MS,
   HOUR_MS,
@@ -21,10 +24,12 @@ import {
   momentNear,
   momentsAround,
   offsetWords,
+  plainMomentDate,
   SCRUB_DAYS,
   sliderValueText,
   snapTarget,
   stepMoment,
+  sunAltitude,
 } from './sky/time-ruler';
 import { RulerTape } from './sky/time-ruler-tape';
 import {
@@ -44,6 +49,17 @@ import { closePasses } from './sky/transits';
 
 type Mode = 'now' | 'rewinding' | 'born';
 
+/** A confirmed birth on show: the ruler moves through time around it, at its birthplace. */
+interface BirthView {
+  at: number;
+  place: Place;
+  timeKnown: boolean;
+  /** The birthplace's offset from UTC at the birth, in seconds, local mean time included: the birth's own clock. */
+  offsetSeconds: number;
+  facts: MomentFacts;
+  daytime: boolean;
+}
+
 const HOVER: Record<string, { body: BodyName; lore: Lore }> = {
   jyotish: { body: 'Moon', lore: 'jyotish' },
   'human-design': { body: 'Sun', lore: 'human-design' },
@@ -58,6 +74,12 @@ const PX_PER_DAY_WIDE = 170;
 const PX_PER_DAY_NARROW = 118;
 const EASE_MS = 500;
 const EVENT_EASE_MS = 700;
+/** With the Sun this high, in degrees, the sky has begun to turn blue: it is daytime for the page. */
+const DAY_ALTITUDE = -8;
+/** The longest weekday and month names together, to keep room for a moved date; at noon, so in nearly every zone. */
+const LONGEST_DAY = new Date(Date.UTC(2026, 8, 30, 12));
+/** The offsets whose titles take the most words, one for each unit a title counts in. */
+const LONGEST_ARRIVALS = [-59 * MINUTE_MS, -23 * HOUR_MS, -SCRUB_DAYS * DAY_MS];
 const KEPT = 'Kept on this device.';
 const NOT_KEPT = "This window can't keep your sky. It's gone when you close it.";
 const FORGOTTEN = 'Everything this site kept on this device is gone.';
@@ -185,6 +207,8 @@ export function startHome(): void {
   const readingEls = [...readingsList.querySelectorAll<HTMLElement>('.reading')];
 
   let mode: Mode = 'now';
+  let birth: BirthView | null = null;
+  let markShown = false;
   let place = homePlace;
   let offset = 0;
   let moment = baseNow();
@@ -211,7 +235,11 @@ export function startHome(): void {
   /** The needle's x within the ruler: the meridian's on wide screens, the ruler's middle on narrow ones. */
   let needleX = 0;
   let underNeedle: Moment | null = null;
-  const tape = new RulerTape(must<SVGSVGElement>(rulerTape, 'svg'), homePlace, baseNow().getTime());
+  const tape = new RulerTape(must<SVGSVGElement>(rulerTape, 'svg'), {
+    place: homePlace,
+    origin: baseNow().getTime(),
+    zeroWord: 'today',
+  });
 
   const renderer = new SkyRenderer(must<HTMLCanvasElement>(stage, '[data-sky]'), {
     reducedMotion,
@@ -248,18 +276,49 @@ export function startHome(): void {
       offset === 0
         ? `at ${clockTime(moment, place.timeZone)}`
         : `on ${shortDate(moment, place.timeZone)} at ${clockTime(moment, place.timeZone)}`;
-    prose.replaceChildren(...nowProse(when));
+    const [said, more] = nowProse(when);
+    if (prose.textContent !== said + more.textContent) prose.replaceChildren(said, more);
   }
 
-  /** Moving through time adds a date to the lead; keep room for it so the daylight words below never move. */
-  function reserveProseRoom(): void {
-    prose.style.minHeight = '';
-    const shown = [...prose.childNodes];
-    const longest = new Date(Date.UTC(2026, 8, 30, 12));
-    prose.replaceChildren(...nowProse(`on ${shortDate(longest, place.timeZone)} at 23:59`));
-    const room = Math.ceil(prose.getBoundingClientRect().height);
-    prose.replaceChildren(...shown);
-    prose.style.minHeight = `${room}px`;
+  /** The line under a birth's title: the birthplace and the shown moment on the birth's own clock. */
+  function birthLine(b: BirthView, stated: Date): string {
+    return `${b.place.name}, ${longDate(stated, 'UTC')}, at ${clockTime(stated, 'UTC')}.`;
+  }
+
+  /** At the birth itself the line also says whether it was day and how sure the time is. */
+  function birthProse(b: BirthView, shownAt: number): string {
+    const line = birthLine(b, new Date(shownAt + b.offsetSeconds * 1000));
+    if (!atZero(shownAt - b.at)) return line;
+    const daylight = b.daytime ? ' It was daytime.' : '';
+    const unknown = b.timeKnown
+      ? ''
+      : ' Without an exact birth time this is the sky at the middle of the possible times, so your Moon may sit one mansion off.';
+    return `${line}${daylight}${unknown}`;
+  }
+
+  /**
+   * Keep an element as tall as the longest of its wordings, so moving through time never moves what sits under it
+   * (the daylight words under the prose, the prose under a birth's title). No wordings, no reserve.
+   */
+  function reserveRoom(el: HTMLElement, wordings: Array<Array<Node | string>>): void {
+    el.style.minHeight = '';
+    if (!wordings.length) return;
+    const shown = [...el.childNodes];
+    let room = 0;
+    for (const words of wordings) {
+      el.replaceChildren(...words);
+      room = Math.max(room, el.getBoundingClientRect().height);
+    }
+    el.replaceChildren(...shown);
+    el.style.minHeight = `${Math.ceil(room)}px`;
+  }
+
+  function reserveLeadRoom(): void {
+    const proseWordings = birth
+      ? [[birthProse(birth, birth.at)], [birthLine(birth, LONGEST_DAY)]]
+      : [nowProse(`on ${shortDate(LONGEST_DAY, homePlace.timeZone)} at 23:59`)];
+    reserveRoom(prose, proseWordings);
+    reserveRoom(title, birth ? LONGEST_ARRIVALS.map((ms) => [arrivalTitle(ms)]) : []);
   }
 
   function writeDetails(f: MomentFacts, born: boolean): void {
@@ -382,21 +441,64 @@ export function startHome(): void {
     hero.style.setProperty('--season', `${r} ${g} ${b}`);
   }
 
-  /** Redraw the sky and the words for the moment shown: now, plus any time the visitor has moved it. */
-  function showNow(): void {
-    moment = new Date(baseNow().getTime() + offset);
-    place = homePlace;
+  /**
+   * The instant the ruler's offsets count from, and the place the sky is seen from: now at home in the live sky, the
+   * birth at its birthplace around a birth.
+   */
+  function rulerZero(): { at: number; place: Place } {
+    return birth ? { at: birth.at, place: birth.place } : { at: baseNow().getTime(), place: homePlace };
+  }
+
+  /** The moment the sky shows: the ruler's zero, plus any time the visitor has moved it. */
+  function shownMoment(): { at: Date; place: Place } {
+    const zero = rulerZero();
+    return { at: new Date(zero.at + offset), place: zero.place };
+  }
+
+  /** Redraw the sky and the words for the shown moment. */
+  function showMoment(): void {
+    const shown = shownMoment();
+    moment = shown.at;
+    place = shown.place;
     facts = factsFor(moment, place.lon);
     renderer.setMoment(moment, place);
-    writeReadings(readingsNow(facts));
-    writeDetails(facts, false);
-    writeNowProse();
+    if (birth) writeBirthWords(birth);
+    else writeNowWords();
     applySeason();
     updateLiftControl();
   }
 
+  function writeNowWords(): void {
+    writeReadings(readingsNow(facts));
+    writeDetails(facts, false);
+    writeNowProse();
+  }
+
+  /** At the birth itself, its own words and mark; anywhere around it, that moment read the way the live sky is. */
+  function writeBirthWords(b: BirthView): void {
+    const arrived = atZero(offset);
+    writeText(title, arrivalTitle(offset));
+    writeText(prose, birthProse(b, moment.getTime()));
+    writeReadings(arrived ? readingsBorn(b.facts) : readingsNow(facts));
+    writeDetails(arrived ? b.facts : facts, arrived);
+    showMark(arrived);
+  }
+
+  /** Words are rewritten only when they change, so the lead is measured again only then. */
+  function writeText(el: HTMLElement, text: string): void {
+    if (el.textContent !== text) el.textContent = text;
+  }
+
+  /** The birth mark stands only at the birth: moving away clears it, coming back gathers it again. */
+  function showMark(on: boolean): void {
+    if (on === markShown) return;
+    markShown = on;
+    if (on && birth) renderer.formSigil(birth.facts.bodies.map((body) => body.lon));
+    else renderer.clearSigil();
+  }
+
   function updateLiftControl(): void {
-    const day = (lastInfo?.sunAltitude ?? -90) > -8;
+    const day = (lastInfo?.sunAltitude ?? -90) > DAY_ALTITUDE;
     if (liftControl.hidden === !day) return;
     liftControl.hidden = !day;
     layout();
@@ -834,7 +936,7 @@ export function startHome(): void {
       ? clamp(innerHeight * 0.7, innerHeight < 500 ? 330 : 540, 640)
       : clamp(innerHeight * 0.64, 520, 760);
     placeLiftWords();
-    reserveProseRoom();
+    reserveLeadRoom();
     hero.style.setProperty('--horizon', `${Math.round(horizon)}px`);
     renderer.resize(stage.clientWidth, stage.clientHeight, horizon);
     measureText();
@@ -848,10 +950,11 @@ export function startHome(): void {
     requestRulerDraw();
   }
 
-  let formChanged = 0;
-  const partAroundForm = (): void => {
-    cancelAnimationFrame(formChanged);
-    formChanged = requestAnimationFrame(() => {
+  /** When the form or the lead change their words, the sky parts around the new lines, once per frame at most. */
+  let textChanged = 0;
+  const partAroundText = (): void => {
+    cancelAnimationFrame(textChanged);
+    textChanged = requestAnimationFrame(() => {
       measureText();
       if (lastInfo) placeLabels(lastInfo);
       renderer.redraw();
@@ -864,22 +967,20 @@ export function startHome(): void {
   function setOffset(ms: number): void {
     offset = clampOffset(ms);
     showOffset();
-    showNow();
+    showMoment();
   }
 
   function showOffset(): void {
-    rulerOut.textContent = offsetWords(offset);
-    nowButton.classList.toggle('is-shown', Math.abs(offset) >= MINUTE_MS);
+    rulerOut.textContent = offsetWords(offset, birth ? 'born' : 'now');
+    nowButton.classList.toggle('is-shown', !atZero(offset));
     if (!easing) writeSliderValue();
     requestRulerDraw();
   }
 
   function writeSliderValue(): void {
+    const near = momentNear(moments, rulerZero().at + offset);
     rulerTape.setAttribute('aria-valuenow', String(Math.round(offset / MINUTE_MS)));
-    rulerTape.setAttribute(
-      'aria-valuetext',
-      sliderValueText(offset, momentNear(moments, baseNow().getTime() + offset)),
-    );
+    rulerTape.setAttribute('aria-valuetext', birth ? arrivalValueText(offset, near) : sliderValueText(offset, near));
   }
 
   function placeNeedle(meridianX: number): boolean {
@@ -900,19 +1001,24 @@ export function startHome(): void {
   function drawRuler(): void {
     rulerFrame = 0;
     if (!geometry) return;
-    const now = baseNow().getTime();
-    const shown = now + offset;
-    tape.draw(shown, needleX, now);
-    showMomentUnderNeedle(momentNear(moments, shown), now);
+    const zero = rulerZero().at;
+    const shown = zero + offset;
+    tape.draw(shown, needleX, zero);
+    showMomentUnderNeedle(momentNear(moments, shown), zero);
     if (lastInfo) drawThreads(lastInfo);
+  }
+
+  /** A moment's date: from now in the live sky; plainly, in the birthplace's time, around a birth. */
+  function momentDateWords(at: number, zero: number): string {
+    return birth ? plainMomentDate(at, birth.place.timeZone) : momentDate(at, zero, homePlace.timeZone);
   }
 
   /** Each moment's width is read once per layout, the first time it comes under the needle. */
   const momentWidths = new Map<number, number>();
-  function showMomentUnderNeedle(near: Moment | null, now: number): void {
+  function showMomentUnderNeedle(near: Moment | null, zero: number): void {
     if (near !== underNeedle) {
       underNeedle = near;
-      momentDateEl.textContent = near ? momentDate(near.at, now, homePlace.timeZone) : '';
+      momentDateEl.textContent = near ? momentDateWords(near.at, zero) : '';
       momentTextEl.textContent = near?.sentence ?? '';
     }
     if (!near || !geometry) return;
@@ -958,10 +1064,19 @@ export function startHome(): void {
   }
 
   function computeMoments(): void {
-    moments = momentsAround(baseNow().getTime(), SCRUB_DAYS, eventSentence);
+    moments = momentsAround(rulerZero().at, SCRUB_DAYS, eventSentence);
     tape.setMoments(moments);
     writeSliderValue();
     requestRulerDraw();
+  }
+
+  /** Stand the ruler around its zero: its days, daylight and moments, and the way back to it. */
+  function frameRuler(): void {
+    const zero = rulerZero();
+    tape.setFrame({ place: zero.place, origin: zero.at, zeroWord: birth ? 'born' : 'today' });
+    nowButton.textContent = birth ? 'Back to your arrival' : 'Back to now';
+    momentWidths.clear();
+    computeMoments();
   }
 
   let tapeDrag: { id: number; x: number; from: number } | null = null;
@@ -982,22 +1097,22 @@ export function startHome(): void {
     tapeDrag = null;
     rulerTape.classList.remove('is-dragging');
     if (!settle) return;
-    const now = baseNow().getTime();
-    const target = snapTarget(moments, now + offset, pxPerDay);
-    if (target) easeTo(target.at - now, EASE_MS);
+    const zero = rulerZero().at;
+    const target = snapTarget(moments, zero + offset, pxPerDay);
+    if (target) easeTo(target.at - zero, EASE_MS);
   };
   rulerTape.addEventListener('pointerup', (e) => releaseTape(e, true));
   rulerTape.addEventListener('pointercancel', (e) => releaseTape(e, false));
 
   rulerTape.addEventListener('keydown', (e) => {
     if (mode === 'rewinding') return;
-    const now = baseNow().getTime();
+    const zero = rulerZero().at;
     let to = offset;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       to = offset + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? DAY_MS : HOUR_MS);
     } else if (e.key === 'PageUp' || e.key === 'PageDown') {
-      const next = stepMoment(moments, now + offset, e.key === 'PageUp' ? 1 : -1);
-      if (next) to = next.at - now;
+      const next = stepMoment(moments, zero + offset, e.key === 'PageUp' ? 1 : -1);
+      if (next) to = next.at - zero;
     } else if (e.key === 'Home' || e.key === 'Escape') {
       to = 0;
     } else {
@@ -1013,10 +1128,14 @@ export function startHome(): void {
     easeTo(0, EASE_MS);
   });
 
-  /** An event in the list moves the ruler to it, bringing the sky back into view first if it has scrolled away. */
+  /**
+   * An event in the list moves the ruler to it, bringing the sky back into view first if it has scrolled away. The
+   * list is about the present, so a birth on show gives way to tonight first.
+   */
   events.addEventListener('click', (e) => {
     const button = (e.target as Element).closest<HTMLButtonElement>('button[data-at]');
     if (!button || mode === 'rewinding') return;
+    if (mode === 'born') leaveBirth();
     easeTo(Number(button.dataset['at']) - baseNow().getTime(), EVENT_EASE_MS);
     const box = ruler.getBoundingClientRect();
     if (box.top < 0 || box.bottom > innerHeight) {
@@ -1041,7 +1160,6 @@ export function startHome(): void {
       liftShown = from + (to - from) * easeOut(u);
       renderer.setLift(liftShown);
       if (u < 1) liftFrame = requestAnimationFrame(step);
-      else writeNowProse();
     };
     liftFrame = requestAnimationFrame(step);
   });
@@ -1068,7 +1186,7 @@ export function startHome(): void {
     go.disabled = true;
     error.textContent = '';
     renderer.resetPan();
-    renderer.clearSigil();
+    showMark(false);
     renderer.setNatal(null);
     const span = moment.getTime() - target.getTime();
     const settleHours = 6;
@@ -1099,25 +1217,20 @@ export function startHome(): void {
       renderer.setTrails(false);
     }
 
-    moment = target;
-    place = birthPlace;
-    facts = factsFor(target, birthPlace.lon);
-    renderer.setSkyFade(1);
-    renderer.setMoment(target, birthPlace);
-    renderer.formSigil(facts.bodies.map((b) => b.lon));
+    birth = {
+      at: target.getTime(),
+      place: birthPlace,
+      timeKnown,
+      offsetSeconds,
+      facts: factsFor(target, birthPlace.lon),
+      daytime: sunAltitude(target.getTime(), birthPlace.lat, birthPlace.lon) > DAY_ALTITUDE,
+    };
     mode = 'born';
+    renderer.setSkyFade(1);
     hero.classList.remove('is-rewinding');
-    title.textContent = 'The sky when you arrived.';
-    const daylight = (lastInfo?.sunAltitude ?? -90) > -8 ? ' It was daytime.' : '';
-    const unknown = timeKnown
-      ? ''
-      : ' Without an exact birth time this is the sky at the middle of the possible times, so your Moon may sit one mansion off.';
-    const stated = new Date(target.getTime() + offsetSeconds * 1000);
-    prose.textContent = `${birthPlace.name}, ${longDate(stated, 'UTC')}, at ${clockTime(stated, 'UTC')}.${daylight}${unknown}`;
-    writeReadings(readingsBorn(facts));
-    writeDetails(facts, true);
-    applySeason();
-    updateLiftControl();
+    frameRuler();
+    showOffset();
+    showMoment();
     formTitle.textContent = "That's your sky.";
     goLabel.textContent = 'Read it again';
     back.hidden = false;
@@ -1174,19 +1287,27 @@ export function startHome(): void {
     writeEvents();
   }
 
-  back.addEventListener('click', () => {
+  /** Back to tonight: the live sky over home, with the ruler at now and its moments around now. */
+  function leaveBirth(): void {
+    stopEasing();
     mode = 'now';
+    birth = null;
+    offset = 0;
     hero.classList.remove('is-born');
     title.replaceChildren('One sky,', document.createElement('br'), 'three readings.');
     formTitle.textContent = 'Now read yours.';
     goLabel.textContent = 'Read my sky';
     back.hidden = true;
     keptRow.hidden = true;
-    renderer.clearSigil();
+    showMark(false);
     renderer.setNatal(natal);
-    showNow();
+    frameRuler();
+    showOffset();
+    showMoment();
     layout();
-  });
+  }
+
+  back.addEventListener('click', leaveBirth);
 
   must<HTMLButtonElement>(form, '[data-forget]').addEventListener('click', () => {
     const id = keptRowId;
@@ -1319,7 +1440,7 @@ export function startHome(): void {
   const tick = (): void => {
     writeEvents();
     if (mode !== 'now' || fixedAt) return;
-    if (offset === 0) showNow();
+    if (offset === 0) showMoment();
     else setOffset(moment.getTime() - baseNow().getTime());
     requestRulerDraw();
   };
@@ -1336,17 +1457,18 @@ export function startHome(): void {
   document.addEventListener('visibilitychange', wake);
 
   new ResizeObserver(() => layout()).observe(document.documentElement);
-  new MutationObserver(partAroundForm).observe(form, {
+  new MutationObserver(partAroundText).observe(form, {
     subtree: true,
     childList: true,
     characterData: true,
     attributes: true,
     attributeFilter: ['hidden', 'aria-expanded'],
   });
+  new MutationObserver(partAroundText).observe(lead, { subtree: true, childList: true, characterData: true });
   const reach = String((SCRUB_DAYS * DAY_MS) / MINUTE_MS);
   rulerTape.setAttribute('aria-valuemin', `-${reach}`);
   rulerTape.setAttribute('aria-valuemax', reach);
-  showNow();
+  showMoment();
   layout();
   wake();
   updateLiftControl();

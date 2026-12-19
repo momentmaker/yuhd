@@ -150,6 +150,55 @@ test('pressing an event in Coming up in the sky moves the ruler to it', async ({
   await expect(page.locator('[data-ruler]')).toBeInViewport();
 });
 
+/** A confirmed Kyoto birth, shown over the fixed Chicago night with no rewind to wait for. */
+async function showBirth(page: Page): Promise<void> {
+  await enterBirth(page, KYOTO, NIGHT);
+  await page.getByRole('button', { name: 'Looks right' }).click();
+  await expect(page.locator('[data-title]')).toHaveText('The sky when you arrived.');
+}
+
+test('around a birth the ruler moves time from the birth, and Back to your arrival returns to it', async ({ page }) => {
+  await showBirth(page);
+  await page.getByRole('slider', { name: 'Move through time' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('[data-title]')).toHaveText('The sky 1 hour after you arrived.');
+  await expect(page.locator('[data-prose]')).toContainText('30 December 1990, at 23:49.');
+  await page.getByRole('button', { name: 'Back to your arrival' }).click();
+  await expect(page.locator('[data-title]')).toHaveText('The sky when you arrived.');
+});
+
+test('around a birth the slider speaks from the arrival', async ({ page }) => {
+  await showBirth(page);
+  const slider = page.getByRole('slider', { name: 'Move through time' });
+  await slider.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(slider).toHaveAttribute('aria-valuetext', /^1 hour before your arrival/);
+});
+
+test("the ruler around a birth labels the birth's own day born", async ({ page }) => {
+  await showBirth(page);
+  await expect(page.locator('.tape-label.is-zero')).toHaveText('born');
+});
+
+test('Back to tonight leaves the birth for the live sky and its ruler', async ({ page }) => {
+  await showBirth(page);
+  await page.getByRole('slider', { name: 'Move through time' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.getByRole('button', { name: 'Back to tonight' }).click();
+  await expect(page.locator('[data-title]')).toHaveText('One sky, three readings.', { useInnerText: true });
+  await expect(page.locator('[data-ruler] [data-now]')).toHaveText('Back to now');
+  await expect(page.locator('[data-ruler-out]')).toHaveText('now');
+});
+
+test('pressing an event around a birth leaves the birth and moves the ruler to it', async ({ page }) => {
+  await showBirth(page);
+  const event = page.locator('.events button').first();
+  const sentence = (await event.locator('.event-text').textContent()) ?? '';
+  await event.click();
+  await expect(page.locator('[data-ruler-moment-text]')).toHaveText(sentence);
+  await expect(page.locator('[data-title]')).toHaveText('One sky, three readings.', { useInnerText: true });
+});
+
 test('on a desktop the three readings sit above the fold with room to spare', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop-chromium', 'the fold is measured on a 1440x900 desktop');
   await page.goto(NIGHT);

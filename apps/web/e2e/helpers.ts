@@ -3,8 +3,9 @@ import type { Page } from '@playwright/test';
 export type BirthEntry = { date: string; time: string; place: string; pick: RegExp; sex?: 'female' | 'male' };
 export type SavedOnDevice = { profileIds: string[]; activeProfile: string | null };
 
-export async function enterBirth(page: Page, options: BirthEntry): Promise<void> {
-  await page.goto('/');
+/** Fill and send the birth form, starting from `url` (the home page, or it with a fixed place and time). */
+export async function enterBirth(page: Page, options: BirthEntry, url = '/'): Promise<void> {
+  await page.goto(url);
   await page.locator('#born-date').fill(options.date);
   await page.locator('#born-time').fill(options.time);
   await page.locator('#born-place').fill(options.place);
