@@ -413,7 +413,7 @@ a:hover {
   font: inherit;
   color: var(--ink);
   text-decoration: underline;
-  text-decoration-color: var(--hair);
+  text-decoration-color: var(--ink-4);
   text-underline-offset: 0.22em;
   cursor: pointer;
   transition: text-decoration-color 0.25s var(--ease-out);
@@ -983,6 +983,18 @@ a:hover {
   position: relative;
   height: 44px;
   margin: 8px 0 2px;
+}
+
+/* On wide screens the moment shares the label's line, between "Move through time" and the readout. */
+@media (min-width: 861px) {
+  .ruler {
+    margin-bottom: 36px;
+  }
+
+  .ruler-moment {
+    margin: -21px 0 6px;
+    pointer-events: none;
+  }
 }
 
 .ruler-moment-body {

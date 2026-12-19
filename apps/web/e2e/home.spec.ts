@@ -133,7 +133,7 @@ test('the keyboard moves the ruler an hour at a time and jumps to the next momen
   await slider.focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('[data-ruler-out]')).toHaveText('+1 h');
-  await page.keyboard.press('PageDown');
+  await page.keyboard.press('PageUp');
   const next = moments.find((at) => at > NOW + 3_600_000 + MINUTE);
   if (next === undefined) throw new Error('no moment ahead on the ruler');
   await expect(slider).toHaveAttribute('aria-valuenow', String(Math.round((next - NOW) / MINUTE)));

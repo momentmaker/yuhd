@@ -69,6 +69,9 @@ const LABEL_GAP = 10;
 const overlaps = (a: Rect, b: Rect): boolean =>
   a.left < b.right + LABEL_GAP && a.right + LABEL_GAP > b.left && a.top < b.bottom && a.bottom > b.top;
 
+/** Phones and small tablets: the same test as the stylesheet's max-width: 860px. */
+const isNarrow = (): boolean => matchMedia('(max-width: 860px)').matches;
+
 function must<T extends Element>(root: ParentNode, selector: string): T {
   const el = root.querySelector<T>(selector);
   if (!el) throw new Error(`Home page is missing ${selector}`);
@@ -505,11 +508,11 @@ export function startHome(): void {
         'sun',
         'sun-mark',
         'the Sun, below the hills',
-        innerWidth < 860 ? '' : `gate ${facts.sun.gate}.${facts.sun.line} · ${facts.solarTerm}`,
+        isNarrow() ? '' : `gate ${facts.sun.gate}.${facts.sun.line} · ${facts.solarTerm}`,
       );
       const x = clamp(info.sun.x, Number(el.dataset['w']) + 16, width - 16);
       const h = Number(el.dataset['h']);
-      const rows = innerWidth < 860 ? [skyFloor() - h - 4, skyFloor() - 2 * h - 12] : [horizon - h - 10, horizon + 30];
+      const rows = isNarrow() ? [skyFloor() - h - 4, skyFloor() - 2 * h - 12] : [horizon - h - 10, horizon + 30];
       let r = put(el, x, rows[0] ?? horizon, show, true);
       if (used.some((u) => overlaps(u, r))) r = put(el, x, rows[1] ?? horizon, show, true);
       keep(r, 'sun');
@@ -529,7 +532,7 @@ export function startHome(): void {
     }
 
     if (info.arcPoints.length && mode !== 'rewinding') {
-      const el = label('arc', 'arc-label', ARC_NAME, innerWidth < 860 ? ARC_SCALES_NARROW : ARC_SCALES);
+      const el = label('arc', 'arc-label', ARC_NAME, isNarrow() ? ARC_SCALES_NARROW : ARC_SCALES);
       const w = Number(el.dataset['w']);
       const h = Number(el.dataset['h']);
       const apex = info.arcPoints.reduce((a, b) => (b.y < a.y ? b : a));
@@ -749,7 +752,7 @@ export function startHome(): void {
   // ---- layout
 
   function measureText(): void {
-    const narrow = innerWidth < 860;
+    const narrow = isNarrow();
     const stageBox = stage.getBoundingClientRect();
     const rel = (el: Element, pad = 10): Rect => {
       const r = el.getBoundingClientRect();
@@ -786,7 +789,7 @@ export function startHome(): void {
 
   /** The daylight words sit in the lead under the prose; on phones, right after the ruler. */
   function placeLiftWords(): void {
-    if (innerWidth >= 860) {
+    if (!isNarrow()) {
       if (liftControl.previousElementSibling !== prose) prose.after(liftControl);
     } else if (ruler.nextElementSibling !== liftControl) ruler.after(liftControl);
   }
@@ -814,14 +817,14 @@ export function startHome(): void {
         return { x: r.left, y: r.top };
       }),
     };
-    wide = innerWidth >= 860;
+    wide = !isNarrow();
     pxPerDay = wide ? PX_PER_DAY_WIDE : PX_PER_DAY_NARROW;
     tape.resize(geometry.ruler.right - geometry.ruler.left, pxPerDay);
     momentWidths.clear();
   }
 
   function layout(): void {
-    const narrow = innerWidth < 860;
+    const narrow = isNarrow();
     horizon = narrow
       ? clamp(innerHeight * 0.7, innerHeight < 500 ? 330 : 540, 640)
       : clamp(innerHeight * 0.69, 520, 760);
@@ -988,7 +991,7 @@ export function startHome(): void {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       to = offset + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? DAY_MS : HOUR_MS);
     } else if (e.key === 'PageUp' || e.key === 'PageDown') {
-      const next = stepMoment(moments, now + offset, e.key === 'PageDown' ? 1 : -1);
+      const next = stepMoment(moments, now + offset, e.key === 'PageUp' ? 1 : -1);
       if (next) to = next.at - now;
     } else if (e.key === 'Home' || e.key === 'Escape') {
       to = 0;
