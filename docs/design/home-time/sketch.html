@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moving through time: two sketches</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ysabeau:ital,wght@0,300..620;1,300..620&family=Ysabeau+SC:wght@400..620&display=swap" rel="stylesheet">
+<style>
+:root { --night-0: #03050b; --ground: #050507; --ink: #f1ead9; --ink-2: rgb(241 234 217 / .78); --ink-3: rgb(241 234 217 / .58); --hair: rgb(241 234 217 / .3); --arc: #ffe2b4; --arc-soft: rgb(255 226 180 / .72); }
+* { box-sizing: border-box; }
+body { margin: 0; background: #111214; color: var(--ink); font: 380 17px/1.5 Ysabeau, sans-serif; padding: 40px 48px 80px; }
+h1 { font-weight: 300; font-size: 44px; margin: 0; }
+.intro { color: var(--ink-2); max-width: 70ch; margin: 10px 0 34px; }
+h2 { font-weight: 320; font-size: 30px; margin: 46px 0 6px; }
+.why { color: var(--ink-2); max-width: 78ch; margin: 0 0 18px; }
+.row { display: flex; gap: 36px; align-items: flex-start; flex-wrap: wrap; }
+.cap { font: 520 13px/1.4 "Ysabeau SC", sans-serif; letter-spacing: .14em; text-transform: lowercase; color: var(--ink-3); margin: 0 0 8px; }
+.frame { position: relative; overflow: hidden; border-radius: 6px; box-shadow: 0 0 0 1px rgb(255 255 255 / .08); }
+.view { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.view img { display: block; position: absolute; left: 0; top: 0; }
+.ground-fill { position: absolute; left: 0; right: 0; background: var(--ground); }
+.label { position: absolute; font-style: italic; font-size: 15px; color: var(--ink-2); white-space: nowrap; }
+.readout { position: absolute; font: 520 13px "Ysabeau SC"; letter-spacing: .12em; text-transform: lowercase; color: var(--arc-soft); white-space: nowrap; }
+.moment { position: absolute; white-space: nowrap; text-align: center; transform: translateX(-50%); }
+.moment .d { font: 520 12px "Ysabeau SC"; letter-spacing: .12em; text-transform: lowercase; color: var(--arc-soft); }
+.moment .s { font-size: 17px; color: var(--ink); }
+.back { position: absolute; font-size: 15px; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--hair); text-underline-offset: .22em; }
+.note { position: absolute; font-style: italic; font-size: 13px; color: var(--ink-3); white-space: nowrap; }
+svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.hint { color: var(--ink-3); font-size: 14px; margin-top: 8px; max-width: 60ch; }
+.grab { cursor: grab; } .grab:active { cursor: grabbing; }
+</style>
+</head>
+<body>
+<h1>Moving through time: two sketches</h1>
+<p class="intro">Both are drawn over the real home page sky (Chicago, 10:30 PM, December 17, 2026), with today's slider removed. The moments are illustrative. In the ruler sketches you can drag the ruler to feel how it settles on moments; the orbit sketches are still.</p>
+
+<h2>A. The ruler of moments</h2>
+<p class="why">A hairline ruler of days slides under a fixed needle. On desktop the needle is the meridian, carried down through the hills: now is where the meridian crosses time. Bands of day and night run along it. Moments sit on it as small lights, and letting go near one settles the sky on it and shows its sentence. Tapping an event in "Coming up in the sky" flies the ruler there.</p>
+<div class="row">
+  <div><p class="cap">desktop, 1440 wide</p><div class="frame" id="rulerDesk"></div></div>
+  <div><p class="cap">phone, 390 wide</p><div class="frame" id="rulerPhone"></div></div>
+</div>
+<p class="hint">Drag either ruler sideways. Let go close to a light and it settles there; elsewhere it stays where you leave it.</p>
+
+<h2>B. Turn the orbit</h2>
+<p class="why">The orbit of the yuhd mark is drawn around the meridian's foot, so the mark's axis really is the sky's meridian. One light rides the orbit: turn it with a finger and the sky wheels overhead, one turn a day. A count of turns and the time sit beside it. It is the most magical of the two, and the least precise; it would sit alongside the ruler rather than replace it.</p>
+<div class="row">
+  <div><p class="cap">desktop, 1440 wide</p><div class="frame" id="orbitDesk"></div></div>
+  <div><p class="cap">phone, 390 wide</p><div class="frame" id="orbitPhone"></div></div>
+</div>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); parent && parent.appendChild(n); return n; };
+const h = (cls, text, parent, css) => { const n = document.createElement('div'); n.className = cls; if (text != null) n.textContent = text; Object.assign(n.style, css || {}); parent.appendChild(n); return n; };
+const NOW = Date.UTC(2026, 11, 18, 4, 30);
+const HOUR = 3600e3, DAY = 24 * HOUR;
+const MOMENTS = [
+  { at: Date.UTC(2026, 11, 16, 9, 10), d: 'wed, 03:10', s: 'The Moon enters Revati' },
+  { at: Date.UTC(2026, 11, 19, 10, 30), d: 'tomorrow, 04:30', s: 'The Moon enters Ashwini' },
+  { at: Date.UTC(2026, 11, 20, 3, 32), d: 'tomorrow, 21:32', s: 'The Sun moves into gate 10, Treading' },
+  { at: Date.UTC(2026, 11, 21, 20, 50), d: 'mon, 14:50', s: 'Winter Solstice: the Sun at its lowest' },
+  { at: Date.UTC(2026, 11, 22, 14, 0), d: 'tue, 08:00', s: 'The Ursids peak' },
+  { at: Date.UTC(2026, 11, 24, 1, 28), d: 'wed, 19:28', s: 'Full Moon in Punarvasu' },
+];
+const local = (ms) => ms - 6 * HOUR;
+const isDay = (ms) => { const hr = new Date(local(ms)).getUTCHours() + new Date(local(ms)).getUTCMinutes() / 60; return hr > 7.25 && hr < 16.4; };
+const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+
+function frame(id, img, w, ht, crop, scale) {
+  const f = document.getElementById(id);
+  f.style.width = `${w * scale}px`; f.style.height = `${crop * scale}px`;
+  const v = document.createElement('div');
+  v.className = 'view'; v.style.width = `${w}px`; v.style.height = `${crop}px`; v.style.transform = `scale(${scale})`;
+  const im = document.createElement('img'); im.src = img; im.width = w; im.height = ht; v.appendChild(im);
+  f.appendChild(v);
+  return v;
+}
+
+function ruler(id, opts) {
+  const { img, w, h: ht, crop, scale, stageBottom, needleX, pxPerDay, gutter } = opts;
+  const v = frame(id, img, w, ht, crop, scale);
+  const g = document.createElement('div'); g.className = 'ground-fill'; g.style.top = `${stageBottom}px`; g.style.height = `${crop - stageBottom}px`; v.appendChild(g);
+  const top = stageBottom + 26;
+  h('label', 'Move through time', v, { left: `${gutter}px`, top: `${top}px` });
+  const out = h('readout', 'now', v, { right: `${gutter}px`, top: `${top + 3}px` });
+  const back = h('back', 'Back to now', v, { left: `${gutter}px`, top: `${top + 150}px`, display: 'none' });
+  const moment = h('moment', null, v, { left: `${needleX}px`, top: `${top + 92}px` });
+  const md = h('d', '', moment), ms = h('s', '', moment);
+  const svg = el('svg', { width: w, height: crop }, v);
+  const lineY = top + 58;
+  if (opts.meridian) el('line', { x1: needleX, y1: stageBottom - 60, x2: needleX, y2: lineY + 10, stroke: '#ffe2b4', 'stroke-opacity': .55 }, svg);
+  else el('line', { x1: needleX, y1: lineY - 22, x2: needleX, y2: lineY + 10, stroke: '#ffe2b4', 'stroke-opacity': .85 }, svg);
+  el('circle', { cx: needleX, cy: lineY - 24, r: 3, fill: '#ffe2b4' }, svg);
+  const tape = el('g', {}, svg);
+  const clip = el('clipPath', { id: `${id}-clip` }, svg); el('rect', { x: gutter, y: lineY - 40, width: w - 2 * gutter, height: 70 }, clip);
+  tape.setAttribute('clip-path', `url(#${id}-clip)`);
+  let offset = 0;
+  function draw() {
+    tape.replaceChildren();
+    const t0 = NOW + offset;
+    const xOf = (ms) => needleX + ((ms - t0) / DAY) * pxPerDay;
+    const span = (w / pxPerDay + 2) * DAY;
+    for (let ms = t0 - span; ms < t0 + span; ms += HOUR / 2) {
+      const x = xOf(ms);
+      if (isDay(ms)) el('rect', { x, y: lineY - 6, width: pxPerDay / 48 + .5, height: 6, fill: 'rgb(150 180 230)', 'fill-opacity': .22 }, tape);
+    }
+    el('line', { x1: 0, y1: lineY, x2: w, y2: lineY, stroke: 'rgb(241 234 217 / .35)' }, tape);
+    const firstDay = Math.floor(local(t0 - span) / DAY) * DAY + 6 * HOUR;
+    for (let ms = firstDay; ms < t0 + span; ms += DAY) {
+      const x = xOf(ms);
+      el('line', { x1: x, y1: lineY, x2: x, y2: lineY + 9, stroke: 'rgb(241 234 217 / .5)' }, tape);
+      const d = new Date(local(ms));
+      const today = new Date(local(NOW));
+      const same = d.getUTCDate() === today.getUTCDate();
+      const t = el('text', { x: x + 4, y: lineY + 22, 'font-family': 'Ysabeau SC', 'font-size': 11, 'letter-spacing': 1.5, fill: same ? 'rgb(255 226 180 / .8)' : 'rgb(241 234 217 / .5)' }, tape);
+      t.textContent = same ? 'today' : `${DAYS[d.getUTCDay()]} ${d.getUTCDate()}`;
+      for (let k = 6; k < 24; k += 6) el('line', { x1: xOf(ms + k * HOUR), y1: lineY, x2: xOf(ms + k * HOUR), y2: lineY + 4, stroke: 'rgb(241 234 217 / .3)' }, tape);
+    }
+    for (const m of MOMENTS) {
+      const x = xOf(m.at);
+      el('line', { x1: x, y1: lineY - 14, x2: x, y2: lineY, stroke: '#ffe2b4', 'stroke-opacity': .6 }, tape);
+      el('circle', { cx: x, cy: lineY - 17, r: 2.8, fill: '#ffe2b4' }, tape);
+    }
+    const near = MOMENTS.find((m) => Math.abs(m.at - t0) < HOUR);
+    md.textContent = near ? near.d : ''; ms.textContent = near ? near.s : '';
+    const hrs = offset / HOUR;
+    out.textContent = Math.abs(hrs) < 0.02 ? 'now' : `${hrs < 0 ? '−' : '+'}${Math.abs(hrs) >= 24 ? `${Math.floor(Math.abs(hrs) / 24)} d ${Math.round(Math.abs(hrs) % 24)} h` : `${Math.floor(Math.abs(hrs))} h ${Math.round((Math.abs(hrs) % 1) * 60)} min`}`;
+    back.style.display = Math.abs(hrs) < 0.02 ? 'none' : 'block';
+  }
+  draw();
+  const hit = h('grab', null, v, { position: 'absolute', left: '0', right: '0', top: `${lineY - 40}px`, height: '80px' });
+  let drag = null;
+  hit.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, o: offset }; hit.setPointerCapture(e.pointerId); });
+  hit.addEventListener('pointermove', (e) => { if (!drag) return; offset = drag.o - ((e.clientX - drag.x) / scale / pxPerDay) * DAY; draw(); });
+  hit.addEventListener('pointerup', () => {
+    drag = null;
+    const t0 = NOW + offset;
+    const near = MOMENTS.map((m) => ({ m, dx: Math.abs((m.at - t0) / DAY) * pxPerDay })).filter((c) => c.dx < 28).sort((a, b) => a.dx - b.dx)[0];
+    if (!near) return;
+    const from = offset, to = near.m.at - NOW, s0 = performance.now();
+    const step = (t) => { const u = Math.min(1, (t - s0) / 500); offset = from + (to - from) * (1 - (1 - u) ** 3); draw(); if (u < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+  back.style.cursor = 'pointer';
+  back.addEventListener('click', () => { offset = 0; draw(); });
+}
+
+function orbit(id, opts) {
+  const { img, w, h: ht, crop, scale, cx, cy, rx, ry, gutter } = opts;
+  const v = frame(id, img, w, ht, crop, scale);
+  if (opts.groundFrom) { const g = document.createElement('div'); g.className = 'ground-fill'; g.style.top = `${opts.groundFrom}px`; g.style.height = `${crop - opts.groundFrom}px`; v.appendChild(g); }
+  const svg = el('svg', { width: w, height: crop }, v);
+  const rot = -18 * Math.PI / 180;
+  const pt = (a) => { const x = rx * Math.cos(a), y = ry * Math.sin(a); return { x: cx + x * Math.cos(rot) - y * Math.sin(rot), y: cy + x * Math.sin(rot) + y * Math.cos(rot) }; };
+  const defs = el('defs', {}, svg); const rg = el('radialGradient', { id: `${id}-g` }, defs);
+  el('stop', { offset: 0, 'stop-color': '#ffe2b4', 'stop-opacity': .55 }, rg); el('stop', { offset: 1, 'stop-color': '#ffe2b4', 'stop-opacity': 0 }, rg);
+  el('ellipse', { cx, cy, rx, ry, transform: `rotate(-18 ${cx} ${cy})`, fill: 'none', stroke: '#ffe2b4', 'stroke-opacity': .75, 'stroke-width': 1.2 }, svg);
+  for (let k = 0; k < 24; k++) { const a = (k / 24) * 2 * Math.PI; const p = pt(a), q = { x: cx + (p.x - cx) * (k % 6 ? 1.06 : 1.12), y: cy + (p.y - cy) * (k % 6 ? 1.06 : 1.12) }; el('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke: '#ffe2b4', 'stroke-opacity': k % 6 ? .35 : .7 }, svg); }
+  const now = pt(-0.9);
+  el('circle', { cx: now.x, cy: now.y, r: 16, fill: `url(#${id}-g)` }, svg);
+  el('circle', { cx: now.x, cy: now.y, r: 4, fill: '#ffe2b4' }, svg);
+  el('circle', { cx: now.x, cy: now.y, r: 9, fill: 'none', stroke: '#ffe2b4', 'stroke-opacity': .5 }, svg);
+  const trail = []; for (let a = -0.9; a > -0.9 - 1.1; a -= 0.05) trail.push(pt(a));
+  el('path', { d: `M${trail.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' L')}`, fill: 'none', stroke: '#ffe2b4', 'stroke-width': 2.2, 'stroke-opacity': .5 }, svg);
+  const lx = opts.labelAt ? opts.labelAt.x : cx + rx + 26, ly = opts.labelAt ? opts.labelAt.y : cy - 18;
+  h('label', 'Turn the orbit to move through time', v, { left: `${lx}px`, top: `${ly}px` });
+  h('readout', '+1 turn · fri 19, 22:30', v, { left: `${lx}px`, top: `${ly + 24}px` });
+}
+
+const DESK = { img: 'bg-desktop.jpg', w: 1440, h: 900 };
+const PHONE = { img: 'bg-phone.jpg', w: 390, h: 844 };
+ruler('rulerDesk', { ...DESK, crop: 860, scale: 0.6, stageBottom: 677, needleX: 720, pxPerDay: 170, gutter: 64, meridian: true });
+ruler('rulerPhone', { ...PHONE, crop: 844, scale: 0.61, stageBottom: 649, needleX: 195, pxPerDay: 118, gutter: 20 });
+orbit('orbitDesk', { ...DESK, crop: 677, scale: 0.6, cx: 720, cy: 590, rx: 92, ry: 38, gutter: 64 });
+orbit('orbitPhone', { ...PHONE, crop: 760, scale: 0.61, cx: 220, cy: 505, rx: 62, ry: 26, gutter: 20, groundFrom: 649, labelAt: { x: 20, y: 676 } });
+</script>
+</body>
+</html>
