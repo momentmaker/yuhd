@@ -16,9 +16,22 @@
   --face-caps: "Ysabeau SC Variable", "Ysabeau Variable", sans-serif;
   --face-han: "Noto Serif SC Variable", "Songti SC", "Hiragino Mincho ProN", serif;
   --gutter: clamp(20px, 4.4vw, 64px);
-  --horizon: 620px;
+  /* The horizon the page script sets, worked out here too, so the stage has its final height before the script runs. */
+  --horizon: clamp(520px, 69vh, 760px);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: dark;
+}
+
+@media (max-width: 859.98px) {
+  :root {
+    --horizon: clamp(540px, 70vh, 640px);
+  }
+}
+
+@media (max-width: 859.98px) and (max-height: 499.98px) {
+  :root {
+    --horizon: clamp(330px, 70vh, 640px);
+  }
 }
 
 *,
