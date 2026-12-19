@@ -12,6 +12,22 @@ import { findCity, type Place, placeForTimeZone } from './sky/places';
 import { seasonTint } from './sky/season';
 import { type FrameInfo, type Lore, type Point, type Rect, SkyRenderer } from './sky/sky-renderer';
 import {
+  clampOffset,
+  DAY_MS,
+  HOUR_MS,
+  MINUTE_MS,
+  type Moment,
+  momentDate,
+  momentNear,
+  momentsAround,
+  offsetWords,
+  SCRUB_DAYS,
+  sliderValueText,
+  snapTarget,
+  stepMoment,
+} from './sky/time-ruler';
+import { RulerTape } from './sky/time-ruler-tape';
+import {
   factsFor,
   gateOf,
   type MomentFacts,
@@ -37,8 +53,11 @@ const ARC_NAME = "the Sun's path";
 const ARC_SCALES = '27\u00a0nakshatras · 64\u00a0gates · 24\u00a0solar\u00a0terms';
 /** On a phone the three scales take two lines, broken between whole scales. */
 const ARC_SCALES_NARROW = '27\u00a0nakshatras · 64\u00a0gates\n24\u00a0solar\u00a0terms';
-const SCRUB_DAYS = 30;
-const DAY_MS = 86_400_000;
+/** The ruler's scale: a day is wider where the screen is. */
+const PX_PER_DAY_WIDE = 170;
+const PX_PER_DAY_NARROW = 118;
+const EASE_MS = 500;
+const EVENT_EASE_MS = 700;
 const KEPT = 'Kept on this device.';
 const NOT_KEPT = "This window can't keep your sky. It's gone when you close it.";
 const FORGOTTEN = 'Everything this site kept on this device is gone.';
@@ -102,18 +121,16 @@ function eventSentence(e: SkyEvent): string {
   }
 }
 
-function scrubOffsetMs(value: number): number {
-  const v = clamp(value / 1000, -1, 1);
-  return Math.sign(v) * Math.abs(v) ** 2.4 * SCRUB_DAYS * DAY_MS;
-}
-
-function offsetWords(ms: number): string {
-  const sign = ms < 0 ? '−' : '+';
-  const abs = Math.abs(ms);
-  if (abs < 60_000) return 'now';
-  if (abs < 3_600_000) return `${sign}${Math.round(abs / 60_000)} min`;
-  if (abs < DAY_MS) return `${sign}${Math.floor(abs / 3_600_000)} h ${Math.round((abs % 3_600_000) / 60_000)} min`;
-  return `${sign}${(abs / DAY_MS).toFixed(abs < 3 * DAY_MS ? 1 : 0)} days`;
+/** Where the ruler's words sit, in hero pixels, measured once per layout so no frame has to read the page. */
+interface RulerGeometry {
+  ruler: Rect;
+  label: Rect;
+  now: Rect;
+  moment: Rect;
+  tape: Rect;
+  hint: Rect | null;
+  /** Each reading's top-left corner, where its thread starts. */
+  corners: Point[];
 }
 
 export function startHome(): void {
@@ -134,14 +151,20 @@ export function startHome(): void {
   const threads = must<SVGSVGElement>(hero, '[data-threads]');
   const readingsList = must<HTMLElement>(hero, '[data-readings]');
   const lead = must<HTMLElement>(hero, '.lead');
-  const controls = must<HTMLElement>(lead, '.controls');
-  const jump = must<HTMLElement>(lead, '.jump');
   const sigilCaption = must<HTMLElement>(hero, '[data-sigil-caption]');
   const liftControl = must<HTMLElement>(hero, '[data-lift-control]');
   const lift = must<HTMLButtonElement>(hero, '[data-lift]');
-  const scrub = must<HTMLInputElement>(hero, '#scrub');
-  const scrubOut = must<HTMLOutputElement>(hero, '[data-scrub-out]');
-  const nowButton = must<HTMLButtonElement>(hero, '[data-now]');
+  const hint = must<HTMLElement>(hero, '[data-drag-hint]');
+  const ruler = must<HTMLElement>(hero, '[data-ruler]');
+  const rulerLabel = must<HTMLElement>(ruler, '.ruler-label');
+  const rulerNow = must<HTMLElement>(ruler, '.ruler-now');
+  const rulerOut = must<HTMLElement>(ruler, '[data-ruler-out]');
+  const nowButton = must<HTMLButtonElement>(ruler, '[data-now]');
+  const momentRow = must<HTMLElement>(ruler, '.ruler-moment');
+  const momentBody = must<HTMLElement>(ruler, '[data-ruler-moment]');
+  const momentDateEl = must<HTMLElement>(ruler, '[data-ruler-moment-date]');
+  const momentTextEl = must<HTMLElement>(ruler, '[data-ruler-moment-text]');
+  const rulerTape = must<HTMLElement>(ruler, '[data-ruler-tape]');
   const form = must<HTMLFormElement>(document, '[data-form]');
   const formTitle = must<HTMLElement>(form, '[data-form-title]');
   const goLabel = must<HTMLElement>(form, '[data-go-label]');
@@ -177,12 +200,22 @@ export function startHome(): void {
   let lastInfo: FrameInfo | null = null;
   let threadPaths: SVGPathElement[] = [];
   let pulses: SVGCircleElement[] = [];
+  let meridianDown: SVGPathElement | null = null;
+  let moments: Moment[] = [];
+  let geometry: RulerGeometry | null = null;
+  let wide = true;
+  let pxPerDay = PX_PER_DAY_WIDE;
+  /** The needle's x within the ruler: the meridian's on wide screens, the ruler's middle on narrow ones. */
+  let needleX = 0;
+  let underNeedle: Moment | null = null;
+  const tape = new RulerTape(must<SVGSVGElement>(rulerTape, 'svg'), homePlace, baseNow().getTime());
 
   const renderer = new SkyRenderer(must<HTMLCanvasElement>(stage, '[data-sky]'), {
     reducedMotion,
     hills: must<HTMLCanvasElement>(stage, '[data-hills]'),
     onFrame: (info) => {
       lastInfo = info;
+      if (placeNeedle(info.meridianFoot.x)) requestRulerDraw();
       placeLabels(info);
       drawThreads(info);
     },
@@ -215,7 +248,7 @@ export function startHome(): void {
     prose.replaceChildren(...nowProse(when));
   }
 
-  /** Moving through time adds a date to the lead; keep room for it so the controls below never move under a finger. */
+  /** Moving through time adds a date to the lead; keep room for it so the daylight words below never move. */
   function reserveProseRoom(): void {
     prose.style.minHeight = '';
     const shown = [...prose.childNodes];
@@ -292,22 +325,37 @@ export function startHome(): void {
     g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
   }
 
+  /** Each event is a button that moves the ruler to it, so the list only lists what the ruler can reach. */
+  function eventItem(e: SkyEvent): HTMLLIElement {
+    const li = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'event';
+    button.dataset['at'] = String(e.at.getTime());
+    const when = document.createElement('time');
+    when.dateTime = e.at.toISOString();
+    const what = document.createElement('span');
+    what.className = 'event-text';
+    what.textContent = eventSentence(e);
+    button.append(when, what);
+    li.append(button);
+    return li;
+  }
+
+  /** A tick rewrites only the times while the events stay the same, so a focused event keeps its focus. */
+  let eventsShown = '';
   function writeEvents(): void {
     const from = baseNow();
-    const list = upcomingEvents(from, 40).slice(0, 6);
-    events.replaceChildren(
-      ...list.map((e) => {
-        const li = document.createElement('li');
-        const when = document.createElement('time');
-        when.dateTime = e.at.toISOString();
-        when.textContent = whenFrom(from, e.at, homePlace.timeZone);
-        const what = document.createElement('span');
-        what.className = 'event-text';
-        what.textContent = eventSentence(e);
-        li.append(when, what);
-        return li;
-      }),
-    );
+    const list = upcomingEvents(from, SCRUB_DAYS).slice(0, 6);
+    const shown = list.map((e) => e.at.getTime()).join();
+    if (shown !== eventsShown) {
+      eventsShown = shown;
+      events.replaceChildren(...list.map(eventItem));
+    }
+    list.forEach((e, i) => {
+      const when = events.children[i]?.querySelector('time');
+      if (when) when.textContent = whenFrom(from, e.at, homePlace.timeZone);
+    });
     if (kept && natal) {
       const passes = closePasses(bodies(from), natal, 3).slice(0, 2);
       const said = passes.map(
@@ -602,8 +650,12 @@ export function startHome(): void {
     threads.replaceChildren();
     threadPaths = [];
     pulses = [];
+    meridianDown = null;
     if (stage.clientWidth < 860) return;
     const ns = 'http://www.w3.org/2000/svg';
+    meridianDown = document.createElementNS(ns, 'path');
+    meridianDown.setAttribute('class', 'meridian-down');
+    threads.appendChild(meridianDown);
     for (const el of readingEls) {
       const path = document.createElementNS(ns, 'path');
       path.dataset['tradition'] = el.dataset['tradition'] ?? '';
@@ -628,23 +680,45 @@ export function startHome(): void {
     threads.appendChild(ring);
   }
 
+  /**
+   * The meridian carried down from the horizon to the needle, broken wherever it would cross the ruler's words:
+   * its label, its readout, the drag hint and the moment under the needle.
+   */
+  function meridianDownPath(x: number, g: RulerGeometry): string {
+    const gaps: Array<[number, number]> = [];
+    for (const box of [g.label, g.now, g.hint]) {
+      if (box && x > box.left - 8 && x < box.right + 8) gaps.push([box.top - 6, box.bottom + 6]);
+    }
+    if (underNeedle) gaps.push([g.moment.top - 8, g.moment.bottom]);
+    gaps.sort((a, b) => a[0] - b[0]);
+    let y = horizon;
+    let d = '';
+    for (const [top, bottom] of gaps) {
+      if (top > y) d += `M ${x} ${y.toFixed(1)} V ${top.toFixed(1)} `;
+      y = Math.max(y, bottom);
+    }
+    if (g.tape.top > y) d += `M ${x} ${y.toFixed(1)} V ${g.tape.top.toFixed(1)}`;
+    return d.trim();
+  }
+
+  /** Every thread runs from its reading up to the needle's base, under the ruler's day labels. */
   function drawThreads(info: FrameInfo): void {
-    if (!threadPaths.length) return;
-    const heroBox = hero.getBoundingClientRect();
-    const stageBox = stage.getBoundingClientRect();
-    const foot: Point = {
-      x: stageBox.left - heroBox.left + info.meridianFoot.x,
-      y: stageBox.top - heroBox.top + horizon + 2,
-    };
+    const g = geometry;
+    if (!threadPaths.length || !g) return;
+    const x = g.ruler.left + Math.round(needleX) + 0.5;
+    const foot: Point = { x, y: g.tape.bottom + 12 };
     const grow = easeOut((info.intro - 0.62) / 0.3);
     const t = performance.now() / 9600;
+    if (meridianDown) {
+      meridianDown.setAttribute('d', meridianDownPath(x, g));
+      meridianDown.setAttribute('opacity', String(grow));
+    }
     threadPaths.forEach((path, i) => {
-      const el = readingEls[i];
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const x0 = r.left - heroBox.left;
-      const y0 = r.top - heroBox.top;
-      const d = `M ${x0.toFixed(1)} ${y0.toFixed(1)} C ${x0.toFixed(1)} ${(y0 - 44).toFixed(1)}, ${foot.x.toFixed(1)} ${(foot.y + 50).toFixed(1)}, ${foot.x.toFixed(1)} ${foot.y.toFixed(1)}`;
+      const corner = g.corners[i];
+      if (!corner) return;
+      const { x: x0, y: y0 } = corner;
+      const rise = (y0 - foot.y) * 0.8;
+      const d = `M ${x0.toFixed(1)} ${y0.toFixed(1)} C ${x0.toFixed(1)} ${(y0 - rise).toFixed(1)}, ${foot.x.toFixed(1)} ${(foot.y + rise).toFixed(1)}, ${foot.x.toFixed(1)} ${foot.y.toFixed(1)}`;
       if (path.getAttribute('d') !== d) path.setAttribute('d', d);
       const len = path.getTotalLength();
       path.style.strokeDasharray = `${len}`;
@@ -698,7 +772,7 @@ export function startHome(): void {
         bottom: r.bottom - stageBox.top + pad / 2,
       }));
     };
-    const texty = [title, prose, ...lead.querySelectorAll('.control:not([hidden]), .jump')];
+    const texty = [title, prose, ...lead.querySelectorAll('.lift-line:not([hidden]), .jump')];
     if (!narrow)
       texty.push(
         ...form.querySelectorAll(
@@ -707,20 +781,43 @@ export function startHome(): void {
       );
     textLines = texty
       .filter((el) => el.getClientRects().length > 0)
-      .flatMap((el) => (el.matches('.control, .jump, .actions > *') ? [rel(el, 8)] : lineRects(el)));
+      .flatMap((el) => (el.matches('.jump, .actions > *') ? [rel(el, 8)] : lineRects(el)));
   }
 
-  /**
-   * Where the lead column is too narrow to hold them clear of the sky, the time and daylight controls leave it:
-   * on phones they sit right under the hills; at middle widths, after the readings, clear of the threads.
-   */
-  function placeControls(): void {
-    const width = innerWidth;
-    if (width >= 1100) {
-      if (controls.parentElement !== lead) jump.before(controls);
-    } else if (width < 860) {
-      if (controls.nextElementSibling !== readingsList) readingsList.before(controls);
-    } else if (readingsList.nextElementSibling !== controls) readingsList.after(controls);
+  /** The daylight words sit in the lead under the prose; on phones, right after the ruler. */
+  function placeLiftWords(): void {
+    if (innerWidth >= 860) {
+      if (liftControl.previousElementSibling !== prose) prose.after(liftControl);
+    } else if (ruler.nextElementSibling !== liftControl) ruler.after(liftControl);
+  }
+
+  function measureRuler(): void {
+    const heroBox = hero.getBoundingClientRect();
+    const rel = (el: Element): Rect => {
+      const r = el.getBoundingClientRect();
+      return {
+        left: r.left - heroBox.left,
+        top: r.top - heroBox.top,
+        right: r.right - heroBox.left,
+        bottom: r.bottom - heroBox.top,
+      };
+    };
+    geometry = {
+      ruler: rel(ruler),
+      label: rel(rulerLabel),
+      now: rel(rulerNow),
+      moment: rel(momentRow),
+      tape: rel(rulerTape),
+      hint: hint.getClientRects().length > 0 ? rel(hint) : null,
+      corners: readingEls.map((el) => {
+        const r = rel(el);
+        return { x: r.left, y: r.top };
+      }),
+    };
+    wide = innerWidth >= 860;
+    pxPerDay = wide ? PX_PER_DAY_WIDE : PX_PER_DAY_NARROW;
+    tape.resize(geometry.ruler.right - geometry.ruler.left, pxPerDay);
+    momentWidths.clear();
   }
 
   function layout(): void {
@@ -728,16 +825,19 @@ export function startHome(): void {
     horizon = narrow
       ? clamp(innerHeight * 0.7, innerHeight < 500 ? 330 : 540, 640)
       : clamp(innerHeight * 0.69, 520, 760);
-    placeControls();
+    placeLiftWords();
     reserveProseRoom();
     hero.style.setProperty('--horizon', `${Math.round(horizon)}px`);
     renderer.resize(stage.clientWidth, stage.clientHeight, horizon);
     measureText();
+    measureRuler();
     buildThreads();
     if (lastInfo) {
+      placeNeedle(lastInfo.meridianFoot.x);
       placeLabels(lastInfo);
       drawThreads(lastInfo);
     }
+    requestRulerDraw();
   }
 
   let formChanged = 0;
@@ -750,28 +850,170 @@ export function startHome(): void {
     });
   };
 
-  // ---- move through time
+  // ---- move through time: the ruler of moments
 
+  /** The one way time moves: the sky, its words and the ruler all follow. */
   function setOffset(ms: number): void {
-    offset = ms;
-    scrubOut.value = offsetWords(ms);
-    nowButton.hidden = Math.abs(ms) < 60_000;
+    offset = clampOffset(ms);
+    showOffset();
     showNow();
   }
 
-  scrub.addEventListener('input', () => {
-    setOffset(scrubOffsetMs(Number(scrub.value)));
-  });
-  scrub.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      scrub.value = '0';
-      setOffset(0);
+  function showOffset(): void {
+    rulerOut.textContent = offsetWords(offset);
+    nowButton.classList.toggle('is-shown', Math.abs(offset) >= MINUTE_MS);
+    if (!easing) writeSliderValue();
+    requestRulerDraw();
+  }
+
+  function writeSliderValue(): void {
+    rulerTape.setAttribute('aria-valuenow', String(Math.round(offset / MINUTE_MS)));
+    rulerTape.setAttribute(
+      'aria-valuetext',
+      sliderValueText(offset, momentNear(moments, baseNow().getTime() + offset)),
+    );
+  }
+
+  function placeNeedle(meridianX: number): boolean {
+    if (!geometry) return false;
+    const width = geometry.ruler.right - geometry.ruler.left;
+    const x = wide ? clamp(meridianX - geometry.ruler.left, 0, width) : width / 2;
+    if (x === needleX) return false;
+    needleX = x;
+    return true;
+  }
+
+  let rulerFrame = 0;
+  /** Redraws wait for the next frame, so a burst of moves draws the tape once. */
+  function requestRulerDraw(): void {
+    if (!rulerFrame) rulerFrame = requestAnimationFrame(drawRuler);
+  }
+
+  function drawRuler(): void {
+    rulerFrame = 0;
+    if (!geometry) return;
+    const now = baseNow().getTime();
+    const shown = now + offset;
+    tape.draw(shown, needleX, now);
+    showMomentUnderNeedle(momentNear(moments, shown), now);
+    if (lastInfo) drawThreads(lastInfo);
+  }
+
+  /** Each moment's width is read once per layout, the first time it comes under the needle. */
+  const momentWidths = new Map<number, number>();
+  function showMomentUnderNeedle(near: Moment | null, now: number): void {
+    if (near !== underNeedle) {
+      underNeedle = near;
+      momentDateEl.textContent = near ? momentDate(near.at, now, homePlace.timeZone) : '';
+      momentTextEl.textContent = near?.sentence ?? '';
     }
+    if (!near || !geometry) return;
+    let w = momentWidths.get(near.at);
+    if (w === undefined) {
+      w = momentBody.offsetWidth;
+      momentWidths.set(near.at, w);
+    }
+    const width = geometry.ruler.right - geometry.ruler.left;
+    const left = clamp(needleX - w / 2, 0, Math.max(0, width - w));
+    momentBody.style.transform = `translateX(${left.toFixed(1)}px)`;
+  }
+
+  let easing = 0;
+  function stopEasing(): void {
+    if (!easing) return;
+    cancelAnimationFrame(easing);
+    easing = 0;
+    writeSliderValue();
+  }
+
+  /** Glide to an offset; the slider's value is spoken once, on arrival. */
+  function easeTo(target: number, ms: number): void {
+    stopEasing();
+    const to = clampOffset(target);
+    if (reducedMotion) {
+      setOffset(to);
+      return;
+    }
+    const from = offset;
+    const t0 = performance.now();
+    const step = (t: number): void => {
+      const u = clamp((t - t0) / ms);
+      if (u >= 1) {
+        easing = 0;
+        setOffset(to);
+        return;
+      }
+      setOffset(from + (to - from) * easeOut(u));
+      easing = requestAnimationFrame(step);
+    };
+    easing = requestAnimationFrame(step);
+  }
+
+  function computeMoments(): void {
+    moments = momentsAround(baseNow().getTime(), SCRUB_DAYS, eventSentence);
+    tape.setMoments(moments);
+    writeSliderValue();
+    requestRulerDraw();
+  }
+
+  let tapeDrag: { id: number; x: number; from: number } | null = null;
+  rulerTape.addEventListener('pointerdown', (e) => {
+    if (mode === 'rewinding' || e.button !== 0) return;
+    stopEasing();
+    tapeDrag = { id: e.pointerId, x: e.clientX, from: offset };
+    rulerTape.setPointerCapture(e.pointerId);
+    rulerTape.classList.add('is-dragging');
   });
+  rulerTape.addEventListener('pointermove', (e) => {
+    if (!tapeDrag || tapeDrag.id !== e.pointerId) return;
+    setOffset(tapeDrag.from - ((e.clientX - tapeDrag.x) / pxPerDay) * DAY_MS);
+  });
+  /** Let go close to a moment and the ruler settles on it; anywhere else, time stays where it was left. */
+  const releaseTape = (e: PointerEvent, settle: boolean): void => {
+    if (!tapeDrag || tapeDrag.id !== e.pointerId) return;
+    tapeDrag = null;
+    rulerTape.classList.remove('is-dragging');
+    if (!settle) return;
+    const now = baseNow().getTime();
+    const target = snapTarget(moments, now + offset, pxPerDay);
+    if (target) easeTo(target.at - now, EASE_MS);
+  };
+  rulerTape.addEventListener('pointerup', (e) => releaseTape(e, true));
+  rulerTape.addEventListener('pointercancel', (e) => releaseTape(e, false));
+
+  rulerTape.addEventListener('keydown', (e) => {
+    if (mode === 'rewinding') return;
+    const now = baseNow().getTime();
+    let to = offset;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      to = offset + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? DAY_MS : HOUR_MS);
+    } else if (e.key === 'PageUp' || e.key === 'PageDown') {
+      const next = stepMoment(moments, now + offset, e.key === 'PageDown' ? 1 : -1);
+      if (next) to = next.at - now;
+    } else if (e.key === 'Home' || e.key === 'Escape') {
+      to = 0;
+    } else {
+      return;
+    }
+    e.preventDefault();
+    stopEasing();
+    setOffset(to);
+  });
+
   nowButton.addEventListener('click', () => {
-    scrub.value = '0';
-    setOffset(0);
-    scrub.focus();
+    rulerTape.focus({ preventScroll: true });
+    easeTo(0, EASE_MS);
+  });
+
+  /** An event in the list moves the ruler to it, bringing the sky back into view first if it has scrolled away. */
+  events.addEventListener('click', (e) => {
+    const button = (e.target as Element).closest<HTMLButtonElement>('button[data-at]');
+    if (!button || mode === 'rewinding') return;
+    easeTo(Number(button.dataset['at']) - baseNow().getTime(), EVENT_EASE_MS);
+    const box = ruler.getBoundingClientRect();
+    if (box.top < 0 || box.bottom > innerHeight) {
+      ruler.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'end' });
+    }
   });
 
   /** Two words lift the daylight away or let it back, easing the sky between the two. */
@@ -888,8 +1130,9 @@ export function startHome(): void {
       lon: details.place.lon,
       timeZone: details.place.timeZone,
     };
-    scrub.value = '0';
+    stopEasing();
     offset = 0;
+    showOffset();
     rewind(at, birthPlace, details.time.kind === 'exact', offsetAt(details.place, at.getTime())).catch((e: unknown) => {
       mode = 'born';
       go.disabled = false;
@@ -1046,9 +1289,8 @@ export function startHome(): void {
     renderer.panBy(e.clientX - drag.x);
     drag.x = e.clientX;
   });
-  const hint = hero.querySelector<HTMLElement>('[data-drag-hint]');
   const endDrag = (): void => {
-    if (drag) hint?.classList.add('is-done');
+    if (drag) hint.classList.add('is-done');
     drag = null;
   };
   stage.addEventListener('pointerup', endDrag);
@@ -1065,10 +1307,13 @@ export function startHome(): void {
   // ---- keep it alive, and quiet when hidden
 
   let timer = 0;
+  /** The present moves on; a moved time stays the moment it was left at. */
   const tick = (): void => {
     writeEvents();
     if (mode !== 'now' || fixedAt) return;
-    showNow();
+    if (offset === 0) showNow();
+    else setOffset(moment.getTime() - baseNow().getTime());
+    requestRulerDraw();
   };
   const wake = (): void => {
     if (document.hidden) {
@@ -1090,10 +1335,15 @@ export function startHome(): void {
     attributes: true,
     attributeFilter: ['hidden', 'aria-expanded'],
   });
+  const reach = String((SCRUB_DAYS * DAY_MS) / MINUTE_MS);
+  rulerTape.setAttribute('aria-valuemin', `-${reach}`);
+  rulerTape.setAttribute('aria-valuemax', reach);
   showNow();
   layout();
   wake();
   updateLiftControl();
+  if ('requestIdleCallback' in window) requestIdleCallback(computeMoments, { timeout: 1200 });
+  else setTimeout(computeMoments, 200);
   if (location.hash === '#forgotten') showForgotten();
   startProfiles().catch((e: unknown) => console.error('yuhd: profiles on this device could not be read', e));
 }

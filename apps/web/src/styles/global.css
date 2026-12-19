@@ -393,15 +393,8 @@ a:hover {
   text-transform: lowercase;
 }
 
-.controls {
-  display: grid;
-  grid-template-columns: minmax(0, 340px);
-  gap: 12px;
-  margin-top: 22px;
-}
-
 .lift-line {
-  margin: 0;
+  margin: 22px 0 0;
   font-size: 15px;
   font-style: italic;
   color: var(--ink-2);
@@ -435,138 +428,6 @@ a:hover {
   outline: 1.5px solid var(--arc);
   outline-offset: 3px;
   border-radius: 2px;
-}
-
-.control {
-  display: grid;
-  max-width: 340px;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 4px 12px;
-  font-size: 15px;
-  color: var(--ink-2);
-  text-shadow: 0 0 16px var(--night-0);
-}
-
-.control label {
-  grid-column: 1;
-  grid-row: 1;
-  font-style: italic;
-}
-
-.control input[type="range"] {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  width: 100%;
-  height: 28px;
-  margin: 0;
-  background: transparent;
-  cursor: ew-resize;
-  appearance: none;
-}
-
-.control input[type="range"]::-webkit-slider-runnable-track {
-  height: 1px;
-  background: var(--ink-3);
-}
-
-.control input[type="range"]::-moz-range-track {
-  height: 1px;
-  background: var(--ink-3);
-}
-
-.control input[type="range"]::-moz-range-progress {
-  height: 1px;
-  background: var(--arc);
-}
-
-.control input[type="range"]::-webkit-slider-thumb {
-  width: 13px;
-  height: 13px;
-  margin-top: -6px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--arc);
-  box-shadow:
-    0 0 0 5px rgb(255 226 180 / 0.12),
-    0 0 14px rgb(255 226 180 / 0.45);
-  appearance: none;
-}
-
-.control input[type="range"]::-moz-range-thumb {
-  width: 13px;
-  height: 13px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--arc);
-  box-shadow:
-    0 0 0 5px rgb(255 226 180 / 0.12),
-    0 0 14px rgb(255 226 180 / 0.45);
-}
-
-.control input[type="range"]:focus-visible {
-  outline: none;
-}
-
-.control input[type="range"]:focus-visible::-webkit-slider-thumb {
-  box-shadow:
-    0 0 0 2px var(--night-0),
-    0 0 0 3.5px var(--arc);
-}
-
-.control input[type="range"]:focus-visible::-moz-range-thumb {
-  box-shadow:
-    0 0 0 2px var(--night-0),
-    0 0 0 3.5px var(--arc);
-}
-
-.control output {
-  grid-column: 2;
-  grid-row: 1;
-  min-width: 6.5em;
-  font-family: var(--face-caps);
-  font-size: 14px;
-  letter-spacing: 0.1em;
-  color: var(--arc-soft);
-  text-align: right;
-  text-transform: lowercase;
-}
-
-.control[hidden] {
-  display: none;
-}
-
-.ground > .controls {
-  margin: 0 0 34px;
-}
-
-.readings + .controls {
-  margin: 44px 0 0;
-}
-
-.ground > .controls .control,
-.ground > .controls .lift-line {
-  text-shadow: none;
-}
-
-.now-button {
-  grid-column: 1 / -1;
-  grid-row: 3;
-  justify-self: start;
-  font: inherit;
-  font-size: 15px;
-  color: var(--ink-2);
-  background: none;
-  border: 0;
-  padding: 2px 0;
-  text-decoration: underline;
-  text-decoration-color: var(--ink-4);
-  text-underline-offset: 0.22em;
-  cursor: pointer;
-}
-
-.now-button[hidden] {
-  display: none;
 }
 
 .sigil-caption {
@@ -978,6 +839,11 @@ a:hover {
   stroke: rgb(255 241 214 / 0.35);
 }
 
+.threads .meridian-down {
+  fill: none;
+  stroke: rgb(255 226 180 / 0.45);
+}
+
 .readings {
   list-style: none;
   margin: 0;
@@ -1045,11 +911,176 @@ a:hover {
   color: var(--ink-2);
 }
 
+/* ---- the ruler of moments */
+
+.ruler {
+  margin: 0 0 52px;
+  line-height: 1.35;
+}
+
+.ruler-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 16px;
+}
+
+.ruler-label {
+  font-size: 15px;
+  font-style: italic;
+  color: var(--ink-2);
+}
+
+.ruler-now {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-left: auto;
+}
+
+.ruler-readout {
+  min-width: 8.6em;
+  font-family: var(--face-caps);
+  font-size: 13px;
+  font-weight: 520;
+  letter-spacing: 0.12em;
+  text-align: right;
+  text-transform: lowercase;
+  color: var(--arc-soft);
+}
+
+.now-button {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--ink-4);
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+  transition: text-decoration-color 0.25s var(--ease-out);
+}
+
+.now-button:hover {
+  text-decoration-color: var(--arc);
+}
+
+/* Hidden, not removed, so the readout and the ruler under it never shift when it comes and goes. */
+.now-button:not(.is-shown) {
+  visibility: hidden;
+}
+
+.now-button:focus-visible {
+  outline: 1.5px solid var(--arc);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.ruler-moment {
+  position: relative;
+  height: 44px;
+  margin: 8px 0 2px;
+}
+
+.ruler-moment-body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  justify-items: center;
+  white-space: nowrap;
+}
+
+.ruler-moment-date {
+  font-family: var(--face-caps);
+  font-size: 13px;
+  font-weight: 520;
+  letter-spacing: 0.12em;
+  text-transform: lowercase;
+  color: var(--arc-soft);
+}
+
+.ruler-moment-text {
+  font-size: 17px;
+  color: var(--ink);
+}
+
+.ruler-tape {
+  height: 56px;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ruler-tape.is-dragging {
+  cursor: grabbing;
+}
+
+.ruler-tape:focus-visible {
+  outline: 1.5px solid var(--arc);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.ruler-tape svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.tape-base {
+  stroke: rgb(241 234 217 / 0.35);
+}
+
+.tape-band {
+  fill: rgb(150 180 230 / 0.22);
+}
+
+.tape-midnight {
+  stroke: rgb(241 234 217 / 0.5);
+}
+
+.tape-quarter {
+  stroke: rgb(241 234 217 / 0.3);
+}
+
+.tape-label {
+  font-family: var(--face-caps);
+  font-size: 11px;
+  font-weight: 520;
+  letter-spacing: 0.12em;
+  fill: var(--ink-3);
+}
+
+.tape-label.is-today {
+  fill: var(--arc-soft);
+}
+
+.tape-stem {
+  stroke: rgb(255 226 180 / 0.6);
+}
+
+.tape-moment,
+.tape-needle-dot {
+  fill: var(--arc);
+}
+
+.tape-needle {
+  stroke: var(--arc);
+}
+
 .hero.is-rewinding .clock {
   opacity: 1;
 }
 
 .hero.is-rewinding .lead,
+.hero.is-rewinding .ruler,
 .hero.is-rewinding .readings,
 .hero.is-rewinding .sky-labels {
   opacity: 0.18;
@@ -1121,10 +1152,21 @@ a:hover {
 }
 
 .events li {
-  display: grid;
-  gap: 4px;
   padding-top: 12px;
   border-top: 1px solid var(--ink-4);
+}
+
+.event {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .events time {
@@ -1138,6 +1180,20 @@ a:hover {
 .event-text {
   font-size: 21px;
   color: var(--ink);
+}
+
+.event:hover .event-text,
+.event:focus-visible .event-text {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--arc);
+  text-underline-offset: 0.22em;
+}
+
+.event:focus-visible {
+  outline: 1.5px solid var(--arc);
+  outline-offset: 4px;
+  border-radius: 2px;
 }
 
 .keep {
@@ -1496,12 +1552,13 @@ a:hover {
     white-space: pre-line;
   }
 
-  .ground > .controls {
-    grid-template-columns: minmax(0, 1fr);
+  .ruler {
+    margin-bottom: 30px;
   }
 
-  .ground > .controls .control {
-    max-width: none;
+  .ground > .lift-line {
+    margin: -8px 0 30px;
+    text-shadow: none;
   }
 
   .drag-hint {

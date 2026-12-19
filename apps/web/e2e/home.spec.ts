@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { enterBirth, savedOnDevice } from './helpers';
 
 const KYOTO = { date: '1990-12-30', time: '22:49', place: 'kyoto', pick: /^Kyoto/ };
@@ -47,36 +47,107 @@ test("the footer's license and source sentences are apart", async ({ page }) => 
   await expect(page.getByRole('contentinfo')).toContainText(/AGPL-3\.0\. (This site runs commit|Read the source)/);
 });
 
-test('time moved by hand stays where it was left until Back to now', async ({ page }, info) => {
-  test.skip(info.project.name === 'phone-webkit', 'WebKit touch emulation does not drag a range input with the mouse');
-  await page.goto('/?place=Chicago&at=2026-12-18T04:30:00Z&still');
-  const scrub = page.locator('#scrub');
-  const box = await scrub.boundingBox();
-  if (!box) throw new Error('the time slider has no box');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+const NIGHT = '/?place=Chicago&at=2026-12-18T04:30:00Z&still';
+const NOW = Date.parse('2026-12-18T04:30:00Z');
+const MINUTE = 60_000;
+const DAY = 86_400_000;
+
+/** The instants of the moments drawn on the ruler, once the page has worked them out. */
+async function momentsOnRuler(page: Page): Promise<number[]> {
+  await expect(page.locator('.tape-moment').first()).toBeAttached();
+  return page.locator('.tape-moment').evaluateAll((dots) => dots.map((d) => Number(d.getAttribute('data-at'))));
+}
+
+const NO_MOUSE_DRAG = 'WebKit touch emulation turns no mouse drag into pointer events';
+
+const pxPerDay = (page: Page): number => ((page.viewportSize()?.width ?? 0) >= 860 ? 170 : 118);
+
+/** Drag the ruler sideways by dx pixels from the middle of its tape. */
+async function dragRuler(page: Page, dx: number): Promise<void> {
+  const box = await page.getByRole('slider', { name: 'Move through time' }).boundingBox();
+  if (!box) throw new Error('the ruler has no box');
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 2, y);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2, { steps: 8 });
+  await page.mouse.move(box.x + box.width / 2 + dx, y, { steps: 8 });
   await page.mouse.up();
+}
+
+test('time moved along the ruler stays where it was left until Back to now', async ({ page }, info) => {
+  test.skip(info.project.name === 'phone-webkit', NO_MOUSE_DRAG);
+  await page.goto(NIGHT);
+  const moments = await momentsOnRuler(page);
+  const ppd = pxPerDay(page);
+  const clearOfMoments = (dx: number): boolean =>
+    moments.every((at) => Math.abs(((at - (NOW - (dx / ppd) * DAY)) / DAY) * ppd) > 40);
+  const dx = [-60, -90, -120, -150, 60, 90, 120, 150].find(clearOfMoments);
+  if (dx === undefined) throw new Error('no drag lands clear of every moment');
+  await dragRuler(page, dx);
+  const slider = page.getByRole('slider', { name: 'Move through time' });
+  const readout = page.locator('[data-ruler-out]');
+  await expect(readout).not.toHaveText('now');
+  const left = await slider.getAttribute('aria-valuenow');
   await page.waitForTimeout(900);
-  await expect(page.locator('#scrub-out')).not.toHaveText('now');
+  await expect(slider).toHaveAttribute('aria-valuenow', left ?? '');
   await page.getByRole('button', { name: 'Back to now' }).click();
-  await expect(page.locator('#scrub-out')).toHaveText('now');
+  await expect(readout).toHaveText('now');
 });
 
-test('the time slider stays put when the daylight control comes and goes', async ({ page }) => {
+test('the needle stays put when the daylight words come and go', async ({ page }) => {
   await page.goto('/?place=Chicago&at=2026-12-18T22:10:00Z&still');
   const lift = page.locator('[data-lift-control]');
   await expect(lift).toBeVisible();
-  const scrub = page.locator('#scrub');
+  const needle = page.locator('[data-ruler-needle]');
   const onPage = (): Promise<{ x: number; y: number }> =>
-    scrub.evaluate((el) => {
+    needle.evaluate((el) => {
       const r = el.getBoundingClientRect();
       return { x: r.left + window.scrollX, y: r.top + window.scrollY };
     });
   const before = await onPage();
-  await scrub.fill('102');
+  await page.getByRole('slider', { name: 'Move through time' }).focus();
+  for (const _ of [1, 2, 3]) await page.keyboard.press('ArrowRight');
   await expect(lift).toBeHidden();
   expect(await onPage()).toEqual(before);
+});
+
+test('letting go of the ruler near a moment settles on it and shows its sentence', async ({ page }, info) => {
+  test.skip(info.project.name === 'phone-webkit', NO_MOUSE_DRAG);
+  await page.goto(NIGHT);
+  const moments = await momentsOnRuler(page);
+  const ppd = pxPerDay(page);
+  const next = moments.find((at) => at > NOW + 2 * 3_600_000);
+  if (next === undefined) throw new Error('no moment ahead on the ruler');
+  const away = ((next - NOW) / DAY) * ppd;
+  await dragRuler(page, -(away - 16));
+  const slider = page.getByRole('slider', { name: 'Move through time' });
+  await expect(slider).toHaveAttribute('aria-valuenow', String(Math.round((next - NOW) / MINUTE)));
+  const sentence = page.locator('[data-ruler-moment-text]');
+  await expect(sentence).not.toBeEmpty();
+  expect(await slider.getAttribute('aria-valuetext')).toContain(await sentence.textContent());
+});
+
+test('the keyboard moves the ruler an hour at a time and jumps to the next moment', async ({ page }) => {
+  await page.goto(NIGHT);
+  const moments = await momentsOnRuler(page);
+  const slider = page.getByRole('slider', { name: 'Move through time' });
+  await slider.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('[data-ruler-out]')).toHaveText('+1 h');
+  await page.keyboard.press('PageDown');
+  const next = moments.find((at) => at > NOW + 3_600_000 + MINUTE);
+  if (next === undefined) throw new Error('no moment ahead on the ruler');
+  await expect(slider).toHaveAttribute('aria-valuenow', String(Math.round((next - NOW) / MINUTE)));
+  await expect(page.locator('[data-ruler-moment-text]')).not.toBeEmpty();
+});
+
+test('pressing an event in Coming up in the sky moves the ruler to it', async ({ page }) => {
+  await page.goto(NIGHT);
+  await momentsOnRuler(page);
+  const event = page.locator('.events button').first();
+  const sentence = (await event.locator('.event-text').textContent()) ?? '';
+  await event.click();
+  await expect(page.locator('[data-ruler-moment-text]')).toHaveText(sentence);
+  await expect(page.locator('[data-ruler]')).toBeInViewport();
 });
 
 test('two words lift the daylight away and let it back', async ({ page }) => {

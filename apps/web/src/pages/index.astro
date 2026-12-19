@@ -37,18 +37,10 @@ import Base from '../layouts/Base.astro';
             The real sky over you right now, worked out in your browser. Below the hills, three old traditions read
             it, and every line points back to the sky.
           </p>
-          <div class="controls">
-            <div class="control">
-              <label for="scrub">Move through time</label>
-              <input id="scrub" type="range" min="-1000" max="1000" step="1" value="0" aria-describedby="scrub-out" />
-              <output id="scrub-out" for="scrub" data-scrub-out>now</output>
-              <button class="now-button" type="button" data-now hidden>Back to now</button>
-            </div>
-            <p class="lift-line" data-lift-control hidden>
-              <span>Daylight hides the stars.</span>
-              <button class="lift-toggle" type="button" data-lift aria-pressed="false">Lift it</button>
-            </p>
-          </div>
+          <p class="lift-line" data-lift-control hidden>
+            <span>Daylight hides the stars.</span>
+            <button class="lift-toggle" type="button" data-lift aria-pressed="false">Lift it</button>
+          </p>
           <a class="jump" href="#yours">Read my sky</a>
         </div>
         <p class="sigil-caption" data-sigil-caption aria-hidden="true">
@@ -61,6 +53,34 @@ import Base from '../layouts/Base.astro';
 
       <div class="ground">
         <p class="drag-hint" data-drag-hint aria-hidden="true">Drag the sky to look around</p>
+        <div class="ruler" data-ruler>
+          <div class="ruler-head">
+            <span class="ruler-label" aria-hidden="true">Move through time</span>
+            <span class="ruler-now">
+              <button class="now-button" type="button" data-now>Back to now</button>
+              <span class="ruler-readout" data-ruler-out aria-hidden="true">now</span>
+            </span>
+          </div>
+          <p class="ruler-moment" aria-hidden="true">
+            <span class="ruler-moment-body" data-ruler-moment>
+              <span class="ruler-moment-date" data-ruler-moment-date></span>
+              <span class="ruler-moment-text" data-ruler-moment-text></span>
+            </span>
+          </p>
+          <div
+            class="ruler-tape"
+            data-ruler-tape
+            role="slider"
+            tabindex="0"
+            aria-label="Move through time"
+            aria-valuemin="-43200"
+            aria-valuemax="43200"
+            aria-valuenow="0"
+            aria-valuetext="now"
+          >
+            <svg aria-hidden="true"></svg>
+          </div>
+        </div>
         <ol class="readings" data-readings aria-label="Three readings of this moment">
           <li class="reading" data-tradition="jyotish" tabindex="-1">
             <h3>Jyotish <span>Vedic astrology</span></h3>
