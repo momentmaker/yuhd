@@ -456,6 +456,19 @@ export function startHome(): void {
       seen.add(key);
     };
 
+    // The mark's caption has a fixed place under the mark, so the tags find theirs around it.
+    if (info.sigil && info.sigil.alpha > 0) {
+      const { x, y, size } = info.sigil;
+      const w = sigilCaption.offsetWidth;
+      const h = sigilCaption.offsetHeight;
+      const top = y + size * 0.32;
+      sigilCaption.style.transform = `translate(${(x - w / 2).toFixed(1)}px, ${top.toFixed(1)}px)`;
+      sigilCaption.style.opacity = String(info.sigil.alpha);
+      keep({ left: x - w / 2, top, right: x + w / 2, bottom: top + h }, 'sigil-caption');
+    } else {
+      sigilCaption.style.opacity = '0';
+    }
+
     const RANK: BodyName[] = ['Moon', 'Sun', 'Venus', 'Jupiter', 'Mars', 'Saturn', 'Mercury'];
     const tagged = (info.sun.alt >= -0.5 ? [info.sun, ...info.bodies] : info.bodies)
       .slice()
@@ -521,14 +534,6 @@ export function startHome(): void {
     if (info.sigil && info.sigil.alpha > 0) {
       const { x, y, size } = info.sigil;
       used.push({ left: x - size * 0.5, top: y - size * 0.5, right: x + size * 0.5, bottom: y + size * 0.5 });
-      const w = sigilCaption.offsetWidth;
-      const h = sigilCaption.offsetHeight;
-      const top = y + size * 0.32;
-      sigilCaption.style.transform = `translate(${(x - w / 2).toFixed(1)}px, ${top.toFixed(1)}px)`;
-      sigilCaption.style.opacity = String(info.sigil.alpha);
-      keep({ left: x - w / 2, top, right: x + w / 2, bottom: top + h }, 'sigil-caption');
-    } else {
-      sigilCaption.style.opacity = '0';
     }
 
     if (info.arcPoints.length && mode !== 'rewinding') {
