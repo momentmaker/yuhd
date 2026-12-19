@@ -207,6 +207,8 @@ export function startHome(): void {
   const readingEls = [...readingsList.querySelectorAll<HTMLElement>('.reading')];
 
   let mode: Mode = 'now';
+  /** Watches the lead's words so the sky parts around new lines; layout's own measuring changes are not news to it. */
+  let leadWords: MutationObserver | null = null;
   let birth: BirthView | null = null;
   let markShown = false;
   let place = homePlace;
@@ -937,6 +939,7 @@ export function startHome(): void {
       : clamp(innerHeight * 0.64, 520, 760);
     placeLiftWords();
     reserveLeadRoom();
+    leadWords?.takeRecords();
     hero.style.setProperty('--horizon', `${Math.round(horizon)}px`);
     renderer.resize(stage.clientWidth, stage.clientHeight, horizon);
     measureText();
@@ -1464,7 +1467,8 @@ export function startHome(): void {
     attributes: true,
     attributeFilter: ['hidden', 'aria-expanded'],
   });
-  new MutationObserver(partAroundText).observe(lead, { subtree: true, childList: true, characterData: true });
+  leadWords = new MutationObserver(partAroundText);
+  leadWords.observe(lead, { subtree: true, childList: true, characterData: true });
   const reach = String((SCRUB_DAYS * DAY_MS) / MINUTE_MS);
   rulerTape.setAttribute('aria-valuemin', `-${reach}`);
   rulerTape.setAttribute('aria-valuemax', reach);

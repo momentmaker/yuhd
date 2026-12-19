@@ -4,6 +4,7 @@ import '@fontsource-variable/ysabeau/wght-italic.css';
 import '@fontsource-variable/ysabeau-sc';
 import '@fontsource-variable/noto-serif-sc';
 import '../styles/global.css';
+import ysabeauNormal from '@fontsource-variable/ysabeau/files/ysabeau-latin-wght-normal.woff2?url';
 
 interface Props {
   title: string;
@@ -44,6 +45,7 @@ const image = 'https://yuhd.com/og.png';
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={image} />
+    <link rel="preload" href={ysabeauNormal} as="font" type="font/woff2" crossorigin />
     <link rel="preconnect" href="https://analytics.walktalkmeditate.org" />
     <script
       is:inline
