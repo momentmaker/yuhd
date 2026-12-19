@@ -118,9 +118,9 @@ components:
 
 yuhd is a field at night, far from town. The page is the real sky over the visitor at this moment, computed in the browser: deep blue-black from the zenith down to a horizon glow tinted by the season, the Milky Way and bright stars at their true positions and in their true colors, planets steady, the Moon textured and at its true phase with earthshine on its dark side. Four painted ridges close the sky, stepping from hazy blue to near black, with a treeline, a few roofs and a far town's lit windows, all under a fine grain. In daylight the sky is honestly blue and the stars are gone until the visitor lifts the daylight away. Everything below the hills is ground: the place where three traditions read what is above.
 
-Light is information, never decoration. The one warm arc across the sky is the Sun's path, named in two lines ("the Sun's path" over its three scales) and carrying three tick scales (27 nakshatras, 64 gates, 24 solar terms); where a body sits, its mansion, gate and term light as thin measured spans on those scales. Hovering a reading shows how that tradition draws the same sky: junction stars, the Han lunar mansions, or gate numbers. Hairline threads run from each reading to the foot of the meridian, so every sentence visibly points to the sky it came from. A submitted birth moment rewinds the sky, then gathers stardust into the visitor's mark, and a kept sky returns as dashed rings on today's arc. The page rejects the category default: a gold zodiac wheel on a decorative starfield promising a cosmic blueprint.
+Light is information, never decoration. The one warm arc across the sky is the Sun's path, named in two lines ("the Sun's path" over its three scales) and carrying three tick scales (27 nakshatras, 64 gates, 24 solar terms); where a body sits, its mansion, gate and term light as thin measured spans on those scales. Hovering a reading shows how that tradition draws the same sky: junction stars, the Han lunar mansions, or gate numbers. The meridian comes down through the hills as the needle of a ruler of moments, and hairline threads run from each reading to the needle's base, so every sentence visibly points to the sky, and the time, it came from. A submitted birth moment rewinds the sky, then gathers stardust into the visitor's mark, and a kept sky returns as dashed rings on today's arc. The page rejects the category default: a gold zodiac wheel on a decorative starfield promising a cosmic blueprint.
 
-Motion is the sky's own: the sky fades in, the meridian grows, the arc traces, planets ignite along it, figures appear, the mist drifts and the arc breathes. Time can be moved by hand. With reduced motion (or `?still`) the sky renders once, settled.
+Motion is the sky's own: the sky fades in, the meridian grows, the arc traces, planets ignite along it, figures appear, the mist drifts and the arc breathes. Time can be moved by hand, along the ruler. With reduced motion (or `?still`) the sky renders once, settled.
 
 **Key Characteristics:**
 
@@ -141,8 +141,8 @@ A night palette of blue-blacks and starlight cream, warmed by one arc of light a
 
 ### Secondary
 
-- **Arc Light** (#ffe2b4): the Sun's path, its ticks and spans, the thread dots and lit thread state (0.85 alpha), lore rings and Han mansion names, kept-sky rings (0.55 alpha, dashed 2/2.5), range-control accents, focus outlines, the caret, wheel markers and lit wheel labels, the master pillar border (0.6 alpha), the arc's name.
-- **Arc Light Soft** (0.72 alpha): citation codes, the arc's scale line, event dates, the range readout, lore captions, "your Venus" ghost names, and the for-you line, each a value the sky supplies.
+- **Arc Light** (#ffe2b4): the Sun's path, its ticks and spans, the thread dots and lit thread state (0.85 alpha), lore rings and Han mansion names, kept-sky rings (0.55 alpha, dashed 2/2.5), the ruler's needle and moments and the meridian's line down to it (0.45 alpha), focus outlines, the caret, wheel markers and lit wheel labels, the master pillar border (0.6 alpha), the arc's name.
+- **Arc Light Soft** (0.72 alpha): citation codes, the arc's scale line, event dates, the ruler's readout, its moment dates and today's label, lore captions, "your Venus" ghost names, and the for-you line, each a value the sky supplies.
 
 ### Neutral
 
@@ -184,7 +184,7 @@ Ridges, far to near: top rgb(50 58 86) to rgb(34 39 60); rgb(30 34 51) to rgb(21
 - **Body** (380, 19px, 1.5; 18px under 860px; measure 56 to 58ch).
 - **Sky Name** (italic 400, 20px for planet tags; 17px for the arc's name and the Sun mark; 15px for stars and meteors; 14px for lore and ghost names): every name placed on the sky.
 - **Label Caps** (600, 15px, 0.16em): tradition names over readings, with the subtitle at 460 in Ink 3.
-- **Meta Caps** (520, 13 to 16px, 0.1 to 0.3em): sky-tag sublines, the arc's scale line, compass points, event dates, range readout, wheel centers, pillar column names.
+- **Meta Caps** (520, 13 to 16px, 0.1 to 0.3em): sky-tag sublines, the arc's scale line, compass points, event dates, the ruler's readout and day labels (11px), wheel centers, pillar column names.
 - **Wheel Labels** (12.5px, Ink 3): segment names and gate numbers. Under 860px only the lit label shows, at 22px.
 
 **The Italic Is Voice Rule.** Italic carries what speaks to the visitor now: the lead, the invitation, the sentence values, the control labels, the "Right now" lines, the for-you line, names in the sky. Roman carries explanation.
@@ -193,11 +193,11 @@ Ridges, far to near: top rgb(50 58 86) to rgb(34 39 60); rgb(30 34 51) to rgb(21
 
 ## Layout
 
-Full-bleed. Horizontal padding is the gutter (clamp 20 to 64px) at every width. The horizon is set from the viewport (69% of its height, clamped 520 to 760px; 70%, 540 to 640px under 860px) and the stage is the horizon plus 58px; the sky fills it, the hills overlap it, compass points sit just under it, and the three readings sit in a three-column grid on the ground below (gap clamp 28 to 56px). The hero headline sits top left (max 620px) with the prose and a controls row under it: "Move through time" and, by day, "Daylight hides the stars. Lift it", side by side in a grid of 240px minimum columns (max 560px). The sentence form floats top right (400px; 340px under 1100px).
+Full-bleed. Horizontal padding is the gutter (clamp 20 to 64px) at every width. The horizon is set from the viewport (69% of its height, clamped 520 to 760px; 70%, 540 to 640px under 860px) and the stage is the horizon plus 58px; the sky fills it, the hills overlap it, compass points sit just under it, and the three readings sit in a three-column grid on the ground below (gap clamp 28 to 56px). The hero headline sits top left (max 620px) with the prose under it and, by day, "Daylight hides the stars. Lift it". The ruler of moments opens the ground, full width between the gutters, before the three readings. The sentence form floats top right (400px; 340px under 1100px).
 
 "Coming up in the sky" follows the hero (top padding clamp 72 to 120px) as an auto-fill grid of events (300px minimum, gap 22px by clamp 28 to 56px). Tradition sections are two equal columns (gap clamp 32 to 96px) alternating figure side, separated by clamp 72 to 128px; sections open with clamp 80 to 168px of night. Principles run in three columns.
 
-Breakpoints: 1100px narrows the form; 860px stacks everything into one column, hides nav except Source, moves the form below the readings, shows the ember jump link in the hero and shows only lit wheel labels. Coarse pointers get the "Drag the sky to look around" hint.
+Breakpoints: 1100px narrows the form; 860px stacks everything into one column, hides nav except Source, moves the form below the readings, centers the ruler's needle and drops the threads, moves the daylight words right after the ruler, shows the ember jump link in the hero and shows only lit wheel labels. Coarse pointers get the "Drag the sky to look around" hint.
 
 ## Elevation & Depth
 
@@ -231,9 +231,15 @@ Inherited color, 1px underline in Hairline at 0.22em offset; hover turns the und
 
 The birth moment is written as one sentence ("I was born on __ at __ in __") at Sentence size in Ink 2. Each input is the value itself: italic 420 Starlight Ink, transparent, a 1px Ink 3 bottom rule, Arc Light caret. Hover strengthens the rule to Ink 2; focus turns it Arc Light with a faint arc wash (0.06). Native picker icons are hidden. Below it: the time mode (exact, roughly or "I don't know"), the actions row (gap 18px), the kept row ("Kept on this device." with "Your profiles" and "Forget it", 16px Ink 3), a privacy line in italic Ink 3, and the error line in Error.
 
-### Range Controls
+### Ruler of Moments
 
-Each control is at most 340px wide, in three rows: the italic 15px Ink 2 label with the readout right-aligned on the same line, then a native range spanning the full width with an Arc Light accent and an ew-resize cursor, then a "Back to now" quiet button once the time has moved. The readout is meta caps 14px in Arc Light Soft ("now", "+3 h 20 min", "-12 days"). The lift control appears only by day, sharing the row with the time control.
+Time moves along a hairline ruler that slides under a fixed needle. On wide screens the needle is the meridian, carried down from the horizon through the hills as a 1px Arc Light line at 0.45 that breaks around the ruler's words; on phones it stands at the ruler's middle. Top to bottom:
+
+- **A row:** "Move through time" (italic 15px, Ink 2) at the left; at the right the readout (meta caps 13px, Arc Light Soft: "now", "+3 h 20 min", "−2 days 4 h") with the quiet "Back to now" beside it once time has moved. The button's place is kept while it is hidden, so nothing shifts.
+- **The moment under the needle:** a meta-caps date ("tomorrow, 21:32", Arc Light Soft) over a 17px Starlight Ink sentence, centered on the needle and kept inside the gutters. Its row's height is always reserved.
+- **The tape** (56px, fading out over 36px at each gutter): a 1px baseline in Ink at 0.35; day bands above it (6px, rgb(150 180 230 / 0.22)) for the hours the Sun is up at the place; a 9px tick at each local midnight with its day label under it (meta caps 11px, "today" in Arc Light Soft, otherwise "fri 19" in Ink 3) and a 4px tick every six hours; moments as 2.8px Arc Light dots on 14px stems; the needle as a 1px Arc Light line with a 3px dot above the moments.
+
+A day is 170px wide (118px under 860px) and the ruler reaches 30 days either way. Drag it sideways (vertical swipes still scroll); time stays where it is left, and letting go within 28px of a moment eases onto it over 500ms. As a slider it takes arrows (an hour; a day with Shift), PageUp and PageDown (the previous and next moment), Home and Escape (now), with a 1.5px Arc Light focus ring. The lift control appears only by day: under the prose on wide screens, after the ruler on phones.
 
 ### Sky Tags
 
@@ -249,7 +255,7 @@ Three columns under the hills. Each: 1px Hairline top rule (Arc Light at 0.7 on 
 
 ### Threads
 
-An SVG layer over the hero. One 1px curve from each reading's top-left corner to the foot of the meridian, Arc Light at 0.34 (0.85 when its reading is hovered), a 3.2px foot dot with a 9px faint ring, and a 2px pulse that travels up each thread.
+An SVG layer over the hero. One 1px curve from each reading's top-left corner up to the needle's base, just under the ruler's day labels, so no thread crosses a word; Arc Light at 0.34 (0.85 when its reading is hovered), a 3.2px foot dot with a 9px faint ring, and a 2px pulse that travels along each thread.
 
 ### Birth Sigil
 
@@ -261,7 +267,7 @@ The active profile is stored only in the browser. Its bodies return on today's a
 
 ### Event List
 
-"Coming up in the sky": up to six events, each opened by a 1px Hairline, a meta-caps date in Arc Light Soft ("tomorrow, 19:44") over a 21px Starlight Ink sentence.
+"Coming up in the sky": up to six events within the ruler's 30 days, each opened by a 1px Hairline, a meta-caps date in Arc Light Soft ("tomorrow, 19:44") over a 21px Starlight Ink sentence. Each is a button, plain until hover or focus underlines its sentence in Arc Light; pressing it eases the ruler and the sky there over 700ms, scrolling back up to the ruler first if it is out of view.
 
 ### Wheels
 
