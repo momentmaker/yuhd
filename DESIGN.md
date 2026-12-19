@@ -142,7 +142,7 @@ A night palette of blue-blacks and starlight cream, warmed by one arc of light a
 ### Secondary
 
 - **Arc Light** (#ffe2b4): the Sun's path, its ticks and spans, the thread dots and lit thread state (0.85 alpha), lore rings and Han mansion names, kept-sky rings (0.55 alpha, dashed 2/2.5), the ruler's needle and moments and the meridian's line down to it (0.45 alpha), focus outlines, the caret, wheel markers and lit wheel labels, the master pillar border (0.6 alpha), the arc's name.
-- **Arc Light Soft** (0.72 alpha): citation codes, the arc's scale line, event dates, the ruler's readout, its moment dates and today's label, lore captions, "your Venus" ghost names, and the for-you line, each a value the sky supplies.
+- **Arc Light Soft** (0.72 alpha): citation codes, the arc's scale line, event dates, the ruler's readout, its moment dates and its "today" or "born" label, lore captions, "your Venus" ghost names, and the for-you line, each a value the sky supplies.
 
 ### Neutral
 
@@ -193,7 +193,7 @@ Ridges, far to near: top rgb(50 58 86) to rgb(34 39 60); rgb(30 34 51) to rgb(21
 
 ## Layout
 
-Full-bleed. Horizontal padding is the gutter (clamp 20 to 64px) at every width. The horizon is set from the viewport (69% of its height, clamped 520 to 760px; 70%, 540 to 640px under 860px) and the stage is the horizon plus 58px; the sky fills it, the hills overlap it, compass points sit just under it, and the three readings sit in a three-column grid on the ground below (gap clamp 28 to 56px). The hero headline sits top left (max 620px) with the prose under it and, by day, "Daylight hides the stars. Lift it". The ruler of moments opens the ground, full width between the gutters, before the three readings. The sentence form floats top right (400px; 340px under 1100px).
+Full-bleed. Horizontal padding is the gutter (clamp 20 to 64px) at every width. The horizon is set from the viewport (64% of its height, clamped 520 to 760px, so the three readings' headings sit above the fold on a 1440×900 desktop; 70%, 540 to 640px under 860px) and the stage is the horizon plus 58px; the sky fills it, the hills overlap it, compass points sit just under it, and the three readings sit in a three-column grid on the ground below (gap clamp 28 to 56px). The hero headline sits top left (max 620px) with the prose under it and, by day, "Daylight hides the stars. Lift it". The ruler of moments opens the ground, full width between the gutters, before the three readings. The sentence form floats top right (400px; 340px under 1100px).
 
 "Coming up in the sky" follows the hero (top padding clamp 72 to 120px) as an auto-fill grid of events (300px minimum, gap 22px by clamp 28 to 56px). Tradition sections are two equal columns (gap clamp 32 to 96px) alternating figure side, separated by clamp 72 to 128px; sections open with clamp 80 to 168px of night. Principles run in three columns.
 
@@ -225,7 +225,7 @@ Warm, round, the only filled thing on the page. Ember with Ember Ink text, 24px 
 
 ### Quiet Link
 
-Inherited color, 1px underline in Hairline at 0.22em offset; hover turns the underline Arc Light. "Back to tonight", "Back to now" and "Forget it" are buttons styled the same way in Ink 2, and "Your profiles" is a quiet link.
+Inherited color, 1px underline in Hairline at 0.22em offset; hover turns the underline Arc Light. "Back to tonight", "Back to now" (or "Back to your arrival") and "Forget it" are buttons styled the same way in Ink 2, and "Your profiles" is a quiet link.
 
 ### Sentence Form
 
@@ -238,6 +238,8 @@ Time moves along a hairline ruler that slides under a fixed needle. On wide scre
 - **A row:** "Move through time" (italic 15px, Ink 2) at the left; at the right the readout (meta caps 13px, Arc Light Soft: "now", "+3 h 20 min", "−2 days 4 h") with the quiet "Back to now" beside it once time has moved. The button's place is kept while it is hidden, so nothing shifts.
 - **The moment under the needle:** a meta-caps date ("tomorrow, 21:32", Arc Light Soft) over a 17px Starlight Ink sentence, centered on the needle and kept inside the gutters. Its row's height is always reserved.
 - **The tape** (56px, fading out over 36px at each gutter): a 1px baseline in Ink at 0.35; day bands above it (6px, rgb(150 180 230 / 0.22)) for the hours the Sun is up at the place; a 9px tick at each local midnight with its day label under it (meta caps 11px, "today" in Arc Light Soft, otherwise "fri 19" in Ink 3) and a 4px tick every six hours; moments as 2.8px Arc Light dots on 14px stems; the needle as a 1px Arc Light line with a 3px dot above the moments.
+
+**Around a birth** the ruler's zero is the birth, at the birthplace: the sky shows the birth plus the offset there, the moments and day bands are the birth's 30 days either way, the birth's own day is labelled "born" (Arc Light Soft) and moment dates are plain ("dec 31, 04:12") in the birthplace's time. The readout says "born" at the birth itself, and the button reads "Back to your arrival". Away from the birth the title says how far ("The sky 3 hours after you arrived.", in one rounded unit), the prose gives the shown moment on the birth's own clock, the readings are that moment's, worded as the live sky's, and the mark clears until the ruler comes back. The title keeps the height of its longest wording so the prose under it never moves. On phones the readout keeps the label's line and the way back takes the line under it. "Back to tonight" leaves the birth for now at home, and pressing an event in "Coming up in the sky" does the same before moving there.
 
 A day is 170px wide (118px under 860px) and the ruler reaches 30 days either way. Drag it sideways (vertical swipes still scroll); time stays where it is left, and letting go within 28px of a moment eases onto it over 500ms. As a slider it takes arrows (an hour; a day with Shift), PageUp and PageDown (the next and the previous moment), Home and Escape (now), with a 1.5px Arc Light focus ring. The lift control appears only by day: under the prose on wide screens, after the ruler on phones.
 
@@ -259,7 +261,7 @@ An SVG layer over the hero. One 1px curve from each reading's top-left corner up
 
 ### Birth Sigil
 
-After the rewind, stardust (560 points; 320 under 700px wide) gathers over 2600ms into the visitor's mark: the orbit, its axis, and the seven birth bodies placed on the orbit by longitude and joined in zodiac order. An italic 15px Ink 2 caption sits under it, centered, max 300px. Settled stardust fades fully wherever it lies under text or a control.
+After the rewind, stardust (560 points; 320 under 700px wide) gathers over 2600ms into the visitor's mark: the orbit, its axis, and the seven birth bodies placed on the orbit by longitude and joined in zodiac order. An italic 15px Ink 2 caption sits under it, centered, max 300px, placed before the sky tags so they find room around it. Settled stardust fades fully wherever it lies under text or a control. Moving the ruler away from the birth clears the mark; coming back gathers it again.
 
 ### Kept Sky
 
