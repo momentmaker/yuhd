@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bodies, bodyNamed, rev } from './astro';
-import { type SkyEvent, type SkyEventKind, upcomingEvents } from './calendar';
+import { eventsBetween, type SkyEvent, type SkyEventKind, upcomingEvents } from './calendar';
 import { GATE_SPAN, GATE_START, NAKSHATRA_SPAN, siderealLongitude } from './traditions';
 
 const DAY_MS = 86_400_000;
@@ -144,5 +144,39 @@ describe('meteor shower peaks', () => {
   it('skips a peak at exactly the starting instant', () => {
     const peak = eventOf(upcomingEvents(new Date(Date.UTC(2026, 11, 22))), 'meteor-peak');
     expect(peak.name).toBe('the Quadrantids');
+  });
+});
+
+describe('every event in a range', () => {
+  const events = eventsBetween(tonight, 60);
+  const ofKind = (kind: SkyEventKind): SkyEvent[] => events.filter((e) => e.kind === kind);
+
+  it('lists only events within the range, sorted by time', () => {
+    const times = events.map((e) => e.at.getTime());
+    const inside = times.every((t) => t > tonight.getTime() && t <= tonight.getTime() + 60 * DAY_MS);
+    expect(inside && times.join() === [...times].sort((a, b) => a - b).join()).toBe(true);
+  });
+
+  it('holds each mansion the Moon enters in turn', () => {
+    const names = ofKind('moon-mansion').map((e) => e.name);
+    expect(names.slice(0, 3)).toEqual(['Revati', 'Ashwini', 'Bharani']);
+  });
+
+  it('holds two full Moons and two new Moons in 60 days', () => {
+    expect([ofKind('full-moon').length, ofKind('new-moon').length]).toEqual([2, 2]);
+  });
+
+  it('holds each meteor peak in the range', () => {
+    expect(ofKind('meteor-peak').map((e) => e.name)).toEqual(['the Ursids', 'the Quadrantids']);
+  });
+
+  it('starts with the same first events the coming-up list shows', () => {
+    const first = upcomingEvents(tonight, 60).map((e) => `${e.kind} ${e.name}`);
+    const firstOfEach = first.map((said) => events.find((e) => `${e.kind} ${e.name}` === said));
+    expect(firstOfEach.every(Boolean)).toBe(true);
+  });
+
+  it('rejects a negative range', () => {
+    expect(() => eventsBetween(tonight, -1)).toThrow(/horizon/i);
   });
 });

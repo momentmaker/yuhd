@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bodies, bodyNamed, horizontal, localSiderealDegrees } from './astro';
+import { bodies, bodyNamed, horizontal, localSiderealDegrees, sunAndMoon, sunAt } from './astro';
 
 describe('sky model', () => {
   it('puts the Moon near 223.3° at the J2000 epoch', () => {
@@ -21,5 +21,16 @@ describe('sky model', () => {
     expect(alt).toBeGreaterThan(20);
     expect(az).toBeGreaterThan(225);
     expect(az).toBeLessThan(270);
+  });
+
+  it('gives the same Sun and Moon on their own as with the planets', () => {
+    const when = new Date(Date.UTC(2026, 11, 17, 12, 40));
+    const list = bodies(when);
+    expect(sunAndMoon(when)).toEqual([bodyNamed(list, 'Sun'), bodyNamed(list, 'Moon')]);
+  });
+
+  it('gives the same Sun on its own as with the planets', () => {
+    const when = new Date(Date.UTC(2026, 5, 21, 3, 15));
+    expect(sunAt(when)).toEqual(bodyNamed(bodies(when), 'Sun'));
   });
 });

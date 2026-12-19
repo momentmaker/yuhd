@@ -117,23 +117,33 @@ export function eclipticToEquatorial(lon: number, lat: number, eps = 23.4393): {
   return { ra: rev(atan2d(ye, x)) / 15, dec: atan2d(ze, Math.hypot(x, ye)) };
 }
 
-export function bodies(date: Date): Body[] {
-  const d = julianDay(date) - 2_451_543.5;
-  const eps = 23.4393 - 3.563e-7 * d;
+type EclipticBody = Omit<Body, 'ra' | 'dec'>;
 
+interface SunOrbit {
+  lon: number;
+  /** Mean anomaly and argument of perihelion, which the Moon's perturbations need. */
+  ms: number;
+  ws: number;
+  /** Distance in AU, which turns the planets' heliocentric places geocentric. */
+  rs: number;
+}
+
+const daysFrom2000 = (date: Date): number => julianDay(date) - 2_451_543.5;
+const obliquityOn = (d: number): number => 23.4393 - 3.563e-7 * d;
+const withEquatorial = (b: EclipticBody, eps: number): Body => ({ ...b, ...eclipticToEquatorial(b.lon, b.lat, eps) });
+
+function sunOrbit(d: number): SunOrbit {
   const ws = 282.9404 + 4.70935e-5 * d;
   const es = 0.016709 - 1.151e-9 * d;
   const ms = rev(356.047 + 0.9856002585 * d);
   const eccS = eccentricAnomaly(ms, es);
   const xvs = cos(eccS) - es;
   const yvs = Math.sqrt(1 - es * es) * sin(eccS);
-  const sunLon = rev(atan2d(yvs, xvs) + ws);
-  const rs = Math.hypot(xvs, yvs);
-  const xs = rs * cos(sunLon);
-  const ys = rs * sin(sunLon);
+  return { lon: rev(atan2d(yvs, xvs) + ws), ms, ws, rs: Math.hypot(xvs, yvs) };
+}
 
-  const raw: Array<Omit<Body, 'ra' | 'dec'>> = [{ name: 'Sun', lon: sunLon, lat: 0 }];
-
+function moonOn(d: number, sun: SunOrbit): EclipticBody {
+  const { ms, ws } = sun;
   const nm = 125.1228 - 0.0529538083 * d;
   const wm = 318.0634 + 0.1643573223 * d;
   const mm = rev(115.3654 + 13.0649929509 * d);
@@ -163,8 +173,32 @@ export function bodies(date: Date): Body[] {
     0.046 * sin(mm + f - 2 * dd) +
     0.033 * sin(f + 2 * dd) +
     0.017 * sin(2 * mm + f);
-  const elongation = rev(moonLon - sunLon);
-  raw.push({ name: 'Moon', lon: rev(moonLon), lat: moonLat, elongation, illuminated: (1 - cos(elongation)) / 2 });
+  const elongation = rev(moonLon - sun.lon);
+  return { name: 'Moon', lon: rev(moonLon), lat: moonLat, elongation, illuminated: (1 - cos(elongation)) / 2 };
+}
+
+/** The Sun alone, for work that samples it many times, such as finding sunrise. */
+export function sunAt(date: Date): Body {
+  const d = daysFrom2000(date);
+  return withEquatorial({ name: 'Sun', lon: sunOrbit(d).lon, lat: 0 }, obliquityOn(d));
+}
+
+/** The Sun and the Moon without the planets, for work that samples them many times, such as the calendar. */
+export function sunAndMoon(date: Date): [sun: Body, moon: Body] {
+  const d = daysFrom2000(date);
+  const eps = obliquityOn(d);
+  const sun = sunOrbit(d);
+  return [withEquatorial({ name: 'Sun', lon: sun.lon, lat: 0 }, eps), withEquatorial(moonOn(d, sun), eps)];
+}
+
+export function bodies(date: Date): Body[] {
+  const d = daysFrom2000(date);
+  const eps = obliquityOn(d);
+  const sun = sunOrbit(d);
+  const xs = sun.rs * cos(sun.lon);
+  const ys = sun.rs * sin(sun.lon);
+
+  const raw: EclipticBody[] = [{ name: 'Sun', lon: sun.lon, lat: 0 }, moonOn(d, sun)];
 
   const mj = rev(19.895 + 0.0830853001 * d);
   const msat = rev(316.967 + 0.0334442282 * d);
@@ -194,7 +228,7 @@ export function bodies(date: Date): Body[] {
     raw.push({ name, lon: rev(lon), lat });
   }
 
-  return raw.map((b) => ({ ...b, ...eclipticToEquatorial(b.lon, b.lat, eps) }));
+  return raw.map((b) => withEquatorial(b, eps));
 }
 
 export function bodyNamed(list: readonly Body[], name: BodyName): Body {

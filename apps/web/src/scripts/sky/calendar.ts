@@ -1,4 +1,4 @@
-import { bodies, bodyNamed, rev } from './astro';
+import { rev, sunAndMoon, sunAt } from './astro';
 import { SHOWERS } from './meteors';
 import {
   GATE_SPAN,
@@ -27,12 +27,12 @@ const SUN_STEP_MS = 12 * HOUR_MS;
 const DEFAULT_HORIZON_DAYS = 40;
 const SOLAR_TERM_SPAN = 15;
 
-const sunLon = (date: Date): number => bodyNamed(bodies(date), 'Sun').lon;
-const moonLon = (date: Date): number => bodyNamed(bodies(date), 'Moon').lon;
+const sunLon = (date: Date): number => sunAt(date).lon;
+const moonLon = (date: Date): number => sunAndMoon(date)[1].lon;
 
 function elongation(date: Date): number {
-  const list = bodies(date);
-  return rev(bodyNamed(list, 'Moon').lon - bodyNamed(list, 'Sun').lon);
+  const [sun, moon] = sunAndMoon(date);
+  return rev(moon.lon - sun.lon);
 }
 
 interface Boundary {
@@ -110,40 +110,56 @@ function nextCrossing(boundary: Boundary, fromMs: number, horizonMs: number): nu
   return undefined;
 }
 
-function nextMeteorPeak(fromMs: number, horizonMs: number): SkyEvent | undefined {
-  const year = new Date(fromMs).getUTCFullYear();
-  let next: SkyEvent | undefined;
-  for (const peakYear of [year, year + 1]) {
+/** Every meteor shower peak strictly after `fromMs` and no later than `toMs`, sorted by time. */
+function meteorPeaks(fromMs: number, toMs: number): SkyEvent[] {
+  const peaks: SkyEvent[] = [];
+  for (let year = new Date(fromMs).getUTCFullYear(); year <= new Date(toMs).getUTCFullYear(); year++) {
     for (const shower of SHOWERS) {
       const [month, day] = shower.peak;
-      const atMs = Date.UTC(peakYear, month - 1, day);
-      const sooner = next === undefined || atMs < next.at.getTime();
-      if (atMs > fromMs && atMs <= horizonMs && sooner) {
-        next = { kind: 'meteor-peak', at: new Date(atMs), name: `the ${shower.name}` };
-      }
+      const atMs = Date.UTC(year, month - 1, day);
+      if (atMs > fromMs && atMs <= toMs)
+        peaks.push({ kind: 'meteor-peak', at: new Date(atMs), name: `the ${shower.name}` });
     }
   }
-  return next;
+  return peaks.sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+function horizonOf(from: Date, days: number): { fromMs: number; toMs: number } {
+  const fromMs = from.getTime();
+  if (Number.isNaN(fromMs)) throw new Error('Sky events need a valid date');
+  if (!Number.isFinite(days) || days < 0) {
+    throw new Error(`Horizon must be a finite, non-negative number of days, got ${days}`);
+  }
+  return { fromMs, toMs: fromMs + days * DAY_MS };
 }
 
 /** The first event of each kind strictly after `from` and within `horizonDays`, sorted by time. */
 export function upcomingEvents(from: Date, horizonDays = DEFAULT_HORIZON_DAYS): SkyEvent[] {
-  const fromMs = from.getTime();
-  if (Number.isNaN(fromMs)) throw new Error('upcomingEvents needs a valid date');
-  if (!Number.isFinite(horizonDays) || horizonDays < 0) {
-    throw new Error(`Horizon must be a finite, non-negative number of days, got ${horizonDays}`);
-  }
-  const horizonMs = fromMs + horizonDays * DAY_MS;
-
+  const { fromMs, toMs } = horizonOf(from, horizonDays);
   const events: SkyEvent[] = [];
   for (const boundary of BOUNDARIES) {
-    const atMs = nextCrossing(boundary, fromMs, horizonMs);
+    const atMs = nextCrossing(boundary, fromMs, toMs);
     if (atMs === undefined) continue;
     const at = new Date(atMs);
     events.push({ kind: boundary.kind, at, name: boundary.name(at) });
   }
-  const meteorPeak = nextMeteorPeak(fromMs, horizonMs);
+  const meteorPeak = meteorPeaks(fromMs, toMs)[0];
   if (meteorPeak) events.push(meteorPeak);
+  return events.sort((a, b) => a.at.getTime() - b.at.getTime());
+}
 
+/** Every event strictly after `from` and within `days`, of every kind, sorted by time. */
+export function eventsBetween(from: Date, days: number): SkyEvent[] {
+  const { fromMs, toMs } = horizonOf(from, days);
+  const events: SkyEvent[] = [];
+  for (const boundary of BOUNDARIES) {
+    let atMs = nextCrossing(boundary, fromMs, toMs);
+    while (atMs !== undefined) {
+      const at = new Date(atMs);
+      events.push({ kind: boundary.kind, at, name: boundary.name(at) });
+      atMs = nextCrossing(boundary, atMs, toMs);
+    }
+  }
+  events.push(...meteorPeaks(fromMs, toMs));
   return events.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
