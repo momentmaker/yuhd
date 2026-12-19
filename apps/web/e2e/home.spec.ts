@@ -150,6 +150,15 @@ test('pressing an event in Coming up in the sky moves the ruler to it', async ({
   await expect(page.locator('[data-ruler]')).toBeInViewport();
 });
 
+test('on a desktop the three readings sit above the fold with room to spare', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop-chromium', 'the fold is measured on a 1440x900 desktop');
+  await page.goto(NIGHT);
+  await page.evaluate(() => document.fonts.ready);
+  const heading = await page.locator('.reading h3').first().boundingBox();
+  if (!heading) throw new Error('the first reading has no heading box');
+  expect(heading.y + heading.height).toBeLessThanOrEqual(900 - 40);
+});
+
 test('two words lift the daylight away and let it back', async ({ page }) => {
   await page.goto('/?place=Chicago&at=2026-12-18T18:00:00Z&still');
   const hero = page.locator('#hero');

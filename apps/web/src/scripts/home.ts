@@ -827,7 +827,7 @@ export function startHome(): void {
     const narrow = isNarrow();
     horizon = narrow
       ? clamp(innerHeight * 0.7, innerHeight < 500 ? 330 : 540, 640)
-      : clamp(innerHeight * 0.69, 520, 760);
+      : clamp(innerHeight * 0.64, 520, 760);
     placeLiftWords();
     reserveProseRoom();
     hero.style.setProperty('--horizon', `${Math.round(horizon)}px`);
