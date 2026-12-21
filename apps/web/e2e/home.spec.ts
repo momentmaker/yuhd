@@ -37,6 +37,74 @@ test('the landing page’s request watch sees the service worker’s own fetches
   expect(seen).toContainEqual({ path: '/profiles', byServiceWorker: true });
 });
 
+type MarkPart = 'drawn' | 'drawing' | 'waiting';
+type MarkState = { loop: MarkPart; meridian: MarkPart; sun: 'lit' | 'lighting' | 'dark'; writing: boolean };
+
+/** How far the header's mark has been written: at a moment of its writing, when given, or as it stands now. */
+async function markState(page: Page, at?: number): Promise<MarkState> {
+  return page.evaluate((at) => {
+    const svg = document.querySelector('header .brand svg');
+    const part = (name: string): Element => {
+      const element = svg?.querySelector(`.mark-${name}`);
+      if (!element) throw new Error(`the mark has no ${name}`);
+      return element;
+    };
+    const animations = svg?.getAnimations({ subtree: true }) ?? [];
+    if (at !== undefined) {
+      for (const animation of animations) {
+        animation.pause();
+        animation.currentTime = at;
+      }
+    }
+    const stroke = (name: string): MarkPart => {
+      const offset = Number.parseFloat(getComputedStyle(part(name)).strokeDashoffset);
+      return offset <= 0.0001 ? 'drawn' : offset >= 1 ? 'waiting' : 'drawing';
+    };
+    const sun = Number.parseFloat(getComputedStyle(part('sun')).opacity);
+    return {
+      loop: stroke('loop'),
+      meridian: stroke('meridian'),
+      sun: sun >= 0.999 ? 'lit' : sun <= 0.001 ? 'dark' : 'lighting',
+      writing: animations.length > 0,
+    } as const;
+  }, at);
+}
+
+test('the home page writes its mark as ゆ is written: the loop, then the meridian, then the Sun', async ({ page }) => {
+  // #given the home page, caught as its mark begins to write
+  await page.goto('/', { waitUntil: 'commit' });
+  await page.waitForFunction(
+    () => document.querySelector('header .brand svg')?.getAnimations({ subtree: true }).length === 3,
+  );
+  // #when its mark is read part way through each stroke, and at the end
+  const states = [await markState(page, 400), await markState(page, 1100), await markState(page, 1500)];
+  const end = await markState(page, 1700);
+  // #then each stroke follows the one before it, and the mark ends whole
+  expect([...states, end].map(({ loop, meridian, sun }) => [loop, meridian, sun])).toEqual([
+    ['drawing', 'waiting', 'dark'],
+    ['drawn', 'drawing', 'dark'],
+    ['drawn', 'drawn', 'lighting'],
+    ['drawn', 'drawn', 'lit'],
+  ]);
+});
+
+for (const [when, open] of [
+  [
+    'with reduced motion',
+    async (page: Page) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto('/');
+    },
+  ],
+  ['under ?still', async (page: Page) => page.goto(NIGHT)],
+  ['on the profiles page', async (page: Page) => page.goto('/profiles')],
+] as const) {
+  test(`the mark is drawn at once ${when}`, async ({ page }) => {
+    await open(page);
+    await expect.poll(() => markState(page)).toEqual({ loop: 'drawn', meridian: 'drawn', sun: 'lit', writing: false });
+  });
+}
+
 test('a confirmed birth is kept and comes back after a reload', async ({ page }) => {
   await enterBirth(page, KYOTO);
   await expect(page.getByText('10:49 PM, read as UTC+9 (Japan Standard Time).')).toBeVisible();

@@ -169,6 +169,8 @@ export function startHome(): void {
 
   const hero = must<HTMLElement>(document, '#hero');
   hero.classList.toggle('is-still', reducedMotion);
+  // The mark writes itself in CSS, which cannot see ?still.
+  if (reducedMotion) must<SVGElement>(document, '.top .brand svg').removeAttribute('data-writes');
   const stage = must<HTMLElement>(hero, '[data-stage]');
   const labels = must<HTMLElement>(hero, '[data-labels]');
   const title = must<HTMLElement>(hero, '[data-title]');

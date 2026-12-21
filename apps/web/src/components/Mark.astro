@@ -3,14 +3,16 @@ import { MARK_PATHS, MARK_SUN, MARK_VIEW_BOX } from '../lib/mark';
 
 interface Props {
   class?: string;
+  /** Write the mark in ゆ's stroke order as the page opens (global.css): the home page's alone. */
+  write?: boolean;
 }
-const { class: className } = Astro.props;
+const { class: className, write = false } = Astro.props;
 ---
 
-<svg class={className} viewBox={MARK_VIEW_BOX} fill="none" aria-hidden="true">
+<svg class={className} viewBox={MARK_VIEW_BOX} fill="none" aria-hidden="true" data-writes={write ? '' : undefined}>
   <g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-    <path d={MARK_PATHS.loop}></path>
-    <path d={MARK_PATHS.meridian}></path>
+    <path class="mark-loop" d={MARK_PATHS.loop} pathLength="1"></path>
+    <path class="mark-meridian" d={MARK_PATHS.meridian} pathLength="1"></path>
   </g>
-  <circle cx={MARK_SUN.cx} cy={MARK_SUN.cy} r="6.5" fill="var(--ember)"></circle>
+  <circle class="mark-sun" cx={MARK_SUN.cx} cy={MARK_SUN.cy} r="6.5" fill="var(--ember)"></circle>
 </svg>
