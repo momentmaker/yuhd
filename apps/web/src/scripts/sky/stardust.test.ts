@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { dustAt, figureAlpha, GATHER_MS, GATHERED_AT, pointsAlong, scatterDust, scatterInBox } from './stardust';
+import {
+  dustAt,
+  dustLeft,
+  FIGURE_SHOWN_AT,
+  figureAlpha,
+  GATHER_MS,
+  GATHERED_AT,
+  pointsAlong,
+  scatterDust,
+  scatterInBox,
+} from './stardust';
 
 /** The home page's birth mark as it was written before this module, kept as the oracle the shared code must match. */
 function homeScatter(targets: { x: number; y: number }[], width: number, horizonY: number) {
@@ -103,6 +113,14 @@ describe('stardust', () => {
     it('scatter the same way for the same seed', () => {
       expect(scatterInBox(targets, box, 11)).toEqual(grains);
     });
+
+    it('fade out as the figure comes in, all there until every grain has arrived and gone once it shows in full', () => {
+      expect([dustLeft(0.5), dustLeft(1), dustLeft(FIGURE_SHOWN_AT)]).toEqual([1, 1, 0]);
+    });
+  });
+
+  it('shows the figure in full at FIGURE_SHOWN_AT', () => {
+    expect(figureAlpha(FIGURE_SHOWN_AT)).toBe(1);
   });
 
   it('spreads points evenly along a figure', () => {

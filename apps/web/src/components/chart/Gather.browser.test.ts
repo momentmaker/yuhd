@@ -100,6 +100,24 @@ describe('the gathering', () => {
     expect(took).toBeLessThan(1300);
   });
 
+  it('leaves no grain on the figure when it says it has gathered', async () => {
+    // #given a gathering watched for its end, its canvas read the moment it says so
+    const left = new Promise<number>((resolve) =>
+      document.addEventListener(
+        'gathered',
+        (event) => {
+          const canvas = (event.target as Element).querySelector('canvas');
+          resolve(canvas ? litPixels(canvas, 0, canvas.getBoundingClientRect().height) : -1);
+        },
+        { once: true },
+      ),
+    );
+    // #when it runs to the end
+    await render(Gather, { still: false, seed: 7, duration: 300, children: figure });
+    // #then its dust has faded out as the figure came in
+    expect(await left).toBe(0);
+  });
+
   it('shows a still figure at once, with no stardust', async () => {
     const { container } = await render(Gather, { still: true, seed: 7, children: figure });
     expect(container.querySelector('canvas')).toBeNull();

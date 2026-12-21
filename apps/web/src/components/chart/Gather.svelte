@@ -1,11 +1,11 @@
 <script lang="ts">
 import { onMount, type Snippet, tick } from 'svelte';
-import { dustAt, figureAlpha, GATHER_MS, GATHERED_AT, scatterInBox } from '../../scripts/sky/stardust';
+import { dustAt, dustLeft, FIGURE_SHOWN_AT, figureAlpha, GATHER_MS, scatterInBox } from '../../scripts/sky/stardust';
 import { figureTargets } from './figure-targets';
 
 /** duration: the whole gathering, from the first grain to the finished figure, in ms. */
 type Props = { still: boolean; seed: number; duration?: number; children: Snippet };
-let { still, seed, duration = GATHER_MS * GATHERED_AT, children }: Props = $props();
+let { still, seed, duration = GATHER_MS * FIGURE_SHOWN_AT, children }: Props = $props();
 
 let box = $state<HTMLDivElement | null>(null);
 let figure = $state<HTMLDivElement | null>(null);
@@ -47,18 +47,20 @@ onMount(() => {
       // A hidden page stops animation frames; capping each step resumes the gathering where it paused.
       elapsed += Math.min(50, now - last);
       last = now;
-      if (elapsed >= duration) {
-        finish();
-        return;
-      }
-      progress = (elapsed / duration) * GATHERED_AT;
+      // The dust fades out as the figure comes in, so the last frame, with the figure in full, holds none.
+      progress = Math.min(1, elapsed / duration) * FIGURE_SHOWN_AT;
+      const left = dustLeft(progress);
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       context.clearRect(0, 0, rect.width, tall);
       context.globalCompositeOperation = 'lighter';
-      for (const grain of dust) {
+      for (const grain of left > 0 ? dust : []) {
         const p = dustAt(grain, progress, now);
-        context.fillStyle = `rgba(255,240,214,${p.alpha * (1 - p.settle * 0.6)})`;
+        context.fillStyle = `rgba(255,240,214,${p.alpha * (1 - p.settle * 0.6) * left})`;
         context.fillRect(p.x - 0.7, p.y - 0.7, 1.4, 1.4);
+      }
+      if (elapsed >= duration) {
+        finish();
+        return;
       }
       frame = requestAnimationFrame(draw);
     };

@@ -72,9 +72,19 @@ export function dustAt(dust: Dust, u: number, now: number): DustFrame {
   };
 }
 
+/** The progress at which the figure shows in full. */
+export const FIGURE_SHOWN_AT = 1.25;
+/** How much of the progress the figure takes to come in. */
+const FIGURE_FADE = 0.4;
+
 /** How much of the figure itself shows: nothing until the dust is nearly in place. */
 export function figureAlpha(u: number): number {
-  return easeOut((u - 0.85) / 0.4);
+  return easeOut((u - FIGURE_SHOWN_AT) / FIGURE_FADE + 1);
+}
+
+/** How much of a chart's dust still shows: all of it until every grain has arrived, none once the figure is in full. */
+export function dustLeft(u: number): number {
+  return 1 - clamp01((u - 1) / (FIGURE_SHOWN_AT - 1));
 }
 
 export function pointsAlong(segments: readonly (readonly [Point, Point])[], count: number): Point[] {

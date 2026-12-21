@@ -337,7 +337,7 @@ A closed `details` titled "Conventions" (320, clamp 30 to 40px, underlined, Arc 
 
 ### Stardust Gathering
 
-When a chart figure first comes a fifth into view, it gathers from the birth mark's stardust: up to 560 grains (320 under 700px) start scattered inside the figure's own box, already more than half as bright as they will arrive, and drift on the birth mark's arcing paths onto the figure's lines (and the BaZi pillars' boxes), the figure fading in as they settle. The whole gathering takes 1.5s, first grain to finished figure; the home page's birth mark keeps its 2600ms pace. A thread from a figure still gathering waits at opacity 0 until the figure has formed, then fades in over 0.28s, and a pulse sets out only once its thread has faded in. Reduced motion or `?still` show the figure at once.
+When a chart figure first comes a fifth into view, it gathers from the birth mark's stardust: up to 560 grains (320 under 700px) start scattered inside the figure's own box, already more than half as bright as they will arrive, and drift on the birth mark's arcing paths onto the figure's lines (and the BaZi pillars' boxes), the figure fading in as they settle and the grains fading out as it does, so none is left on the finished figure. The whole gathering takes 1.5s, first grain to finished figure; the home page's birth mark keeps its 2600ms pace. A thread from a figure still gathering waits at opacity 0 until the figure has formed, then fades in over 0.28s, and a pulse sets out only once its thread has faded in. Reduced motion or `?still` show the figure at once.
 
 ### Engine Failure
 
