@@ -128,18 +128,4 @@ describe('the real places file', () => {
   ])('ranks the right city first for the old or local name %s', (query, label) => {
     expect(real.search(query)[0]?.label).toBe(label);
   });
-
-  it('answers a keystroke in under 30 ms, as the median of 25 typed in a row', () => {
-    // A keystroke slowed by the rest of the suite running beside it says nothing about the search; the median does.
-    const times: number[] = [];
-    for (let round = 0; round < 5; round += 1) {
-      for (const query of ['s', 'sa', 'san', 'san f', 'san fr']) {
-        const t0 = performance.now();
-        real.search(query);
-        times.push(performance.now() - t0);
-      }
-    }
-    const median = times.sort((a, b) => a - b)[Math.floor(times.length / 2)];
-    expect(median).toBeLessThan(30);
-  });
 });

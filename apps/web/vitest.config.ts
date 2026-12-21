@@ -17,7 +17,15 @@ export default defineConfig({
             'integrations/**/*.test.ts',
             'lighthouse/**/*.test.ts',
           ],
-          exclude: ['src/**/*.browser.test.ts'],
+          exclude: ['src/**/*.browser.test.ts', 'src/**/*.speed.test.ts'],
+        },
+      },
+      {
+        // Speed tests time real work, so the test script runs this project alone, after the others (see package.json).
+        test: {
+          name: 'speed',
+          environment: 'node',
+          include: ['src/**/*.speed.test.ts'],
         },
       },
       {
