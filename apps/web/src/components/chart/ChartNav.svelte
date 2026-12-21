@@ -1,4 +1,5 @@
 <script lang="ts">
+import { MARK_PATHS, MARK_SUN, MARK_VIEW_BOX } from '../../lib/mark';
 import type { Profile } from '../../lib/storage/profiles';
 import ProfileSwitcher from './ProfileSwitcher.svelte';
 
@@ -9,10 +10,12 @@ let { profile, profiles, keeps, kept }: Props = $props();
 
 <nav class="chart-top" aria-label="Site">
   <a class="brand" data-sky-text href="/" aria-label="yuhd, home">
-    <svg viewBox="0 0 30 38" fill="none" aria-hidden="true">
-      <line x1="15" y1="1" x2="15" y2="37" stroke="currentColor" stroke-width="1.4"></line>
-      <ellipse cx="15" cy="19" rx="13" ry="6.5" transform="rotate(-18 15 19)" stroke="currentColor" stroke-width="1.4"></ellipse>
-      <circle cx="26.2" cy="15" r="2" fill="var(--ember)"></circle>
+    <svg viewBox={MARK_VIEW_BOX} fill="none" aria-hidden="true">
+      <g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+        <path d={MARK_PATHS.loop}></path>
+        <path d={MARK_PATHS.meridian}></path>
+      </g>
+      <circle cx={MARK_SUN.cx} cy={MARK_SUN.cy} r="6.5" fill="var(--ember)"></circle>
     </svg>yuhd
   </a>
   <span class="space"></span>
@@ -41,7 +44,7 @@ let { profile, profiles, keeps, kept }: Props = $props();
   }
 
   .brand svg {
-    width: 22px;
+    width: 24px;
     height: 28px;
   }
 

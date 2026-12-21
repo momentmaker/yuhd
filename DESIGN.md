@@ -223,7 +223,7 @@ Depth comes from the sky, not from surfaces. No surface sits above the ground co
 
 ## Shapes
 
-Lines, not containers. Readings, events, "Right now" lines and the footer are opened by a 1px top hairline; wheels are concentric 1px rings with radial ticks; threads are 1px curves ending in small arc-light dots; spans are 1.4 to 2px strokes along the arc's scales, parting around bodies. Dashes mean "not this sky": kept-chart rings (2/2.5) and the BaZi mansion links (2/4). The mark is an orbit tilted -18° around an upright axis, and the birth sigil is built on the same geometry. The only closed shapes are the four BaZi pillars (1px hairline, 4px radius) and the ember pill (fully round). Inputs have no box at all: a 1px bottom rule, radius 0.
+Lines, not containers. Readings, events, "Right now" lines and the footer are opened by a 1px top hairline; wheels are concentric 1px rings with radial ticks; threads are 1px curves ending in small arc-light dots; spans are 1.4 to 2px strokes along the arc's scales, parting around bodies. Dashes mean "not this sky": kept-chart rings (2/2.5) and the BaZi mansion links (2/4). The mark is ゆ drawn with the sky's lines (`docs/design/logo-yu`): a stem on the east, the Sun's day as a loop rising from it, the meridian through the loop, and the Sun in Ember at noon where the two cross, every stroke one round-capped weight; at favicon size it drops ゆ's tail and foot sweep. The birth sigil keeps the earlier mark's geometry, an orbit tilted -18° around an upright axis. The only closed shapes are the four BaZi pillars (1px hairline, 4px radius) and the ember pill (fully round). Inputs have no box at all: a 1px bottom rule, radius 0.
 
 ## Components
 
