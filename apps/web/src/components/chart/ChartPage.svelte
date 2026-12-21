@@ -21,7 +21,7 @@ import { bodyLinks, type SkyBody } from '../../lib/chart/links';
 import { nowStrip } from '../../lib/chart/now';
 import { type ChartStyle, VARGAS, type Varga } from '../../lib/chart/rasi-geometry';
 import { chartMetas, readingsFor, readingsTitle } from '../../lib/chart/readings';
-import { clampPan, guardRise, type Point, skyLayout } from '../../lib/chart/sky-view';
+import { clampPan, guardRise, PHONE_QUERY, type Point, skyLayout } from '../../lib/chart/sky-view';
 import { type Area, nodesMeeting, sameAreas, textHoles, wordArea } from '../../lib/chart/text-holes';
 import { engineFailureMessage } from '../../lib/engine/engine-messages';
 import { type EngineHandle, engineHandle } from '../../lib/engine/engine-store';
@@ -123,7 +123,12 @@ let busy = $state(false);
 let conventionsOpen = $state(false);
 let pan = $state(0);
 // The sky is drawn as wide as the hero, in CSS pixels; the fixed band spans the page without its scrollbar.
-let view = $state.raw({ width: document.documentElement.clientWidth, height: innerHeight });
+// Whether it is a phone's sky is the stylesheet's call, which counts the scrollbar.
+let view = $state.raw({
+  width: document.documentElement.clientWidth,
+  height: innerHeight,
+  phone: matchMedia(PHONE_QUERY).matches,
+});
 let pageWidth = $state(document.documentElement.clientWidth);
 let hidden = $state(false);
 let marker = $state.raw<Point | null>(null);
@@ -230,8 +235,9 @@ function measureView(): void {
   const width = hero?.clientWidth ?? pageWidth;
   // 100svh: a toolbar shown and hidden on scroll does not change it, so scrolling never moves the sky.
   const height = smallViewport?.clientHeight ?? innerHeight;
-  if (width === view.width && height === view.height) return;
-  view = { width, height };
+  const phone = matchMedia(PHONE_QUERY).matches;
+  if (width === view.width && height === view.height && phone === view.phone) return;
+  view = { width, height, phone };
   measureWords();
 }
 

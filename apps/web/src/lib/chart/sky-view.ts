@@ -62,6 +62,11 @@ export type SkyMarker = {
 /** The widest view drawn as a phone, inclusive, as the stylesheet's max-width: 860px is. */
 export const PHONE_MAX_WIDTH = 860;
 /**
+ * The stylesheet's own test for a phone. A page asks it rather than comparing a measured width: media queries count a
+ * classic scrollbar, which clientWidth leaves out, so near 860px the two disagree by up to the scrollbar's width.
+ */
+export const PHONE_QUERY = `(max-width: ${PHONE_MAX_WIDTH}px)`;
+/**
  * How far under the hero's words a sky the guard draws closer together keeps the top of the Moon's disc at the top of
  * its band.
  */
@@ -114,7 +119,8 @@ export const clampPan = (pan: number): number => clamp(pan, -PAN_LIMIT, PAN_LIMI
  * at SKY_TOP, so its upper sky is not left starless.
  */
 export function skyLayout(
-  view: { width: number; height: number },
+  /** `phone`: what the stylesheet's PHONE_QUERY says; without it, the width decides. */
+  view: { width: number; height: number; phone?: boolean },
   options: {
     lat: number;
     selected: Horizontal | null;
@@ -127,7 +133,7 @@ export function skyLayout(
     rise?: number;
   },
 ): SkyLayout {
-  const phone = view.width <= PHONE_MAX_WIDTH;
+  const phone = view.phone ?? view.width <= PHONE_MAX_WIDTH;
   const tall = phone ? clamp(view.height * 0.76, 560, 660) : clamp(view.height * 0.78, 600, 720);
   const height = Math.round((options.failed ? 0.72 : 1) * tall);
   const horizonY = height - (phone ? 66 : 82);

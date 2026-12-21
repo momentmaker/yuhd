@@ -769,7 +769,7 @@ export function startHome(): void {
     threadPaths = [];
     pulses = [];
     meridianDown = null;
-    if (stage.clientWidth <= 860) return;
+    if (isNarrow()) return;
     const ns = 'http://www.w3.org/2000/svg';
     meridianDown = document.createElementNS(ns, 'path');
     meridianDown.setAttribute('class', 'meridian-down');

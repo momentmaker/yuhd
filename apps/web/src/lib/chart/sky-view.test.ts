@@ -20,6 +20,8 @@ import {
   markerFor,
   markerTagWidth,
   moonPhasePath,
+  PHONE_MAX_WIDTH,
+  PHONE_QUERY,
   pathNormal,
   project,
   ridgeFor,
@@ -89,6 +91,21 @@ describe('skyLayout', () => {
       skyLayout({ width: 860, height: 900 }, base).phone,
       skyLayout({ width: 861, height: 900 }, base).phone,
     ]).toEqual([true, false]);
+  });
+
+  it('takes the stylesheet’s word for a phone over the width the sky is measured at', () => {
+    // #given views measured without a classic scrollbar, so their width is up to 15px under the media query's
+    // #when the stylesheet's own query has said which layout the page has
+    const laidOut = [
+      skyLayout({ width: 850, height: 900, phone: false }, base).phone,
+      skyLayout({ width: 870, height: 900, phone: true }, base).phone,
+    ];
+    // #then the sky is drawn for that layout
+    expect(laidOut).toEqual([false, true]);
+  });
+
+  it('names the stylesheet’s phone query by the widest phone width', () => {
+    expect(PHONE_QUERY).toBe(`(max-width: ${PHONE_MAX_WIDTH}px)`);
   });
 
   it('gives a phone about three quarters of its height, centered on the selected body when it is up', () => {
