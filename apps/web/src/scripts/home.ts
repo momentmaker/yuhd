@@ -1428,15 +1428,20 @@ export function startHome(): void {
     if ((e.target as Element).closest('a, button, input, label, form, output')) return;
     drag = { id: e.pointerId, x: e.clientX };
   });
-  stage.addEventListener('pointermove', (e) => {
-    if (!drag || drag.id !== e.pointerId) return;
-    renderer.panBy(e.clientX - drag.x);
-    drag.x = e.clientX;
-  });
   const endDrag = (): void => {
     if (drag) hint.classList.add('is-done');
     drag = null;
   };
+  stage.addEventListener('pointermove', (e) => {
+    if (!drag || drag.id !== e.pointerId) return;
+    // A button let go off the sky sends no pointerup here; the next move with no button held ends the drag.
+    if (e.buttons === 0) {
+      endDrag();
+      return;
+    }
+    renderer.panBy(e.clientX - drag.x);
+    drag.x = e.clientX;
+  });
   stage.addEventListener('pointerup', endDrag);
   stage.addEventListener('pointercancel', endDrag);
 

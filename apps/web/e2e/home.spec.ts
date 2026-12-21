@@ -73,6 +73,43 @@ async function dragRuler(page: Page, dx: number): Promise<void> {
   await page.mouse.up();
 }
 
+/** A point of open sky on the stage, clear of the hero's words and the form, with room to drag 40px right. */
+async function openSky(page: Page): Promise<{ x: number; y: number }> {
+  const point = await page.evaluate(() => {
+    const stage = document.querySelector('[data-stage]')?.getBoundingClientRect();
+    if (!stage) return null;
+    const isSky = (x: number, y: number): boolean => document.elementFromPoint(x, y)?.matches('canvas.sky') ?? false;
+    for (const fy of [0.3, 0.2, 0.4, 0.5]) {
+      for (const fx of [0.5, 0.4, 0.6, 0.3, 0.7]) {
+        const x = stage.x + stage.width * fx;
+        const y = stage.y + stage.height * fy;
+        if (isSky(x, y) && isSky(x + 40, y)) return { x, y };
+      }
+    }
+    return null;
+  });
+  if (!point) throw new Error('no open sky on the stage');
+  return point;
+}
+
+test('a drag on the sky ends when its button is let go off the sky', async ({ page }, info) => {
+  test.skip(info.project.name === 'phone-webkit', NO_MOUSE_DRAG);
+  await page.goto(NIGHT);
+  const header = await page.locator('header.top').boundingBox();
+  if (!header) throw new Error('the home page has no header');
+  const sky = await openSky(page);
+  // #given a drag started on the sky
+  await page.mouse.move(sky.x, sky.y);
+  await page.mouse.down();
+  await page.mouse.move(sky.x + 40, sky.y, { steps: 4 });
+  // #when the button is let go over the header, off the sky, and the mouse comes back over the sky
+  await page.mouse.move(header.x + header.width / 2, header.y + header.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await page.mouse.move(sky.x, sky.y, { steps: 4 });
+  // #then the drag has ended
+  await expect(page.locator('[data-drag-hint]')).toHaveClass(/is-done/);
+});
+
 test('time moved along the ruler stays where it was left until Back to now', async ({ page }, info) => {
   test.skip(info.project.name === 'phone-webkit', NO_MOUSE_DRAG);
   await page.goto(NIGHT);
