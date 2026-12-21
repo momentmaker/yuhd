@@ -1,16 +1,12 @@
-import {
-  type BirthInput,
-  buildChart,
-  type ChartEnvelope,
-  enumerateIds,
-  loadRuntime,
-  type TimingReport,
-  timing,
-} from '@yuhd/engine';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { type ChartEnvelope, enumerateIds, type TimingReport } from '@yuhd/engine';
+import { describe, expect, it } from 'vitest';
+import eveningJson from './fixtures/evening.json';
+import eveningTimingJson from './fixtures/evening-timing.json';
 import exactJson from './fixtures/exact.json';
 import timingJson from './fixtures/timing.json';
 import windowJson from './fixtures/window.json';
+import windowTimingJson from './fixtures/window-timing.json';
+import windowTiming2018Json from './fixtures/window-timing-2018.json';
 import { GRAHA_NAMES, pillarName } from './names.ts';
 import { nowStrip } from './now.ts';
 
@@ -65,31 +61,22 @@ describe('nowStrip', () => {
 });
 
 describe('nowStrip for a birth time known only as a window', () => {
-  const AS_OF = '2026-12-18T00:00:00Z';
-  /** Tokyo, December 30, 1990, "evening": 6 PM to midnight. */
-  const EVENING: BirthInput = {
-    time: { known: false, windowStartUtc: '1990-12-30T09:00:00Z', windowEndUtc: '1990-12-30T15:00:00Z' },
-    lat: 35.68,
-    lon: 139.69,
-    sex: 'female',
-  };
   type Strip = ReturnType<typeof nowStrip>;
   /** The whole day of December 30, 1990, whose luck pillars start between May and September of their year. */
-  let wholeDay: Strip;
+  const wholeDay: Strip = nowStrip(windowTimingJson as unknown as TimingReport, WINDOW, { timeZone: 'UTC' });
   /** The same day, on a day inside the range the 2018 luck pillar's start could fall in. */
-  let insideRange: Strip;
-  /** The evening, whose dashas the engine can place, each start within about a year either way. */
-  let evening: Strip;
+  const insideRange: Strip = nowStrip(windowTiming2018Json as unknown as TimingReport, WINDOW, { timeZone: 'UTC' });
+  /** Tokyo, December 30, 1990, "evening" (6 PM to midnight), whose dashas the engine can place, each start within about a year either way. */
+  const evening: Strip = nowStrip(
+    eveningTimingJson as unknown as TimingReport,
+    eveningJson as unknown as ChartEnvelope,
+    {
+      timeZone: 'UTC',
+      limit: 20,
+    },
+  );
   const lineOf = (strip: Strip, kind: string) => strip.now.find((line) => line.kind === kind);
   const aheadOf = (strip: Strip, label: string) => strip.ahead.find((line) => line.label.startsWith(label));
-
-  beforeAll(async () => {
-    const runtime = await loadRuntime();
-    const eveningChart = buildChart(runtime, EVENING);
-    wholeDay = nowStrip(timing(runtime, WINDOW, AS_OF, 120), WINDOW, { timeZone: 'UTC' });
-    insideRange = nowStrip(timing(runtime, WINDOW, '2018-07-01T00:00:00Z', 120), WINDOW, { timeZone: 'UTC' });
-    evening = nowStrip(timing(runtime, eveningChart, AS_OF, 120), eveningChart, { timeZone: 'UTC', limit: 20 });
-  });
 
   it('quotes the current luck pillar from its range of starts, as the facts do, never a single day', () => {
     expect(lineOf(wholeDay, 'bz-luck-now')).toMatchObject({

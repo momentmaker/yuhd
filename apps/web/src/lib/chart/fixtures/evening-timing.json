@@ -1,0 +1,7381 @@
+{
+  "kind": "timing",
+  "asOfUtc": "2026-12-18T00:00:00Z",
+  "horizonYears": 120,
+  "ageYears": 35,
+  "current": {
+    "dasha": {
+      "maha": "jupiter",
+      "antar": "mars",
+      "pratyantar": "rahu",
+      "mahaPeriod": {
+        "startUtc": "2014-03-16T11:41:39.998Z",
+        "endUtc": "2030-03-16T14:08:17.592Z"
+      },
+      "antarPeriod": {
+        "startUtc": "2026-11-15T01:37:44.760Z",
+        "endUtc": "2027-10-21T23:22:17.953Z"
+      },
+      "pratyantarPeriod": {
+        "startUtc": "2026-12-04T22:53:50.696Z",
+        "endUtc": "2027-01-25T02:09:31.675Z"
+      }
+    },
+    "luck": {
+      "stem": "yi",
+      "branch": "you",
+      "startUtc": "2018-09-13T07:40:00.000Z",
+      "endUtc": "2028-09-13T07:40:00.000Z"
+    },
+    "annual": {
+      "year": 2026,
+      "stem": "bing",
+      "branch": "wu",
+      "startUtc": "2026-02-03T20:02:08.000Z",
+      "endUtc": "2027-02-04T01:46:18.000Z"
+    }
+  },
+  "transits": {
+    "jupiter": "leo",
+    "saturn": "pisces"
+  },
+  "changes": [
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "jupiter",
+        "mars",
+        "jupiter"
+      ],
+      "atUtc": "2027-01-25T02:09:31.675Z"
+    },
+    {
+      "kind": "annual",
+      "year": 2027,
+      "stem": "ding",
+      "branch": "wei",
+      "atUtc": "2027-02-04T01:46:18.000Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "jupiter",
+        "mars",
+        "saturn"
+      ],
+      "atUtc": "2027-03-11T13:03:28.101Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "jupiter",
+        "mars",
+        "mercury"
+      ],
+      "atUtc": "2027-05-04T12:30:01.357Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "jupiter",
+        "mars",
+        "ketu"
+      ],
+      "atUtc": "2027-06-21T19:34:50.059Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "jupiter",
+        "mars",
+        "venus"
+      ],
+      "atUtc": "2027-07-11T16:50:55.995Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "jupiter",
+        "mars",
+        "sun"
+      ],
+      "atUtc": "2027-09-06T12:28:21.527Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "jupiter",
+        "mars",
+        "moon"
+      ],
+      "atUtc": "2027-09-23T13:33:35.187Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "jupiter",
+        "rahu"
+      ],
+      "atUtc": "2027-10-21T23:22:17.953Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "jupiter",
+        "rahu",
+        "rahu"
+      ],
+      "atUtc": "2027-10-21T23:22:17.953Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "jupiter",
+        "rahu",
+        "jupiter"
+      ],
+      "atUtc": "2028-03-01T11:11:11.899Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "jupiter",
+        "rahu",
+        "saturn"
+      ],
+      "atUtc": "2028-06-26T08:21:19.851Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "jia",
+      "branch": "shen",
+      "atUtc": "2028-09-13T07:40:00.000Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "jupiter",
+        "rahu",
+        "mercury"
+      ],
+      "atUtc": "2028-11-12T03:29:36.794Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "jupiter",
+        "rahu",
+        "ketu"
+      ],
+      "atUtc": "2029-03-16T07:59:07.742Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "jupiter",
+        "rahu",
+        "venus"
+      ],
+      "atUtc": "2029-05-06T11:14:48.721Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "jupiter",
+        "rahu",
+        "sun"
+      ],
+      "atUtc": "2029-09-29T13:42:28.661Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "jupiter",
+        "rahu",
+        "moon"
+      ],
+      "atUtc": "2029-11-12T09:38:46.643Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "jupiter",
+        "rahu",
+        "mars"
+      ],
+      "atUtc": "2030-01-24T10:52:36.613Z"
+    },
+    {
+      "kind": "maha",
+      "lords": [
+        "saturn"
+      ],
+      "atUtc": "2030-03-16T14:08:17.592Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "saturn",
+        "saturn"
+      ],
+      "atUtc": "2030-03-16T14:08:17.592Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "saturn",
+        "saturn"
+      ],
+      "atUtc": "2030-03-16T14:08:17.592Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "saturn",
+        "mercury"
+      ],
+      "atUtc": "2030-09-06T13:37:37.996Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "saturn",
+        "ketu"
+      ],
+      "atUtc": "2031-02-09T05:35:27.831Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "saturn",
+        "venus"
+      ],
+      "atUtc": "2031-04-14T07:55:44.822Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "saturn",
+        "sun"
+      ],
+      "atUtc": "2031-10-14T11:10:50.511Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "saturn",
+        "moon"
+      ],
+      "atUtc": "2031-12-08T09:45:22.217Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "saturn",
+        "mars"
+      ],
+      "atUtc": "2032-03-08T23:22:55.062Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "saturn",
+        "rahu"
+      ],
+      "atUtc": "2032-05-12T01:43:12.053Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "saturn",
+        "jupiter"
+      ],
+      "atUtc": "2032-10-23T21:26:47.172Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "saturn",
+        "mercury"
+      ],
+      "atUtc": "2033-03-19T09:38:51.723Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "mercury",
+        "mercury"
+      ],
+      "atUtc": "2033-03-19T09:38:51.723Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "mercury",
+        "ketu"
+      ],
+      "atUtc": "2033-08-05T16:21:07.891Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "mercury",
+        "venus"
+      ],
+      "atUtc": "2033-10-02T00:45:35.725Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "mercury",
+        "sun"
+      ],
+      "atUtc": "2034-03-14T21:21:12.394Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "mercury",
+        "moon"
+      ],
+      "atUtc": "2034-05-03T01:07:53.394Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "mercury",
+        "mars"
+      ],
+      "atUtc": "2034-07-23T23:25:41.729Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "mercury",
+        "rahu"
+      ],
+      "atUtc": "2034-09-19T07:50:09.562Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "mercury",
+        "jupiter"
+      ],
+      "atUtc": "2035-02-13T19:10:12.564Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "mercury",
+        "saturn"
+      ],
+      "atUtc": "2035-06-24T21:14:41.899Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "saturn",
+        "ketu"
+      ],
+      "atUtc": "2035-11-27T13:12:31.734Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "ketu",
+        "ketu"
+      ],
+      "atUtc": "2035-11-27T13:12:31.734Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "ketu",
+        "venus"
+      ],
+      "atUtc": "2035-12-21T03:57:53.783Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "ketu",
+        "sun"
+      ],
+      "atUtc": "2036-02-26T15:16:05.353Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "ketu",
+        "moon"
+      ],
+      "atUtc": "2036-03-17T21:03:32.824Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "ketu",
+        "mars"
+      ],
+      "atUtc": "2036-04-20T14:42:38.608Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "ketu",
+        "rahu"
+      ],
+      "atUtc": "2036-05-14T05:28:00.658Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "ketu",
+        "jupiter"
+      ],
+      "atUtc": "2036-07-13T22:50:23.070Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "ketu",
+        "saturn"
+      ],
+      "atUtc": "2036-09-05T22:16:56.326Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "ketu",
+        "mercury"
+      ],
+      "atUtc": "2036-11-09T00:37:13.317Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "saturn",
+        "venus"
+      ],
+      "atUtc": "2037-01-05T09:01:41.151Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "venus",
+        "venus"
+      ],
+      "atUtc": "2037-01-05T09:01:41.151Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "venus",
+        "sun"
+      ],
+      "atUtc": "2037-07-17T03:36:31.350Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "venus",
+        "moon"
+      ],
+      "atUtc": "2037-09-12T23:34:58.409Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "venus",
+        "mars"
+      ],
+      "atUtc": "2037-12-18T08:52:23.508Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "venus",
+        "rahu"
+      ],
+      "atUtc": "2038-02-23T20:10:35.078Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "venus",
+        "jupiter"
+      ],
+      "atUtc": "2038-08-16T08:05:56.256Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "gui",
+      "branch": "wei",
+      "atUtc": "2038-09-13T07:40:00.000Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "venus",
+        "saturn"
+      ],
+      "atUtc": "2039-01-17T13:21:48.415Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "venus",
+        "mercury"
+      ],
+      "atUtc": "2039-07-19T16:36:54.104Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "venus",
+        "ketu"
+      ],
+      "atUtc": "2039-12-30T13:12:30.773Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "saturn",
+        "sun"
+      ],
+      "atUtc": "2040-03-07T00:30:42.342Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "sun",
+        "sun"
+      ],
+      "atUtc": "2040-03-07T00:30:42.342Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "sun",
+        "moon"
+      ],
+      "atUtc": "2040-03-24T08:54:14.460Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "sun",
+        "mars"
+      ],
+      "atUtc": "2040-04-22T06:53:27.990Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "sun",
+        "rahu"
+      ],
+      "atUtc": "2040-05-12T12:40:55.460Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "sun",
+        "jupiter"
+      ],
+      "atUtc": "2040-07-03T13:51:31.814Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "sun",
+        "saturn"
+      ],
+      "atUtc": "2040-08-18T20:14:17.462Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "sun",
+        "mercury"
+      ],
+      "atUtc": "2040-10-12T18:48:49.168Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "sun",
+        "ketu"
+      ],
+      "atUtc": "2040-11-30T22:35:30.169Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "sun",
+        "venus"
+      ],
+      "atUtc": "2040-12-21T04:22:57.640Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "saturn",
+        "moon"
+      ],
+      "atUtc": "2041-02-17T00:21:24.699Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "moon",
+        "moon"
+      ],
+      "atUtc": "2041-02-17T00:21:24.699Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "moon",
+        "mars"
+      ],
+      "atUtc": "2041-04-06T05:00:07.249Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "moon",
+        "rahu"
+      ],
+      "atUtc": "2041-05-09T22:39:13.033Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "moon",
+        "jupiter"
+      ],
+      "atUtc": "2041-08-04T16:36:53.623Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "moon",
+        "saturn"
+      ],
+      "atUtc": "2041-10-20T19:14:49.702Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "moon",
+        "mercury"
+      ],
+      "atUtc": "2042-01-20T08:52:22.546Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "moon",
+        "ketu"
+      ],
+      "atUtc": "2042-04-12T07:10:10.880Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "moon",
+        "venus"
+      ],
+      "atUtc": "2042-05-16T00:49:16.665Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "moon",
+        "sun"
+      ],
+      "atUtc": "2042-08-20T10:06:41.764Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "saturn",
+        "mars"
+      ],
+      "atUtc": "2042-09-18T08:05:55.294Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "mars",
+        "mars"
+      ],
+      "atUtc": "2042-09-18T08:05:55.294Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "mars",
+        "rahu"
+      ],
+      "atUtc": "2042-10-11T22:51:17.343Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "mars",
+        "jupiter"
+      ],
+      "atUtc": "2042-12-11T16:13:39.756Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "mars",
+        "saturn"
+      ],
+      "atUtc": "2043-02-03T15:40:13.011Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "mars",
+        "mercury"
+      ],
+      "atUtc": "2043-04-08T18:00:30.003Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "mars",
+        "ketu"
+      ],
+      "atUtc": "2043-06-05T02:24:57.837Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "mars",
+        "venus"
+      ],
+      "atUtc": "2043-06-28T17:10:19.886Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "mars",
+        "sun"
+      ],
+      "atUtc": "2043-09-04T04:28:31.455Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "mars",
+        "moon"
+      ],
+      "atUtc": "2043-09-24T10:15:58.926Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "saturn",
+        "rahu"
+      ],
+      "atUtc": "2043-10-28T03:55:04.711Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "rahu",
+        "rahu"
+      ],
+      "atUtc": "2043-10-28T03:55:04.711Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "rahu",
+        "jupiter"
+      ],
+      "atUtc": "2044-04-01T07:26:53.772Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "rahu",
+        "saturn"
+      ],
+      "atUtc": "2044-08-18T02:35:10.714Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "rahu",
+        "mercury"
+      ],
+      "atUtc": "2045-01-29T22:18:45.834Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "rahu",
+        "ketu"
+      ],
+      "atUtc": "2045-06-26T09:38:48.836Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "rahu",
+        "venus"
+      ],
+      "atUtc": "2045-08-26T03:01:11.248Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "rahu",
+        "sun"
+      ],
+      "atUtc": "2046-02-15T14:56:32.427Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "rahu",
+        "moon"
+      ],
+      "atUtc": "2046-04-08T16:07:08.780Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "rahu",
+        "mars"
+      ],
+      "atUtc": "2046-07-04T10:04:49.370Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "saturn",
+        "jupiter"
+      ],
+      "atUtc": "2046-09-03T03:27:11.782Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "jupiter",
+        "jupiter"
+      ],
+      "atUtc": "2046-09-03T03:27:11.782Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "jupiter",
+        "saturn"
+      ],
+      "atUtc": "2047-01-04T12:27:53.509Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "jupiter",
+        "mercury"
+      ],
+      "atUtc": "2047-05-31T00:39:58.060Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "jupiter",
+        "ketu"
+      ],
+      "atUtc": "2047-10-09T02:44:27.395Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "jupiter",
+        "venus"
+      ],
+      "atUtc": "2047-12-02T02:11:00.650Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "jupiter",
+        "sun"
+      ],
+      "atUtc": "2048-05-04T07:26:52.809Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "jupiter",
+        "moon"
+      ],
+      "atUtc": "2048-06-19T13:49:38.456Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "jupiter",
+        "mars"
+      ],
+      "atUtc": "2048-09-04T16:27:34.536Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "ren",
+      "branch": "wu",
+      "atUtc": "2048-09-13T07:40:00.000Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "saturn",
+        "jupiter",
+        "rahu"
+      ],
+      "atUtc": "2048-10-28T15:54:07.791Z"
+    },
+    {
+      "kind": "maha",
+      "lords": [
+        "mercury"
+      ],
+      "atUtc": "2049-03-16T11:02:24.734Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "mercury",
+        "mercury"
+      ],
+      "atUtc": "2049-03-16T11:02:24.734Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "mercury",
+        "mercury"
+      ],
+      "atUtc": "2049-03-16T11:02:24.734Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "mercury",
+        "ketu"
+      ],
+      "atUtc": "2049-07-19T01:52:51.832Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "mercury",
+        "venus"
+      ],
+      "atUtc": "2049-09-08T09:24:13.578Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "mercury",
+        "sun"
+      ],
+      "atUtc": "2050-02-02T00:02:24.282Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "mercury",
+        "moon"
+      ],
+      "atUtc": "2050-03-17T23:37:51.493Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "mercury",
+        "mars"
+      ],
+      "atUtc": "2050-05-30T06:56:56.845Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "mercury",
+        "rahu"
+      ],
+      "atUtc": "2050-07-20T14:28:18.591Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "mercury",
+        "jupiter"
+      ],
+      "atUtc": "2050-11-29T13:14:40.224Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "mercury",
+        "saturn"
+      ],
+      "atUtc": "2051-03-26T20:09:12.787Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "mercury",
+        "ketu"
+      ],
+      "atUtc": "2051-08-13T02:51:28.955Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "ketu",
+        "ketu"
+      ],
+      "atUtc": "2051-08-13T02:51:28.955Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "ketu",
+        "venus"
+      ],
+      "atUtc": "2051-09-03T05:57:20.262Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "ketu",
+        "sun"
+      ],
+      "atUtc": "2051-11-02T14:48:21.140Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "ketu",
+        "moon"
+      ],
+      "atUtc": "2051-11-20T17:27:39.404Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "ketu",
+        "mars"
+      ],
+      "atUtc": "2051-12-20T21:53:09.843Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "ketu",
+        "rahu"
+      ],
+      "atUtc": "2052-01-11T00:59:01.150Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "ketu",
+        "jupiter"
+      ],
+      "atUtc": "2052-03-05T08:56:55.940Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "ketu",
+        "saturn"
+      ],
+      "atUtc": "2052-04-22T16:01:44.643Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "ketu",
+        "mercury"
+      ],
+      "atUtc": "2052-06-19T00:26:12.477Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "mercury",
+        "venus"
+      ],
+      "atUtc": "2052-08-09T07:57:34.223Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "venus",
+        "venus"
+      ],
+      "atUtc": "2052-08-09T07:57:34.223Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "venus",
+        "sun"
+      ],
+      "atUtc": "2053-01-28T19:31:53.874Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "venus",
+        "moon"
+      ],
+      "atUtc": "2053-03-21T13:24:11.770Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "venus",
+        "mars"
+      ],
+      "atUtc": "2053-06-15T19:11:21.595Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "venus",
+        "rahu"
+      ],
+      "atUtc": "2053-08-15T04:02:22.473Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "venus",
+        "jupiter"
+      ],
+      "atUtc": "2054-01-17T09:39:16.159Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "venus",
+        "saturn"
+      ],
+      "atUtc": "2054-06-04T09:18:43.880Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "venus",
+        "mercury"
+      ],
+      "atUtc": "2054-11-15T05:54:20.549Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "venus",
+        "ketu"
+      ],
+      "atUtc": "2055-04-10T20:32:31.252Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "mercury",
+        "sun"
+      ],
+      "atUtc": "2055-06-10T05:23:32.130Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "sun",
+        "sun"
+      ],
+      "atUtc": "2055-06-10T05:23:32.130Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "sun",
+        "moon"
+      ],
+      "atUtc": "2055-06-25T17:57:13.499Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "sun",
+        "mars"
+      ],
+      "atUtc": "2055-07-21T14:53:22.446Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "sun",
+        "rahu"
+      ],
+      "atUtc": "2055-08-08T17:32:40.710Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "sun",
+        "jupiter"
+      ],
+      "atUtc": "2055-09-24T07:13:44.815Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "sun",
+        "saturn"
+      ],
+      "atUtc": "2055-11-04T16:43:35.132Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "sun",
+        "mercury"
+      ],
+      "atUtc": "2055-12-23T20:30:16.132Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "sun",
+        "ketu"
+      ],
+      "atUtc": "2056-02-05T20:05:43.343Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "sun",
+        "venus"
+      ],
+      "atUtc": "2056-02-23T22:45:01.607Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "mercury",
+        "moon"
+      ],
+      "atUtc": "2056-04-15T16:37:19.502Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "moon",
+        "moon"
+      ],
+      "atUtc": "2056-04-15T16:37:19.502Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "moon",
+        "mars"
+      ],
+      "atUtc": "2056-05-28T19:30:54.415Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "moon",
+        "rahu"
+      ],
+      "atUtc": "2056-06-27T23:56:24.854Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "moon",
+        "jupiter"
+      ],
+      "atUtc": "2056-09-13T14:44:51.697Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "moon",
+        "saturn"
+      ],
+      "atUtc": "2056-11-21T14:34:35.557Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "moon",
+        "mercury"
+      ],
+      "atUtc": "2057-02-11T12:52:23.892Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "moon",
+        "ketu"
+      ],
+      "atUtc": "2057-04-25T20:11:29.244Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "moon",
+        "venus"
+      ],
+      "atUtc": "2057-05-26T00:36:59.683Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "moon",
+        "sun"
+      ],
+      "atUtc": "2057-08-20T06:24:09.508Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "mercury",
+        "mars"
+      ],
+      "atUtc": "2057-09-15T03:20:18.456Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "mars",
+        "mars"
+      ],
+      "atUtc": "2057-09-15T03:20:18.456Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "mars",
+        "rahu"
+      ],
+      "atUtc": "2057-10-06T06:26:09.763Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "mars",
+        "jupiter"
+      ],
+      "atUtc": "2057-11-29T14:24:04.553Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "mars",
+        "saturn"
+      ],
+      "atUtc": "2058-01-16T21:28:53.256Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "mars",
+        "mercury"
+      ],
+      "atUtc": "2058-03-15T05:53:21.090Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "mars",
+        "ketu"
+      ],
+      "atUtc": "2058-05-05T13:24:42.836Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "mars",
+        "venus"
+      ],
+      "atUtc": "2058-05-26T16:30:34.143Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "mars",
+        "sun"
+      ],
+      "atUtc": "2058-07-26T01:21:35.021Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "mars",
+        "moon"
+      ],
+      "atUtc": "2058-08-13T04:00:53.284Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "mercury",
+        "rahu"
+      ],
+      "atUtc": "2058-09-12T08:26:23.723Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "rahu",
+        "rahu"
+      ],
+      "atUtc": "2058-09-12T08:26:23.723Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "xin",
+      "branch": "si",
+      "atUtc": "2058-09-13T07:40:00.000Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "rahu",
+        "jupiter"
+      ],
+      "atUtc": "2059-01-30T01:29:36.041Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "rahu",
+        "saturn"
+      ],
+      "atUtc": "2059-06-03T05:59:06.989Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "rahu",
+        "mercury"
+      ],
+      "atUtc": "2059-10-28T17:19:09.991Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "rahu",
+        "ketu"
+      ],
+      "atUtc": "2060-03-08T16:05:31.625Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "rahu",
+        "venus"
+      ],
+      "atUtc": "2060-05-02T00:03:26.415Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "rahu",
+        "sun"
+      ],
+      "atUtc": "2060-10-04T05:40:20.101Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "rahu",
+        "moon"
+      ],
+      "atUtc": "2060-11-19T19:21:24.207Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "rahu",
+        "mars"
+      ],
+      "atUtc": "2061-02-05T10:09:51.050Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "mercury",
+        "jupiter"
+      ],
+      "atUtc": "2061-03-31T18:07:45.840Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "jupiter",
+        "jupiter"
+      ],
+      "atUtc": "2061-03-31T18:07:45.840Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "jupiter",
+        "saturn"
+      ],
+      "atUtc": "2061-07-20T03:27:20.017Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "jupiter",
+        "mercury"
+      ],
+      "atUtc": "2061-11-28T05:31:49.351Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "jupiter",
+        "ketu"
+      ],
+      "atUtc": "2062-03-25T12:26:21.914Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "jupiter",
+        "venus"
+      ],
+      "atUtc": "2062-05-12T19:31:10.616Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "jupiter",
+        "sun"
+      ],
+      "atUtc": "2062-09-27T19:10:38.337Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "jupiter",
+        "moon"
+      ],
+      "atUtc": "2062-11-08T04:40:28.654Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "jupiter",
+        "mars"
+      ],
+      "atUtc": "2063-01-16T04:30:12.514Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "jupiter",
+        "rahu"
+      ],
+      "atUtc": "2063-03-05T11:35:01.216Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "mercury",
+        "saturn"
+      ],
+      "atUtc": "2063-07-07T16:04:32.165Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "saturn",
+        "saturn"
+      ],
+      "atUtc": "2063-07-07T16:04:32.165Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "saturn",
+        "mercury"
+      ],
+      "atUtc": "2063-12-10T08:02:22.000Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "saturn",
+        "ketu"
+      ],
+      "atUtc": "2064-04-27T14:44:38.169Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "saturn",
+        "venus"
+      ],
+      "atUtc": "2064-06-23T23:09:06.003Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "saturn",
+        "sun"
+      ],
+      "atUtc": "2064-12-04T19:44:42.671Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "saturn",
+        "moon"
+      ],
+      "atUtc": "2065-01-22T23:31:23.672Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "saturn",
+        "mars"
+      ],
+      "atUtc": "2065-04-14T21:49:12.006Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "saturn",
+        "rahu"
+      ],
+      "atUtc": "2065-06-11T06:13:39.840Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "mercury",
+        "saturn",
+        "jupiter"
+      ],
+      "atUtc": "2065-11-05T17:33:42.842Z"
+    },
+    {
+      "kind": "maha",
+      "lords": [
+        "ketu"
+      ],
+      "atUtc": "2066-03-16T19:38:12.177Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "ketu",
+        "ketu"
+      ],
+      "atUtc": "2066-03-16T19:38:12.177Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "ketu",
+        "ketu"
+      ],
+      "atUtc": "2066-03-16T19:38:12.177Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "ketu",
+        "venus"
+      ],
+      "atUtc": "2066-03-25T12:26:29.774Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "ketu",
+        "sun"
+      ],
+      "atUtc": "2066-04-19T09:01:37.194Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "ketu",
+        "moon"
+      ],
+      "atUtc": "2066-04-26T20:00:09.421Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "ketu",
+        "mars"
+      ],
+      "atUtc": "2066-05-09T06:17:43.131Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "ketu",
+        "rahu"
+      ],
+      "atUtc": "2066-05-17T23:06:00.728Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "ketu",
+        "jupiter"
+      ],
+      "atUtc": "2066-06-09T08:01:37.406Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "ketu",
+        "saturn"
+      ],
+      "atUtc": "2066-06-29T05:17:43.342Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "ketu",
+        "mercury"
+      ],
+      "atUtc": "2066-07-22T20:03:05.392Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "ketu",
+        "venus"
+      ],
+      "atUtc": "2066-08-12T23:08:56.699Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "venus",
+        "venus"
+      ],
+      "atUtc": "2066-08-12T23:08:56.699Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "venus",
+        "sun"
+      ],
+      "atUtc": "2066-10-22T23:40:43.614Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "venus",
+        "moon"
+      ],
+      "atUtc": "2066-11-13T07:02:15.689Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "venus",
+        "mars"
+      ],
+      "atUtc": "2066-12-18T19:18:09.146Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "venus",
+        "rahu"
+      ],
+      "atUtc": "2067-01-12T15:53:16.567Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "venus",
+        "jupiter"
+      ],
+      "atUtc": "2067-03-17T13:57:52.790Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "venus",
+        "saturn"
+      ],
+      "atUtc": "2067-05-13T09:35:18.322Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "venus",
+        "mercury"
+      ],
+      "atUtc": "2067-07-19T20:53:29.892Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "venus",
+        "ketu"
+      ],
+      "atUtc": "2067-09-18T05:44:30.770Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "ketu",
+        "sun"
+      ],
+      "atUtc": "2067-10-13T02:19:38.190Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "sun",
+        "sun"
+      ],
+      "atUtc": "2067-10-13T02:19:38.190Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "sun",
+        "moon"
+      ],
+      "atUtc": "2067-10-19T11:44:05.812Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "sun",
+        "mars"
+      ],
+      "atUtc": "2067-10-30T03:24:51.850Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "sun",
+        "rahu"
+      ],
+      "atUtc": "2067-11-06T14:23:24.076Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "sun",
+        "jupiter"
+      ],
+      "atUtc": "2067-11-25T18:36:46.943Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "sun",
+        "saturn"
+      ],
+      "atUtc": "2067-12-12T19:42:00.603Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "sun",
+        "mercury"
+      ],
+      "atUtc": "2068-01-02T01:29:28.074Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "sun",
+        "ketu"
+      ],
+      "atUtc": "2068-01-20T04:08:46.337Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "sun",
+        "venus"
+      ],
+      "atUtc": "2068-01-27T15:07:18.563Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "ketu",
+        "moon"
+      ],
+      "atUtc": "2068-02-17T22:28:50.638Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "moon",
+        "moon"
+      ],
+      "atUtc": "2068-02-17T22:28:50.638Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "moon",
+        "mars"
+      ],
+      "atUtc": "2068-03-06T16:36:47.367Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "moon",
+        "rahu"
+      ],
+      "atUtc": "2068-03-19T02:54:21.077Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "moon",
+        "jupiter"
+      ],
+      "atUtc": "2068-04-20T01:56:39.189Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "moon",
+        "saturn"
+      ],
+      "atUtc": "2068-05-18T11:45:21.955Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "moon",
+        "mercury"
+      ],
+      "atUtc": "2068-06-21T05:24:27.739Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "moon",
+        "ketu"
+      ],
+      "atUtc": "2068-07-21T09:49:58.178Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "moon",
+        "venus"
+      ],
+      "atUtc": "2068-08-02T20:07:31.888Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "moon",
+        "sun"
+      ],
+      "atUtc": "2068-09-07T08:23:25.346Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "geng",
+      "branch": "chen",
+      "atUtc": "2068-09-13T07:40:00.000Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "ketu",
+        "mars"
+      ],
+      "atUtc": "2068-09-18T00:04:11.383Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "mars",
+        "mars"
+      ],
+      "atUtc": "2068-09-18T00:04:11.383Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "mars",
+        "rahu"
+      ],
+      "atUtc": "2068-09-26T16:52:28.980Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "mars",
+        "jupiter"
+      ],
+      "atUtc": "2068-10-19T01:48:05.658Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "mars",
+        "saturn"
+      ],
+      "atUtc": "2068-11-07T23:04:11.595Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "mars",
+        "mercury"
+      ],
+      "atUtc": "2068-12-01T13:49:33.644Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "mars",
+        "ketu"
+      ],
+      "atUtc": "2068-12-22T16:55:24.951Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "mars",
+        "venus"
+      ],
+      "atUtc": "2068-12-31T09:43:42.548Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "mars",
+        "sun"
+      ],
+      "atUtc": "2069-01-25T06:18:49.969Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "mars",
+        "moon"
+      ],
+      "atUtc": "2069-02-01T17:17:22.195Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "ketu",
+        "rahu"
+      ],
+      "atUtc": "2069-02-14T03:34:55.905Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "rahu",
+        "rahu"
+      ],
+      "atUtc": "2069-02-14T03:34:55.905Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "rahu",
+        "jupiter"
+      ],
+      "atUtc": "2069-04-12T16:15:04.506Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "rahu",
+        "saturn"
+      ],
+      "atUtc": "2069-06-02T19:30:45.485Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "rahu",
+        "mercury"
+      ],
+      "atUtc": "2069-08-02T12:53:07.898Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "rahu",
+        "ketu"
+      ],
+      "atUtc": "2069-09-25T20:51:02.688Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "rahu",
+        "venus"
+      ],
+      "atUtc": "2069-10-18T05:46:39.366Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "rahu",
+        "sun"
+      ],
+      "atUtc": "2069-12-21T03:51:15.590Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "rahu",
+        "moon"
+      ],
+      "atUtc": "2070-01-09T08:04:38.457Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "rahu",
+        "mars"
+      ],
+      "atUtc": "2070-02-10T07:06:56.569Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "ketu",
+        "jupiter"
+      ],
+      "atUtc": "2070-03-04T16:02:33.247Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "jupiter",
+        "jupiter"
+      ],
+      "atUtc": "2070-03-04T16:02:33.247Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "jupiter",
+        "saturn"
+      ],
+      "atUtc": "2070-04-19T02:56:29.673Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "jupiter",
+        "mercury"
+      ],
+      "atUtc": "2070-06-12T02:23:02.928Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "jupiter",
+        "ketu"
+      ],
+      "atUtc": "2070-07-30T09:27:51.631Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "jupiter",
+        "venus"
+      ],
+      "atUtc": "2070-08-19T06:43:57.567Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "jupiter",
+        "sun"
+      ],
+      "atUtc": "2070-10-15T02:21:23.099Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "jupiter",
+        "moon"
+      ],
+      "atUtc": "2070-11-01T03:26:36.759Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "jupiter",
+        "mars"
+      ],
+      "atUtc": "2070-11-29T13:15:19.525Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "jupiter",
+        "rahu"
+      ],
+      "atUtc": "2070-12-19T10:31:25.461Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "ketu",
+        "saturn"
+      ],
+      "atUtc": "2071-02-08T13:47:06.440Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "saturn",
+        "saturn"
+      ],
+      "atUtc": "2071-02-08T13:47:06.440Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "saturn",
+        "mercury"
+      ],
+      "atUtc": "2071-04-13T16:07:23.431Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "saturn",
+        "ketu"
+      ],
+      "atUtc": "2071-06-10T00:31:51.265Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "saturn",
+        "venus"
+      ],
+      "atUtc": "2071-07-03T15:17:13.314Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "saturn",
+        "sun"
+      ],
+      "atUtc": "2071-09-09T02:35:24.884Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "saturn",
+        "moon"
+      ],
+      "atUtc": "2071-09-29T08:22:52.355Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "saturn",
+        "mars"
+      ],
+      "atUtc": "2071-11-02T02:01:58.140Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "saturn",
+        "rahu"
+      ],
+      "atUtc": "2071-11-25T16:47:20.189Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "saturn",
+        "jupiter"
+      ],
+      "atUtc": "2072-01-25T10:09:42.601Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "ketu",
+        "mercury"
+      ],
+      "atUtc": "2072-03-19T09:36:15.857Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "mercury",
+        "mercury"
+      ],
+      "atUtc": "2072-03-19T09:36:15.857Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "mercury",
+        "ketu"
+      ],
+      "atUtc": "2072-05-09T17:07:37.603Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "mercury",
+        "venus"
+      ],
+      "atUtc": "2072-05-30T20:13:28.911Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "mercury",
+        "sun"
+      ],
+      "atUtc": "2072-07-30T05:04:29.789Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "mercury",
+        "moon"
+      ],
+      "atUtc": "2072-08-17T07:43:48.052Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "mercury",
+        "mars"
+      ],
+      "atUtc": "2072-09-16T12:09:18.491Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "mercury",
+        "rahu"
+      ],
+      "atUtc": "2072-10-07T15:15:09.798Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "mercury",
+        "jupiter"
+      ],
+      "atUtc": "2072-11-30T23:13:04.588Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "ketu",
+        "mercury",
+        "saturn"
+      ],
+      "atUtc": "2073-01-18T06:17:53.291Z"
+    },
+    {
+      "kind": "maha",
+      "lords": [
+        "venus"
+      ],
+      "atUtc": "2073-03-16T14:42:21.125Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "venus",
+        "venus"
+      ],
+      "atUtc": "2073-03-16T14:42:21.125Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "venus",
+        "venus"
+      ],
+      "atUtc": "2073-03-16T14:42:21.125Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "venus",
+        "sun"
+      ],
+      "atUtc": "2073-10-05T12:47:26.597Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "venus",
+        "moon"
+      ],
+      "atUtc": "2073-12-05T09:48:58.239Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "venus",
+        "mars"
+      ],
+      "atUtc": "2074-03-16T20:51:30.975Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "venus",
+        "rahu"
+      ],
+      "atUtc": "2074-05-26T21:23:17.890Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "venus",
+        "jupiter"
+      ],
+      "atUtc": "2074-11-25T12:27:52.815Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "venus",
+        "saturn"
+      ],
+      "atUtc": "2075-05-06T20:31:57.192Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "venus",
+        "mercury"
+      ],
+      "atUtc": "2075-11-15T15:06:47.391Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "venus",
+        "ketu"
+      ],
+      "atUtc": "2076-05-06T02:41:07.042Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "venus",
+        "sun"
+      ],
+      "atUtc": "2076-07-16T03:12:53.957Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "sun",
+        "sun"
+      ],
+      "atUtc": "2076-07-16T03:12:53.957Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "sun",
+        "moon"
+      ],
+      "atUtc": "2076-08-03T09:31:21.449Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "sun",
+        "mars"
+      ],
+      "atUtc": "2076-09-02T20:02:07.270Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "sun",
+        "rahu"
+      ],
+      "atUtc": "2076-09-24T03:23:39.345Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "sun",
+        "jupiter"
+      ],
+      "atUtc": "2076-11-17T22:19:01.822Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "sun",
+        "saturn"
+      ],
+      "atUtc": "2077-01-05T15:08:15.135Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "sun",
+        "mercury"
+      ],
+      "atUtc": "2077-03-04T11:06:42.195Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "sun",
+        "ketu"
+      ],
+      "atUtc": "2077-04-25T04:59:00.090Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "sun",
+        "venus"
+      ],
+      "atUtc": "2077-05-16T12:20:32.165Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "venus",
+        "moon"
+      ],
+      "atUtc": "2077-07-16T09:22:03.806Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "moon",
+        "moon"
+      ],
+      "atUtc": "2077-07-16T09:22:03.806Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "moon",
+        "mars"
+      ],
+      "atUtc": "2077-09-05T02:53:20.174Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "moon",
+        "rahu"
+      ],
+      "atUtc": "2077-10-10T15:09:13.632Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "moon",
+        "jupiter"
+      ],
+      "atUtc": "2078-01-09T22:41:31.094Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "moon",
+        "saturn"
+      ],
+      "atUtc": "2078-04-01T02:43:33.283Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "moon",
+        "mercury"
+      ],
+      "atUtc": "2078-07-06T12:00:58.382Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "ji",
+      "branch": "mao",
+      "atUtc": "2078-09-13T07:40:00.000Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "moon",
+        "ketu"
+      ],
+      "atUtc": "2078-09-30T17:48:08.208Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "moon",
+        "venus"
+      ],
+      "atUtc": "2078-11-05T06:04:01.665Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "moon",
+        "sun"
+      ],
+      "atUtc": "2079-02-14T17:06:34.401Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "venus",
+        "mars"
+      ],
+      "atUtc": "2079-03-17T03:37:20.222Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "mars",
+        "mars"
+      ],
+      "atUtc": "2079-03-17T03:37:20.222Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "mars",
+        "rahu"
+      ],
+      "atUtc": "2079-04-11T00:12:27.642Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "mars",
+        "jupiter"
+      ],
+      "atUtc": "2079-06-13T22:17:03.866Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "mars",
+        "saturn"
+      ],
+      "atUtc": "2079-08-09T17:54:29.398Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "mars",
+        "mercury"
+      ],
+      "atUtc": "2079-10-16T05:12:40.967Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "mars",
+        "ketu"
+      ],
+      "atUtc": "2079-12-15T14:03:41.845Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "mars",
+        "venus"
+      ],
+      "atUtc": "2080-01-09T10:38:49.266Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "mars",
+        "sun"
+      ],
+      "atUtc": "2080-03-20T11:10:36.181Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "mars",
+        "moon"
+      ],
+      "atUtc": "2080-04-10T18:32:08.255Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "venus",
+        "rahu"
+      ],
+      "atUtc": "2080-05-16T06:48:01.713Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "rahu",
+        "rahu"
+      ],
+      "atUtc": "2080-05-16T06:48:01.713Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "rahu",
+        "jupiter"
+      ],
+      "atUtc": "2080-10-27T15:34:09.145Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "rahu",
+        "saturn"
+      ],
+      "atUtc": "2081-03-22T18:01:49.085Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "rahu",
+        "mercury"
+      ],
+      "atUtc": "2081-09-12T05:57:10.264Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "rahu",
+        "ketu"
+      ],
+      "atUtc": "2082-02-14T11:34:03.950Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "rahu",
+        "venus"
+      ],
+      "atUtc": "2082-04-19T09:38:40.174Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "rahu",
+        "sun"
+      ],
+      "atUtc": "2082-10-19T00:43:15.098Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "rahu",
+        "moon"
+      ],
+      "atUtc": "2082-12-12T19:38:37.576Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "rahu",
+        "mars"
+      ],
+      "atUtc": "2083-03-14T03:10:55.038Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "venus",
+        "jupiter"
+      ],
+      "atUtc": "2083-05-17T01:15:31.262Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "jupiter",
+        "jupiter"
+      ],
+      "atUtc": "2083-05-17T01:15:31.262Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "jupiter",
+        "saturn"
+      ],
+      "atUtc": "2083-09-23T22:06:46.764Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "jupiter",
+        "mercury"
+      ],
+      "atUtc": "2084-02-25T03:22:38.923Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "jupiter",
+        "ketu"
+      ],
+      "atUtc": "2084-07-12T03:02:06.644Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "jupiter",
+        "venus"
+      ],
+      "atUtc": "2084-09-06T22:39:32.176Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "jupiter",
+        "sun"
+      ],
+      "atUtc": "2085-02-16T06:43:36.554Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "jupiter",
+        "moon"
+      ],
+      "atUtc": "2085-04-05T23:32:49.867Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "jupiter",
+        "mars"
+      ],
+      "atUtc": "2085-06-26T03:34:52.056Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "jupiter",
+        "rahu"
+      ],
+      "atUtc": "2085-08-21T23:12:17.588Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "venus",
+        "saturn"
+      ],
+      "atUtc": "2086-01-15T01:39:57.528Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "saturn",
+        "saturn"
+      ],
+      "atUtc": "2086-01-15T01:39:57.528Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "saturn",
+        "mercury"
+      ],
+      "atUtc": "2086-07-17T04:55:03.216Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "saturn",
+        "ketu"
+      ],
+      "atUtc": "2086-12-28T01:30:39.885Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "saturn",
+        "venus"
+      ],
+      "atUtc": "2087-03-05T12:48:51.454Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "saturn",
+        "sun"
+      ],
+      "atUtc": "2087-09-14T07:23:41.653Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "saturn",
+        "moon"
+      ],
+      "atUtc": "2087-11-11T03:22:08.712Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "saturn",
+        "mars"
+      ],
+      "atUtc": "2088-02-15T12:39:33.811Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "saturn",
+        "rahu"
+      ],
+      "atUtc": "2088-04-22T23:57:45.381Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "wu",
+      "branch": "yin",
+      "atUtc": "2088-09-13T07:40:00.000Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "saturn",
+        "jupiter"
+      ],
+      "atUtc": "2088-10-13T11:53:06.559Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "venus",
+        "mercury"
+      ],
+      "atUtc": "2089-03-16T17:08:58.718Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "mercury",
+        "mercury"
+      ],
+      "atUtc": "2089-03-16T17:08:58.718Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "mercury",
+        "ketu"
+      ],
+      "atUtc": "2089-08-10T07:47:09.421Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "mercury",
+        "venus"
+      ],
+      "atUtc": "2089-10-09T16:38:10.299Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "mercury",
+        "sun"
+      ],
+      "atUtc": "2090-03-31T04:12:29.951Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "mercury",
+        "moon"
+      ],
+      "atUtc": "2090-05-21T22:04:47.846Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "mercury",
+        "mars"
+      ],
+      "atUtc": "2090-08-16T03:51:57.672Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "mercury",
+        "rahu"
+      ],
+      "atUtc": "2090-10-15T12:42:58.549Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "mercury",
+        "jupiter"
+      ],
+      "atUtc": "2091-03-19T18:19:52.235Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "mercury",
+        "saturn"
+      ],
+      "atUtc": "2091-08-04T17:59:19.956Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "venus",
+        "ketu"
+      ],
+      "atUtc": "2092-01-15T14:34:56.625Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "ketu",
+        "ketu"
+      ],
+      "atUtc": "2092-01-15T14:34:56.625Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "ketu",
+        "venus"
+      ],
+      "atUtc": "2092-02-09T11:10:04.045Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "ketu",
+        "sun"
+      ],
+      "atUtc": "2092-04-20T11:41:50.961Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "ketu",
+        "moon"
+      ],
+      "atUtc": "2092-05-11T19:03:23.035Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "ketu",
+        "mars"
+      ],
+      "atUtc": "2092-06-16T07:19:16.493Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "ketu",
+        "rahu"
+      ],
+      "atUtc": "2092-07-11T03:54:23.913Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "ketu",
+        "jupiter"
+      ],
+      "atUtc": "2092-09-13T01:59:00.137Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "ketu",
+        "saturn"
+      ],
+      "atUtc": "2092-11-08T21:36:25.669Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "venus",
+        "ketu",
+        "mercury"
+      ],
+      "atUtc": "2093-01-15T08:54:37.239Z"
+    },
+    {
+      "kind": "maha",
+      "lords": [
+        "sun"
+      ],
+      "atUtc": "2093-03-16T17:45:38.117Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "sun",
+        "sun"
+      ],
+      "atUtc": "2093-03-16T17:45:38.117Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "sun",
+        "sun"
+      ],
+      "atUtc": "2093-03-16T17:45:38.117Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "sun",
+        "moon"
+      ],
+      "atUtc": "2093-03-22T05:15:10.365Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "sun",
+        "mars"
+      ],
+      "atUtc": "2093-03-31T08:24:24.111Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "sun",
+        "rahu"
+      ],
+      "atUtc": "2093-04-06T17:48:51.733Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "sun",
+        "jupiter"
+      ],
+      "atUtc": "2093-04-23T04:17:28.476Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "sun",
+        "saturn"
+      ],
+      "atUtc": "2093-05-07T18:56:14.470Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "sun",
+        "mercury"
+      ],
+      "atUtc": "2093-05-25T03:19:46.588Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "sun",
+        "ketu"
+      ],
+      "atUtc": "2093-06-09T15:53:27.956Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "sun",
+        "venus"
+      ],
+      "atUtc": "2093-06-16T01:17:55.579Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "sun",
+        "moon"
+      ],
+      "atUtc": "2093-07-04T07:36:23.071Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "moon",
+        "moon"
+      ],
+      "atUtc": "2093-07-04T07:36:23.071Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "moon",
+        "mars"
+      ],
+      "atUtc": "2093-07-19T12:51:45.981Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "moon",
+        "rahu"
+      ],
+      "atUtc": "2093-07-30T04:32:32.019Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "moon",
+        "jupiter"
+      ],
+      "atUtc": "2093-08-26T14:00:13.257Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "moon",
+        "saturn"
+      ],
+      "atUtc": "2093-09-19T22:24:49.914Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "moon",
+        "mercury"
+      ],
+      "atUtc": "2093-10-18T20:24:03.444Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "moon",
+        "ketu"
+      ],
+      "atUtc": "2093-11-13T17:20:12.392Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "moon",
+        "venus"
+      ],
+      "atUtc": "2093-11-24T09:00:58.429Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "moon",
+        "sun"
+      ],
+      "atUtc": "2093-12-24T19:31:44.250Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "sun",
+        "mars"
+      ],
+      "atUtc": "2094-01-02T22:40:57.996Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "mars",
+        "mars"
+      ],
+      "atUtc": "2094-01-02T22:40:57.996Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "mars",
+        "rahu"
+      ],
+      "atUtc": "2094-01-10T09:39:30.222Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "mars",
+        "jupiter"
+      ],
+      "atUtc": "2094-01-29T13:52:53.089Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "mars",
+        "saturn"
+      ],
+      "atUtc": "2094-02-15T14:58:06.749Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "mars",
+        "mercury"
+      ],
+      "atUtc": "2094-03-07T20:45:34.220Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "mars",
+        "ketu"
+      ],
+      "atUtc": "2094-03-25T23:24:52.483Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "mars",
+        "venus"
+      ],
+      "atUtc": "2094-04-02T10:23:24.710Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "mars",
+        "sun"
+      ],
+      "atUtc": "2094-04-23T17:44:56.784Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "mars",
+        "moon"
+      ],
+      "atUtc": "2094-04-30T03:09:24.407Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "sun",
+        "rahu"
+      ],
+      "atUtc": "2094-05-10T18:50:10.444Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "rahu",
+        "rahu"
+      ],
+      "atUtc": "2094-05-10T18:50:10.444Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "rahu",
+        "jupiter"
+      ],
+      "atUtc": "2094-06-29T02:16:00.674Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "rahu",
+        "saturn"
+      ],
+      "atUtc": "2094-08-11T22:12:18.655Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "rahu",
+        "mercury"
+      ],
+      "atUtc": "2094-10-02T23:22:55.009Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "rahu",
+        "ketu"
+      ],
+      "atUtc": "2094-11-18T13:03:59.115Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "rahu",
+        "venus"
+      ],
+      "atUtc": "2094-12-07T17:17:21.982Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "rahu",
+        "sun"
+      ],
+      "atUtc": "2095-01-31T12:12:44.459Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "rahu",
+        "moon"
+      ],
+      "atUtc": "2095-02-16T22:41:21.202Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "rahu",
+        "mars"
+      ],
+      "atUtc": "2095-03-16T08:09:02.441Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "sun",
+        "jupiter"
+      ],
+      "atUtc": "2095-04-04T12:22:25.308Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "jupiter",
+        "jupiter"
+      ],
+      "atUtc": "2095-04-04T12:22:25.308Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "jupiter",
+        "saturn"
+      ],
+      "atUtc": "2095-05-13T11:25:47.959Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "jupiter",
+        "mercury"
+      ],
+      "atUtc": "2095-06-28T17:48:33.606Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "jupiter",
+        "ketu"
+      ],
+      "atUtc": "2095-08-09T03:18:23.923Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "jupiter",
+        "venus"
+      ],
+      "atUtc": "2095-08-26T04:23:37.582Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "jupiter",
+        "sun"
+      ],
+      "atUtc": "2095-10-13T21:12:50.896Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "jupiter",
+        "moon"
+      ],
+      "atUtc": "2095-10-28T11:51:36.890Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "jupiter",
+        "mars"
+      ],
+      "atUtc": "2095-11-21T20:16:13.546Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "jupiter",
+        "rahu"
+      ],
+      "atUtc": "2095-12-08T21:21:27.206Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "sun",
+        "saturn"
+      ],
+      "atUtc": "2096-01-21T17:17:45.188Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "saturn",
+        "saturn"
+      ],
+      "atUtc": "2096-01-21T17:17:45.188Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "saturn",
+        "mercury"
+      ],
+      "atUtc": "2096-03-16T15:52:16.895Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "saturn",
+        "ketu"
+      ],
+      "atUtc": "2096-05-04T19:38:57.895Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "saturn",
+        "venus"
+      ],
+      "atUtc": "2096-05-25T01:26:25.366Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "saturn",
+        "sun"
+      ],
+      "atUtc": "2096-07-21T21:24:52.425Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "saturn",
+        "moon"
+      ],
+      "atUtc": "2096-08-08T05:48:24.543Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "saturn",
+        "mars"
+      ],
+      "atUtc": "2096-09-06T03:47:38.073Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "saturn",
+        "rahu"
+      ],
+      "atUtc": "2096-09-26T09:35:05.544Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "saturn",
+        "jupiter"
+      ],
+      "atUtc": "2096-11-17T10:45:41.897Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "sun",
+        "mercury"
+      ],
+      "atUtc": "2097-01-02T17:08:27.545Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "mercury",
+        "mercury"
+      ],
+      "atUtc": "2097-01-02T17:08:27.545Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "mercury",
+        "ketu"
+      ],
+      "atUtc": "2097-02-15T16:43:54.756Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "mercury",
+        "venus"
+      ],
+      "atUtc": "2097-03-05T19:23:13.019Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "mercury",
+        "sun"
+      ],
+      "atUtc": "2097-04-26T13:15:30.915Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "mercury",
+        "moon"
+      ],
+      "atUtc": "2097-05-12T01:49:12.283Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "mercury",
+        "mars"
+      ],
+      "atUtc": "2097-06-06T22:45:21.231Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "mercury",
+        "rahu"
+      ],
+      "atUtc": "2097-06-25T01:24:39.494Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "mercury",
+        "jupiter"
+      ],
+      "atUtc": "2097-08-10T15:05:43.600Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "mercury",
+        "saturn"
+      ],
+      "atUtc": "2097-09-21T00:35:33.916Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "sun",
+        "ketu"
+      ],
+      "atUtc": "2097-11-09T04:22:14.917Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "ketu",
+        "ketu"
+      ],
+      "atUtc": "2097-11-09T04:22:14.917Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "ketu",
+        "venus"
+      ],
+      "atUtc": "2097-11-16T15:20:47.143Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "ketu",
+        "sun"
+      ],
+      "atUtc": "2097-12-07T22:42:19.218Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "ketu",
+        "moon"
+      ],
+      "atUtc": "2097-12-14T08:06:46.840Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "ketu",
+        "mars"
+      ],
+      "atUtc": "2097-12-24T23:47:32.877Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "ketu",
+        "rahu"
+      ],
+      "atUtc": "2098-01-01T10:46:05.103Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "ketu",
+        "jupiter"
+      ],
+      "atUtc": "2098-01-20T14:59:27.970Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "ketu",
+        "saturn"
+      ],
+      "atUtc": "2098-02-06T16:04:41.630Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "ketu",
+        "mercury"
+      ],
+      "atUtc": "2098-02-26T21:52:09.101Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "sun",
+        "venus"
+      ],
+      "atUtc": "2098-03-17T00:31:27.364Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "venus",
+        "venus"
+      ],
+      "atUtc": "2098-03-17T00:31:27.364Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "venus",
+        "sun"
+      ],
+      "atUtc": "2098-05-16T21:32:59.006Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "venus",
+        "moon"
+      ],
+      "atUtc": "2098-06-04T03:51:26.498Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "venus",
+        "mars"
+      ],
+      "atUtc": "2098-07-04T14:22:12.319Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "venus",
+        "rahu"
+      ],
+      "atUtc": "2098-07-25T21:43:44.394Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "venus",
+        "jupiter"
+      ],
+      "atUtc": "2098-09-18T16:39:06.871Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "venus",
+        "saturn"
+      ],
+      "atUtc": "2098-11-06T09:28:20.184Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "venus",
+        "mercury"
+      ],
+      "atUtc": "2099-01-03T05:26:47.244Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "sun",
+        "venus",
+        "ketu"
+      ],
+      "atUtc": "2099-02-23T23:19:05.139Z"
+    },
+    {
+      "kind": "maha",
+      "lords": [
+        "moon"
+      ],
+      "atUtc": "2099-03-17T06:40:37.214Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "moon",
+        "moon"
+      ],
+      "atUtc": "2099-03-17T06:40:37.214Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "moon",
+        "moon"
+      ],
+      "atUtc": "2099-03-17T06:40:37.214Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "moon",
+        "mars"
+      ],
+      "atUtc": "2099-04-11T15:26:15.398Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "moon",
+        "rahu"
+      ],
+      "atUtc": "2099-04-29T09:34:12.127Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "moon",
+        "jupiter"
+      ],
+      "atUtc": "2099-06-14T01:20:20.858Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "moon",
+        "saturn"
+      ],
+      "atUtc": "2099-07-24T15:21:21.952Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "moon",
+        "mercury"
+      ],
+      "atUtc": "2099-09-10T20:00:04.502Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "moon",
+        "ketu"
+      ],
+      "atUtc": "2099-10-23T22:53:39.415Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "moon",
+        "venus"
+      ],
+      "atUtc": "2099-11-10T17:01:36.144Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "moon",
+        "sun"
+      ],
+      "atUtc": "2099-12-31T10:32:52.512Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "moon",
+        "mars"
+      ],
+      "atUtc": "2100-01-15T15:48:15.422Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "mars",
+        "mars"
+      ],
+      "atUtc": "2100-01-15T15:48:15.422Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "mars",
+        "rahu"
+      ],
+      "atUtc": "2100-01-28T02:05:49.132Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "mars",
+        "jupiter"
+      ],
+      "atUtc": "2100-03-01T01:08:07.244Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "mars",
+        "saturn"
+      ],
+      "atUtc": "2100-03-29T10:56:50.010Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "mars",
+        "mercury"
+      ],
+      "atUtc": "2100-05-02T04:35:55.795Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "mars",
+        "ketu"
+      ],
+      "atUtc": "2100-06-01T09:01:26.234Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "mars",
+        "venus"
+      ],
+      "atUtc": "2100-06-13T19:18:59.944Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "mars",
+        "sun"
+      ],
+      "atUtc": "2100-07-19T07:34:53.402Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "mars",
+        "moon"
+      ],
+      "atUtc": "2100-07-29T23:15:39.439Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "moon",
+        "rahu"
+      ],
+      "atUtc": "2100-08-16T17:23:36.168Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "rahu",
+        "rahu"
+      ],
+      "atUtc": "2100-08-16T17:23:36.168Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "rahu",
+        "jupiter"
+      ],
+      "atUtc": "2100-11-06T21:46:39.884Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "rahu",
+        "saturn"
+      ],
+      "atUtc": "2101-01-18T23:00:29.854Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "rahu",
+        "mercury"
+      ],
+      "atUtc": "2101-04-15T16:58:10.443Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "rahu",
+        "ketu"
+      ],
+      "atUtc": "2101-07-02T07:46:37.286Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "rahu",
+        "venus"
+      ],
+      "atUtc": "2101-08-03T06:48:55.398Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "rahu",
+        "sun"
+      ],
+      "atUtc": "2101-11-02T14:21:12.860Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "rahu",
+        "moon"
+      ],
+      "atUtc": "2101-11-29T23:48:54.099Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "rahu",
+        "mars"
+      ],
+      "atUtc": "2102-01-14T15:35:02.830Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "moon",
+        "jupiter"
+      ],
+      "atUtc": "2102-02-15T14:37:20.942Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "jupiter",
+        "jupiter"
+      ],
+      "atUtc": "2102-02-15T14:37:20.942Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "jupiter",
+        "saturn"
+      ],
+      "atUtc": "2102-04-21T13:02:58.693Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "jupiter",
+        "mercury"
+      ],
+      "atUtc": "2102-07-07T15:40:54.772Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "jupiter",
+        "ketu"
+      ],
+      "atUtc": "2102-09-14T15:30:38.633Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "jupiter",
+        "venus"
+      ],
+      "atUtc": "2102-10-13T01:19:21.399Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "jupiter",
+        "sun"
+      ],
+      "atUtc": "2103-01-02T05:21:23.588Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "jupiter",
+        "moon"
+      ],
+      "atUtc": "2103-01-26T13:46:00.245Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "jupiter",
+        "mars"
+      ],
+      "atUtc": "2103-03-08T03:47:01.339Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "jupiter",
+        "rahu"
+      ],
+      "atUtc": "2103-04-05T13:35:44.105Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "moon",
+        "saturn"
+      ],
+      "atUtc": "2103-06-17T14:49:34.075Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "saturn",
+        "saturn"
+      ],
+      "atUtc": "2103-06-17T14:49:34.075Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "saturn",
+        "mercury"
+      ],
+      "atUtc": "2103-09-17T04:27:06.919Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "saturn",
+        "ketu"
+      ],
+      "atUtc": "2103-12-08T02:44:55.254Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "saturn",
+        "venus"
+      ],
+      "atUtc": "2104-01-10T20:24:01.038Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "saturn",
+        "sun"
+      ],
+      "atUtc": "2104-04-16T05:41:26.137Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "saturn",
+        "moon"
+      ],
+      "atUtc": "2104-05-15T03:40:39.667Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "saturn",
+        "mars"
+      ],
+      "atUtc": "2104-07-02T08:19:22.217Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "saturn",
+        "rahu"
+      ],
+      "atUtc": "2104-08-05T01:58:28.001Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "saturn",
+        "jupiter"
+      ],
+      "atUtc": "2104-10-30T19:56:08.591Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "moon",
+        "mercury"
+      ],
+      "atUtc": "2105-01-15T22:34:04.670Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "mercury",
+        "mercury"
+      ],
+      "atUtc": "2105-01-15T22:34:04.670Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "mercury",
+        "ketu"
+      ],
+      "atUtc": "2105-03-30T05:53:10.022Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "mercury",
+        "venus"
+      ],
+      "atUtc": "2105-04-29T10:18:40.461Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "mercury",
+        "sun"
+      ],
+      "atUtc": "2105-07-24T16:05:50.286Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "mercury",
+        "moon"
+      ],
+      "atUtc": "2105-08-19T13:01:59.234Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "mercury",
+        "mars"
+      ],
+      "atUtc": "2105-10-01T15:55:34.147Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "mercury",
+        "rahu"
+      ],
+      "atUtc": "2105-10-31T20:21:04.586Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "mercury",
+        "jupiter"
+      ],
+      "atUtc": "2106-01-17T11:09:31.429Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "mercury",
+        "saturn"
+      ],
+      "atUtc": "2106-03-27T10:59:15.290Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "moon",
+        "ketu"
+      ],
+      "atUtc": "2106-06-17T09:17:03.624Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "ketu",
+        "ketu"
+      ],
+      "atUtc": "2106-06-17T09:17:03.624Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "ketu",
+        "venus"
+      ],
+      "atUtc": "2106-06-29T19:34:37.334Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "ketu",
+        "sun"
+      ],
+      "atUtc": "2106-08-04T07:50:30.792Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "ketu",
+        "moon"
+      ],
+      "atUtc": "2106-08-14T23:31:16.829Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "ketu",
+        "mars"
+      ],
+      "atUtc": "2106-09-01T17:39:13.558Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "ketu",
+        "rahu"
+      ],
+      "atUtc": "2106-09-14T03:56:47.268Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "ketu",
+        "jupiter"
+      ],
+      "atUtc": "2106-10-16T02:59:05.380Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "ketu",
+        "saturn"
+      ],
+      "atUtc": "2106-11-13T12:47:48.146Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "ketu",
+        "mercury"
+      ],
+      "atUtc": "2106-12-17T06:26:53.930Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "moon",
+        "venus"
+      ],
+      "atUtc": "2107-01-16T10:52:24.369Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "venus",
+        "venus"
+      ],
+      "atUtc": "2107-01-16T10:52:24.369Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "venus",
+        "sun"
+      ],
+      "atUtc": "2107-04-27T21:54:57.105Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "venus",
+        "moon"
+      ],
+      "atUtc": "2107-05-28T08:25:42.926Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "venus",
+        "mars"
+      ],
+      "atUtc": "2107-07-18T01:56:59.294Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "venus",
+        "rahu"
+      ],
+      "atUtc": "2107-08-22T14:12:52.751Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "venus",
+        "jupiter"
+      ],
+      "atUtc": "2107-11-21T21:45:10.214Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "venus",
+        "saturn"
+      ],
+      "atUtc": "2108-02-11T01:47:12.403Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "venus",
+        "mercury"
+      ],
+      "atUtc": "2108-05-17T11:04:37.502Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "venus",
+        "ketu"
+      ],
+      "atUtc": "2108-08-11T16:51:47.327Z"
+    },
+    {
+      "kind": "antar",
+      "lords": [
+        "moon",
+        "sun"
+      ],
+      "atUtc": "2108-09-16T05:07:40.785Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "sun",
+        "sun"
+      ],
+      "atUtc": "2108-09-16T05:07:40.785Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "sun",
+        "moon"
+      ],
+      "atUtc": "2108-09-25T08:16:54.531Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "sun",
+        "mars"
+      ],
+      "atUtc": "2108-10-10T13:32:17.442Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "sun",
+        "rahu"
+      ],
+      "atUtc": "2108-10-21T05:13:03.479Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "sun",
+        "jupiter"
+      ],
+      "atUtc": "2108-11-17T14:40:44.718Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "sun",
+        "saturn"
+      ],
+      "atUtc": "2108-12-11T23:05:21.374Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "sun",
+        "mercury"
+      ],
+      "atUtc": "2109-01-09T21:04:34.904Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "sun",
+        "ketu"
+      ],
+      "atUtc": "2109-02-04T18:00:43.852Z"
+    },
+    {
+      "kind": "pratyantar",
+      "lords": [
+        "moon",
+        "sun",
+        "venus"
+      ],
+      "atUtc": "2109-02-15T09:41:29.889Z"
+    }
+  ],
+  "ingresses": [
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2027-01-24T20:01:28.550Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "saturn",
+      "sign": "aries",
+      "atUtc": "2027-06-02T23:58:13.872Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2027-06-25T23:49:12.686Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "saturn",
+      "sign": "pisces",
+      "atUtc": "2027-10-20T01:42:08.394Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2027-11-26T13:14:54.946Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "saturn",
+      "sign": "aries",
+      "atUtc": "2028-02-23T13:53:56.353Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2028-02-28T13:47:05.684Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2028-07-24T10:06:51.108Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "jupiter",
+      "sign": "libra",
+      "atUtc": "2028-12-26T08:09:35.684Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2029-03-29T09:02:07.222Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "saturn",
+      "sign": "taurus",
+      "atUtc": "2029-08-08T07:01:59.751Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "libra",
+      "atUtc": "2029-08-24T19:31:28.330Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "saturn",
+      "sign": "aries",
+      "atUtc": "2029-10-05T11:22:47.358Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "scorpio",
+      "atUtc": "2030-01-24T20:25:00.513Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "saturn",
+      "sign": "taurus",
+      "atUtc": "2030-04-17T03:37:46.260Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "libra",
+      "atUtc": "2030-05-01T08:47:03.486Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "jupiter",
+      "sign": "scorpio",
+      "atUtc": "2030-09-22T20:56:07.310Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "jupiter",
+      "sign": "sagittarius",
+      "atUtc": "2031-02-17T09:37:27.144Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "jupiter",
+      "sign": "scorpio",
+      "atUtc": "2031-06-13T21:56:47.959Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "jupiter",
+      "sign": "sagittarius",
+      "atUtc": "2031-10-15T10:38:58.550Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "jupiter",
+      "sign": "capricorn",
+      "atUtc": "2032-03-05T08:42:54.976Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "saturn",
+      "sign": "gemini",
+      "atUtc": "2032-05-30T21:30:52.295Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "sagittarius",
+      "atUtc": "2032-08-12T14:04:48.281Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "jupiter",
+      "sign": "capricorn",
+      "atUtc": "2032-10-23T15:50:05.200Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "jupiter",
+      "sign": "aquarius",
+      "atUtc": "2033-03-17T21:08:27.568Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "jupiter",
+      "sign": "pisces",
+      "atUtc": "2034-03-28T00:21:24.741Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "saturn",
+      "sign": "cancer",
+      "atUtc": "2034-07-12T22:53:01.641Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "jupiter",
+      "sign": "aries",
+      "atUtc": "2035-04-06T06:29:47.695Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "taurus",
+      "atUtc": "2036-04-14T22:27:02.681Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "saturn",
+      "sign": "leo",
+      "atUtc": "2036-08-27T15:06:17.051Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2036-09-09T18:24:36.563Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "taurus",
+      "atUtc": "2036-11-17T00:22:49.775Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2037-04-26T09:44:07.266Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2037-09-16T09:04:05.874Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2038-01-17T12:35:18.604Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2038-05-11T14:22:09.126Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2038-10-07T07:50:23.438Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "saturn",
+      "sign": "virgo",
+      "atUtc": "2038-10-22T11:25:21.606Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2039-03-03T13:10:18.750Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "saturn",
+      "sign": "leo",
+      "atUtc": "2039-04-05T15:35:01.465Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2039-06-02T00:37:26.484Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "saturn",
+      "sign": "virgo",
+      "atUtc": "2039-07-12T20:28:41.997Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2039-11-04T01:20:55.518Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2040-04-06T04:17:45.015Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2040-06-29T12:18:39.946Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "jupiter",
+      "sign": "libra",
+      "atUtc": "2040-12-03T15:44:17.153Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "saturn",
+      "sign": "libra",
+      "atUtc": "2041-01-27T21:40:08.643Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "saturn",
+      "sign": "virgo",
+      "atUtc": "2041-02-06T09:23:55.034Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2041-05-06T12:33:54.888Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "jupiter",
+      "sign": "libra",
+      "atUtc": "2041-07-31T00:13:44.634Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "saturn",
+      "sign": "libra",
+      "atUtc": "2041-09-26T00:52:21.650Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "jupiter",
+      "sign": "scorpio",
+      "atUtc": "2042-01-02T07:01:57.114Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "jupiter",
+      "sign": "libra",
+      "atUtc": "2042-06-09T23:13:13.872Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "jupiter",
+      "sign": "scorpio",
+      "atUtc": "2042-08-27T22:23:33.721Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "jupiter",
+      "sign": "sagittarius",
+      "atUtc": "2043-01-27T15:01:25.693Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "jupiter",
+      "sign": "scorpio",
+      "atUtc": "2043-07-30T05:06:08.701Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "jupiter",
+      "sign": "sagittarius",
+      "atUtc": "2043-09-11T08:14:56.045Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "saturn",
+      "sign": "scorpio",
+      "atUtc": "2043-12-11T17:54:09.976Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "jupiter",
+      "sign": "capricorn",
+      "atUtc": "2044-02-16T05:29:44.619Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "saturn",
+      "sign": "libra",
+      "atUtc": "2044-06-23T02:14:16.494Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "saturn",
+      "sign": "scorpio",
+      "atUtc": "2044-08-30T01:28:48.809Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "jupiter",
+      "sign": "aquarius",
+      "atUtc": "2045-03-01T19:20:32.446Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "jupiter",
+      "sign": "pisces",
+      "atUtc": "2046-03-12T20:32:21.504Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "saturn",
+      "sign": "sagittarius",
+      "atUtc": "2046-12-07T18:44:32.314Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "jupiter",
+      "sign": "aries",
+      "atUtc": "2047-03-21T16:51:22.764Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "taurus",
+      "atUtc": "2047-08-18T16:21:29.136Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "aries",
+      "atUtc": "2047-10-11T01:48:45.879Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "taurus",
+      "atUtc": "2048-03-28T04:41:15.659Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2048-08-12T21:00:21.094Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "taurus",
+      "atUtc": "2048-12-27T16:58:53.643Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "saturn",
+      "sign": "capricorn",
+      "atUtc": "2049-03-06T11:05:04.102Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2049-04-03T08:11:33.018Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "saturn",
+      "sign": "sagittarius",
+      "atUtc": "2049-07-09T19:53:04.277Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2049-08-27T07:28:54.082Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "saturn",
+      "sign": "capricorn",
+      "atUtc": "2049-12-04T02:18:01.274Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2050-03-07T20:09:22.500Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2050-04-01T23:30:07.690Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2050-09-19T05:09:43.594Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2051-10-17T12:35:50.903Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "saturn",
+      "sign": "aquarius",
+      "atUtc": "2052-02-24T22:32:50.728Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "jupiter",
+      "sign": "libra",
+      "atUtc": "2052-11-16T05:06:59.458Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "jupiter",
+      "sign": "scorpio",
+      "atUtc": "2053-12-15T22:46:37.339Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "saturn",
+      "sign": "pisces",
+      "atUtc": "2054-05-14T14:39:17.446Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "saturn",
+      "sign": "aquarius",
+      "atUtc": "2054-09-01T23:30:12.964Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "jupiter",
+      "sign": "sagittarius",
+      "atUtc": "2055-01-10T19:03:49.175Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "saturn",
+      "sign": "pisces",
+      "atUtc": "2055-02-05T12:33:30.498Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "jupiter",
+      "sign": "capricorn",
+      "atUtc": "2056-01-31T05:02:09.419Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "jupiter",
+      "sign": "aquarius",
+      "atUtc": "2057-02-14T07:54:20.742Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "saturn",
+      "sign": "aries",
+      "atUtc": "2057-04-07T02:26:33.457Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "pisces",
+      "atUtc": "2058-02-25T01:30:21.094Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "jupiter",
+      "sign": "aries",
+      "atUtc": "2059-03-03T23:53:32.402Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "saturn",
+      "sign": "taurus",
+      "atUtc": "2059-05-27T18:18:55.767Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "taurus",
+      "atUtc": "2059-07-16T19:35:36.841Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "aries",
+      "atUtc": "2059-11-26T02:04:07.412Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "taurus",
+      "atUtc": "2060-03-04T15:21:22.104Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2060-07-23T18:11:32.798Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "saturn",
+      "sign": "gemini",
+      "atUtc": "2061-07-10T23:15:50.757Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2061-08-10T01:37:09.126Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "saturn",
+      "sign": "taurus",
+      "atUtc": "2062-02-13T07:01:47.227Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "saturn",
+      "sign": "gemini",
+      "atUtc": "2062-03-06T21:04:42.129Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2062-09-03T04:49:57.070Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "saturn",
+      "sign": "cancer",
+      "atUtc": "2063-08-24T06:27:18.062Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2063-10-02T03:27:53.657Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "saturn",
+      "sign": "gemini",
+      "atUtc": "2064-02-05T21:45:58.667Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "saturn",
+      "sign": "cancer",
+      "atUtc": "2064-05-09T08:48:33.135Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "jupiter",
+      "sign": "libra",
+      "atUtc": "2064-11-01T02:42:10.151Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "saturn",
+      "sign": "leo",
+      "atUtc": "2065-10-12T22:33:34.893Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "jupiter",
+      "sign": "scorpio",
+      "atUtc": "2065-11-30T21:45:58.008Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "saturn",
+      "sign": "cancer",
+      "atUtc": "2066-02-03T15:54:54.580Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "saturn",
+      "sign": "leo",
+      "atUtc": "2066-07-03T05:46:19.980Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "jupiter",
+      "sign": "sagittarius",
+      "atUtc": "2066-12-26T18:23:08.892Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "jupiter",
+      "sign": "capricorn",
+      "atUtc": "2068-01-16T03:07:53.291Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "saturn",
+      "sign": "virgo",
+      "atUtc": "2068-08-30T02:06:57.480Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "jupiter",
+      "sign": "aquarius",
+      "atUtc": "2069-01-29T18:23:39.873Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "jupiter",
+      "sign": "pisces",
+      "atUtc": "2070-02-07T21:06:19.028Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "jupiter",
+      "sign": "aries",
+      "atUtc": "2070-06-23T11:02:04.146Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "pisces",
+      "atUtc": "2070-10-15T12:12:59.150Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "saturn",
+      "sign": "libra",
+      "atUtc": "2070-11-04T10:06:01.011Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "jupiter",
+      "sign": "aries",
+      "atUtc": "2071-02-09T21:59:49.893Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "taurus",
+      "atUtc": "2071-06-25T12:14:14.956Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2072-07-06T07:12:23.994Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "saturn",
+      "sign": "scorpio",
+      "atUtc": "2073-02-05T13:31:18.442Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "saturn",
+      "sign": "libra",
+      "atUtc": "2073-03-31T03:23:18.120Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2073-07-25T00:43:42.876Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "saturn",
+      "sign": "scorpio",
+      "atUtc": "2073-10-23T12:33:10.063Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2074-08-18T20:16:57.334Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2075-09-17T03:32:39.082Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "saturn",
+      "sign": "sagittarius",
+      "atUtc": "2076-01-16T11:29:11.001Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "saturn",
+      "sign": "scorpio",
+      "atUtc": "2076-07-10T18:34:15.981Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "saturn",
+      "sign": "sagittarius",
+      "atUtc": "2076-10-11T17:02:54.243Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "jupiter",
+      "sign": "libra",
+      "atUtc": "2076-10-17T05:55:38.965Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "jupiter",
+      "sign": "scorpio",
+      "atUtc": "2077-11-15T23:47:01.509Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "jupiter",
+      "sign": "sagittarius",
+      "atUtc": "2078-12-11T16:02:30.732Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "saturn",
+      "sign": "capricorn",
+      "atUtc": "2079-01-14T19:46:18.223Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "jupiter",
+      "sign": "capricorn",
+      "atUtc": "2079-12-31T14:44:00.894Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "jupiter",
+      "sign": "aquarius",
+      "atUtc": "2081-01-13T02:42:58.931Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "saturn",
+      "sign": "aquarius",
+      "atUtc": "2081-04-11T21:55:27.539Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "jupiter",
+      "sign": "pisces",
+      "atUtc": "2081-06-02T20:01:57.554Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "saturn",
+      "sign": "capricorn",
+      "atUtc": "2081-08-03T04:17:57.539Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "jupiter",
+      "sign": "aquarius",
+      "atUtc": "2081-08-30T14:17:04.585Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "saturn",
+      "sign": "aquarius",
+      "atUtc": "2082-01-06T19:28:44.194Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "jupiter",
+      "sign": "pisces",
+      "atUtc": "2082-01-18T19:47:09.639Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "jupiter",
+      "sign": "aries",
+      "atUtc": "2082-05-31T09:42:19.819Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "pisces",
+      "atUtc": "2082-12-13T11:09:22.500Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "jupiter",
+      "sign": "aries",
+      "atUtc": "2082-12-25T23:57:13.887Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "taurus",
+      "atUtc": "2083-06-07T22:42:50.581Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "saturn",
+      "sign": "pisces",
+      "atUtc": "2084-03-19T21:28:18.706Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2084-06-20T10:57:36.519Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2085-07-09T19:25:06.665Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "saturn",
+      "sign": "aries",
+      "atUtc": "2086-05-21T14:48:13.359Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2086-08-03T20:57:48.823Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "saturn",
+      "sign": "pisces",
+      "atUtc": "2086-11-10T01:05:55.737Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "saturn",
+      "sign": "aries",
+      "atUtc": "2087-02-08T03:06:38.145Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2087-09-02T07:15:33.838Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "saturn",
+      "sign": "taurus",
+      "atUtc": "2088-07-18T01:19:43.667Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "libra",
+      "atUtc": "2088-10-02T09:38:58.770Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "saturn",
+      "sign": "aries",
+      "atUtc": "2088-10-31T01:45:22.852Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "saturn",
+      "sign": "taurus",
+      "atUtc": "2089-04-05T11:18:29.619Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "scorpio",
+      "atUtc": "2089-10-31T23:20:34.863Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "saturn",
+      "sign": "gemini",
+      "atUtc": "2090-09-18T23:42:24.653Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "saturn",
+      "sign": "taurus",
+      "atUtc": "2090-10-25T06:19:17.520Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "sagittarius",
+      "atUtc": "2090-11-26T06:13:30.791Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "saturn",
+      "sign": "gemini",
+      "atUtc": "2091-05-21T00:34:27.188Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "capricorn",
+      "atUtc": "2091-12-15T08:08:16.582Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "jupiter",
+      "sign": "aquarius",
+      "atUtc": "2092-05-11T05:24:39.419Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "jupiter",
+      "sign": "capricorn",
+      "atUtc": "2092-07-18T09:00:03.955Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "jupiter",
+      "sign": "aquarius",
+      "atUtc": "2092-12-25T11:01:11.411Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "jupiter",
+      "sign": "pisces",
+      "atUtc": "2093-05-07T18:22:05.610Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "saturn",
+      "sign": "cancer",
+      "atUtc": "2093-07-02T12:11:50.596Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "jupiter",
+      "sign": "aquarius",
+      "atUtc": "2093-10-15T03:34:54.214Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "jupiter",
+      "sign": "pisces",
+      "atUtc": "2093-12-20T23:47:00.850Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "jupiter",
+      "sign": "aries",
+      "atUtc": "2094-05-13T05:32:01.069Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "taurus",
+      "atUtc": "2095-05-22T21:58:39.360Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "saturn",
+      "sign": "leo",
+      "atUtc": "2095-08-18T09:50:14.429Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2096-06-04T22:26:31.040Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2097-06-24T04:16:25.913Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "saturn",
+      "sign": "virgo",
+      "atUtc": "2097-10-11T10:38:01.860Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "saturn",
+      "sign": "leo",
+      "atUtc": "2098-05-02T13:44:26.821Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "saturn",
+      "sign": "virgo",
+      "atUtc": "2098-06-19T22:30:34.937Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2098-07-19T01:37:35.493Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2099-08-17T11:20:50.684Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "saturn",
+      "sign": "libra",
+      "atUtc": "2099-12-25T23:18:32.915Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "saturn",
+      "sign": "virgo",
+      "atUtc": "2100-03-17T06:54:13.711Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "saturn",
+      "sign": "libra",
+      "atUtc": "2100-09-16T11:38:23.394Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "jupiter",
+      "sign": "libra",
+      "atUtc": "2100-09-17T14:22:42.085Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "jupiter",
+      "sign": "scorpio",
+      "atUtc": "2101-10-17T01:33:26.982Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "jupiter",
+      "sign": "sagittarius",
+      "atUtc": "2102-11-10T20:17:17.769Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "saturn",
+      "sign": "scorpio",
+      "atUtc": "2102-12-02T22:51:35.947Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "jupiter",
+      "sign": "capricorn",
+      "atUtc": "2103-04-10T15:58:42.656Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "jupiter",
+      "sign": "sagittarius",
+      "atUtc": "2103-06-19T11:49:52.236Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "jupiter",
+      "sign": "capricorn",
+      "atUtc": "2103-11-28T07:51:48.472Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "jupiter",
+      "sign": "aquarius",
+      "atUtc": "2104-04-13T08:33:05.669Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "jupiter",
+      "sign": "capricorn",
+      "atUtc": "2104-09-01T11:21:32.871Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "jupiter",
+      "sign": "aquarius",
+      "atUtc": "2104-12-02T13:26:43.564Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "jupiter",
+      "sign": "pisces",
+      "atUtc": "2105-04-20T02:01:04.160Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "saturn",
+      "sign": "sagittarius",
+      "atUtc": "2105-11-29T12:00:34.937Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "jupiter",
+      "sign": "aries",
+      "atUtc": "2106-04-28T08:42:15.425Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "taurus",
+      "atUtc": "2107-05-08T16:25:07.324Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "saturn",
+      "sign": "capricorn",
+      "atUtc": "2108-02-24T18:43:44.194Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2108-05-21T05:34:40.591Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "saturn",
+      "sign": "sagittarius",
+      "atUtc": "2108-07-28T21:57:01.802Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "saturn",
+      "sign": "capricorn",
+      "atUtc": "2108-11-23T00:27:49.043Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2109-06-08T12:20:56.396Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2109-11-11T06:25:14.136Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2110-01-13T22:24:43.594Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2110-07-02T15:04:55.972Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2110-12-05T19:54:43.813Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "saturn",
+      "sign": "aquarius",
+      "atUtc": "2111-02-16T20:12:37.617Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2111-02-19T07:26:27.744Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2111-07-31T20:37:01.655Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "jupiter",
+      "sign": "libra",
+      "atUtc": "2112-01-05T11:24:50.625Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2112-03-20T04:31:59.971Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "jupiter",
+      "sign": "libra",
+      "atUtc": "2112-08-31T03:08:04.497Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "jupiter",
+      "sign": "scorpio",
+      "atUtc": "2113-02-02T23:37:09.565Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "jupiter",
+      "sign": "libra",
+      "atUtc": "2113-04-21T20:53:51.519Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "saturn",
+      "sign": "pisces",
+      "atUtc": "2113-05-02T09:00:13.184Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "saturn",
+      "sign": "aquarius",
+      "atUtc": "2113-09-21T20:23:58.550Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "jupiter",
+      "sign": "scorpio",
+      "atUtc": "2113-09-29T10:15:37.134Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "saturn",
+      "sign": "pisces",
+      "atUtc": "2114-01-25T18:37:32.417Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "jupiter",
+      "sign": "sagittarius",
+      "atUtc": "2114-02-25T18:42:03.999Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "jupiter",
+      "sign": "scorpio",
+      "atUtc": "2114-06-04T06:15:31.421Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "jupiter",
+      "sign": "sagittarius",
+      "atUtc": "2114-10-22T22:54:32.607Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "jupiter",
+      "sign": "capricorn",
+      "atUtc": "2115-03-13T17:27:35.420Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "jupiter",
+      "sign": "sagittarius",
+      "atUtc": "2115-08-01T10:28:09.258Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "jupiter",
+      "sign": "capricorn",
+      "atUtc": "2115-11-04T19:47:59.736Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "jupiter",
+      "sign": "aquarius",
+      "atUtc": "2116-03-24T12:52:57.905Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "saturn",
+      "sign": "aries",
+      "atUtc": "2116-03-29T08:47:17.329Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "pisces",
+      "atUtc": "2117-04-03T07:43:00.469Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "jupiter",
+      "sign": "aries",
+      "atUtc": "2118-04-12T12:15:47.241Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "saturn",
+      "sign": "taurus",
+      "atUtc": "2118-05-18T17:56:25.767Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "taurus",
+      "atUtc": "2119-04-22T08:55:08.643Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2119-09-28T02:42:49.702Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "taurus",
+      "atUtc": "2119-10-31T16:37:42.085Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2120-05-03T09:10:34.790Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "saturn",
+      "sign": "gemini",
+      "atUtc": "2120-07-01T07:22:29.780Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2120-09-24T16:17:52.925Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2121-01-08T03:38:40.972Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2121-05-19T12:47:53.364Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2121-10-14T09:39:30.410Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2122-02-22T04:36:15.073Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2122-06-11T01:21:41.001Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "saturn",
+      "sign": "cancer",
+      "atUtc": "2122-08-13T18:34:10.049Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2122-11-10T22:52:53.071Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "saturn",
+      "sign": "gemini",
+      "atUtc": "2123-03-08T12:05:09.155Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2123-03-28T07:45:41.968Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "saturn",
+      "sign": "cancer",
+      "atUtc": "2123-04-15T18:05:34.204Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2123-07-10T03:33:19.951Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "jupiter",
+      "sign": "libra",
+      "atUtc": "2123-12-11T19:09:46.450Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2124-04-26T03:12:14.326Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "jupiter",
+      "sign": "libra",
+      "atUtc": "2124-08-09T21:55:37.427Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "saturn",
+      "sign": "leo",
+      "atUtc": "2124-09-30T03:59:41.323Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "jupiter",
+      "sign": "scorpio",
+      "atUtc": "2125-01-09T15:13:03.105Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "saturn",
+      "sign": "cancer",
+      "atUtc": "2125-02-25T05:27:23.555Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "jupiter",
+      "sign": "libra",
+      "atUtc": "2125-05-29T12:15:07.690Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "saturn",
+      "sign": "leo",
+      "atUtc": "2125-06-20T03:14:02.432Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "jupiter",
+      "sign": "scorpio",
+      "atUtc": "2125-09-07T15:44:12.539Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "jupiter",
+      "sign": "sagittarius",
+      "atUtc": "2126-02-03T17:28:46.611Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "jupiter",
+      "sign": "scorpio",
+      "atUtc": "2126-07-14T01:15:30.542Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "jupiter",
+      "sign": "sagittarius",
+      "atUtc": "2126-09-26T22:23:18.560Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "saturn",
+      "sign": "virgo",
+      "atUtc": "2126-12-07T12:16:07.017Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "saturn",
+      "sign": "leo",
+      "atUtc": "2127-02-04T18:10:34.790Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "jupiter",
+      "sign": "capricorn",
+      "atUtc": "2127-02-22T17:00:36.475Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "saturn",
+      "sign": "virgo",
+      "atUtc": "2127-08-21T06:53:28.887Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "jupiter",
+      "sign": "aquarius",
+      "atUtc": "2128-03-07T15:31:15.366Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "jupiter",
+      "sign": "pisces",
+      "atUtc": "2129-03-18T07:09:55.679Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "saturn",
+      "sign": "libra",
+      "atUtc": "2129-10-26T07:21:58.799Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "jupiter",
+      "sign": "aries",
+      "atUtc": "2130-03-27T02:41:38.511Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "taurus",
+      "atUtc": "2131-04-04T03:52:51.313Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2131-08-20T18:23:59.648Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "taurus",
+      "atUtc": "2131-12-20T09:15:24.170Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "saturn",
+      "sign": "scorpio",
+      "atUtc": "2132-01-18T06:06:57.261Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2132-04-11T04:23:23.174Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "saturn",
+      "sign": "libra",
+      "atUtc": "2132-04-25T18:53:11.089Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2132-09-02T05:03:21.929Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "saturn",
+      "sign": "scorpio",
+      "atUtc": "2132-10-13T21:11:07.090Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2133-02-19T04:32:38.862Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2133-04-19T05:53:08.013Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2133-09-24T23:41:14.121Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2134-10-23T10:48:33.354Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    },
+    {
+      "body": "saturn",
+      "sign": "sagittarius",
+      "atUtc": "2135-01-07T10:41:57.188Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "saturn",
+      "sign": "scorpio",
+      "atUtc": "2135-08-08T02:01:14.707Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "saturn",
+      "sign": "sagittarius",
+      "atUtc": "2135-09-21T10:52:06.270Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "jupiter",
+      "sign": "libra",
+      "atUtc": "2135-11-23T08:34:55.752Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 6
+    },
+    {
+      "body": "jupiter",
+      "sign": "scorpio",
+      "atUtc": "2136-12-22T04:04:16.860Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 7
+    },
+    {
+      "body": "saturn",
+      "sign": "capricorn",
+      "atUtc": "2138-01-06T18:27:54.976Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "jupiter",
+      "sign": "sagittarius",
+      "atUtc": "2138-01-16T19:28:52.764Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 8
+    },
+    {
+      "body": "jupiter",
+      "sign": "capricorn",
+      "atUtc": "2139-02-05T19:36:11.777Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "jupiter",
+      "sign": "aquarius",
+      "atUtc": "2140-02-20T13:24:23.159Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "saturn",
+      "sign": "aquarius",
+      "atUtc": "2140-03-31T07:50:55.737Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "saturn",
+      "sign": "capricorn",
+      "atUtc": "2140-08-22T09:40:05.347Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 9
+    },
+    {
+      "body": "saturn",
+      "sign": "aquarius",
+      "atUtc": "2140-12-27T09:51:25.620Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 10
+    },
+    {
+      "body": "jupiter",
+      "sign": "pisces",
+      "atUtc": "2141-03-02T04:54:08.877Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "jupiter",
+      "sign": "aries",
+      "atUtc": "2142-03-09T15:16:37.998Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "taurus",
+      "atUtc": "2142-07-23T23:48:24.565Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "aries",
+      "atUtc": "2142-11-17T12:01:03.281Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "saturn",
+      "sign": "pisces",
+      "atUtc": "2143-03-12T19:47:14.253Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "jupiter",
+      "sign": "taurus",
+      "atUtc": "2143-03-13T09:19:01.699Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2143-07-30T14:16:44.810Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "taurus",
+      "atUtc": "2144-02-17T05:52:21.870Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 1
+    },
+    {
+      "body": "jupiter",
+      "sign": "gemini",
+      "atUtc": "2144-02-22T21:35:33.105Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 2
+    },
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2144-08-15T14:58:15.850Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "saturn",
+      "sign": "aries",
+      "atUtc": "2145-05-12T04:31:29.648Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2145-09-08T16:25:48.853Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "saturn",
+      "sign": "pisces",
+      "atUtc": "2145-12-07T18:50:57.935Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "saturn",
+      "sign": "aries",
+      "atUtc": "2146-01-17T09:51:45.396Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2146-10-07T13:24:33.047Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    }
+  ],
+  "turningPoints": [
+    {
+      "kind": "maha",
+      "lord": "rahu",
+      "atUtc": "1996-03-15T20:56:42.705Z"
+    },
+    {
+      "kind": "maha",
+      "lord": "jupiter",
+      "atUtc": "2014-03-16T11:41:39.998Z"
+    },
+    {
+      "kind": "maha",
+      "lord": "saturn",
+      "atUtc": "2030-03-16T14:08:17.592Z"
+    },
+    {
+      "kind": "maha",
+      "lord": "mercury",
+      "atUtc": "2049-03-16T11:02:24.734Z"
+    },
+    {
+      "kind": "maha",
+      "lord": "ketu",
+      "atUtc": "2066-03-16T19:38:12.177Z"
+    },
+    {
+      "kind": "maha",
+      "lord": "venus",
+      "atUtc": "2073-03-16T14:42:21.125Z"
+    },
+    {
+      "kind": "maha",
+      "lord": "sun",
+      "atUtc": "2093-03-16T17:45:38.117Z"
+    },
+    {
+      "kind": "maha",
+      "lord": "moon",
+      "atUtc": "2099-03-17T06:40:37.214Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "ding",
+      "branch": "hai",
+      "atUtc": "1998-09-13T07:40:00.000Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "bing",
+      "branch": "xu",
+      "atUtc": "2008-09-13T07:40:00.000Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "yi",
+      "branch": "you",
+      "atUtc": "2018-09-13T07:40:00.000Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "jia",
+      "branch": "shen",
+      "atUtc": "2028-09-13T07:40:00.000Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "gui",
+      "branch": "wei",
+      "atUtc": "2038-09-13T07:40:00.000Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "ren",
+      "branch": "wu",
+      "atUtc": "2048-09-13T07:40:00.000Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "xin",
+      "branch": "si",
+      "atUtc": "2058-09-13T07:40:00.000Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "geng",
+      "branch": "chen",
+      "atUtc": "2068-09-13T07:40:00.000Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "ji",
+      "branch": "mao",
+      "atUtc": "2078-09-13T07:40:00.000Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "wu",
+      "branch": "yin",
+      "atUtc": "2088-09-13T07:40:00.000Z"
+    },
+    {
+      "kind": "saturn-return",
+      "n": 1,
+      "hitsUtc": [
+        "2020-02-04T21:18:25.418Z",
+        "2020-09-15T14:08:05.844Z",
+        "2020-10-12T18:14:02.240Z"
+      ]
+    },
+    {
+      "kind": "saturn-return",
+      "n": 2,
+      "hitsUtc": [
+        "2049-03-18T01:04:17.823Z",
+        "2049-06-26T14:18:28.274Z",
+        "2049-12-13T05:35:46.977Z"
+      ]
+    },
+    {
+      "kind": "saturn-return",
+      "n": 3,
+      "hitsUtc": [
+        "2079-01-19T07:17:28.179Z"
+      ]
+    },
+    {
+      "kind": "saturn-return",
+      "n": 4,
+      "hitsUtc": [
+        "2108-02-25T23:33:36.459Z",
+        "2108-07-27T08:04:23.206Z",
+        "2108-11-24T07:43:33.237Z"
+      ]
+    },
+    {
+      "kind": "uranus-opposition",
+      "hitsUtc": [
+        "2034-08-30T16:53:28.008Z",
+        "2034-12-03T00:22:03.633Z",
+        "2035-06-13T22:04:09.445Z"
+      ]
+    }
+  ]
+}
