@@ -35,6 +35,18 @@ function acrossNewYear(): ChartEnvelope {
   };
 }
 
+/**
+ * Room between two labels, in viewBox units. Below about this, neighbors read as one run of digits, and a desktop's
+ * fonts can pass where Linux's, a fraction wider, overlap.
+ */
+const LABEL_CLEARANCE = 2;
+
+const apart = (a: DOMRect, b: DOMRect): boolean =>
+  a.x + a.width + LABEL_CLEARANCE <= b.x ||
+  b.x + b.width + LABEL_CLEARANCE <= a.x ||
+  a.y + a.height + LABEL_CLEARANCE <= b.y ||
+  b.y + b.height + LABEL_CLEARANCE <= a.y;
+
 const tickYears = (root: HTMLElement): (string | null)[] =>
   [...root.querySelectorAll('.luck .year')].map((year) => year.textContent);
 
@@ -129,14 +141,22 @@ describe('the BaZi figure', () => {
     });
   });
 
-  it('keeps a window chart’s two-year tick labels clear of each other', async () => {
+  it('keeps a window chart’s two-year tick labels and the now label clear of each other', async () => {
+    // #given a window whose luck pillars each name two years, ten ticks to the line
     const { container } = await render(BaziFigure, { ...props, envelope: acrossNewYear() });
-    const boxes = [...container.querySelectorAll<SVGTextElement>('.luck .year')].map((year) => year.getBBox());
-    const overlaps = boxes.slice(1).filter((box, i) => {
-      const before = boxes[i];
-      return before !== undefined && before.x + before.width > box.x;
-    });
-    expect(overlaps).toEqual([]);
+    // #when every label under the line is measured
+    const labels = [...container.querySelectorAll<SVGTextElement>('.luck .year, .luck .bz-now')].map((label) => ({
+      text: label.textContent,
+      box: label.getBBox(),
+    }));
+    // #then no two come closer than the clearance, on either axis
+    const crowded = labels.flatMap((a, i) =>
+      labels
+        .slice(i + 1)
+        .filter((b) => !apart(a.box, b.box))
+        .map((b) => `${a.text} / ${b.text}`),
+    );
+    expect(crowded).toEqual([]);
   });
 
   it('draws the five elements as lights, a missing one as an empty ring, and marks the favorable one', async () => {

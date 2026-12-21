@@ -9,6 +9,10 @@ let { envelope, selected, now }: Props = $props();
 
 const ORDER: readonly PillarName[] = ['hour', 'day', 'month', 'year'];
 
+/** Where the tick years sit under the line, and how far the second row of a window's two-year labels drops. */
+const YEAR_Y = 88;
+const YEAR_ROW_STEP = 19;
+
 /** A tick's years, from the facts list's own span: "1998", or for a window's start across a new year "1997–98". */
 function tickYears(span: { from: number; to: number }): string {
   if (span.from === span.to) return `${span.from}`;
@@ -40,11 +44,19 @@ const luck = $derived.by(() => {
   const today = now.getTime();
   // Counted in milliseconds, as the now strip counts; a window lights none while today depends on the birth time.
   const holding = periodHolding(pillars, today);
+  // Two years to a tick are wider than a decade on the line, so a window's labels alternate between two rows.
+  const staggered = pillars.some((p) => {
+    const span = startYearSpan(p);
+    return span.from !== span.to;
+  });
+  const nowY = YEAR_Y + (staggered ? YEAR_ROW_STEP : 0) + 18;
   return {
+    nowY,
+    height: nowY + 4,
     from: x(born),
     to: x(end),
     now: today >= born && today <= end ? x(today) : null,
-    pillars: pillars.map((p) => {
+    pillars: pillars.map((p, i) => {
       const a = Date.parse(p.startUtc);
       const b = Date.parse(p.endUtc);
       const span = startYearSpan(p);
@@ -55,7 +67,7 @@ const luck = $derived.by(() => {
         middle: (x(a) + x(b)) / 2,
         end: x(b),
         year: tickYears(span),
-        spansYears: span.from !== span.to,
+        row: staggered ? i % 2 : 0,
         on: p === holding,
       };
     }),
@@ -116,18 +128,18 @@ const luck = $derived.by(() => {
     </svg>
   {/if}
   {#if luck}
-    <svg class="luck" viewBox="0 0 440 110" role="img" aria-label="Luck pillars">
+    <svg class="luck" viewBox="0 0 440 {luck.height}" role="img" aria-label="Luck pillars">
       <text class="caption" x="0" y="12">luck pillars</text>
       <line class="track" x1={luck.from} y1="64" x2={luck.to} y2="64" />
       {#each luck.pillars as p (p.key)}
         <line class="tick" x1={p.start} y1="58" x2={p.start} y2="70" />
         {#if p.on}<line class="now-span" x1={p.start} y1="64" x2={p.end} y2="64" />{/if}
         <text class="luck-han" class:on={p.on} x={p.middle} y="48" lang="zh-Hans">{p.han}</text>
-        <text class="year" class:span={p.spansYears} x={p.start} y="88">{p.year}</text>
+        <text class="year" x={p.start} y={YEAR_Y + p.row * YEAR_ROW_STEP}>{p.year}</text>
       {/each}
       {#if luck.now !== null}
         <circle cx={luck.now} cy="64" r="4" fill="#ffe2b4" />
-        <text class="bz-now" x={luck.now} y="106">now</text>
+        <text class="bz-now" x={luck.now} y={luck.nowY}>now</text>
       {/if}
     </svg>
   {/if}
@@ -301,8 +313,4 @@ const luck = $derived.by(() => {
     fill: rgb(241 234 217 / 0.5);
   }
 
-  /* Two years to a tick, ten ticks to the line: a size smaller keeps each clear of the next. */
-  .year.span {
-    font-size: 10px;
-  }
 </style>
