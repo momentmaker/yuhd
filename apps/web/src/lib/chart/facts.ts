@@ -2,28 +2,27 @@ import type { ChartEnvelope } from '@yuhd/engine';
 import {
   AUTHORITY_NAMES,
   BRANCHES,
-  type Branch,
   CENTER_NAMES,
+  CROSS_ANGLE_NAMES,
   DEFINITION_NAMES,
   DIGNITY_NAMES,
   ELEMENT_NAMES,
+  ELEMENTS,
   GRAHA_NAMES,
   HD_BODY_NAMES,
   HD_TYPE_NAMES,
-  type HdAuthority,
-  type HdDefinition,
-  type HdType,
+  isKey,
   nakshatraName,
+  nameIn,
   PILLAR_LABELS,
   type PillarName,
   pillarName,
   SIGN_NAMES,
-  type Sign,
   STEMS,
   STRATEGY,
-  type Stem,
   TEN_GOD_NAMES,
 } from './names.ts';
+import { type Period, startYearSpan } from './periods.ts';
 import { holdsText } from './sensitivity-text.ts';
 
 type SensitivityKey = keyof NonNullable<ChartEnvelope['sensitivity']>;
@@ -71,29 +70,55 @@ export type FactGroup = {
 };
 
 const NEEDS_TIME = 'Needs an exact birth time.';
+const HOUSE_NEEDS_TIME = 'house needs an exact birth time';
 const SIDE = { personality: 'Personality', design: 'Design' } as const;
 const PILLARS: readonly PillarName[] = ['year', 'month', 'day', 'hour'];
+const PILLAR_SENSITIVITY: Readonly<Record<PillarName, SensitivityKey>> = {
+  year: 'bz-year',
+  month: 'bz-month',
+  day: 'bz-day',
+  hour: 'bz-hour',
+};
 
 function holds(e: ChartEnvelope, key: SensitivityKey): string | null {
   const entry = e.sensitivity?.[key];
   return entry ? holdsText(entry) : null;
 }
 
-function variation(e: ChartEnvelope, key: string, format: (value: string) => string): string | null {
+/** The values a fact takes across the birth-time window, with their shares; null when the window kept one value. */
+function variation(e: ChartEnvelope, key: string, format: (value: string) => string, lead = 'Depends'): string | null {
   const v = e.windowVariation?.[key];
   if (!v || v.kept !== null) return null;
   const options = v.values.map((x) => `${format(x.value)} (${Math.round(x.share * 100)}%)`);
-  return `Depends on your birth time: ${options.join(' or ')}.`;
+  return `${lead} on your birth time: ${options.join(' or ')}.`;
+}
+
+function notes(list: readonly (string | null)[]): string | null {
+  const kept = list.filter((note): note is string => note !== null);
+  return kept.length > 0 ? kept.join(' ') : null;
 }
 
 function fact(partial: Partial<Fact> & Pick<Fact, 'key' | 'kind' | 'label' | 'value'>): Fact {
   return { ids: [], detail: null, holds: null, variation: null, ...partial };
 }
 
-const stemBranch = (id: string): string => {
-  const [stem, branch] = id.split('-') as [Stem, Branch];
-  return STEMS[stem] && BRANCHES[branch] ? pillarName(stem, branch) : id;
-};
+function stemBranch(id: string): string {
+  const [stem = '', branch = ''] = id.split('-');
+  return isKey(STEMS, stem) && isKey(BRANCHES, branch) ? pillarName(stem, branch) : id;
+}
+
+/** "lax:58-52-48-21" as words: the cross's angle and its four gates. */
+function crossText(value: string): string {
+  const [angle = '', gates = ''] = value.split(':');
+  return isKey(CROSS_ANGLE_NAMES, angle)
+    ? `${CROSS_ANGLE_NAMES[angle]} through gates ${gates.split('-').join(', ')}`
+    : value;
+}
+
+function startYears(period: Pick<Period, 'startUtc' | 'startRange'>): string {
+  const { from, to } = startYearSpan(period);
+  return from === to ? `${from}` : `${from}–${to}`;
+}
 
 function humanDesign(e: ChartEnvelope): FactGroup {
   const hd = e.humanDesign;
@@ -106,7 +131,7 @@ function humanDesign(e: ChartEnvelope): FactGroup {
       ids: hd.type ? [`hd:type:${hd.type}`] : [],
       detail: hd.type ? `Strategy: ${STRATEGY[hd.type]}` : null,
       holds: holds(e, 'hd-type'),
-      variation: variation(e, 'hd.type', (v) => HD_TYPE_NAMES[v as HdType] ?? v),
+      variation: variation(e, 'hd.type', (v) => nameIn(HD_TYPE_NAMES, v)),
     }),
     fact({
       key: 'hd.authority',
@@ -115,7 +140,7 @@ function humanDesign(e: ChartEnvelope): FactGroup {
       value: hd.authority ? AUTHORITY_NAMES[hd.authority] : null,
       ids: hd.authority ? [`hd:authority:${hd.authority}`] : [],
       holds: holds(e, 'hd-authority'),
-      variation: variation(e, 'hd.authority', (v) => AUTHORITY_NAMES[v as HdAuthority] ?? v),
+      variation: variation(e, 'hd.authority', (v) => nameIn(AUTHORITY_NAMES, v)),
     }),
     fact({
       key: 'hd.profile',
@@ -132,7 +157,7 @@ function humanDesign(e: ChartEnvelope): FactGroup {
       label: 'Definition',
       value: hd.definition ? DEFINITION_NAMES[hd.definition] : null,
       ids: hd.definition ? [`hd:definition:${hd.definition}`] : [],
-      variation: variation(e, 'hd.definition', (v) => DEFINITION_NAMES[v as HdDefinition] ?? v),
+      variation: variation(e, 'hd.definition', (v) => nameIn(DEFINITION_NAMES, v)),
     }),
     ...hd.centers.map((c) =>
       fact({
@@ -168,9 +193,9 @@ function humanDesign(e: ChartEnvelope): FactGroup {
       key: 'hd.cross',
       kind: 'hd-cross',
       label: 'Incarnation cross',
-      value: hd.cross?.name ?? null,
+      value: hd.cross ? `${CROSS_ANGLE_NAMES[hd.cross.angle]} of ${hd.cross.name}` : null,
       ids: hd.cross ? [`hd:cross:${hd.cross.angle}:${hd.cross.gates.join('-')}`] : [],
-      variation: variation(e, 'hd.cross', (v) => v),
+      variation: variation(e, 'hd.cross', crossText),
     }),
     ...hd.activations.map((a) => {
       const key = `hd.${a.side}.${a.body}`;
@@ -221,7 +246,30 @@ function jyotish(e: ChartEnvelope): FactGroup {
         g.house === null ? null : `house ${g.house}`,
         g.dignity ? DIGNITY_NAMES[g.dignity] : null,
         g.retrograde ? 'retrograde' : null,
-      ].filter(Boolean);
+        g.house === null ? HOUSE_NEEDS_TIME : null,
+      ].filter((part): part is string => part !== null);
+      const main = g.sign
+        ? g.nakshatra
+          ? null
+          : variation(e, `jy.${g.graha}.nakshatra`, nakshatraName)
+        : variation(e, `jy.${g.graha}.sign`, (v) => nameIn(SIGN_NAMES, v));
+      const pada =
+        g.sign && g.nakshatra && g.pada === null
+          ? variation(e, `jy.${g.graha}.pada`, (v) => v, 'Its pada depends')
+          : null;
+      const dignity =
+        g.sign && g.dignity === null
+          ? variation(e, `jy.${g.graha}.dignity`, (v) => nameIn(DIGNITY_NAMES, v), 'Its dignity depends')
+          : null;
+      const motion =
+        g.retrograde === null
+          ? variation(
+              e,
+              `jy.${g.graha}.retrograde`,
+              (v) => (v === 'true' ? 'retrograde' : 'direct'),
+              'Whether it is retrograde depends',
+            )
+          : null;
       return fact({
         key: `jy.${g.graha}`,
         kind: 'jy-graha',
@@ -230,11 +278,7 @@ function jyotish(e: ChartEnvelope): FactGroup {
         ids,
         detail: detail.length > 0 ? detail.join(' · ') : null,
         holds: g.graha === 'moon' ? holds(e, 'moon-nakshatra') : null,
-        variation: g.sign
-          ? g.nakshatra
-            ? null
-            : variation(e, `jy.${g.graha}.nakshatra`, (v) => nakshatraName(v as never))
-          : variation(e, `jy.${g.graha}.sign`, (v) => SIGN_NAMES[v as Sign] ?? v),
+        variation: notes([main, pada, dignity, motion]),
       });
     }),
   ];
@@ -264,7 +308,7 @@ function varga(e: ChartEnvelope, which: 'd9' | 'd10'): FactGroup {
           ? [`jy:${g.graha}:${which}:${sign}`, ...(which === 'd9' && g.vargottama ? [`jy:${g.graha}:vargottama`] : [])]
           : [],
         detail: which === 'd9' && g.vargottama ? 'vargottama: the same sign as in the birth chart' : null,
-        variation: sign ? null : variation(e, `jy.${g.graha}.${which}`, (v) => SIGN_NAMES[v as Sign] ?? v),
+        variation: sign ? null : variation(e, `jy.${g.graha}.${which}`, (v) => nameIn(SIGN_NAMES, v)),
       });
     }),
   ];
@@ -307,7 +351,7 @@ function bazi(e: ChartEnvelope): FactGroup {
       ]
         .filter(Boolean)
         .join(' · '),
-      holds: holds(e, `bz-${name}` as SensitivityKey),
+      holds: holds(e, PILLAR_SENSITIVITY[name]),
     });
   });
   const dm = bz.dayMaster;
@@ -336,9 +380,7 @@ function bazi(e: ChartEnvelope): FactGroup {
         key: 'bz.balance',
         kind: 'bz-balance',
         label: 'Element balance',
-        value: (Object.keys(ELEMENT_NAMES) as (keyof typeof ELEMENT_NAMES)[])
-          .map((el) => `${ELEMENT_NAMES[el]} ${b.weights[el]}`)
-          .join(' · '),
+        value: ELEMENTS.map((el) => `${ELEMENT_NAMES[el]} ${b.weights[el]}`).join(' · '),
         ids: [
           ...b.strongest.map((el) => `bz:element:strongest:${el}`),
           ...b.weakest.map((el) => `bz:element:weakest:${el}`),
@@ -368,19 +410,16 @@ function bazi(e: ChartEnvelope): FactGroup {
   if (bz.luck) {
     const luck = bz.luck;
     facts.push(
-      ...luck.pillars.map((p, i) => {
-        const start = p.startRange
-          ? `${p.startRange.earliestUtc.slice(0, 4)}–${p.startRange.latestUtc.slice(0, 4)}`
-          : p.startUtc.slice(0, 4);
-        return fact({
+      ...luck.pillars.map((p, i) =>
+        fact({
           key: `bz.luck.${i}`,
           kind: 'bz-luck',
-          label: `Luck pillar from ${start}`,
+          label: `Luck pillar from ${startYears(p)}`,
           value: pillarName(p.stem, p.branch),
           ids: [`bz:luck:${p.stem}-${p.branch}`],
           detail: i === 0 ? `Luck pillars run ${luck.direction}.` : null,
-        });
-      }),
+        }),
+      ),
     );
   } else {
     facts.push(

@@ -36,4 +36,9 @@ if (import.meta.main) {
       `throttling the CPU ${slowdown}x to run like the reference phone.`,
   );
   lhci(['autorun', `--collect.settings.throttling.cpuSlowdownMultiplier=${slowdown}`]);
+  lhci([
+    'autorun',
+    '--config=./lighthouserc.seeded.json',
+    `--collect.settings.throttling.cpuSlowdownMultiplier=${slowdown}`,
+  ]);
 }

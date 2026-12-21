@@ -24,7 +24,7 @@ Resize the window under 860 px for the phone layout. You can also touch a body i
 
 - The page opens under the real sky over the birthplace at the birth moment. It faces south, as the home page does.
 - The selected body is ringed and glows. If it is below the hills or out of view, it is marked on the horizon.
-- Under the hills, three readings of the selected body (Human Design, Jyotish, BaZi) are threaded up to it. The body row closes the first screen.
+- Under the hills, three readings of the selected body (Human Design, Jyotish, BaZi) are threaded up to it. The body row follows the readings; on a 1440×900 screen it starts just below the first screen, as in the approved comp.
 - Below come the now strip, then the three charts, each with its facts list, then the conventions panel.
 
 ## Decisions (approved)
@@ -45,3 +45,8 @@ Resize the window under 860 px for the phone layout. You can also touch a body i
 - Threads drawn over the page do not yet part around sky labels, as DESIGN.md's Sky Parts rule asks. The sky's own arc, meridian and stars do part.
 - The bodygraph's gate positions are approximate, derived from the directions between centers. Part 2 draws them at their conventional positions.
 - The finish review against these mockups and DESIGN.md happens at the end of Part 2.
+- On 2026-12-20 the maintainer chose the comp's tall desktop sky over fitting the body row into the first screen; the sky lowers its altitude scale only where its path would run along the hero's words.
+
+## Built
+
+The maintainer approved the built page on 2026-12-21, at commit 8f543a1 on the phase-3a-part-2 branch, and asked for no changes at approval. During the finish review the maintainer asked for three changes: tick marks along the Sun's path, with the selected body's mansion, gate and solar term lit, as on the home page; body labels moved off a shallow path so the path no longer runs hidden under the Moon's label; and, on 2026-12-20, the comp's tall desktop sky in place of fitting the body row into the first screen.

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { BirthDetails, Resolved } from '../../lib/birth/resolve';
+import { EXACT } from '../../lib/chart/testing';
 import { memoryProfileStore, newProfile, type ProfileStore } from '../../lib/storage/profiles';
 import ProfilesPage from './ProfilesPage.svelte';
 
@@ -54,6 +55,13 @@ function yuhdFile(label: string): File {
   return new File([text], `${label}.yuhd`);
 }
 
+/** The file input, once the page has read the device and shows its tools. */
+async function importInput(): Promise<HTMLInputElement> {
+  const input = page.getByLabelText('Import a .yuhd file');
+  await expect.element(input).toBeInTheDocument();
+  return input.element() as HTMLInputElement;
+}
+
 function pick(input: HTMLInputElement, file: File): void {
   const transfer = new DataTransfer();
   transfer.items.add(file);
@@ -72,6 +80,15 @@ const base = (store: ProfileStore) => ({
 });
 
 describe('the profiles page', () => {
+  it('links each profile to its charts', async () => {
+    const store = await storeWith(['Me']);
+    const [profile] = await store.list();
+    render(ProfilesPage, base(store));
+    await expect
+      .element(page.getByRole('link', { name: 'Open charts for Me' }))
+      .toHaveAttribute('href', `/chart#${profile?.id}`);
+  });
+
   it('lists profiles with how each birth time was read', async () => {
     render(ProfilesPage, base(await storeWith(['Me', ''])));
     await expect.element(page.getByRole('heading', { name: 'Your profiles' })).toBeVisible();
@@ -99,6 +116,25 @@ describe('the profiles page', () => {
     await expect.element(page.getByRole('button', { name: 'Delete Mei' })).toBeVisible();
   });
 
+  it('keeps the chart another tab worked out after the list was read, when the profile is renamed', async () => {
+    // #given a profile listed with no chart, whose chart the chart page then works out and keeps
+    const store = await storeWith(['Me']);
+    render(ProfilesPage, base(store));
+    const name = page.getByLabelText('Name of Me');
+    await expect.element(name).toBeVisible();
+    const [listed] = await store.list();
+    if (!listed) throw new Error('the profile is kept');
+    await store.put({ ...listed, envelope: EXACT });
+    // #when it is renamed from the list read before
+    await name.fill('Mei');
+    name.element().dispatchEvent(new Event('change', { bubbles: true }));
+    // #then the new name is kept with the chart
+    await vi.waitFor(async () => {
+      const [kept] = await store.list();
+      expect({ label: kept?.label, charted: kept?.envelope !== null }).toEqual({ label: 'Mei', charted: true });
+    });
+  });
+
   it('deletes a profile after a second click', async () => {
     const store = await storeWith(['Me']);
     render(ProfilesPage, base(store));
@@ -121,7 +157,7 @@ describe('the profiles page', () => {
   it('imports a file and reports a damaged one plainly', async () => {
     const store = await storeWith([]);
     render(ProfilesPage, base(store));
-    const input = page.getByLabelText('Import a .yuhd file').element() as HTMLInputElement;
+    const input = await importInput();
     const good = JSON.stringify({
       format: 'yuhd',
       version: 1,
@@ -172,6 +208,19 @@ describe('the profiles page', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('says the device is empty only once the profiles have been read', async () => {
+    const store = await storeWith([]);
+    let release = (): void => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    render(ProfilesPage, base({ ...store, list: () => held.then(() => store.list()) }));
+    await expect.element(page.getByRole('heading', { name: 'Your profiles' })).toBeVisible();
+    await expect.element(page.getByText('No profiles on this device yet.')).not.toBeInTheDocument();
+    release();
+    await expect.element(page.getByText('No profiles on this device yet.')).toBeVisible();
+  });
+
   it('says this window keeps nothing, without offering to export', async () => {
     render(ProfilesPage, { ...base(memoryProfileStore()), persistence: async () => 'not-granted' as const });
     await expect
@@ -215,7 +264,7 @@ describe('the profiles page when storage fails', () => {
 
   it('says plainly when an import fails', async () => {
     render(ProfilesPage, base(await failing([])));
-    pick(page.getByLabelText('Import a .yuhd file').element() as HTMLInputElement, yuhdFile('In'));
+    pick(await importInput(), yuhdFile('In'));
     await expect
       .element(page.getByText("This browser didn't let the page import that file. Nothing was imported."))
       .toBeVisible();
@@ -224,7 +273,7 @@ describe('the profiles page when storage fails', () => {
   it('says plainly when an import cannot be written', async () => {
     const store: ProfileStore = { ...(await storeWith([])), putMany: refused };
     render(ProfilesPage, base(store));
-    pick(page.getByLabelText('Import a .yuhd file').element() as HTMLInputElement, yuhdFile('In'));
+    pick(await importInput(), yuhdFile('In'));
     await expect
       .element(page.getByText("This browser didn't let the page import that file. Nothing was imported."))
       .toBeVisible();
@@ -256,7 +305,7 @@ describe('importing a file with profiles already here', () => {
   it('takes no second file while asking about duplicates', async () => {
     const store = await storeWith(['In']);
     render(ProfilesPage, base(store));
-    const input = page.getByLabelText('Import a .yuhd file').element() as HTMLInputElement;
+    const input = await importInput();
     pick(input, yuhdFile('In'));
     await expect.element(page.getByRole('button', { name: 'Keep both' })).toBeVisible();
     expect(input.disabled).toBe(true);
@@ -265,7 +314,7 @@ describe('importing a file with profiles already here', () => {
   it('takes files again once the duplicate question is answered', async () => {
     const store = await storeWith(['In']);
     render(ProfilesPage, base(store));
-    const input = page.getByLabelText('Import a .yuhd file').element() as HTMLInputElement;
+    const input = await importInput();
     pick(input, yuhdFile('In'));
     await page.getByRole('button', { name: 'Keep both' }).click();
     await expect.element(page.getByText('Imported 1 profile.')).toBeVisible();

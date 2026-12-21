@@ -11,6 +11,8 @@ colors:
   hairline: "rgb(241 234 217 / 0.3)"
   arc-light: "#ffe2b4"
   arc-light-soft: "rgb(255 226 180 / 0.72)"
+  cool-starlight: "#cdd8ff"
+  cool-starlight-soft: "rgb(205 216 255 / 0.7)"
   ember: "#f2a65a"
   ember-hover: "#f5b06a"
   ember-ink: "#20140a"
@@ -120,6 +122,8 @@ yuhd is a field at night, far from town. The page is the real sky over the visit
 
 Light is information, never decoration. The one warm arc across the sky is the Sun's path, named in two lines ("the Sun's path" over its three scales) and carrying three tick scales (27 nakshatras, 64 gates, 24 solar terms); where a body sits, its mansion, gate and term light as thin measured spans on those scales. Hovering a reading shows how that tradition draws the same sky: junction stars, the Han lunar mansions, or gate numbers. The meridian comes down through the hills as the needle of a ruler of moments, and hairline threads run from each reading to the needle's base, so every sentence visibly points to the sky, and the time, it came from. A submitted birth moment rewinds the sky, then gathers stardust into the visitor's mark, and a kept sky returns as dashed rings on today's arc. The page rejects the category default: a gold zodiac wheel on a decorative starfield promising a cosmic blueprint.
 
+The chart page (`/chart`) opens under the sky at the visitor's birth, drawn from the engine's positions in the same language: the selected body (the Sun at first) is ringed and breathing, and three short readings of it, one per tradition, are threaded up to it from under the hills. Below, the three charts are drawn as light, each beside its facts list, and selecting any body lights it in the sky, in all three charts and in their facts at once.
+
 Motion is the sky's own: the sky fades in, the meridian grows, the arc traces, planets ignite along it, figures appear, the mist drifts and the arc breathes. Time can be moved by hand, along the ruler. With reduced motion (or `?still`) the sky renders once, settled.
 
 **Key Characteristics:**
@@ -143,6 +147,7 @@ A night palette of blue-blacks and starlight cream, warmed by one arc of light a
 
 - **Arc Light** (#ffe2b4): the Sun's path, its ticks and spans, the thread dots and lit thread state (0.85 alpha), lore rings and Han mansion names, kept-sky rings (0.55 alpha, dashed 2/2.5), the ruler's needle and moments and the meridian's line down to it (0.45 alpha), focus outlines, the caret, wheel markers and lit wheel labels, the master pillar border (0.6 alpha), the arc's name.
 - **Arc Light Soft** (0.72 alpha): citation codes, the arc's scale line, event dates, the ruler's readout, its moment dates and its "today" or "born" label, lore captions, "your Venus" ghost names, and the for-you line, each a value the sky supplies.
+- **Cool Starlight** (#cdd8ff): Human Design's design side only, the body's place about three months before birth: in the bodygraph its lit half-channels, the selected body's design gate dot (and, on phones, its number) and the selected row's design value; in the facts list a lit design fact. **Cool Starlight Soft** (0.7 alpha) for the "design" column title and the "design, about three months before" caption; the other design values sit at 0.62.
 
 ### Neutral
 
@@ -166,6 +171,8 @@ Ridges, far to near: top rgb(50 58 86) to rgb(34 39 60); rgb(30 34 51) to rgb(21
 **The Light Is Measurement Rule.** Arc Light marks things the sky actually supplies (the ecliptic, a lit gate, mansion or term, a thread to the meridian, a citation, a date in the sky, a body of a kept chart). It never decorates a heading or a border for emphasis alone.
 
 **The Honest Daylight Rule.** When the Sun is up the sky is blue and the stars are hidden; the visitor may lift the daylight, but the page never shows a night sky at noon by default.
+
+**The Two Lights Rule.** Human Design reads two moments, so it takes two lights: personality (at birth) in Arc Light, design (about three months before) in Cool Starlight. Cool Starlight marks nothing else on any page.
 
 ## Typography
 
@@ -207,11 +214,12 @@ Depth comes from the sky, not from surfaces. No surface sits above the ground co
 
 - **Night halo** (`0 0 28px var(--night-0), 0 0 64px var(--night-0)` on the headline; 18/40px on lead prose; 24/50px on the form; 16px on controls and the sigil caption; 10px on lore): text over the sky carries a halo of the sky's own darkness.
 - **Day halo** (`0 0 14px rgb(10 28 58 / 0.9), 0 0 30px rgb(10 28 58 / 0.7)`): the same halo in the daytime sky's blue, on labels, lead, form and caption once daylight passes 0.45.
-- **Ember glow** (`0 8px 24px -10px rgb(242 166 90 / 0.6)`, hover `0 12px 30px -10px` at 0.75): the only box shadow, under the ember pill.
+- **Ember glow** (`0 8px 24px -10px rgb(242 166 90 / 0.6)`, hover `0 12px 30px -10px` at 0.75): under the ember pill.
+- **Lit pillar glow** (`0 0 28px -8px rgb(255 226 180 / 0.45)`): the BaZi month pillar while the Sun is selected; with the ember glow, the only box shadows.
 
 **The Darkness Halo Rule.** Text that sits on the live sky gets a halo of the sky's current color, never a box, scrim or panel behind it.
 
-**The Sky Parts Rule.** The arc, its ticks and spans, and the meridian feather away behind text: softly (half strength, 12px blur) behind lines of prose and control rows, fully behind sky labels and the sigil caption. The birth mark draws on its own layer and parts fully around every text line, control and label. Lines never run through a word.
+**The Sky Parts Rule.** The arc, its ticks and spans, and the meridian feather away behind text: softly (half strength, 12px blur) behind lines of prose and control rows, fully behind sky labels and the sigil caption. The birth mark draws on its own layer and parts fully around every text line, control and label. On the chart page every parting is full, around each word over the sky, and the threads part the same way around those words and the chart's words below the sky (Birth Sky, Chart Threads). Lines never run through a word.
 
 ## Shapes
 
@@ -279,6 +287,62 @@ Nakshatra and gate wheels as 540-unit SVGs: hairline rings, ticks at 0.4 ink, se
 
 Four columns in the traditional order, hour to year. Each a hairline box (4px radius, padding 18px 6px 16px) holding a meta-caps column name, stem and branch in Han type, and a 15px English gloss in Ink 2. The day pillar (day master) takes a 0.6 Arc Light border and a 0.05 wash.
 
+### Birth Sky
+
+The home page's sky at the birth moment, as SVG: the night gradient (or, with the Sun above −6°, the daytime blue with only the Sun and the Moon), stars by magnitude and color with those brighter than magnitude 2.2 twinkling, the Moon at its true phase, the Sun's path as a 1.2px Arc Light line at 0.55 (0.7 by day), a 0.2 meridian at the azimuth the page faces, four painted ridges and a far town. On a desktop it is the comp's tall sky, 78% of the screen's height (600 to 720px), so on a 1440×900 screen the body row starts just below the first screen. On a phone it is 76% (560 to 660px), turns toward the selected body when it stands more than 4° up, and drags sideways up to 150° either way, with the home page's drag hint. The selected body takes a 1.4px Arc Light ring (22px around the Moon on a desktop, 18px on a phone; 9px otherwise) over a breathing glow. A failed engine leaves the stars, draws no bodies and shortens the sky to 0.72 of its height.
+
+**The scales.** The arc carries the home page's three tick scales: 27 nakshatras outward (4 to 13px) from the chart's own ayanamsa rather than Lahiri, 64 gates across it (2.5px each side, 0.8px at 0.48) and 24 solar terms inward (4 to 11px), the outer and inner ticks 1px at 0.6, wherever the path stands at least 1° up. Where the home page lights the bodies' spans faintly until one is focused, here only the selected body lights spans, at 0.95: its mansion (1.4px) and its gate (2px, on the path), and for the Sun its solar term (1.4px); Earth lights none. Spans part 10px around each drawn body (26px around the Moon). By day the ticks go and only the spans stay. The arc carries no two-line name on `/chart`.
+
+**The guard.** A desktop draws altitude at the same scale as azimuth (the view spans 268° across) unless the tall arc would run hidden under one line of the hero's words (the name, birth line, conventions line and notes at the top left) for more than 48px within the line's width. Then the guard lowers the altitude scale, never the sky's height, half a percent at a time down to a quarter, until no line hides more than 48px of arc and the band the bodies can reach (5.3° over the arc, plus the Moon's radius) ends 24px under every line. A lowered sky keeps that band on the lowered scale and draws what lies above it on a second scale up to the zenith, 16px from the top, so its upper sky keeps its stars; a body drawn there, as Pluto can be, goes unnamed where its name would reach the words. The guard reads only the path, never a body, so the sky does not move when the bodies arrive or another is selected. Phones and the failed sky keep their scale.
+
+**Parting.** The arc, its ticks and spans, and the meridian part around every word over the sky: the hero's words, the nav's, the sky tags and the drag hint. Each line of text is measured on its own, and its hole is a hard core at the words' own box under a 12px feather, so a line never shows through even a short word. A tick, or a stretch of span, whose point on the path falls in a hole is dropped, never left standing alone in the gap. The mansion's and the term's spans, which run off the path, also keep out of the band level with each line of the hero's words (within 12px of its height), from the left edge to 240px past the line's end, where they would read as a leader line drawn from the words; the gate's span, on the path, parts as the arc does. A star whose disc a word's hole would clip is dropped rather than cut to a sliver.
+
+**Tags.** No other name sits on the hills: a star or body whose tag would reach below the label floor (60px over the horizon, above the far ridge) drops its subline, then its tag. Only the brightest stars are named (under magnitude 0.6; at most five, two on a phone), and never among the hero's words. A body's tag is a pointer target that selects it, and turns Arc Light over an Arc Light Soft subline while the body is selected. Where the arc would run under one of its lines for more than 40px, the tag moves just over the arc (6px clear), or under it where that would meet another tag or the words, by no more than its own height and never onto the hills, so no tag hides more than 40px of arc wherever either side is free. A body counts as in view only when it stands at least 0.5° up with its whole ring inside the view: only then are its dot and tag drawn and its ring placed there, so no body is drawn at the edge and marked out of view at once. Otherwise the selected body is marked on the horizon (a 9px ring around a 2.4px dot, kept 36px inside the edges) with an italic 17px Arc Light tag over its Arc Light Soft subline: "the Sun, below the hills", "the Moon, out of view", or "Earth, under your feet" (Earth is always marked so, under the meridian). In all three forms the mark is the one label that may sit below the floor: on a desktop at the horizon, on a phone on the far ridge just above the mark (its foot 8px over it), and on both with its subline, where the home page's phone Sun mark drops it.
+
+### Three Readings and the Body Row
+
+Under the hills, three columns read the selected body: Label Caps tradition name in Ink 3, a Reading-type sentence in Ink 2 with its values in Starlight Ink (440), Han in Arc Light at 1.45em, and the citation in 15px Arc Light Soft, shown but hidden from screen readers. Each column opens with a 0.7 Arc Light top rule; a column with a reading threads to the body, and a tradition that does not read the body says so in italic Ink 3 and has no thread. The body row, "Touch a body to light it" in italic Ink 2, lists the thirteen bodies as italic 18px words in Ink 3 over a Hairline; the lit one turns Arc Light over a 1px Arc Light rule. The row's words are buttons with a pressed state, the keyboard's and the screen reader's way to select a body; the drawings (the sky's bodies and tags, the bodygraph's rows, the grahas, the band's dots) are pointer targets. A tap, keyboard focus or a mouse resting 150ms selects. On phones the readings stack and the row scrolls sideways, bringing a focused body into view.
+
+### Sky Band
+
+Once the sky has scrolled past, a 56px band slides down from the top over 0.5s (at once under `?still` or reduced motion). It is solid Night Zenith down to 44px, fading out over the last 12px, so no word shows through it. On it the Sun's path is a 0.4 Arc Light line with every body on it by longitude (2.4px dots in Ink at 0.7; the lit body a 4px Arc Light dot in a 9px ring), and the lit body's name sits italic 17px Arc Light at the left gutter. Only the dots take the pointer. With the sky out of view, the threads run up to the lit dot.
+
+### Chart Threads
+
+One 1px Arc Light curve from each reading's top-left corner (0.8) and from each lit placement in the charts (0.42: a gate dot, a graha, the top of the lit month pillar) up to the foot of the selected body's ring or to its horizon mark, or to its dot in the band; a 3.2px foot dot in a 9px 0.25 ring, and a 2px pulse traveling each reading's thread over 3.6s. Threads part as the sky's lines do, a hard core under a feathered edge, around the words on the sky and, below it, the chart's words: the body row, the now strip, the chart headings and controls, the facts lists and the labels in the bodygraph and the Jyotish chart. The foot dots never part. On phones a stacked reading's thread climbs just left of its column's edge to the first reading's top before curving up.
+
+### Bodygraph
+
+Nine hairline centers (0.38 ink) on the ground color; a defined center glows faintly from within (Arc Light 0.26 to 0.04) with a 0.85 Arc Light edge; a center that depends on the birth time is dashed (2/2.5). All 36 channels as 0.16 ink hairlines; an activated gate lights its half of a channel as a 1.6px line at 0.55, both halves of a defined channel at 0.95 with a soft 4px glow, in Arc Light for personality and Cool Starlight for design (a gate both sides activate takes Arc Light). Gates sit where bodygraphs conventionally draw them. As in the comp, the activated gates on defined channels are numbered, 10.5px in Ink 3, each numeral carrying the Darkness Halo as a 4px Night Zenith stroke. The selected body's gates take a 4.2px dot in their side's light inside a breathing 11px halo at 0.12. On desktop the 13 activations run down both sides, design left and personality right: a 14.5px value (Cool Starlight at 0.62, Arc Light at 0.66; full light at 16px for the selected body) over its italic name. On phones only the selected body's gates are named, at 17px with the same halo, each set clear of the centers, the numerals, the dots and the numbers placed before it. The caption reads "design, about three months before" in Cool Starlight Soft and "personality, at birth" in Arc Light Soft, in meta caps.
+
+### Rasi Chart
+
+The South Indian square of fine 0.34 ink sign cells with meta-caps sign names; in D1 the nakshatra ring as 27 ticks on the border with the selected graha's (or the Moon's) nakshatra traced in 2px Arc Light; the ascendant marked by a vertical Arc Light line and "asc" in its cell. The North Indian diamond counts houses from the ascendant, the first in Arc Light; without an exact birth time the square stands in for it and says why. Each graha is a star in its color and size with an italic name; the selected one is ringed in Arc Light and breathes, and in the square its cell is washed at 0.12. Changing D1, D9 or D10 moves each graha to its new cell over 0.6s.
+
+### BaZi Figure
+
+The four Pillars (above), each with its hidden stems as small Ink 3 Han under it, each opened by a faint point, and the month pillar lit (Arc Light border, 0.1 wash, a soft glow) while the Sun is selected. Under them, the element balance as five lights sized by weight (an empty dashed ring for a missing element, "favorable" in meta caps under one), and the luck pillars on a hairline timeline with the current one in Arc Light and a "now" dot.
+
+### Facts List
+
+Beside each chart, its text equivalent: rows opened by a 0.12 ink hairline, a 9.5em label column in Ink 3 (stacked on phones), the value in 19px Starlight Ink, its detail in Ink 2, the sensitivity sentence in italic Ink 3, and what depends on the birth time in italic Ink 2; Han runs are marked as Chinese (`lang="zh-Hans"`). Each row carries its citation in Arc Light Soft, shown but hidden from screen readers, and a quiet "What is this?" that opens one plain line and is described by the fact's label and value (and what depends on the time, where that shows). A lit row takes a faint Arc Light wash from the left and its label and value turn Arc Light (Cool Starlight for design). Centers and channels, the 26 activations, clashes and the luck pillars one by one fold under a Label Caps summary with an italic "show" / "hide".
+
+### Now Strip
+
+"Right now" a step under Headline (300, clamp 32 to 48px), then the dasha levels, the luck pillar and this year's pillar as Event-style entries: a hairline, the dates in meta caps Arc Light Soft, the value at 21px, its label in Ink 3 (read first by screen readers); "Turning points ahead" in Label Caps over the next four.
+
+### Conventions Panel
+
+A closed `details` titled "Conventions" (320, clamp 30 to 40px, underlined, Arc Light once open) with a meta-caps "for practitioners" line. Each convention is a row: its name over its tradition in meta caps, then its options as italic 18px words, the chosen one in Starlight Ink over an Arc Light rule, the default marked "default". While the chart recomputes the options fade to 0.55 and a status line says so.
+
+### Stardust Gathering
+
+When a chart figure first comes a fifth into view, it gathers from the birth mark's stardust: up to 560 grains (320 under 700px) start scattered inside the figure's own box, already more than half as bright as they will arrive, and drift on the birth mark's arcing paths onto the figure's lines (and the BaZi pillars' boxes), the figure fading in as they settle. The whole gathering takes 1.5s, first grain to finished figure; the home page's birth mark keeps its 2600ms pace. A thread from a figure still gathering waits at opacity 0 until the figure has formed, then fades in over 0.28s, and a pulse sets out only once its thread has faded in. Reduced motion or `?still` show the figure at once.
+
+### Engine Failure
+
+When the engine cannot start: a Headline-weight title (300, clamp 32 to 48px), one plain sentence of what happened and that the birth details are kept, and the page's only Ember pill (the site's own `.go`), "Try again". When only "Right now" cannot be worked out, the now strip holds the same state; the two never show at once.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -300,3 +364,4 @@ Four columns in the traditional order, hour to year. Each a hairline box (4px ra
 - **Don't** set text in Hairline (0.3 alpha); it is for lines only.
 - **Don't** let the arc, meridian or a span run through a word.
 - **Don't** add a second typeface for Latin text.
+- **Don't** use Cool Starlight for anything but Human Design's design side.

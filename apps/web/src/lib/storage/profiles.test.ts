@@ -3,6 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { openDB } from 'idb';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BirthDetails, Resolved } from '../birth/resolve.ts';
+import { EXACT, profileOf } from '../chart/testing.ts';
 import {
   DB_NAME,
   displayName,
@@ -62,12 +63,34 @@ describe('newProfile', () => {
 });
 
 describe('needsRecompute', () => {
+  const VERSION = EXACT.engine.version;
+
   it('is true without a chart or with a chart from another engine version', () => {
-    const profile = make('Me', '2026-12-18T00:00:00Z');
-    expect(needsRecompute(profile, '0.1.1')).toBe(true);
-    const charted = { ...profile, envelope: { engine: { version: '0.1.0' } } } as unknown as Profile;
-    expect(needsRecompute(charted, '0.1.1')).toBe(true);
-    expect(needsRecompute(charted, '0.1.0')).toBe(false);
+    expect([
+      needsRecompute(profileOf(EXACT, { envelope: null }), VERSION),
+      needsRecompute(profileOf(EXACT), '0.0.9'),
+      needsRecompute(profileOf(EXACT), VERSION),
+    ]).toEqual([true, true, false]);
+  });
+
+  it('is true when the chart was worked out for other birth details than the profile holds', () => {
+    // #given a Tokyo chart kept on a profile whose birth place was since moved to Sydney
+    const moved = profileOf(EXACT, { input: { ...EXACT.input, lat: -33.87, lon: 151.21 } });
+    expect(needsRecompute(moved, VERSION)).toBe(true);
+  });
+
+  it('is true when the chart was worked out under other conventions than the profile holds', () => {
+    const changed = profileOf(EXACT, { conventions: { jyotish: { ayanamsa: 'raman' } } });
+    expect(needsRecompute(changed, VERSION)).toBe(true);
+  });
+
+  it("is false for the profile's own birth details and conventions, however they are written down", () => {
+    // #given a default written out rather than left out, and the birth details' fields in another order
+    const lahiri = profileOf(EXACT, { conventions: { jyotish: { ayanamsa: 'lahiri' } } });
+    const reordered = profileOf(EXACT, {
+      input: { sex: 'female', lon: EXACT.input.lon, lat: EXACT.input.lat, time: EXACT.input.time },
+    });
+    expect([needsRecompute(lahiri, VERSION), needsRecompute(reordered, VERSION)]).toEqual([false, false]);
   });
 });
 

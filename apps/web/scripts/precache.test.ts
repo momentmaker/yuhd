@@ -6,6 +6,7 @@ describe('precacheList', () => {
     const files = [
       'index.html',
       'profiles.html',
+      'chart.html',
       '404.html',
       'gone.html',
       'engine-check.html',
@@ -25,6 +26,7 @@ describe('precacheList', () => {
     expect(precacheList(files)).toEqual([
       '/',
       '/profiles',
+      '/chart',
       '/404',
       '/_astro/index.AbC.css',
       '/_astro/home.DeF.js',

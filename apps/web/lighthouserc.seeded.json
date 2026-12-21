@@ -1,0 +1,47 @@
+{
+  "ci": {
+    "collect": {
+      "startServerCommand": "pnpm exec wrangler dev --port 4419 --ip 127.0.0.1",
+      "startServerReadyPattern": "Ready on",
+      "url": [
+        "http://localhost:4419/profiles",
+        "http://localhost:4419/profiles",
+        "http://localhost:4419/profiles",
+        "http://localhost:4419/chart#00000000-0000-4000-8000-000000000001",
+        "http://localhost:4419/chart#00000000-0000-4000-8000-000000000001",
+        "http://localhost:4419/chart#00000000-0000-4000-8000-000000000001",
+        "http://localhost:4419/chart#00000000-0000-4000-8000-000000000002",
+        "http://localhost:4419/chart#00000000-0000-4000-8000-000000000002",
+        "http://localhost:4419/chart#00000000-0000-4000-8000-000000000002"
+      ],
+      "numberOfRuns": 1,
+      "puppeteerScript": "./lighthouse/seed.cjs",
+      "settings": {
+        "throttlingMethod": "devtools",
+        "onlyCategories": ["performance", "accessibility"],
+        "formFactor": "mobile",
+        "screenEmulation": { "mobile": true, "width": 390, "height": 844, "deviceScaleFactor": 3 },
+        "disableStorageReset": true
+      }
+    },
+    "assert": {
+      "assertMatrix": [
+        {
+          "matchingUrlPattern": ".*/chart.*",
+          "assertions": {
+            "categories:performance": ["error", { "minScore": 0.9, "aggregationMethod": "median" }],
+            "cumulative-layout-shift": ["error", { "maxNumericValue": 0.1, "aggregationMethod": "median" }]
+          }
+        },
+        {
+          "matchingUrlPattern": ".*/profiles$",
+          "assertions": {
+            "cumulative-layout-shift": ["error", { "maxNumericValue": 0.1, "aggregationMethod": "median" }]
+          }
+        },
+        { "matchingUrlPattern": ".*", "assertions": { "categories:accessibility": ["error", { "minScore": 0.95 }] } }
+      ]
+    },
+    "upload": { "target": "filesystem", "outputDir": "./.lighthouseci-seeded" }
+  }
+}

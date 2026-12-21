@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { resolveBirth } from '../birth/resolve.ts';
+import { newProfile, type Profile } from '../storage/profiles.ts';
+import { chartHref, chartTarget, profileFromPayload } from './chart-link.ts';
+import { EXACT_DETAILS } from './testing.ts';
+
+const NOW = new Date('2026-12-18T12:00:00Z');
+const ID = '00000000-0000-4000-8000-00000000000a';
+
+function profile(label: string): Profile {
+  const resolved = resolveBirth(EXACT_DETAILS, NOW.getTime());
+  if (resolved.status !== 'ok') throw new Error('the Tokyo birth resolves');
+  return {
+    ...newProfile({ details: EXACT_DETAILS, resolved, sex: 'female', label, now: NOW, id: ID }),
+    conventions: { bazi: { dayRollover: '00:00' } },
+  };
+}
+
+describe('links to a chart', () => {
+  it('names a kept profile by its ID', () => {
+    expect(chartHref(profile('Tokyo test'), true, NOW)).toBe(`/chart#${ID}`);
+    expect(chartTarget(`#${ID}`)).toEqual({ kind: 'profile', id: ID });
+  });
+
+  it("carries a can't-keep window's birth details in the fragment, every character intact", () => {
+    const original = profile('祖母 in Kyoto, a label long enough to reach the sixty-character limit'.slice(0, 60));
+    const href = chartHref(original, false, NOW);
+    expect(href).toMatch(/^\/chart#yuhd=[A-Za-z0-9_-]+$/);
+    const target = chartTarget(href.slice('/chart'.length));
+    if (target.kind !== 'payload') throw new Error(`expected a payload, got ${target.kind}`);
+    const carried = profileFromPayload(target.text, NOW);
+    expect(carried).toMatchObject({
+      label: original.label,
+      details: original.details,
+      sex: 'female',
+      conventions: { bazi: { dayRollover: '00:00' } },
+      envelope: null,
+    });
+    expect(carried?.input).toEqual(original.input);
+  });
+
+  it('falls back to the active profile for anything else in the fragment', () => {
+    expect(chartTarget('')).toEqual({ kind: 'active' });
+    expect(chartTarget('#charts')).toEqual({ kind: 'active' });
+  });
+
+  it('calls a carried link damaged when its birth details cannot be read, rather than opening another chart', () => {
+    expect(chartTarget('#yuhd=%%%')).toEqual({ kind: 'damaged' });
+    expect(chartTarget('#yuhd=_w')).toEqual({ kind: 'damaged' });
+  });
+
+  it('refuses a payload that is not a yuhd file', () => {
+    expect(profileFromPayload('not json', NOW)).toBeNull();
+    expect(
+      profileFromPayload(
+        JSON.stringify({ format: 'yuhd', version: 1, exportedAt: NOW.toISOString(), profiles: [{ label: 'x' }] }),
+        NOW,
+      ),
+    ).toBeNull();
+  });
+});

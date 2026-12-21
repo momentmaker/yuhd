@@ -16,6 +16,7 @@ import { drawMoon, moonTexture } from './moon';
 import type { Place } from './places';
 import { seasonTint } from './season';
 import { sigilFor, sigilTargets } from './sigil';
+import { type Dust, dustAt, figureAlpha, GATHER_MS, scatterDust, seeded } from './stardust';
 import { FIGURES, STARS } from './stars';
 import { GATE_SPAN, GATE_START, GATE_WHEEL, lahiriAyanamsa, NAKSHATRA_SPAN } from './traditions';
 
@@ -98,13 +99,6 @@ interface Meteor {
   text: string | null;
 }
 
-interface Dust {
-  from: Point;
-  to: Point;
-  delay: number;
-  twinkle: number;
-}
-
 type Rgb = [number, number, number];
 
 const NAMED_STARS = new Set([
@@ -128,7 +122,6 @@ const NAMED_STARS = new Set([
 ]);
 const BREATH_MS = 9600;
 const INTRO_MS = 3400;
-const SIGIL_MS = 2600;
 const TAU = Math.PI * 2;
 const NIGHT: Rgb[] = [
   [3, 5, 11],
@@ -145,22 +138,10 @@ const DAY: Rgb[] = [
 
 const clamp = (v: number, lo = 0, hi = 1): number => Math.min(hi, Math.max(lo, v));
 const easeOut = (t: number): number => 1 - (1 - clamp(t)) ** 3;
-const easeInOut = (t: number): number => {
-  const x = clamp(t);
-  return x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
-};
 const wrap = (d: number): number => ((d + 540) % 360) - 180;
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 const css = (c: Rgb, a = 1): string => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`;
-
-function seeded(seed: number): () => number {
-  let s = seed;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return s / 2147483647;
-  };
-}
 
 function starColor(colorIndex: number): Rgb {
   const stops: Rgb[] = [
@@ -321,15 +302,9 @@ export class SkyRenderer {
     const sigil = sigilFor(longitudes, size);
     this.sigilLines = sigil;
     this.sigilStart = performance.now();
-    const rnd = seeded(31);
-    const targets = sigilTargets(sigil, width < 700 ? 320 : 560);
     const center = this.sigilCenter();
-    this.dust = targets.map((t) => ({
-      from: { x: rnd() * width, y: rnd() * horizonY * 0.95 },
-      to: { x: center.x + t.x, y: center.y + t.y },
-      delay: rnd() * 0.35,
-      twinkle: rnd() * TAU,
-    }));
+    const targets = sigilTargets(sigil, width < 700 ? 320 : 560).map((t) => ({ x: center.x + t.x, y: center.y + t.y }));
+    this.dust = scatterDust(targets, { width, top: 0, bottom: horizonY * 0.95 }, 31);
     this.drawOnce();
   }
 
@@ -1096,7 +1071,7 @@ export class SkyRenderer {
   }
 
   private sigilProgress(now: number): number {
-    return this.options.reducedMotion ? 1.2 : (now - this.sigilStart) / SIGIL_MS;
+    return this.options.reducedMotion ? 1.2 : (now - this.sigilStart) / GATHER_MS;
   }
 
   /** Stardust drifting in to settle on the mark. */
@@ -1107,26 +1082,23 @@ export class SkyRenderer {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (const d of this.dust) {
-        const k = easeInOut((u - d.delay) / (1 - 0.35));
-        const settle = clamp((u - 1) / 0.4);
-        const x = mix(d.from.x, d.to.x, k);
-        const y = mix(d.from.y, d.to.y, k) - Math.sin(k * Math.PI) * 30;
-        const underText = settle > 0 && this.masks.some((m) => x > m.left && x < m.right && y > m.top && y < m.bottom);
-        const a =
-          (0.3 + 0.5 * k) * (1 - settle * (underText ? 1 : 0.6)) * (0.75 + 0.25 * Math.sin(now / 400 + d.twinkle));
-        ctx.fillStyle = `rgba(255,240,214,${a})`;
-        ctx.fillRect(x - 0.7, y - 0.7, 1.4, 1.4);
+        const grain = dustAt(d, u, now);
+        const underText =
+          grain.settle > 0 &&
+          this.masks.some((m) => grain.x > m.left && grain.x < m.right && grain.y > m.top && grain.y < m.bottom);
+        ctx.fillStyle = `rgba(255,240,214,${grain.alpha * (1 - grain.settle * (underText ? 1 : 0.6))})`;
+        ctx.fillRect(grain.x - 0.7, grain.y - 0.7, 1.4, 1.4);
       }
       ctx.restore();
     }
-    return { ...this.sigilCenter(), size: Math.min(280, this.layout.width * 0.5), alpha: easeOut((u - 0.85) / 0.4) };
+    return { ...this.sigilCenter(), size: Math.min(280, this.layout.width * 0.5), alpha: figureAlpha(u) };
   }
 
   /** The mark's lines, drawn with the arc and meridian so they part around text the same way. */
   private drawSigilLines(ctx: CanvasRenderingContext2D, now: number): void {
     const lines = this.sigilLines;
     if (!lines) return;
-    const show = easeOut((this.sigilProgress(now) - 0.85) / 0.4);
+    const show = figureAlpha(this.sigilProgress(now));
     if (show <= 0) return;
     const center = this.sigilCenter();
     ctx.save();

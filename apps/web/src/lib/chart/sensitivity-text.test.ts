@@ -15,4 +15,13 @@ describe('holdsText', () => {
   ] as const)('%s s before, %s s after', (before, after, text) => {
     expect(holdsText({ holdsBeforeSeconds: before, holdsAfterSeconds: after })).toBe(text);
   });
+
+  it('names the largest whole-minute error that still holds', () => {
+    expect(holdsText({ holdsBeforeSeconds: 599, holdsAfterSeconds: 599 })).toBe(
+      'Holds if your birth time is right within ±9 minutes.',
+    );
+    expect(holdsText({ holdsBeforeSeconds: 119, holdsAfterSeconds: 7199 })).toBe(
+      'Holds if your birth time is right within ±1 minute: 1 minute earlier or 1 hour 59 minutes later.',
+    );
+  });
 });

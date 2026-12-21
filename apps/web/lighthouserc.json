@@ -3,7 +3,7 @@
     "collect": {
       "startServerCommand": "pnpm exec wrangler dev --port 4419 --ip 127.0.0.1",
       "startServerReadyPattern": "Ready on",
-      "url": ["http://localhost:4419/", "http://localhost:4419/profiles"],
+      "url": ["http://localhost:4419/"],
       "numberOfRuns": 3,
       "settings": {
         "throttlingMethod": "devtools",

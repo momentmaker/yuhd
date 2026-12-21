@@ -1,5 +1,6 @@
 import { wheelPoint } from '../components/wheel-geometry';
 import { offsetAt } from '../lib/birth/resolve';
+import { chartHref } from '../lib/chart/chart-link';
 import { onProfilesChange } from '../lib/storage/device';
 import { migrateKeptSky } from '../lib/storage/migrate-kept-sky';
 import { openProfileStore, type Profile } from '../lib/storage/profiles';
@@ -204,6 +205,8 @@ export function startHome(): void {
   const forYou = must<HTMLElement>(document, '[data-for-you]');
   const forYouText = must<HTMLElement>(forYou, '[data-for-you-text]');
   const forYouProfiles = must<HTMLAnchorElement>(forYou, '[data-for-you-profiles]');
+  const chartsLink = must<HTMLAnchorElement>(form, '[data-charts-link]');
+  const forYouCharts = must<HTMLAnchorElement>(forYou, '[data-for-you-charts]');
   const readingEls = [...readingsList.querySelectorAll<HTMLElement>('.reading')];
 
   let mode: Mode = 'now';
@@ -220,6 +223,7 @@ export function startHome(): void {
   let keeps = true;
   let editingId: string | null = null;
   let keptRowId: string | null = null;
+  let activeProfile: Profile | null = null;
   const profilesReady = openProfiles();
   let textBoxes: Rect[] = [];
   let textLines: Rect[] = [];
@@ -430,6 +434,8 @@ export function startHome(): void {
         ? `For your kept sky: ${said.join(' ')}`
         : 'Your kept sky is marked on the arc above as dashed rings, one for each body at your birth.';
       forYouProfiles.hidden = !keeps;
+      forYouCharts.hidden = !keeps || !activeProfile;
+      if (activeProfile) forYouCharts.setAttribute('href', chartHref(activeProfile, keeps));
       forYou.hidden = false;
     } else {
       forYou.hidden = true;
@@ -763,7 +769,7 @@ export function startHome(): void {
     threadPaths = [];
     pulses = [];
     meridianDown = null;
-    if (stage.clientWidth < 860) return;
+    if (stage.clientWidth <= 860) return;
     const ns = 'http://www.w3.org/2000/svg';
     meridianDown = document.createElementNS(ns, 'path');
     meridianDown.setAttribute('class', 'meridian-down');
@@ -1282,6 +1288,8 @@ export function startHome(): void {
       history.replaceState(null, '', location.pathname + location.search);
     }
     keptRowId = profile.id;
+    activeProfile = profile;
+    chartsLink.setAttribute('href', chartHref(profile, keeps));
     kept = keptSkyOf(profile);
     natal = bodies(new Date(kept.at));
     keptText.textContent = keeps ? KEPT : NOT_KEPT;
@@ -1319,6 +1327,9 @@ export function startHome(): void {
       .then((profiles) => profiles.forget(id))
       .then(() => {
         keptRowId = null;
+        activeProfile = null;
+        chartsLink.removeAttribute('href');
+        forYouCharts.removeAttribute('href');
         kept = null;
         natal = null;
         renderer.setNatal(null);
@@ -1348,6 +1359,7 @@ export function startHome(): void {
   /** The active profile's bodies return as dashed rings on today's arc. */
   async function showActive(): Promise<void> {
     const active = await (await profilesReady).active();
+    activeProfile = active;
     kept = active ? keptSkyOf(active) : null;
     natal = kept ? bodies(new Date(kept.at)) : null;
     if (mode === 'now') renderer.setNatal(natal);

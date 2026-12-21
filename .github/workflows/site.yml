@@ -54,6 +54,7 @@ jobs:
           path: |
             apps/web/test-results
             apps/web/.lighthouseci
+            apps/web/.lighthouseci-seeded
           retention-days: 7
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

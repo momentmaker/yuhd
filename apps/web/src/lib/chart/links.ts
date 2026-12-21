@@ -1,21 +1,7 @@
 import type { ChartEnvelope } from '@yuhd/engine';
 import { chartFacts } from './facts.ts';
-import { HD_BODY_NAMES } from './names.ts';
+import { type Graha, HD_BODY_NAMES } from './names.ts';
 
-export type SkyBody =
-  | 'sun'
-  | 'moon'
-  | 'mercury'
-  | 'venus'
-  | 'mars'
-  | 'jupiter'
-  | 'saturn'
-  | 'uranus'
-  | 'neptune'
-  | 'pluto'
-  | 'north-node'
-  | 'south-node'
-  | 'earth';
 export type BodyLinks = {
   body: SkyBody;
   label: string;
@@ -23,7 +9,8 @@ export type BodyLinks = {
   inBirthSky: boolean;
 };
 
-const ORDER: readonly SkyBody[] = [
+/** Every body the page can light, in the order the body row lists them. */
+export const SKY_BODIES = [
   'sun',
   'moon',
   'mercury',
@@ -37,8 +24,10 @@ const ORDER: readonly SkyBody[] = [
   'north-node',
   'south-node',
   'earth',
-];
-const GRAHA: Partial<Record<SkyBody, string>> = {
+] as const;
+export type SkyBody = (typeof SKY_BODIES)[number];
+
+export const GRAHA_OF: Readonly<Partial<Record<SkyBody, Graha>>> = {
   sun: 'sun',
   moon: 'moon',
   mercury: 'mercury',
@@ -49,14 +38,21 @@ const GRAHA: Partial<Record<SkyBody, string>> = {
   'north-node': 'rahu',
   'south-node': 'ketu',
 };
+
+export function bodyOfGraha(graha: Graha): SkyBody {
+  const body = SKY_BODIES.find((b) => GRAHA_OF[b] === graha);
+  if (!body) throw new Error(`No sky body for the graha ${graha}`);
+  return body;
+}
+
 const NOT_IN_SKY: ReadonlySet<SkyBody> = new Set(['north-node', 'south-node', 'earth']);
 
 /** For each body, the facts it lights in each tradition: selecting one lights it everywhere it appears. */
 export function bodyLinks(envelope: ChartEnvelope): BodyLinks[] {
   const keys = new Set(chartFacts(envelope).flatMap((group) => group.facts.map((fact) => fact.key)));
   const present = (list: string[]): string[] => list.filter((key) => keys.has(key));
-  return ORDER.map((body) => {
-    const graha = GRAHA[body];
+  return SKY_BODIES.map((body) => {
+    const graha = GRAHA_OF[body];
     return {
       body,
       label: HD_BODY_NAMES[body],

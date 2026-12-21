@@ -2,9 +2,11 @@ import type { ChartEnvelope } from '@yuhd/engine';
 import { describe, expect, it } from 'vitest';
 import { chartFacts } from './facts.ts';
 import exactJson from './fixtures/exact.json';
-import { bodyLinks } from './links.ts';
+import windowJson from './fixtures/window.json';
+import { bodyLinks, bodyOfGraha, SKY_BODIES } from './links.ts';
 
 const exact = exactJson as unknown as ChartEnvelope;
+const window = windowJson as unknown as ChartEnvelope;
 
 describe('bodyLinks', () => {
   const links = bodyLinks(exact);
@@ -50,5 +52,37 @@ describe('bodyLinks', () => {
       'neptune',
       'pluto',
     ]);
+  });
+});
+
+describe('bodyLinks on a birth-time window', () => {
+  const links = bodyLinks(window);
+
+  it('only points at facts the window chart has', () => {
+    const keys = new Set(chartFacts(window).flatMap((group) => group.facts.map((fact) => fact.key)));
+    const pointed = links.flatMap((link) => [
+      ...link.factKeys.humanDesign,
+      ...link.factKeys.jyotish,
+      ...link.factKeys.bazi,
+    ]);
+    expect(pointed.filter((key) => !keys.has(key))).toEqual([]);
+  });
+
+  it('still links the Moon everywhere when its nakshatra depends on the time, and the Sun to the month pillar', () => {
+    expect(links.find((link) => link.body === 'moon')?.factKeys.jyotish).toEqual([
+      'jy.moon',
+      'jy.d9.moon',
+      'jy.d10.moon',
+    ]);
+    expect(links.find((link) => link.body === 'sun')?.factKeys.bazi).toEqual(['bz.month']);
+  });
+});
+
+describe('the body list', () => {
+  it('is the one list the links follow, and maps grahas back to bodies', () => {
+    expect(bodyLinks(exact).map((link) => link.body)).toEqual([...SKY_BODIES]);
+    expect(bodyOfGraha('rahu')).toBe('north-node');
+    expect(bodyOfGraha('ketu')).toBe('south-node');
+    expect(bodyOfGraha('venus')).toBe('venus');
   });
 });

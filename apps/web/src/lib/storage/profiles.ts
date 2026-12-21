@@ -1,6 +1,7 @@
 import type { BirthInput, ChartEnvelope, ConventionsOverride } from '@yuhd/engine';
 import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
 import type { BirthDetails, Resolved } from '../birth/resolve.ts';
+import { conventionsMatch } from '../chart/conventions.ts';
 
 export type Sex = 'female' | 'male';
 export type Profile = {
@@ -60,8 +61,33 @@ export function newProfile(input: {
   };
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+
+/** Whether two stored values hold the same data, whatever order their fields were written in. */
+function sameData(a: unknown, b: unknown): boolean {
+  if (!isObject(a) || !isObject(b)) return Object.is(a, b);
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && sameData(a[key], b[key]))
+  );
+}
+
+/** Whether two engine inputs describe the same birth: the same moment or window, place and sex. */
+export function sameInput(a: BirthInput, b: BirthInput): boolean {
+  return sameData(a, b);
+}
+
+/** Whether the profile's chart was worked out from its own birth details and conventions, as the envelope records. */
+export function chartFits(profile: Profile): boolean {
+  const { envelope } = profile;
+  return (
+    envelope !== null && sameInput(envelope.input, profile.input) && conventionsMatch(envelope, profile.conventions)
+  );
+}
+
+/** A profile with no chart, one from another engine, or one worked out for other birth details or conventions. */
 export function needsRecompute(profile: Profile, engineVersion: string): boolean {
-  return profile.envelope === null || profile.envelope.engine.version !== engineVersion;
+  return profile.envelope === null || profile.envelope.engine.version !== engineVersion || !chartFits(profile);
 }
 
 export function displayName(profile: Profile): string {

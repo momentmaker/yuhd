@@ -1,0 +1,17 @@
+---
+import ChartPage from '../components/chart/ChartPage.svelte';
+import SiteFooter from '../components/SiteFooter.astro';
+import Base from '../layouts/Base.astro';
+---
+
+<Base
+  title="Your charts · yuhd"
+  description="Your Human Design, Jyotish and BaZi charts, worked out in this browser from your birth details."
+  path="/chart"
+  noindex
+>
+  <div class="island">
+    <ChartPage client:only="svelte" />
+  </div>
+  <SiteFooter />
+</Base>

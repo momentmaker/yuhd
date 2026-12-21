@@ -83,17 +83,17 @@ import Base from '../layouts/Base.astro';
         </div>
         <ol class="readings" data-readings aria-label="Three readings of this moment">
           <li class="reading" data-tradition="jyotish" tabindex="-1">
-            <h3>Jyotish <span>Vedic astrology</span></h3>
+            <h2>Jyotish <span>Vedic astrology</span></h2>
             <p data-reading-text>The Moon's mansion tonight, read the way India has read it for two thousand years.</p>
             <div class="cite"><code data-cite></code><a class="more" href="#jyotish">What is Jyotish?</a></div>
           </li>
           <li class="reading" data-tradition="human-design" tabindex="-1">
-            <h3>Human Design <span>Bodygraph</span></h3>
+            <h2>Human Design <span>Bodygraph</span></h2>
             <p data-reading-text>The gate the Sun stands in, one of the I Ching's 64 hexagrams laid around the sky.</p>
             <div class="cite"><code data-cite></code><a class="more" href="#human-design">What is Human Design?</a></div>
           </li>
           <li class="reading" data-tradition="bazi" tabindex="-1">
-            <h3>BaZi <span>Four Pillars</span></h3>
+            <h2>BaZi <span>Four Pillars</span></h2>
             <p data-reading-text>Today as a pillar of the Chinese calendar: one stem over one branch, from a cycle of sixty.</p>
             <div class="cite"><code data-cite></code><a class="more" href="#bazi">What is BaZi?</a></div>
           </li>
@@ -178,6 +178,7 @@ import Base from '../layouts/Base.astro';
         </div>
         <p class="keep" data-kept-row hidden>
           <span data-kept-text>Kept on this device.</span>
+          <a class="back" href="/chart" data-charts-link>Open my charts</a>
           <a class="back" href="/profiles" data-profiles-link>Your profiles</a>
           <button class="back" type="button" data-forget>Forget it</button>
         </p>
@@ -190,6 +191,7 @@ import Base from '../layouts/Base.astro';
       <h2 id="coming-title">Coming up in the sky</h2>
       <p class="for-you" data-for-you hidden>
         <span data-for-you-text></span>{' '}
+        <a href="/chart" data-for-you-charts hidden>Open my charts</a>{' '}
         <a href="/profiles" data-for-you-profiles hidden>Your profiles</a>
       </p>
       <ol class="events" data-events></ol>

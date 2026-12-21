@@ -31,6 +31,7 @@
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@vitest/browser-playwright": "5.1.2",
     "fake-indexeddb": "6.2.9",
+    "puppeteer-core": "26.3.0",
     "svelte-check": "4.8.1",
     "typescript": "6.0.3",
     "vitest": "5.1.2",

@@ -2,6 +2,10 @@ import type { SensitivityEntry } from '@yuhd/engine';
 
 const plural = (n: number, unit: string): string => `${n} ${unit}${n === 1 ? '' : 's'}`;
 
+/**
+ * Whole minutes, rounded down. Birth times are written to the minute, so a margin of 9 min 59 s means a time written
+ * 10 minutes off would change the fact: "±9 minutes" is the largest whole-minute error that still holds.
+ */
 function duration(seconds: number): string {
   if (seconds < 60) return 'less than a minute';
   if (seconds < 3600) return plural(Math.floor(seconds / 60), 'minute');

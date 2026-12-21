@@ -1,4 +1,9 @@
-const PAGES: Readonly<Record<string, string>> = { 'index.html': '/', 'profiles.html': '/profiles', '404.html': '/404' };
+const PAGES: Readonly<Record<string, string>> = {
+  'index.html': '/',
+  'profiles.html': '/profiles',
+  'chart.html': '/chart',
+  '404.html': '/404',
+};
 
 /** What the service worker stores at install: the pages a visitor may open offline and the small files they need. */
 export function precacheList(files: readonly string[]): string[] {

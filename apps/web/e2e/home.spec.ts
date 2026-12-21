@@ -3,9 +3,9 @@ import { enterBirth, savedOnDevice } from './helpers';
 
 const KYOTO = { date: '1990-12-30', time: '22:49', place: 'kyoto', pick: /^Kyoto/ };
 
-test('the landing page never loads the engine', async ({ page }) => {
+test('the landing page never loads the engine', async ({ page, context }) => {
   const engine: string[] = [];
-  page.on('request', (request) => {
+  context.on('request', (request) => {
     if (new URL(request.url()).pathname.startsWith('/engine/')) engine.push(request.url());
   });
   await page.goto('/');
@@ -203,7 +203,7 @@ test('on a desktop the three readings sit above the fold with room to spare', as
   test.skip(info.project.name !== 'desktop-chromium', 'the fold is measured on a 1440x900 desktop');
   await page.goto(NIGHT);
   await page.evaluate(() => document.fonts.ready);
-  const heading = await page.locator('.reading h3').first().boundingBox();
+  const heading = await page.locator('.reading h2').first().boundingBox();
   if (!heading) throw new Error('the first reading has no heading box');
   expect(heading.y + heading.height).toBeLessThanOrEqual(900 - 40);
 });

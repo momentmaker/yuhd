@@ -1,4 +1,10 @@
-import { createEngine, createEngineWorker, type EngineClient, EngineError } from '@yuhd/engine/worker';
+import {
+  createEngine,
+  createEngineWorker,
+  type EngineClient,
+  EngineError,
+  type EngineErrorCode,
+} from '@yuhd/engine/worker';
 
 export type EngineFactory = () => EngineClient;
 export type EngineHandle = {
@@ -9,7 +15,7 @@ export type EngineHandle = {
 };
 
 /** Errors about the request itself; the engine stays usable after them. */
-const KEEPS_ENGINE = new Set(['invalid-input', 'swiss-error']);
+const KEEPS_ENGINE: ReadonlySet<EngineErrorCode> = new Set(['invalid-input', 'swiss-error']);
 
 export function shippedEngine(): EngineClient {
   return createEngine(createEngineWorker(new URL(__ENGINE_WORKER_URL__, location.href)));
@@ -34,10 +40,13 @@ export function engineHandle(factory: EngineFactory = shippedEngine): EngineHand
   };
   return {
     async run(job) {
+      const attempt = start();
       try {
-        return await job(await start());
+        return await job(await attempt);
       } catch (error) {
-        if (!(error instanceof EngineError && KEEPS_ENGINE.has(error.code))) reset();
+        const keepsEngine = error instanceof EngineError && KEEPS_ENGINE.has(error.code);
+        // A job that ran on an engine already replaced must not stop its replacement.
+        if (!keepsEngine && ready === attempt) reset();
         throw error;
       }
     },

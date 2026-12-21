@@ -1,6 +1,7 @@
 import type { ChartEnvelope, ConventionsOverride } from '@yuhd/engine';
 
-type System = 'jyotish' | 'humanDesign' | 'bazi';
+export type ConventionSystem = 'jyotish' | 'humanDesign' | 'bazi';
+type System = ConventionSystem;
 export type ConventionChoice = {
   system: System;
   field: string;
@@ -16,6 +17,8 @@ export const DEFAULTS = {
   humanDesign: { node: 'true' },
   bazi: { dayRollover: '23:00', luckStart: 'default' },
 } as const;
+
+const SYSTEMS: readonly System[] = ['jyotish', 'humanDesign', 'bazi'];
 
 const TABLE: readonly Omit<ConventionChoice, 'current' | 'isDefault'>[] = [
   {
@@ -80,20 +83,62 @@ const TABLE: readonly Omit<ConventionChoice, 'current' | 'isDefault'>[] = [
   },
 ];
 
+/** A field of a conventions section, read without trusting its shape. */
+function valueIn(section: object | undefined, field: string): unknown {
+  return section ? Object.entries(section).find(([key]) => key === field)?.[1] : undefined;
+}
+
 function conventionValue(source: Readonly<Record<System, object>>, system: System, field: string): string | number {
-  const section = source[system] as Readonly<Record<string, string | number | undefined>> | undefined;
-  const value = section?.[field];
-  if (value === undefined) throw new Error(`Missing convention ${system}.${field}`);
+  const value = valueIn(source[system], field);
+  if (typeof value !== 'string' && typeof value !== 'number') throw new Error(`Missing convention ${system}.${field}`);
   return value;
 }
 
-const defaultOf = (system: System, field: string): string | number => conventionValue(DEFAULTS, system, field);
+const isSystem = (key: string): key is System => SYSTEMS.some((system) => system === key);
+
+/** True when every field is a convention the engine can switch and every value one of its offered options. */
+function isOverride(value: unknown): value is ConventionsOverride {
+  if (typeof value !== 'object' || value === null) return false;
+  return Object.entries(value).every(
+    ([system, section]) =>
+      isSystem(system) &&
+      typeof section === 'object' &&
+      section !== null &&
+      Object.entries(section).every(([field, chosen]) =>
+        TABLE.some(
+          (row) => row.system === system && row.field === field && row.options.some((o) => o.value === chosen),
+        ),
+      ),
+  );
+}
+
+export function conventionDefault(system: System, field: string): string | number {
+  return conventionValue(DEFAULTS, system, field);
+}
+
+/** Whether the chart was worked out under these conventions: each one chosen, and the default for every other. */
+export function conventionsMatch(envelope: ChartEnvelope, override: ConventionsOverride): boolean {
+  return TABLE.every(
+    (row) =>
+      (valueIn(override[row.system], row.field) ?? conventionDefault(row.system, row.field)) ===
+      valueIn(envelope.conventions[row.system], row.field),
+  );
+}
 
 export function conventionChoices(envelope: ChartEnvelope): ConventionChoice[] {
   return TABLE.map((row) => {
     const current = conventionValue(envelope.conventions, row.system, row.field);
-    return { ...row, current, isDefault: current === defaultOf(row.system, row.field) };
+    return { ...row, current, isDefault: current === conventionDefault(row.system, row.field) };
   });
+}
+
+/** The offered option with exactly this value, typed as the engine expects it ("365.25" is not 365.25). */
+function optionValue(system: System, field: string, value: string | number): string | number {
+  const row = TABLE.find((r) => r.system === system && r.field === field);
+  if (!row) throw new Error(`No convention ${system}.${field}`);
+  const option = row.options.find((o) => o.value === value);
+  if (!option) throw new Error(`${JSON.stringify(value)} is not a choice for ${system}.${field}`);
+  return option.value;
 }
 
 export function withChoice(
@@ -102,12 +147,29 @@ export function withChoice(
   field: string,
   value: string | number,
 ): ConventionsOverride {
-  const next: Record<string, Record<string, string | number>> = JSON.parse(JSON.stringify(override));
-  const section = { ...(next[system] ?? {}), [field]: value };
-  if (value === defaultOf(system, field)) delete section[field];
-  if (Object.keys(section).length > 0) next[system] = section;
-  else delete next[system];
-  return next as ConventionsOverride;
+  const typed = optionValue(system, field, value);
+  const kept = Object.entries(override[system] ?? {}).filter(([key, v]) => key !== field && v !== undefined);
+  const section = Object.fromEntries(typed === conventionDefault(system, field) ? kept : [...kept, [field, typed]]);
+  const others = Object.entries(override)
+    .filter(([key]) => key !== system)
+    .map(([key, other]) => [key, { ...other }]);
+  const next = Object.fromEntries(Object.keys(section).length > 0 ? [...others, [system, section]] : others);
+  if (!isOverride(next)) throw new Error(`The conventions for ${system}.${field} came out malformed`);
+  return next;
+}
+
+function isChanged(override: ConventionsOverride): boolean {
+  return SYSTEMS.some((system) => {
+    const defaults: Readonly<Record<string, string | number>> = DEFAULTS[system];
+    return Object.entries(override[system] ?? {}).some(
+      ([field, value]) => value !== undefined && value !== defaults[field],
+    );
+  });
+}
+
+/** The engine that made the chart, by version and short commit: "engine 0.1.1 (92e8d7d)". */
+function engineName(envelope: ChartEnvelope): string {
+  return `engine ${envelope.engine.version} (${envelope.engine.commit.slice(0, 7)})`;
 }
 
 export function conventionsLine(envelope: ChartEnvelope, override: ConventionsOverride): string {
@@ -124,10 +186,11 @@ export function conventionsLine(envelope: ChartEnvelope, override: ConventionsOv
     `${years[c.jyotish.dashaYearDays] ?? `${c.jyotish.dashaYearDays}-day`} dashas`,
     `Human Design ${c.humanDesign.node} node`,
     `BaZi day from ${c.bazi.dayRollover}`,
-    `engine ${envelope.engine.version} (${envelope.engine.commit.slice(0, 7)})`,
+    engineName(envelope),
   ];
-  const changed = Object.values(override).some((section) =>
-    Object.values(section ?? {}).some((value) => value !== undefined),
-  );
-  return `${parts.join(' · ')}${changed ? ' · changed from default' : ''}`;
+  return `${parts.join(' · ')}${isChanged(override) ? ' · changed from default' : ''}`;
+}
+
+export function conventionsSummary(envelope: ChartEnvelope, override: ConventionsOverride): string {
+  return `${isChanged(override) ? 'changed' : 'default'} conventions · ${engineName(envelope)}`;
 }

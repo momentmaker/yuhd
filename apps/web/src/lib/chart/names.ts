@@ -18,6 +18,23 @@ export type Branch = Pillar['branch'];
 export type TenGod = NonNullable<Pillar['tenGod']>;
 export type Element = Pillar['element'];
 export type PillarName = keyof Bz['pillars'];
+export type CrossAngle = NonNullable<Hd['cross']>['angle'];
+
+/** True when the value is one of the table's keys, so the table can be read without a cast. */
+export function isKey<K extends string>(table: Readonly<Record<K, unknown>>, value: string): value is K {
+  return Object.hasOwn(table, value);
+}
+
+/** The table's name for an engine value, or the value itself when the table does not know it. */
+export function nameIn<K extends string>(table: Readonly<Record<K, string>>, value: string): string {
+  return isKey(table, value) ? table[value] : value;
+}
+
+export const CROSS_ANGLE_NAMES: Readonly<Record<CrossAngle, string>> = {
+  rax: 'Right Angle Cross',
+  lax: 'Left Angle Cross',
+  jx: 'Juxtaposition Cross',
+};
 
 export const HD_TYPE_NAMES: Readonly<Record<HdType, string>> = {
   generator: 'Generator',
@@ -94,6 +111,18 @@ export const GRAHA_NAMES: Readonly<Record<Graha, string>> = {
   ketu: 'Ketu',
 };
 
+export const GRAHA_SHORT: Readonly<Record<Graha, string>> = {
+  sun: 'Su',
+  moon: 'Mo',
+  mars: 'Ma',
+  mercury: 'Me',
+  jupiter: 'Ju',
+  venus: 'Ve',
+  saturn: 'Sa',
+  rahu: 'Ra',
+  ketu: 'Ke',
+};
+
 export const SIGN_NAMES: Readonly<Record<Sign, string>> = {
   aries: 'Aries',
   taurus: 'Taurus',
@@ -109,7 +138,7 @@ export const SIGN_NAMES: Readonly<Record<Sign, string>> = {
   pisces: 'Pisces',
 };
 
-export function nakshatraName(nakshatra: Nakshatra): string {
+export function nakshatraName(nakshatra: string): string {
   return nakshatra
     .split('-')
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
@@ -133,6 +162,8 @@ export const ELEMENT_NAMES: Readonly<Record<Element, string>> = {
   metal: 'Metal',
   water: 'Water',
 };
+
+export const ELEMENTS: readonly Element[] = ['wood', 'fire', 'earth', 'metal', 'water'];
 
 export const STEMS: Readonly<Record<Stem, { han: string; pinyin: string }>> = {
   jia: { han: '甲', pinyin: 'jiǎ' },

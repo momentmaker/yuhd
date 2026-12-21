@@ -67,7 +67,7 @@ test('after a reload, the kept-sky line links to the profiles', async ({ page })
   await expect(page.getByText('Kept on this device.')).toBeVisible();
 
   await page.reload();
-  await expect(page.locator('[data-for-you]')).toHaveText(/\. Your profiles$/);
+  await expect(page.locator('[data-for-you]')).toHaveText(/\. Open my charts Your profiles$/);
   await page.locator('[data-for-you]').getByRole('link', { name: 'Your profiles' }).click();
 
   await expect(page).toHaveURL(/\/profiles$/);
@@ -84,3 +84,41 @@ for (const path of ['/', '/profiles', '/gone', '/no-such-page', '/engine-check']
     );
   });
 }
+
+test('the kept row and the for-you line open the kept profile’s charts', async ({ page }) => {
+  await enterBirth(page, KYOTO);
+  await page.getByRole('button', { name: 'Looks right' }).click();
+  await expect(page.getByText('Kept on this device.')).toBeVisible();
+  const saved = await savedOnDevice(page);
+  await expect(page.locator('[data-kept-row]').getByRole('link', { name: 'Open my charts' })).toHaveAttribute(
+    'href',
+    `/chart#${saved.activeProfile}`,
+  );
+  await page.reload();
+  await expect(page.locator('[data-for-you]').getByRole('link', { name: 'Open my charts' })).toHaveAttribute(
+    'href',
+    `/chart#${saved.activeProfile}`,
+  );
+});
+
+test("a window that can't keep anything carries the birth in the chart link", async ({ page }) => {
+  await page.addInitScript(() => {
+    IDBFactory.prototype.open = () => {
+      throw new DOMException('Storage is off in this window.', 'InvalidStateError');
+    };
+  });
+  await enterBirth(page, KYOTO);
+  await page.getByRole('button', { name: 'Looks right' }).click();
+  const link = page.locator('[data-kept-row]').getByRole('link', { name: 'Open my charts' });
+  await expect(link).toHaveAttribute('href', /^\/chart#yuhd=[A-Za-z0-9_-]+$/);
+  const href = (await link.getAttribute('href')) ?? '';
+  const carried = JSON.parse(Buffer.from(href.slice('/chart#yuhd='.length), 'base64url').toString('utf8'));
+  expect(carried.profiles).toHaveLength(1);
+  expect(carried.profiles[0].details.date).toBe(KYOTO.date);
+  expect(carried.profiles[0].details.place.label).toMatch(/^Kyoto/);
+
+  await page.getByRole('button', { name: 'Forget it' }).click();
+  await expect(page.locator('[data-kept-row]')).toBeHidden();
+  await expect(page.locator('[data-charts-link]')).not.toHaveAttribute('href');
+  await expect(page.locator('[data-for-you-charts]')).not.toHaveAttribute('href');
+});

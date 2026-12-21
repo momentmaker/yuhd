@@ -1,0 +1,22 @@
+{
+  "id": "00000000-0000-4000-8000-000000000001",
+  "label": "Tokyo test",
+  "createdAt": "2026-12-18T00:00:00.000Z",
+  "updatedAt": "2026-12-18T00:00:00.000Z",
+  "details": {
+    "place": {
+      "name": "Tokyo",
+      "label": "Tokyo, Japan",
+      "lat": 35.68,
+      "lon": 139.69,
+      "timeZone": "Asia/Tokyo",
+      "lmtUntil": -2587712400000
+    },
+    "date": "1990-12-30",
+    "time": { "kind": "exact", "time": "22:49" },
+    "fold": null
+  },
+  "sex": "female",
+  "input": { "time": { "known": true, "utc": "1990-12-30T13:49:32Z" }, "lat": 35.68, "lon": 139.69, "sex": "female" },
+  "conventions": {}
+}

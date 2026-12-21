@@ -10,7 +10,13 @@ export default defineConfig({
         test: {
           name: 'node',
           environment: 'node',
-          include: ['src/**/*.test.ts', 'worker/**/*.test.ts', 'scripts/**/*.test.ts', 'integrations/**/*.test.ts'],
+          include: [
+            'src/**/*.test.ts',
+            'worker/**/*.test.ts',
+            'scripts/**/*.test.ts',
+            'integrations/**/*.test.ts',
+            'lighthouse/**/*.test.ts',
+          ],
           exclude: ['src/**/*.browser.test.ts'],
         },
       },

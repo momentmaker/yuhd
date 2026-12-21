@@ -60,6 +60,9 @@ importers:
       fake-indexeddb:
         specifier: 6.2.9
         version: 6.2.9
+      puppeteer-core:
+        specifier: 26.3.0
+        version: 26.3.0(proxy-agent@8.0.3)
       svelte-check:
         specifier: 4.8.1
         version: 4.8.1(picomatch@4.0.7)(svelte@5.61.1)(typescript@6.0.3)

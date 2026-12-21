@@ -12,7 +12,7 @@
 
 **Builds on:** Part 1 (`docs/superpowers/plans/2026-12-18-yuhd-site-3a-part-1.md`), merged to `main`: the chart view models (`lib/chart/facts.ts`, `now.ts`, `conventions.ts`, `links.ts`, `names.ts`, `sensitivity-text.ts`, `meanings.ts`, fixtures), the engine store and messages, the profile store (`needsRecompute` is in `lib/storage/profiles.ts`), `.yuhd` files, `/profiles`, the service worker, e2e and Lighthouse in CI.
 
-**Checked before handoff:** the code of Tasks 1–20 and of Task 21's `/profiles` link was applied to a scratch copy of `main` at 237c9b3; every node and browser test in those tasks passed on Chromium and WebKit, svelte-check reported no warnings and Biome lint no findings. Biome formatting was not applied, and Tasks 21 (home page), 22–24 (e2e, Lighthouse, motion) were not run.
+**Checked before handoff:** the code of Tasks 1–20 and of Task 21's `/profiles` link was applied to a scratch copy of `main` at d94d8a3, after the pre-flight amendments (P1–P13); every node and browser test passed on Chromium and WebKit (348 node, 258 browser), the class guard caught all nineteen clashes of the unamended components, the new label-floor and parting tests failed with their behavior removed, svelte-check reported no warnings and Biome lint no findings, and `tsc` under the strictest config found no error in the plan's files. From Tasks 22–24, `seed-device.ts` (through `seedProfile` in a throwaway Playwright run and through `seed.cjs` under Node), `cpu-calibration.ts` and its test, and the reference-time command were run. Biome formatting was not applied, and Task 21's home page and the full e2e, Lighthouse and motion runs were not.
 
 **How to read the mockup:** `chart.js` is the behavior reference (layout numbers, colors, which element lights when). Port its geometry and numbers; never port its `innerHTML`.
 
@@ -25,7 +25,7 @@
 - In Vitest browser tests, `page.getByText('…')` matches an element's whole text (pass `{ exact: false }` for part of it, or a regular expression); Playwright e2e tests match part of the text by default. Wrap a sentence that shares an element with a button in its own `<span>` so a test can find it.
 - Svelte drops whitespace at the start of an element's content and of a `{#if}` block: write a needed leading space as `{' '}` (for example inside a visually hidden span that completes a link's name).
 - `.ts` files compile under Astro's `strictest` config (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature`, `verbatimModuleSyntax`). Files in `lib/` import siblings with the `.ts` extension; Svelte files import without it, as Part 1 does.
-- Svelte 5 runes only: `$props`, `$state` (`$state.raw` for objects that are replaced, never mutated: profiles, envelopes, timing reports, positions), `$derived`, `$effect`, `$bindable`, snippets. Every island is hydrated with `client:only="svelte"`.
+- Svelte 5 runes only: `$props`, `$state` (`$state.raw` for objects that are replaced, never mutated: profiles, envelopes, timing reports, positions, view sizes, points, holes and threads), `$derived`, `$effect`, `$bindable`, snippets. Every island is hydrated with `client:only="svelte"`.
 - CSP (spec §7.2, Part 1 Task 5): no `style="..."` attribute in any app markup and no `setAttribute('style', ...)`; dynamic styles only through Svelte `style:` directives with a dynamic value (Svelte applies them through the CSSOM, which `style-src 'self'` allows) or SVG presentation attributes; no inline event handler attributes; component styles are compiled to external CSS (`build.inlineStylesheets: 'never'`).
 - Text is bound, never parsed: no `{@html}`, no `innerHTML`, `outerHTML` or `insertAdjacentHTML` in app code under `apps/web/src` (the mockup's `innerHTML` is not ported). Test files (`*.test.ts`) may build fixture DOM with `createRawSnippet` or `innerHTML`. Task 25's review checks the rule with `grep -rn '{@html\|innerHTML\|outerHTML\|insertAdjacentHTML' apps/web/src --include='*.svelte' --include='*.ts' --exclude='*.test.ts'`, which must print nothing.
 - The page bundle never imports a value from `@yuhd/engine` (the index pulls the whole engine): only `import type` from `@yuhd/engine`, values from `@yuhd/engine/worker` and `@yuhd/engine/version`.
@@ -34,7 +34,8 @@
 - The landing page (`/`) never requests anything under `/engine/`.
 - Copy: American English; plain, warm, second person, short sentences (PRODUCT.md). Copy says what a thing is, never what it means for the visitor: meanings are phase 3c, and until a content file exists a meaning slot renders nothing at all.
 - `DESIGN.md` rules hold: one Ember action per screen (on `/chart` only the failure state's "Try again"); Arc Light (#ffe2b4) only for measured sky facts; Cool Starlight (#cdd8ff) only for Human Design design (pre-birth) activations; 1px hairlines; no cards, panels or scrims; text over the sky carries the Darkness Halo; the sky's lines and the threads part around words (Sky Parts); italic is voice.
-- No sky label sits on the hills (DESIGN.md, Sky Tags, as changed on `main` after this plan was drafted): every tag, star name and the Sun's-path label stays above the far ridge, which in this sky's `ridgePath` rises to about `horizonY - 60`. A tag that would sit lower drops its subline or is not drawn. The selected body's "below the hills" mark is the one exception. Task 4's tests pin it, and Task 13 follows it.
+- No sky label sits on the hills (DESIGN.md, Sky Tags, as changed on `main` after this plan was drafted): every body tag and star name stays above the far ridge, which in this sky's ridges rises to at most `horizonY - SKY_LABEL_FLOOR` (60px). A tag that would sit lower drops its subline, or is not drawn. The selected body's "below the hills" mark is the one exception: on a desktop it sits at the horizon with its subline; on a phone just above the ridges, without its subline, as on the home page. Task 4 exports the floor and tests the ridges against it; Task 13 applies it and tests a low body.
+- Chart components never reuse a class name that `apps/web/src/styles/global.css` defines (its home-page rules would leak in: `.threads`, `.fold`, `.top`, `.tag`, `.pillar`, `.controls`, `.drag-hint`, `.hero`, `.sky`, `.now`, `.han`, `.cite`, `.f`, `.why`, `.confirm` and the rest). The three they use on purpose are `brand`, `visually-hidden` and the Ember pill `go`. Task 9's `chart-classes.test.ts` enforces this for every chart component, and every chart component test imports `global.css` so a leaked rule shows.
 - Motion: `prefers-reduced-motion` and `?still` render a settled page (no stardust, no pulses, no breathing, no twinkle, no graha transitions); animation pauses while the page is hidden.
 - Privacy: the profile ID (or a can't-keep window's birth details) only ever travel in the URL fragment. Umami counts page views only.
 - Fixtures name only people who have died; the chart fixtures are a synthetic Tokyo birth (December 30, 1990, 10:49 PM) and test labels are not people ("Tokyo test").
@@ -73,6 +74,7 @@ apps/web/
   src/lib/chart/fact-folds.ts           (new)    which facts fold under "show"
   src/lib/chart/readings.ts             (new)    the three readings of the selected body; chart meta lines
   src/lib/chart/threads.ts              (new)    thread curves from a lit placement to the sky
+  src/lib/chart/text-holes.ts           (new)    the padded word boxes the sky's lines and the threads part around
   src/lib/chart/fixtures/positions.json (new)    engine positions at the fixtures' sky moments
   src/scripts/sky/stardust.ts           (new)    the birth mark's stardust, shared with the chart's gathering
   src/scripts/sky/sky-renderer.ts                uses stardust.ts (no visible change)
@@ -81,14 +83,18 @@ apps/web/
                                                  HanText, ConventionsPanel, ThreadsLayer, SkyBand, Gather, EngineFailure
   src/components/chart/actions.ts       (new)    selectBody (tap, hover, keyboard focus) and dragSky
   src/components/chart/figure-targets.ts (new)   points along a drawn chart for stardust to settle on
+  src/components/chart/chart-classes.test.ts (new) no chart class reuses one global.css defines
   src/components/profiles/ProfilesPage.svelte    "Open charts" per profile
   src/pages/chart.astro                 (new)
   src/pages/index.astro, src/scripts/home.ts     "Open my charts"; readings headings in order
   src/pages/profiles.astro, src/styles/global.css  island min-height (CLS); chart tokens and keyframes
   scripts/position-fixtures.ts          (new)    writes fixtures/positions.json from the engine
   scripts/precache.ts                            /chart joins the offline pages
+  scripts/cpu-calibration.ts            (new)    the frame test's CPU throttle, calibrated to the machine (R18)
+  scripts/lighthouse.ts                          also runs the seeded Lighthouse config
   e2e/chart.spec.ts, e2e/chart-motion.spec.ts (new); e2e/helpers.ts, a11y.spec.ts, home.spec.ts, home-profiles.spec.ts
-  lighthouse/seed-profile.json, lighthouse/seed.cjs, lighthouserc.seeded.json (new); lighthouserc.json, package.json
+  lighthouse/seed-profile.json, lighthouse/seed-device.ts (one seeding for e2e and Lighthouse), lighthouse/seed.cjs,
+  lighthouserc.seeded.json (new); lighthouserc.json, package.json
 .github/workflows/site.yml                       keeps the seeded Lighthouse reports on failure
 .gitignore                                       apps/web/.lighthouseci-seeded/
 DESIGN.md                                        Cool Starlight and the chart page's components
@@ -101,7 +107,7 @@ DESIGN.md                                        Cool Starlight and the chart pa
 **Goal:** every piece of data the page draws, as tested plain TypeScript, and Part 1's carried fixes.
 **Success Criteria:** the reset race, typed convention values and all Task 22/24 minors are closed with tests; the birth sky, header words, links and chart session are unit-tested against the real fixtures.
 **Tests:** `pnpm --filter @yuhd/web exec vitest run --project node src/lib src/scripts`.
-**Status:** Not Started
+**Status:** Complete
 
 ### Task 1: A failing job stops only the engine it ran on
 
@@ -278,7 +284,7 @@ Expected: FAIL: `conventionDefault` and `conventionsSummary` are not exported; `
 
 - [ ] **Step 3: Write the conventions module**
 
-Replace `apps/web/src/lib/chart/conventions.ts` with the file below. The six `TABLE` rows are the current ones, unchanged.
+Replace `apps/web/src/lib/chart/conventions.ts` with the file below. The six `TABLE` rows are the current ones, unchanged. It reads sections through `valueIn` and returns a merged override checked by the `isOverride` guard, so there is no cast (the Global Constraints' rule).
 
 ```ts
 import type { ChartEnvelope, ConventionsOverride } from '@yuhd/engine';
@@ -366,11 +372,31 @@ const TABLE: readonly Omit<ConventionChoice, 'current' | 'isDefault'>[] = [
   },
 ];
 
+/** A field of a conventions section, read without trusting its shape. */
+function valueIn(section: object | undefined, field: string): unknown {
+  return section ? Object.entries(section).find(([key]) => key === field)?.[1] : undefined;
+}
+
 function conventionValue(source: Readonly<Record<System, object>>, system: System, field: string): string | number {
-  const section = source[system] as Readonly<Record<string, string | number | undefined>> | undefined;
-  const value = section?.[field];
-  if (value === undefined) throw new Error(`Missing convention ${system}.${field}`);
+  const value = valueIn(source[system], field);
+  if (typeof value !== 'string' && typeof value !== 'number') throw new Error(`Missing convention ${system}.${field}`);
   return value;
+}
+
+const isSystem = (key: string): key is System => SYSTEMS.some((system) => system === key);
+
+/** True when every field is a convention the engine can switch and every value one of its offered options. */
+function isOverride(value: unknown): value is ConventionsOverride {
+  if (typeof value !== 'object' || value === null) return false;
+  return Object.entries(value).every(
+    ([system, section]) =>
+      isSystem(system) &&
+      typeof section === 'object' &&
+      section !== null &&
+      Object.entries(section).every(([field, chosen]) =>
+        TABLE.some((row) => row.system === system && row.field === field && row.options.some((o) => o.value === chosen)),
+      ),
+  );
 }
 
 export function conventionDefault(system: System, field: string): string | number {
@@ -400,12 +426,14 @@ export function withChoice(
   value: string | number,
 ): ConventionsOverride {
   const typed = optionValue(system, field, value);
-  const next: Record<string, Record<string, string | number>> = JSON.parse(JSON.stringify(override));
-  const section = { ...(next[system] ?? {}), [field]: typed };
-  if (typed === conventionDefault(system, field)) delete section[field];
-  if (Object.keys(section).length > 0) next[system] = section;
-  else delete next[system];
-  return next as ConventionsOverride;
+  const kept = Object.entries(override[system] ?? {}).filter(([key, v]) => key !== field && v !== undefined);
+  const section = Object.fromEntries(typed === conventionDefault(system, field) ? kept : [...kept, [field, typed]]);
+  const others = Object.entries(override)
+    .filter(([key]) => key !== system)
+    .map(([key, other]) => [key, { ...other }]);
+  const next = Object.fromEntries(Object.keys(section).length > 0 ? [...others, [system, section]] : others);
+  if (!isOverride(next)) throw new Error(`The conventions for ${system}.${field} came out malformed`);
+  return next;
 }
 
 function isChanged(override: ConventionsOverride): boolean {
@@ -456,7 +484,7 @@ git commit -m "fix(web): convention choices take the option's typed value; a res
 
 ### Task 3: Facts without casts, with notes for every part that depends on the time
 
-Carried from Part 1 (Task 22 and Task 24 deferred minors): a graha in a window chart dropped a varying pada, dignity or retrograde silently; window charts dropped the house without a note; a varying incarnation cross would show the engine's raw `lax:58-52-48-21`; casts weakened type safety; no test proved that every valued fact cites an ID or that a value the window did not keep never renders; `bodyLinks` had no window-chart test; `links.ts` repeated the body list by hand. The `Math.floor` item is settled here too: minutes round down on purpose (see the comment and test in Step 5).
+Carried from Part 1 (Task 22 and Task 24 deferred minors): a graha in a window chart dropped a varying pada, dignity or retrograde silently; window charts dropped the house without a note; a varying incarnation cross would show the engine's raw `lax:58-52-48-21`; casts weakened type safety; no test proved that every valued fact cites an ID or that a value the window did not keep never renders; `bodyLinks` had no window-chart test; `links.ts` repeated the body list by hand. The `Math.floor` item is settled here too: minutes round down on purpose (see the comment and test in Step 6).
 
 **Files:**
 - Modify: `apps/web/src/lib/chart/names.ts`, `apps/web/src/lib/chart/facts.ts`, `apps/web/src/lib/chart/sensitivity-text.ts`, `apps/web/src/lib/chart/links.ts`
@@ -1225,7 +1253,7 @@ git commit -m "fix(web): chart facts note every part that depends on the time, a
 
 ### Task 4: The sky at the birth, from the engine's positions
 
-The page opens under the real sky over the birthplace at the birth moment (spec §5.1), in the home page's sky language. Stars and the Sun's path come from the home page's model (`scripts/sky/astro.ts`, `stars.ts`); the bodies come from the engine's `positions` (spec: "drawn from the engine's positions"), so they appear once the engine answers. Daylight (the Honest Daylight Rule) is decided at once from the low-precision Sun, since it only sets the sky's color. Windows are drawn at their middle, which for an unknown time is local noon (approved decision 4).
+The page opens under the real sky over the birthplace at the birth moment (spec §5.1), in the home page's sky language. Stars and the Sun's path come from the home page's model (`scripts/sky/astro.ts`, `stars.ts`); the bodies come from the engine's `positions` (spec: "drawn from the engine's positions"), so they appear once the engine answers. Daylight (the Honest Daylight Rule) is decided at once from the low-precision Sun, since it only sets the sky's color. Windows are drawn at their middle, which for an unknown time is local noon (approved decision 4). The view helpers also own the label floor (DESIGN.md, Sky Tags: no label sits on the hills): the far ridge rises at most 60px over the horizon, so a tag must end above `horizonY - 60`.
 
 **Files:**
 - Create: `apps/web/src/lib/chart/birth-sky.ts`, `apps/web/src/lib/chart/sky-view.ts`, `apps/web/src/lib/chart/testing.ts`, `apps/web/scripts/position-fixtures.ts`, `apps/web/src/lib/chart/fixtures/positions.json` (generated)
@@ -1235,7 +1263,7 @@ The page opens under the real sky over the birthplace at the birth moment (spec 
 - Consumes: `BirthInput`, `Body`, `Position`, `ChartEnvelope` (types) from `@yuhd/engine`; `bodies`, `bodyNamed`, `DEG`, `eclipticToEquatorial`, `horizontal`, `localSiderealDegrees`, `obliquity`, `rev` from `scripts/sky/astro.ts`; `STARS` from `scripts/sky/stars.ts`; `SKY_BODIES`, `SkyBody`, `GRAHA_OF` (Task 3); `HD_BODY_NAMES`, `nakshatraName` (names).
 - Produces:
   - `birth-sky.ts`: `Horizontal = { az: number; alt: number }`; `SkyStar = Horizontal & { name: string; mag: number; ci: number }`; `Placement = Horizontal & { lon: number }`; `EclipticPositions = Partial<Record<SkyBody, { lon: number; lat: number }>>`; `BirthSky = { at: Date; daylight: boolean; stars: SkyStar[]; ecliptic: Horizontal[]; placements: Partial<Record<SkyBody, Placement>>; moonLit: number | null }`; `skyMoment(input: BirthInput): Date`; `skyRequest(node: 'true' | 'mean'): Body[]`; `eclipticPositions(request: readonly Body[], positions: readonly Position[]): EclipticPositions`; `birthSky(input: BirthInput, positions: EclipticPositions | null): BirthSky`.
-  - `sky-view.ts`: `Point = { x: number; y: number }`; `SkyLayout = { width; height; horizonY; scale; az0; facing; phone }`; `SkyMarker = { at: Point; ring: number; below: boolean; thread: Point; tag: { text: string; sub: string; right: boolean } | null }`; `PHONE_MAX_WIDTH = 860`; `PAN_LIMIT = 150`; `wrapDegrees(d)`; `facingFor(lat)`; `clampPan(pan)`; `skyLayout(view: { width: number; height: number }, options: { lat: number; selected: Horizontal | null; failed: boolean; window: boolean; pan: number }): SkyLayout`; `project(layout, p: Horizontal): Point`; `inView(layout, p: Point, margin?: number): boolean`; `theBody(body: SkyBody): string` (`"the Sun"`, `"Venus"`, `"Earth"`); `skyName(label: string, p: Horizontal): string`; `skySubline(envelope: ChartEnvelope, body: SkyBody): string`; `markerFor(layout, body: SkyBody, placement: Placement | undefined, sub: string): SkyMarker | null`; `starColor(ci: number): string`; `ridgePath(seed, base, amplitude, width, height): string`; `moonPhasePath(center: Point, r: number, lit: number): string`.
+  - `sky-view.ts`: `Point = { x: number; y: number }`; `SkyLayout = { width; height; horizonY; scale; az0; facing; phone }`; `SkyMarker = { at: Point; ring: number; below: boolean; thread: Point; tag: { text: string; sub: string; right: boolean; top: number } | null }` (on a phone the horizon tag has no subline and its `top` keeps it above the ridges); `PHONE_MAX_WIDTH = 860`; `PAN_LIMIT = 150`; `SKY_LABEL_FLOOR = 60` (the far ridge's highest reach over the horizon); `TAG_NAME_HEIGHT = 24`; `TAG_SUB_HEIGHT = 18`; `labelFloor(layout): number` (`horizonY - SKY_LABEL_FLOOR`); `fitTag(layout, top: number, hasSub: boolean): 'all' | 'name' | 'none'`; `ridgeFor(layout, depth: number): string` (the four ridges, depth 0 the far one); `wrapDegrees(d)`; `facingFor(lat)`; `clampPan(pan)`; `skyLayout(view: { width: number; height: number }, options: { lat: number; selected: Horizontal | null; failed: boolean; window: boolean; pan: number }): SkyLayout`; `project(layout, p: Horizontal): Point`; `inView(layout, p: Point, margin?: number): boolean`; `theBody(body: SkyBody): string` (`"the Sun"`, `"Venus"`, `"Earth"`); `skyName(label: string, p: Horizontal): string`; `skySubline(envelope: ChartEnvelope, body: SkyBody): string`; `markerFor(layout, body: SkyBody, placement: Placement | undefined, sub: string): SkyMarker | null`; `starColor(ci: number): string`; `ridgePath(seed, base, amplitude, width, height): string`; `moonPhasePath(center: Point, r: number, lit: number): string`.
   - `testing.ts` (test support, never imported by app code): `EXACT`, `WINDOW` (`ChartEnvelope`), `TIMING` (`TimingReport`), `TOKYO` (`BirthPlace`), `EXACT_DETAILS`, `WINDOW_DETAILS` (`BirthDetails`), `positionsAt(utc: string, request: readonly Body[]): Position[]`.
 
 - [ ] **Step 1: Generate the positions fixture**
@@ -1427,13 +1455,19 @@ describe('the sky at the birth', () => {
 ```ts
 import { describe, expect, it } from 'vitest';
 import {
+  fitTag,
+  labelFloor,
   markerFor,
   moonPhasePath,
   project,
+  ridgeFor,
   ridgePath,
+  SKY_LABEL_FLOOR,
   skyLayout,
   skyName,
   skySubline,
+  TAG_NAME_HEIGHT,
+  TAG_SUB_HEIGHT,
   theBody,
   wrapDegrees,
 } from './sky-view.ts';
@@ -1496,7 +1530,14 @@ describe('projection and markers', () => {
     const sun = markerFor(layout, 'sun', { az: 313.14, alt: -72.83, lon: 278.6 }, 'purva ashadha · gate 58.6');
     expect(sun?.below).toBe(true);
     expect(sun?.at.y).toBe(614);
-    expect(sun?.tag).toEqual({ text: 'the Sun, below the hills', sub: 'purva ashadha · gate 58.6', right: true });
+    expect(sun?.tag).toEqual({ text: 'the Sun, below the hills', sub: 'purva ashadha · gate 58.6', right: true, top: 562 });
+  });
+
+  it('on a phone puts that tag just above the ridges, without its subline, as the home page does', () => {
+    const phone = skyLayout(PHONE, base);
+    const sun = markerFor(phone, 'sun', { az: 313.14, alt: -72.83, lon: 278.6 }, 'purva ashadha · gate 58.6');
+    expect(sun?.tag?.sub).toBe('');
+    expect((sun?.tag?.top ?? 0) + TAG_NAME_HEIGHT).toBeLessThanOrEqual(labelFloor(phone));
   });
 
   it('says when a body is up but out of view, and puts Earth under your feet', () => {
@@ -1508,6 +1549,28 @@ describe('projection and markers', () => {
 
   it('marks nothing before the engine has placed the body', () => {
     expect(markerFor(layout, 'mars', undefined, '')).toBeNull();
+  });
+});
+
+describe('the label floor', () => {
+  it('sits at the far ridge’s highest reach: no ridge rises above it, on a desktop or a phone', () => {
+    expect(SKY_LABEL_FLOOR).toBe(60);
+    for (const layout of [skyLayout(DESKTOP, base), skyLayout(PHONE, base)]) {
+      for (const depth of [0, 1, 2, 3]) {
+        const ys = [...ridgeFor(layout, depth).matchAll(/L\S+ (\S+)/g)].map((m) => Number(m[1]));
+        expect(Math.min(...ys), `depth ${depth}`).toBeGreaterThanOrEqual(labelFloor(layout));
+      }
+    }
+  });
+
+  it('keeps a whole tag above it, or its name alone, or nothing', () => {
+    const layout = skyLayout(DESKTOP, base);
+    const floor = labelFloor(layout);
+    expect(floor).toBe(560);
+    expect(fitTag(layout, floor - TAG_NAME_HEIGHT - TAG_SUB_HEIGHT, true)).toBe('all');
+    expect(fitTag(layout, floor - TAG_NAME_HEIGHT - 4, true)).toBe('name');
+    expect(fitTag(layout, floor - TAG_NAME_HEIGHT, false)).toBe('name');
+    expect(fitTag(layout, floor - 10, false)).toBe('none');
   });
 });
 
@@ -1671,11 +1734,16 @@ export type SkyMarker = {
   below: boolean;
   /** Where threads end: the foot of the ring, or the mark on the horizon. */
   thread: Point;
-  tag: { text: string; sub: string; right: boolean } | null;
+  tag: { text: string; sub: string; right: boolean; top: number } | null;
 };
 
 export const PHONE_MAX_WIDTH = 860;
 export const PAN_LIMIT = 150;
+/** The far ridge rises at most this far over the horizon (amplitude 26 over a base 34px up), so labels end above it. */
+export const SKY_LABEL_FLOOR = 60;
+/** A sky tag's italic name line (20px at 1.2) and its meta-caps subline (13px on an 18px line), as Task 13 sets them. */
+export const TAG_NAME_HEIGHT = 24;
+export const TAG_SUB_HEIGHT = 18;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 export const wrapDegrees = (d: number): number => ((((d + 180) % 360) + 360) % 360) - 180;
@@ -1717,6 +1785,18 @@ export function project(layout: SkyLayout, p: Horizontal): Point {
 
 export function inView(layout: SkyLayout, p: Point, margin = 8): boolean {
   return p.x > -margin && p.x < layout.width + margin;
+}
+
+/** The lowest y a sky label may reach: no label sits on the hills. */
+export function labelFloor(layout: SkyLayout): number {
+  return layout.horizonY - SKY_LABEL_FLOOR;
+}
+
+/** How much of a tag whose top is at `top` stays above the floor: all of it, its name alone, or none of it. */
+export function fitTag(layout: SkyLayout, top: number, hasSub: boolean): 'all' | 'name' | 'none' {
+  const floor = labelFloor(layout);
+  if (hasSub && top + TAG_NAME_HEIGHT + TAG_SUB_HEIGHT <= floor) return 'all';
+  return top + TAG_NAME_HEIGHT <= floor ? 'name' : 'none';
 }
 
 const NO_ARTICLE: ReadonlySet<SkyBody> = new Set([
@@ -1764,12 +1844,18 @@ export function markerFor(
 ): SkyMarker | null {
   const horizon = layout.horizonY - 6;
   const edge = (x: number): number => clamp(x, 36, layout.width - 36);
+  // The one label allowed on the hills: on a desktop at the horizon with its subline; on a phone just above the ridges.
   const onHorizon = (x: number, text: string): SkyMarker => ({
     at: { x, y: horizon },
     ring: 9,
     below: true,
     thread: { x, y: horizon },
-    tag: { text, sub, right: x > layout.width - 260 },
+    tag: {
+      text,
+      sub: layout.phone ? '' : sub,
+      right: x > layout.width - 260,
+      top: layout.phone ? labelFloor(layout) - TAG_NAME_HEIGHT - 2 : horizon - 52,
+    },
   });
   if (body === 'earth') return onHorizon(edge(project(layout, { az: layout.facing, alt: 0 }).x), 'Earth, under your feet');
   if (!placement) return null;
@@ -1788,6 +1874,11 @@ export function starColor(colorIndex: number): string {
   if (colorIndex < 0.9) return '#fff4dc';
   if (colorIndex < 1.4) return '#ffe2b4';
   return '#ffc89c';
+}
+
+/** The sky's four painted ridges, far (0) to near (3), as the approved mockup draws them. */
+export function ridgeFor(layout: SkyLayout, depth: number): string {
+  return ridgePath(depth * 1.7 + 0.4, layout.horizonY - 34 + depth * 20, 26 - depth * 4, layout.width, layout.height);
 }
 
 /** One painted ridge: three waves summed, closed down to the bottom of the view. */
@@ -2158,7 +2249,7 @@ Spec §2.4 and §6.2: a profile whose envelope is missing (the home page never r
 - Produces:
   - `@yuhd/engine/version`: `ENGINE_VERSION: string`.
   - `chart-session.ts`: `ChartProfile = Profile & { envelope: ChartEnvelope }`; `Opened = { profile: ChartProfile; recomputedWith: string | null; saved: boolean }`; `computeEnvelope(engine, input: BirthInput, conventions: ConventionsOverride): Promise<ChartEnvelope | null>` (null when stale); `openChart(profile: Profile, deps: { engine: EngineHandle; store: ProfileStore; engineVersion: string }): Promise<Opened | null>`; `changeConventions(profile: ChartProfile, conventions: ConventionsOverride, deps: { engine: EngineHandle; store: ProfileStore; now: () => Date }): Promise<{ profile: ChartProfile; saved: boolean } | null>`; `timingNow(engine, envelope, now: Date): Promise<TimingReport | null>`; `skyPositions(engine, envelope): Promise<EclipticPositions | null>`.
-  - `testing.ts` additions: `EXACT_ID`, `WINDOW_ID`, `NOW`, `profileOf(envelope: ChartEnvelope, overrides?: Partial<Profile>): Profile`, `storeWith(profiles: readonly Profile[], options?: { persistent?: boolean; refuseWrites?: boolean }): Promise<ProfileStore>`, `EngineCalls`, `FakeEngine = EngineHandle & { calls: EngineCalls; resets: number; failNext(error: Error, times?: number): void }`, `fakeEngine(): FakeEngine`.
+  - `testing.ts` additions: `EXACT_ID`, `WINDOW_ID`, `NOW`, `profileOf(envelope: ChartEnvelope, overrides?: Partial<Profile>): Profile`, `storeWith(profiles: readonly Profile[], options?: { persistent?: boolean; refuseWrites?: boolean; refuseSettings?: boolean }): Promise<ProfileStore>`, `EngineCalls`, `FakeEngine = EngineHandle & { calls: EngineCalls; resets: number; failNext(error: Error, times?: number): void }`, `fakeEngine(): FakeEngine`.
 
 - [ ] **Step 1: Export the engine version**
 
@@ -2205,13 +2296,18 @@ export function profileOf(envelope: ChartEnvelope, overrides: Partial<Profile> =
 
 export async function storeWith(
   profiles: readonly Profile[],
-  options: { persistent?: boolean; refuseWrites?: boolean } = {},
+  options: { persistent?: boolean; refuseWrites?: boolean; refuseSettings?: boolean } = {},
 ): Promise<ProfileStore> {
   const memory = memoryProfileStore();
   for (const profile of profiles) await memory.put(profile);
   const store: ProfileStore = { ...memory, persistent: options.persistent ?? true };
   if (options.refuseWrites) {
     store.put = async () => {
+      throw new DOMException('The disk is full.', 'QuotaExceededError');
+    };
+  }
+  if (options.refuseSettings) {
+    store.setSetting = async () => {
       throw new DOMException('The disk is full.', 'QuotaExceededError');
     };
   }
@@ -2524,7 +2620,7 @@ git add packages/engine/package.json apps/web/src/lib/chart
 git commit -m "feat(web): the chart session: open, recompute, change conventions, now and the sky" -m "A profile the home page saved has no chart yet, and one from an older engine must be recomputed from its stored input when it opens (spec 6.2); both are then kept. A convention change recomputes and saves, an answer a newer request replaced is dropped, timing is worked out as of now and never stored, and the sky asks for the node Human Design uses. The engine exports its version so the page can tell without loading it." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
-Update Stage 1 **Status** to Complete.
+> **Controller only, after the stage's last review passes (not part of any task or its commit):** set Stage 1's **Status** to Complete in this plan.
 
 ---
 
@@ -2533,7 +2629,7 @@ Update Stage 1 **Status** to Complete.
 **Goal:** each part of the page as its own component, drawn to the approved mockups, lit by one selected body, tested on Chromium and WebKit.
 **Success Criteria:** every component renders from the fixtures, lights the selected body where it appears, honors `still`, and passes svelte-check with no warnings.
 **Tests:** `pnpm --filter @yuhd/web exec vitest run --project browser src/components/chart` and the node tests of each new `lib` module.
-**Status:** Not Started
+**Status:** Complete
 
 Before writing markup in any Stage 2 task, read `DESIGN.md`, `.claude/skills/impeccable/reference/craft-floor.md`, `docs/design/3a-chart/chart.css` and the matching function in `docs/design/3a-chart/chart.js`; open `docs/design/3a-chart/chart.html` in a browser to see the state being built.
 
@@ -2814,6 +2910,7 @@ Expected: 0 errors, 0 warnings; every script test passes. Then build, run `pnpm 
 `apps/web/src/components/chart/Gather.browser.test.ts`:
 
 ```ts
+import '../../styles/global.css';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -3024,15 +3121,16 @@ Spec §5.2: centers as hairline shapes, a defined center glows faintly from with
 **Files:**
 - Create: `apps/web/src/lib/chart/bodygraph-geometry.ts`, `apps/web/src/components/chart/actions.ts`, `apps/web/src/components/chart/Bodygraph.svelte`
 - Modify: `apps/web/src/styles/global.css`
-- Test: `apps/web/src/lib/chart/bodygraph-geometry.test.ts`, `apps/web/src/components/chart/actions.browser.test.ts`, `apps/web/src/components/chart/Bodygraph.browser.test.ts`
+- Test: `apps/web/src/lib/chart/bodygraph-geometry.test.ts`, `apps/web/src/components/chart/actions.browser.test.ts`, `apps/web/src/components/chart/Bodygraph.browser.test.ts`, `apps/web/src/components/chart/chart-classes.test.ts`
 
 **Interfaces:**
-- Consumes: `Center` (names); `SkyBody`, `SKY_BODIES` (Task 3); `Point` (Task 4).
+- Consumes: `Center` (names); `SkyBody` (Task 3); `Point` (Task 4).
 - Produces:
   - `bodygraph-geometry.ts`: `CenterShape`; `CENTERS: Readonly<Record<Center, { x: number; y: number; r: number; shape: CenterShape }>>`; `CENTER_ORDER: readonly Center[]`; `CENTER_GATES: Readonly<Record<Center, readonly number[]>>`; `CHANNELS: readonly (readonly [number, number])[]` (the 36); `gateAnchor(gate: number): Point`; `centerOf(gate: number): Center`; `centerPath(center: Center): string`; `channelPath(a: number, b: number): string`; `channelHalves(a: number, b: number): [string, string]` (from each gate to the channel's middle); `COLUMN_ORDER: readonly SkyBody[]`.
   - `actions.ts`: `SelectOptions = { body: SkyBody; onselect: (body: SkyBody) => void }`; `selectBody: Action<Element, SelectOptions>` (click or tap, keyboard focus, and a mouse resting 150 ms all select).
   - `Bodygraph.svelte` props: `{ envelope: ChartEnvelope; selected: SkyBody; phone: boolean; still: boolean; onselect: (body: SkyBody) => void }`. Marks: `.center[data-center]` (`.defined`, `.depends`), `[data-lit="personality" | "design"]` on the selected body's gates, `[data-body]` on desktop columns, `.lit-label` on phones.
   - `global.css`: `--cool`, `--cool-soft`, `--halo`, `--day-halo`; `@keyframes chart-breathe`, `@keyframes chart-twinkle`.
+  - `chart-classes.test.ts` (node): no chart component's markup uses a class `global.css` defines, except `brand`, `visually-hidden` and `go`. It reads every `components/chart/*.svelte` from disk (Vitest's node project serves CSS imports as empty strings, so it reads files with `node:fs`), so it also covers the components later tasks add.
 
 - [ ] **Step 1: Add the tokens and keyframes**
 
@@ -3063,7 +3161,53 @@ Append to the end of the file:
 }
 ```
 
-- [ ] **Step 2: Write the failing geometry tests**
+- [ ] **Step 2: Guard the chart's class names against the site stylesheet**
+
+`apps/web/src/styles/global.css` styles the home page through class names like `.threads`, `.tag`, `.fold`, `.top`, `.pillar` and `.controls`; a chart component that reused one would take those rules too (Global Constraints). `apps/web/src/components/chart/chart-classes.test.ts`:
+
+```ts
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+/** Classes chart components take from the site on purpose: the brand link, the screen-reader utility, the Ember pill. */
+const SHARED: ReadonlySet<string> = new Set(['brand', 'visually-hidden', 'go']);
+const HERE = new URL('.', import.meta.url);
+const read = (path: string): string => readFileSync(new URL(path, HERE), 'utf8');
+
+function siteClasses(css: string): Set<string> {
+  const selectors = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{[^{}]*\}/g, '{}');
+  return new Set([...selectors.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1] ?? ''));
+}
+
+function markupClasses(source: string): string[] {
+  const markup = source.replace(/<script[\s\S]*?<\/script>/, '').replace(/<style[\s\S]*?<\/style>/, '');
+  const attributes = [...markup.matchAll(/\bclass="([^"]*)"/g)].flatMap((m) => (m[1] ?? '').split(/\s+/));
+  const directives = [...markup.matchAll(/\bclass:([a-zA-Z][\w-]*)/g)].map((m) => m[1] ?? '');
+  return [...attributes, ...directives].filter((name) => name !== '');
+}
+
+describe('chart component classes', () => {
+  it('never reuse a class the site-wide stylesheet defines, except the three shared on purpose', () => {
+    const site = siteClasses(read('../../styles/global.css'));
+    const files = readdirSync(HERE).filter((name) => name.endsWith('.svelte'));
+    expect(site.has('threads')).toBe(true);
+    expect(files.length).toBeGreaterThan(0);
+    const clashes = files.flatMap((file) =>
+      markupClasses(read(file))
+        .filter((name) => site.has(name) && !SHARED.has(name))
+        .map((name) => `${file}: .${name}`),
+    );
+    expect(clashes).toEqual([]);
+  });
+});
+```
+
+Every chart component test from here on starts with `import '../../styles/global.css';`, so a rule that does leak through some other name shows in the browser tests too.
+
+Run: `pnpm --filter @yuhd/web exec vitest run --project node src/components/chart/chart-classes.test.ts`
+Expected: PASS (Task 8's `Gather.svelte` uses no site class). It stays as a guard: every later task's components must keep it passing.
+
+- [ ] **Step 3: Write the failing geometry tests**
 
 `apps/web/src/lib/chart/bodygraph-geometry.test.ts`:
 
@@ -3137,11 +3281,12 @@ describe('the bodygraph geometry', () => {
 });
 ```
 
-- [ ] **Step 3: Write the failing action and bodygraph tests**
+- [ ] **Step 4: Write the failing action and bodygraph tests**
 
 `apps/web/src/components/chart/actions.browser.test.ts`:
 
 ```ts
+import '../../styles/global.css';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SkyBody } from '../../lib/chart/links';
 import { selectBody } from './actions';
@@ -3199,6 +3344,7 @@ describe('selecting a body', () => {
 `apps/web/src/components/chart/Bodygraph.browser.test.ts`:
 
 ```ts
+import '../../styles/global.css';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { gateAnchor } from '../../lib/chart/bodygraph-geometry';
@@ -3247,12 +3393,12 @@ describe('the bodygraph', () => {
 });
 ```
 
-- [ ] **Step 4: Run them to see them fail**
+- [ ] **Step 5: Run them to see them fail**
 
 Run: `pnpm --filter @yuhd/web exec vitest run --project node src/lib/chart/bodygraph-geometry.test.ts && pnpm --filter @yuhd/web exec vitest run --project browser src/components/chart/actions.browser.test.ts src/components/chart/Bodygraph.browser.test.ts`
 Expected: FAIL, modules not found.
 
-- [ ] **Step 5: Write the geometry**
+- [ ] **Step 6: Write the geometry**
 
 `apps/web/src/lib/chart/bodygraph-geometry.ts`:
 
@@ -3488,7 +3634,7 @@ export function channelHalves(a: number, b: number): [string, string] {
 }
 ```
 
-- [ ] **Step 6: Write the select action**
+- [ ] **Step 7: Write the select action**
 
 `apps/web/src/components/chart/actions.ts`:
 
@@ -3531,7 +3677,7 @@ export const selectBody: Action<Element, SelectOptions> = (node, initial) => {
 };
 ```
 
-- [ ] **Step 7: Write the bodygraph**
+- [ ] **Step 8: Write the bodygraph**
 
 `apps/web/src/components/chart/Bodygraph.svelte`:
 
@@ -3860,12 +4006,12 @@ const gateLine = (a: Activation | undefined): string =>
 </style>
 ```
 
-- [ ] **Step 8: Run the tests to see them pass**
+- [ ] **Step 9: Run the tests to see them pass**
 
-Run: `pnpm --filter @yuhd/web exec vitest run --project node src/lib/chart/bodygraph-geometry.test.ts && pnpm --filter @yuhd/web exec vitest run --project browser src/components/chart`
+Run: `pnpm --filter @yuhd/web exec vitest run --project node src/lib/chart/bodygraph-geometry.test.ts src/components/chart/chart-classes.test.ts && pnpm --filter @yuhd/web exec vitest run --project browser src/components/chart`
 Expected: PASS on node, chromium and webkit.
 
-- [ ] **Step 9: Look, lint, check, commit**
+- [ ] **Step 10: Look, lint, check, commit**
 
 Compare the bodygraph against `docs/design/3a-chart/chart.html` (Human Design section) at 1440 px and 390 px using a scratch page or Task 19's page once it exists; the gates now sit on the centers' edges, not on the lines between centers.
 
@@ -3949,6 +4095,7 @@ describe('the rasi geometry', () => {
 `apps/web/src/components/chart/RasiChart.browser.test.ts`:
 
 ```ts
+import '../../styles/global.css';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { EXACT, WINDOW } from '../../lib/chart/testing';
@@ -4532,14 +4679,15 @@ Spec §5.2: the four pillars as columns of Han characters lit like windows, hidd
 - Test: `apps/web/src/components/chart/BaziFigure.browser.test.ts`
 
 **Interfaces:**
-- Consumes: `STEMS`, `BRANCHES`, `ELEMENTS`, `TEN_GOD_NAMES`, `PillarName` (names); `SkyBody` (Task 3).
-- Produces: `BaziFigure.svelte` props `{ envelope: ChartEnvelope; selected: SkyBody; now: Date }`. Marks: `.pillar[data-pillar]` (`.master` on the day pillar), `data-lit="bz"` and `data-lit-edge="top"` on the month pillar while the Sun is selected, `data-gather-box` on each pillar, `.luck-han.on` for the current luck pillar, `.empty` for a missing element, `.favorable`.
+- Consumes: `STEMS`, `BRANCHES`, `ELEMENTS`, `TEN_GOD_NAMES`, `PillarName` (names); `SkyBody` (Task 3); `EXACT`, `WINDOW`, `NOW` (`lib/chart/testing.ts`, Task 7) in its test.
+- Produces: `BaziFigure.svelte` props `{ envelope: ChartEnvelope; selected: SkyBody; now: Date }`. Marks: `.bz-pillar[data-pillar]` (`.master` on the day pillar), `data-lit="bz"` and `data-lit-edge="top"` on the month pillar while the Sun is selected, `data-gather-box` on each pillar, `.luck-han.on` for the current luck pillar, `.empty` for a missing element, `.favorable`.
 
 - [ ] **Step 1: Write the failing tests**
 
 `apps/web/src/components/chart/BaziFigure.browser.test.ts`:
 
 ```ts
+import '../../styles/global.css';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { EXACT, NOW, WINDOW } from '../../lib/chart/testing';
@@ -4550,13 +4698,13 @@ const props = { envelope: EXACT, selected: 'sun' as const, now: NOW };
 describe('the BaZi figure', () => {
   it('stands the four pillars in the traditional order, hour to year, with the day master marked', async () => {
     const { container } = await render(BaziFigure, props);
-    expect([...container.querySelectorAll('.pillar')].map((p) => p.getAttribute('data-pillar'))).toEqual([
+    expect([...container.querySelectorAll('.bz-pillar')].map((p) => p.getAttribute('data-pillar'))).toEqual([
       'hour',
       'day',
       'month',
       'year',
     ]);
-    expect(container.querySelector('.pillar.master')?.getAttribute('data-pillar')).toBe('day');
+    expect(container.querySelector('.bz-pillar.master')?.getAttribute('data-pillar')).toBe('day');
   });
 
   it('lights the month pillar for the Sun, whose solar term sets it, and nothing for another body', async () => {
@@ -4660,12 +4808,12 @@ const luck = $derived.by(() => {
 </script>
 
 <figure class="fig">
-  <div class="pillars">
+  <div class="bz-pillars">
     {#each ORDER as name (name)}
       {@const p = bz.pillars[name]}
       {@const lit = name === 'month' && sunLit}
       <div
-        class="pillar"
+        class="bz-pillar"
         class:master={name === 'day'}
         class:on={lit}
         data-pillar={name}
@@ -4723,7 +4871,7 @@ const luck = $derived.by(() => {
       {/each}
       {#if luck.now !== null}
         <circle cx={luck.now} cy="64" r="4" fill="#ffe2b4" />
-        <text class="now" x={luck.now} y="106">now</text>
+        <text class="bz-now" x={luck.now} y="106">now</text>
       {/if}
     </svg>
   {/if}
@@ -4736,13 +4884,13 @@ const luck = $derived.by(() => {
     max-width: 540px;
   }
 
-  .pillars {
+  .bz-pillars {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
   }
 
-  .pillar {
+  .bz-pillar {
     border: 1px solid var(--ink-4);
     border-radius: 4px;
     padding: 16px 6px 14px;
@@ -4752,12 +4900,12 @@ const luck = $derived.by(() => {
       background 0.4s var(--ease-out);
   }
 
-  .pillar.master {
+  .bz-pillar.master {
     border-color: rgb(255 226 180 / 0.6);
     background: rgb(255 226 180 / 0.05);
   }
 
-  .pillar.on {
+  .bz-pillar.on {
     border-color: var(--arc);
     background: rgb(255 226 180 / 0.1);
     box-shadow: 0 0 28px -8px rgb(255 226 180 / 0.45);
@@ -4850,7 +4998,7 @@ const luck = $derived.by(() => {
   .favorable,
   .luck-han,
   .year,
-  .now {
+  .bz-now {
     text-anchor: middle;
   }
 
@@ -4861,7 +5009,7 @@ const luck = $derived.by(() => {
   }
 
   .favorable,
-  .now {
+  .bz-now {
     font-family: var(--face-caps);
     font-size: 11px;
     letter-spacing: 1.4px;
@@ -4925,8 +5073,8 @@ Spec §4.2: each chart has a facts list beside it, which is also its text equiva
 - Produces:
   - `han.ts`: `HanSegment = { text: string; han: boolean }`; `hanSegments(text: string): HanSegment[]`.
   - `fact-folds.ts`: `FactsSystem = 'human-design' | 'jyotish' | 'bazi'`; `Fold = { title: string; holds: (fact: Fact) => boolean }`; `FOLDS: Readonly<Record<FactsSystem, readonly Fold[]>>`; `splitFacts(facts, folds): { main: Fact[]; folded: { title: string; facts: Fact[] }[] }`.
-  - `HanText.svelte` props `{ text: string }` (Han runs in `span.han[lang="zh-Hans"]`).
-  - `FactRow.svelte` props `{ fact: Fact; lit: boolean }`; root `div.f[data-fact]` with `.on` when lit and `.design` for design activations.
+  - `HanText.svelte` props `{ text: string }` (Han runs in `span.han-run[lang="zh-Hans"]`).
+  - `FactRow.svelte` props `{ fact: Fact; lit: boolean }`; root `div.fact[data-fact]` with `.on` when lit and `.design` for design activations.
   - `FactsList.svelte` props `{ group: FactGroup; folds: readonly Fold[]; lit: ReadonlySet<string> }`.
 
 - [ ] **Step 1: Write the failing node tests**
@@ -5001,6 +5149,7 @@ describe('folding facts', () => {
 `apps/web/src/components/chart/FactsList.browser.test.ts`:
 
 ```ts
+import '../../styles/global.css';
 import type { ChartEnvelope } from '@yuhd/engine';
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
@@ -5024,7 +5173,7 @@ describe('a facts list', () => {
       folds: FOLDS['human-design'],
       lit: none,
     });
-    expect([...container.querySelectorAll('.facts > dl > .f > dt')].map((dt) => dt.textContent)).toEqual([
+    expect([...container.querySelectorAll('.facts > dl > .fact > dt')].map((dt) => dt.textContent)).toEqual([
       'Type',
       'Authority',
       'Profile',
@@ -5074,6 +5223,7 @@ describe('a facts list', () => {
 
   it('leaves every meaning slot empty until phase 3c writes one', async () => {
     const { container } = await render(FactsList, { group: groupOf(EXACT, 'jyotish'), folds: FOLDS.jyotish, lit: none });
+    expect(container.querySelectorAll('.fact').length).toBeGreaterThan(0);
     expect(container.querySelectorAll('.meaning')).toHaveLength(0);
   });
 });
@@ -5155,10 +5305,10 @@ let { text }: Props = $props();
 const segments = $derived(hanSegments(text));
 </script>
 
-{#each segments as segment, i (i)}{#if segment.han}<span class="han" lang="zh-Hans">{segment.text}</span>{:else}{segment.text}{/if}{/each}
+{#each segments as segment, i (i)}{#if segment.han}<span class="han-run" lang="zh-Hans">{segment.text}</span>{:else}{segment.text}{/if}{/each}
 
 <style>
-  .han {
+  .han-run {
     font-family: var(--face-han);
     font-weight: 500;
     letter-spacing: 0.04em;
@@ -5183,7 +5333,7 @@ const meaning = $derived(fact.ids.map((id) => meaningFor(id)).find((text) => tex
 const what = $derived(WHAT_THIS_IS[fact.kind]);
 </script>
 
-<div class="f" class:on={lit} class:design={fact.key.startsWith('hd.design.')} data-fact={fact.key}>
+<div class="fact" class:on={lit} class:design={fact.key.startsWith('hd.design.')} data-fact={fact.key}>
   <dt>{fact.label}</dt>
   <dd>
     {#if fact.value !== null}
@@ -5202,7 +5352,7 @@ const what = $derived(WHAT_THIS_IS[fact.kind]);
 </div>
 
 <style>
-  .f {
+  .fact {
     display: grid;
     grid-template-columns: 9.5em minmax(0, 1fr);
     gap: 2px 18px;
@@ -5211,7 +5361,7 @@ const what = $derived(WHAT_THIS_IS[fact.kind]);
     transition: background 0.4s var(--ease-out);
   }
 
-  .f.on {
+  .fact.on {
     background: linear-gradient(90deg, rgb(255 226 180 / 0.07), transparent 70%);
   }
 
@@ -5231,13 +5381,13 @@ const what = $derived(WHAT_THIS_IS[fact.kind]);
     color: var(--ink);
   }
 
-  .f.on dt,
-  .f.on .v {
+  .fact.on dt,
+  .fact.on .v {
     color: var(--arc);
   }
 
-  .f.design.on dt,
-  .f.design.on .v {
+  .fact.design.on dt,
+  .fact.design.on .v {
     color: var(--cool);
   }
 
@@ -5304,7 +5454,7 @@ const what = $derived(WHAT_THIS_IS[fact.kind]);
   }
 
   @media (max-width: 860px) {
-    .f {
+    .fact {
       grid-template-columns: 1fr;
     }
 
@@ -5334,7 +5484,7 @@ const split = $derived(splitFacts(group.facts, folds));
     {#each split.main as fact (fact.key)}<FactRow {fact} lit={lit.has(fact.key)} />{/each}
   </dl>
   {#each split.folded as fold (fold.title)}
-    <details class="fold">
+    <details class="facts-fold">
       <summary>{fold.title}</summary>
       <dl>
         {#each fold.facts as fact (fact.key)}<FactRow {fact} lit={lit.has(fact.key)} />{/each}
@@ -5357,7 +5507,7 @@ const split = $derived(splitFacts(group.facts, folds));
     margin-bottom: 10px;
   }
 
-  .fold {
+  .facts-fold {
     margin-top: 18px;
   }
 
@@ -5394,7 +5544,7 @@ const split = $derived(splitFacts(group.facts, folds));
     text-underline-offset: 0.22em;
   }
 
-  .fold[open] > summary::after {
+  .facts-fold[open] > summary::after {
     content: 'hide';
   }
 </style>
@@ -5415,30 +5565,63 @@ git commit -m "feat(web): facts lists that lead with the headline and say what e
 
 ### Task 13: The birth sky, drawn
 
-Spec §5.1 and the approved first viewport: the real star field over the birthplace at the birth moment, in the home page's sky language (painted ridges, one warm arc, italic names, the Darkness Halo); the selected body ringed and breathing, or marked on the horizon when it is below the hills or out of view; the arc and meridian part around words (Sky Parts); by day only the Sun and the Moon (decision 4); on failure the stars without bodies (decision 8); and, from the mockup notes, the home page's drag to look around on phones (decision 3). Port `drawSky`, `drawMoon`, `drawHills`, `drawMarker` and `partsMask` from `docs/design/3a-chart/chart.js`, as markup.
+Spec §5.1 and the approved first viewport: the real star field over the birthplace at the birth moment, in the home page's sky language (painted ridges, one warm arc, italic names, the Darkness Halo); the selected body ringed and breathing, or marked on the horizon when it is below the hills or out of view; the arc and meridian part around words (Sky Parts); by day only the Sun and the Moon (decision 4); on failure the stars without bodies (decision 8); and, from the mockup notes, the home page's drag to look around on phones (decision 3). Port `drawSky`, `drawMoon`, `drawHills`, `drawMarker` and `partsMask` from `docs/design/3a-chart/chart.js`, as markup. No name sits on the hills (Global Constraints): star and body tags keep above Task 4's label floor, and only the selected body's horizon mark goes lower. The boxes the arc parts around are measured by one function, `textHoles`, which the threads layer (Task 18) uses too.
 
 **Files:**
-- Create: `apps/web/src/components/chart/BirthSky.svelte`
+- Create: `apps/web/src/lib/chart/text-holes.ts`, `apps/web/src/components/chart/BirthSky.svelte`
 - Modify: `apps/web/src/components/chart/actions.ts`
-- Test: `apps/web/src/components/chart/BirthSky.browser.test.ts`
+- Test: `apps/web/src/lib/chart/text-holes.browser.test.ts`, `apps/web/src/components/chart/BirthSky.browser.test.ts`
 
 **Interfaces:**
-- Consumes: `BirthSky` (type, Task 4), `markerFor`, `project`, `inView`, `skyName`, `skySubline`, `starColor`, `ridgePath`, `moonPhasePath`, `SkyLayout`, `Point` (Task 4); `selectBody` (Task 9).
+- Consumes: `BirthSky` (type, Task 4), `markerFor`, `project`, `inView`, `skyName`, `skySubline`, `starColor`, `ridgeFor`, `fitTag`, `SKY_LABEL_FLOOR`, `moonPhasePath`, `SkyLayout`, `Point` (Task 4); `selectBody` (Task 9).
 - Produces:
+  - `text-holes.ts`: `Hole = { x: number; y: number; width: number; height: number }`; `textHoles(nodes: Iterable<Element>, origin?: { left: number; top: number }): Hole[]` (each line box of each node, 10px wider on each side and 4px taller above and below, relative to `origin`; the viewport when it is left out).
   - `actions.ts`: `DragOptions = { enabled: boolean; onpan: (dx: number) => void }`; `dragSky: Action<Element, DragOptions>` (reports each sideways pointer move in pixels).
-  - `BirthSky.svelte` props: `{ sky: BirthSky; layout: SkyLayout; envelope: ChartEnvelope | null; selected: SkyBody; failed: boolean; still: boolean; label: string; onselect; onpan: (dx: number) => void; marker?: Point | null (bindable, hero-local point where threads end); element?: HTMLElement | null (bindable, the hero element); children?: Snippet }`. The hero is `div.hero` sized by `--sky-h`; anything in `children` marked `data-sky-text`, and every sky tag (`data-sky-tag`), parts the arc. Marks: `circle[data-body]` for drawn planets, `.moon`, `[data-marker=<body>]` on the selection ring.
+  - `BirthSky.svelte` props: `{ sky: BirthSky; layout: SkyLayout; envelope: ChartEnvelope | null; selected: SkyBody; failed: boolean; still: boolean; label: string; onselect; onpan: (dx: number) => void; marker?: Point | null (bindable, hero-local point where threads end); element?: HTMLElement | null (bindable, the hero element); children?: Snippet }`. The hero is `div.sky-hero` sized by `--sky-h`; anything in `children` marked `data-sky-text`, and every sky tag (`data-sky-tag`), parts the arc. Marks: `circle[data-body]` for drawn planets, `.moon`, `[data-marker=<body>]` on the selection ring, `.sky-tag` on every tag (`.star`, `.marker` for those kinds).
 
 - [ ] **Step 1: Write the failing tests**
+
+`apps/web/src/lib/chart/text-holes.browser.test.ts`:
+
+```ts
+import { afterEach, describe, expect, it } from 'vitest';
+import { textHoles } from './text-holes.ts';
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+describe('textHoles', () => {
+  it('pads a word\'s box, measured from an origin', () => {
+    const word = document.createElement('span');
+    word.textContent = 'Tokyo';
+    word.style.cssText = 'position:absolute;top:90px;left:40px;display:block;width:60px;height:20px';
+    document.body.append(word);
+    expect(textHoles([word], { left: 10, top: 20 })).toEqual([{ x: 20, y: 66, width: 80, height: 28 }]);
+  });
+
+  it('gives each line of a wrapped run of words its own hole', () => {
+    const column = document.createElement('div');
+    column.style.cssText = 'position:absolute;top:0;left:0;width:60px;font-size:16px;line-height:20px';
+    const words = document.createElement('span');
+    words.textContent = 'one two three four';
+    column.append(words);
+    document.body.append(column);
+    expect(textHoles([words]).length).toBeGreaterThan(1);
+  });
+});
+```
 
 `apps/web/src/components/chart/BirthSky.browser.test.ts`:
 
 ```ts
+import '../../styles/global.css';
 import type { ChartEnvelope } from '@yuhd/engine';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { birthSky, eclipticPositions, skyMoment, skyRequest } from '../../lib/chart/birth-sky';
-import { skyLayout } from '../../lib/chart/sky-view';
+import { SKY_LABEL_FLOOR, skyLayout } from '../../lib/chart/sky-view';
 import { EXACT, positionsAt, WINDOW } from '../../lib/chart/testing';
 import BirthSky from './BirthSky.svelte';
 
@@ -5463,7 +5646,7 @@ const base = {
   onpan: () => {},
 };
 const tagNames = (root: HTMLElement): (string | null)[] =>
-  [...root.querySelectorAll('.tag .name')].map((n) => n.textContent);
+  [...root.querySelectorAll('.sky-tag .name')].map((n) => n.textContent);
 
 describe('the birth sky', () => {
   it('draws the night: the stars, the Moon and the planets that are up', async () => {
@@ -5484,6 +5667,22 @@ describe('the birth sky', () => {
   it('marks a body below the hills on the horizon, with a tag that says so', async () => {
     const { container } = await render(BirthSky, { ...base, selected: 'sun' });
     expect(tagNames(container)).toContain('the Sun, below the hills');
+  });
+
+  it('keeps every name off the hills: a body low over them is drawn without a tag', async () => {
+    const sky = skyOf(EXACT);
+    const mars = sky.placements.mars;
+    if (!mars) throw new Error('the fixture has Mars');
+    const low = { ...sky, placements: { ...sky.placements, mars: { ...mars, az: 190, alt: 3 } } };
+    const { container } = await render(BirthSky, { ...base, sky: low });
+    expect(container.querySelector('circle[data-body="mars"]')).not.toBeNull();
+    expect(tagNames(container).filter((name) => name?.startsWith('Mars'))).toEqual([]);
+    const floor = base.layout.horizonY - SKY_LABEL_FLOOR;
+    const tags = [...container.querySelectorAll<HTMLElement>('.sky-tag:not(.marker)')];
+    expect(tags.length).toBeGreaterThan(0);
+    for (const tag of tags) {
+      expect(Number.parseFloat(tag.style.top) + tag.offsetHeight, tag.textContent ?? '').toBeLessThanOrEqual(floor);
+    }
   });
 
   it('by day draws only the Sun and the Moon, and no stars', async () => {
@@ -5509,7 +5708,7 @@ describe('the birth sky', () => {
   it('selects a body from its tag in the sky', async () => {
     const onselect = vi.fn();
     const { container } = await render(BirthSky, { ...base, onselect });
-    const jupiter = [...container.querySelectorAll('.tag')].find((t) => t.textContent?.startsWith('Jupiter'));
+    const jupiter = [...container.querySelectorAll('.sky-tag')].find((t) => t.textContent?.startsWith('Jupiter'));
     jupiter?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(onselect).toHaveBeenCalledWith('jupiter');
   });
@@ -5523,20 +5722,24 @@ describe('the birth sky', () => {
     expect(onpan).toHaveBeenCalledWith(-50);
   });
 
-  it('parts the arc around the words over the sky', async () => {
+  it('parts the arc around the words over the sky, where the words are', async () => {
     const children = createRawSnippet(() => ({
       render: () => '<p data-sky-text style="position:absolute;top:90px;left:40px;margin:0">Tokyo test</p>',
     }));
     const { container } = await render(BirthSky, { ...base, children });
-    await expect.poll(() => container.querySelectorAll('#sky-parts g rect').length).toBeGreaterThan(1);
+    const holeOverWords = (): Element | undefined =>
+      [...container.querySelectorAll('#sky-parts g rect')].find(
+        (hole) => Math.abs(Number(hole.getAttribute('x')) - 30) < 1 && Math.abs(Number(hole.getAttribute('y')) - 86) < 1,
+      );
+    await expect.poll(holeOverWords).toBeDefined();
   });
 });
 ```
 
 - [ ] **Step 2: Run them to see them fail**
 
-Run: `pnpm --filter @yuhd/web exec vitest run --project browser src/components/chart/BirthSky.browser.test.ts`
-Expected: FAIL, `./BirthSky.svelte` not found.
+Run: `pnpm --filter @yuhd/web exec vitest run --project browser src/lib/chart/text-holes.browser.test.ts src/components/chart/BirthSky.browser.test.ts`
+Expected: FAIL, `./text-holes.ts` and `./BirthSky.svelte` not found.
 
 - [ ] **Step 3: Add the drag action**
 
@@ -5582,7 +5785,30 @@ export const dragSky: Action<Element, DragOptions> = (node, initial) => {
 };
 ```
 
-- [ ] **Step 4: Write the sky**
+- [ ] **Step 4: Measure the words lines part around**
+
+`apps/web/src/lib/chart/text-holes.ts`:
+
+```ts
+export type Hole = { x: number; y: number; width: number; height: number };
+
+const PAD_X = 10;
+const PAD_Y = 4;
+
+/** The boxes the sky's lines and the threads part around (Sky Parts): each line box of each node, padded, from `origin`. */
+export function textHoles(nodes: Iterable<Element>, origin: { left: number; top: number } = { left: 0, top: 0 }): Hole[] {
+  return [...nodes].flatMap((node) =>
+    [...node.getClientRects()].map((r) => ({
+      x: r.left - origin.left - PAD_X,
+      y: r.top - origin.top - PAD_Y,
+      width: r.width + PAD_X * 2,
+      height: r.height + PAD_Y * 2,
+    })),
+  );
+}
+```
+
+- [ ] **Step 5: Write the sky**
 
 `apps/web/src/components/chart/BirthSky.svelte`:
 
@@ -5594,17 +5820,19 @@ import type { BirthSky } from '../../lib/chart/birth-sky';
 import type { SkyBody } from '../../lib/chart/links';
 import { HD_BODY_NAMES } from '../../lib/chart/names';
 import {
+  fitTag,
   inView,
   markerFor,
   moonPhasePath,
   type Point,
   project,
-  ridgePath,
+  ridgeFor,
   type SkyLayout,
   skyName,
   skySubline,
   starColor,
 } from '../../lib/chart/sky-view';
+import { type Hole, textHoles } from '../../lib/chart/text-holes';
 import { dragSky, selectBody } from './actions';
 
 type Props = {
@@ -5636,7 +5864,6 @@ let {
   children,
 }: Props = $props();
 
-type Hole = { x: number; y: number; width: number; height: number };
 type Tag = {
   key: string;
   x: number;
@@ -5699,7 +5926,7 @@ const DAY_RIDGES: readonly (readonly [string, string])[] = [
 const TOWN = Array.from({ length: 9 }, (_, i) => i);
 const RIDGE_DEPTHS = [0, 1, 2, 3];
 
-let holes = $state<Hole[]>([]);
+let holes = $state.raw<Hole[]>([]);
 
 const moonRadius = $derived(layout.phone ? 11 : 14);
 const ridges = $derived(sky.daylight ? DAY_RIDGES : NIGHT_RIDGES);
@@ -5748,26 +5975,31 @@ const tags = $derived.by((): Tag[] => {
         star.alt > 6 &&
         at.x > 40 &&
         at.x < layout.width - 140 &&
-        !(at.x < Math.min(640, layout.width * 0.6) && at.y < 260),
+        !(at.x < Math.min(640, layout.width * 0.6) && at.y < 260) &&
+        fitTag(layout, at.y + 6, false) !== 'none',
     );
     for (const { star, at } of named.slice(0, layout.phone ? 2 : 5)) {
       out.push({ key: `star-${star.name}`, x: at.x + 8, y: at.y + 6, right: false, name: star.name, sub: '', body: null, kind: 'star' });
     }
   }
   for (const { body, placement, at } of bodies) {
+    const top = at.y - 14;
+    const subline = envelope ? skySubline(envelope, body) : '';
+    const fit = fitTag(layout, top, subline !== '');
+    if (fit === 'none') continue;
     const name = skyName(HD_BODY_NAMES[body], placement);
-    const sub = envelope ? skySubline(envelope, body) : '';
+    const sub = fit === 'all' ? subline : '';
     const gap = body === 'moon' ? (layout.phone ? 20 : 24) : 14;
     const width = Math.max(name.length * 9.5, sub.length * 7.6) + 10;
     const right = at.x + gap + width > layout.width - 8;
-    out.push({ key: body, x: right ? layout.width - at.x + gap : at.x + gap, y: at.y - 14, right, name, sub, body, kind: 'body' });
+    out.push({ key: body, x: right ? layout.width - at.x + gap : at.x + gap, y: top, right, name, sub, body, kind: 'body' });
   }
   if (mark?.tag) {
     const right = mark.tag.right;
     out.push({
       key: 'marker',
       x: right ? layout.width - mark.at.x + 16 : mark.at.x + 16,
-      y: mark.at.y - 52,
+      y: mark.tag.top,
       right,
       name: mark.tag.text,
       sub: mark.tag.sub,
@@ -5788,24 +6020,16 @@ $effect(() => {
   const root = element;
   if (!root) return;
   const measure = (): void => {
-    const box = root.getBoundingClientRect();
-    holes = [...root.querySelectorAll('[data-sky-text], [data-sky-tag]')].flatMap((node) =>
-      [...node.getClientRects()].map((r) => ({
-        x: r.left - box.left - 10,
-        y: r.top - box.top - 4,
-        width: r.width + 20,
-        height: r.height + 8,
-      })),
-    );
+    holes = textHoles(root.querySelectorAll('[data-sky-text], [data-sky-tag]'), root.getBoundingClientRect());
   };
   measure();
   void document.fonts.ready.then(measure);
 });
 </script>
 
-<div class="hero" class:day={sky.daylight} bind:this={element} style:--sky-h={`${layout.height}px`}>
+<div class="sky-hero" class:day={sky.daylight} bind:this={element} style:--sky-h={`${layout.height}px`}>
   <svg
-    class="sky"
+    class="sky-svg"
     viewBox={`0 0 ${layout.width} ${layout.height}`}
     role="img"
     aria-label={label}
@@ -5874,7 +6098,7 @@ $effect(() => {
       {/if}
     {/each}
     {#each RIDGE_DEPTHS as i (i)}
-      <path d={ridgePath(i * 1.7 + 0.4, layout.horizonY - 34 + i * 20, 26 - i * 4, layout.width, layout.height)} fill={`url(#sky-ridge-${i})`} />
+      <path d={ridgeFor(layout, i)} fill={`url(#sky-ridge-${i})`} />
     {/each}
     <g fill="rgb(255 207 143 / 0.9)">
       {#each TOWN as i (i)}
@@ -5893,7 +6117,7 @@ $effect(() => {
     {#each tags as tag (tag.key)}
       {#if tag.body}
         <div
-          class="tag"
+          class="sky-tag"
           class:right={tag.right}
           class:on={tag.body === selected}
           data-sky-tag
@@ -5906,7 +6130,7 @@ $effect(() => {
         </div>
       {:else}
         <div
-          class="tag"
+          class="sky-tag"
           class:right={tag.right}
           class:star={tag.kind === 'star'}
           class:marker={tag.kind === 'marker'}
@@ -5920,17 +6144,17 @@ $effect(() => {
       {/if}
     {/each}
   </div>
-  <p class="drag-hint" class:shown={layout.phone} aria-hidden="true">Drag the sky to look around</p>
+  <p class="sky-drag-hint" class:shown={layout.phone} aria-hidden="true">Drag the sky to look around</p>
 </div>
 
 <style>
-  .hero {
+  .sky-hero {
     position: relative;
     height: var(--sky-h, 660px);
     overflow: hidden;
   }
 
-  .sky {
+  .sky-svg {
     position: absolute;
     inset: 0;
     display: block;
@@ -5977,7 +6201,7 @@ $effect(() => {
     pointer-events: none;
   }
 
-  .tag {
+  .sky-tag {
     position: absolute;
     white-space: nowrap;
     text-shadow:
@@ -5987,16 +6211,16 @@ $effect(() => {
     cursor: pointer;
   }
 
-  .hero.day .tag {
+  .sky-hero.day .sky-tag {
     text-shadow: var(--day-halo);
   }
 
-  .tag.right {
+  .sky-tag.right {
     text-align: right;
   }
 
-  .tag.star,
-  .tag.marker {
+  .sky-tag.star,
+  .sky-tag.marker {
     pointer-events: none;
   }
 
@@ -6014,35 +6238,36 @@ $effect(() => {
     font-family: var(--face-caps);
     font-size: 13px;
     font-weight: 520;
+    line-height: 18px;
     letter-spacing: 0.12em;
     text-transform: lowercase;
     color: var(--ink-3);
   }
 
-  .hero.day .sub {
+  .sky-hero.day .sub {
     color: var(--ink-2);
   }
 
-  .tag.star .name {
+  .sky-tag.star .name {
     font-size: 15px;
     color: var(--ink-3);
   }
 
-  .tag.on .name,
-  .tag.marker .name {
+  .sky-tag.on .name,
+  .sky-tag.marker .name {
     color: var(--arc);
   }
 
-  .tag.on .sub,
-  .tag.marker .sub {
+  .sky-tag.on .sub,
+  .sky-tag.marker .sub {
     color: var(--arc-soft);
   }
 
-  .tag.marker .name {
+  .sky-tag.marker .name {
     font-size: 17px;
   }
 
-  .drag-hint {
+  .sky-drag-hint {
     display: none;
     position: absolute;
     z-index: 2;
@@ -6058,7 +6283,7 @@ $effect(() => {
   }
 
   @media (pointer: coarse) {
-    .drag-hint.shown {
+    .sky-drag-hint.shown {
       display: block;
     }
   }
@@ -6072,17 +6297,17 @@ $effect(() => {
 </style>
 ```
 
-- [ ] **Step 5: Run the tests to see them pass**
+- [ ] **Step 6: Run the tests to see them pass**
 
-Run: `pnpm --filter @yuhd/web exec vitest run --project browser src/components/chart/BirthSky.browser.test.ts src/components/chart/actions.browser.test.ts`
+Run: `pnpm --filter @yuhd/web exec vitest run --project browser src/lib/chart/text-holes.browser.test.ts src/components/chart/BirthSky.browser.test.ts src/components/chart/actions.browser.test.ts`
 Expected: PASS on chromium and webkit.
 
-- [ ] **Step 6: Lint, check, commit**
+- [ ] **Step 7: Lint, check, commit**
 
 ```bash
 pnpm lint && pnpm --filter @yuhd/web check
-git add apps/web/src/components/chart/BirthSky.svelte apps/web/src/components/chart/BirthSky.browser.test.ts apps/web/src/components/chart/actions.ts
-git commit -m "feat(web): the birth sky, drawn in the home page's sky language" -m "The page opens under the real sky at the birth: stars in their colors, the warm arc of the Sun's path and the meridian parting around every word, the bodies that are up with their italic tags, the Moon at its phase, painted ridges and a far town. The selected body is ringed where it is, or marked on the horizon with a tag saying it is below the hills, out of view or underfoot. Daytime shows only the Sun and the Moon, a failed engine leaves the stars, and a phone can drag the sky to look around." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git add apps/web/src/lib/chart/text-holes.ts apps/web/src/lib/chart/text-holes.browser.test.ts apps/web/src/components/chart/BirthSky.svelte apps/web/src/components/chart/BirthSky.browser.test.ts apps/web/src/components/chart/actions.ts
+git commit -m "feat(web): the birth sky, drawn in the home page's sky language" -m "The page opens under the real sky at the birth: stars in their colors, the warm arc of the Sun's path and the meridian parting around every word, the bodies that are up with their italic tags, never on the hills, the Moon at its phase, painted ridges and a far town. The selected body is ringed where it is, or marked on the horizon with a tag saying it is below the hills, out of view or underfoot. Daytime shows only the Sun and the Moon, a failed engine leaves the stars, and a phone can drag the sky to look around." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ### Task 14: Three readings of the lit body, and the body row
@@ -6185,6 +6410,7 @@ describe('three readings of one body', () => {
 `apps/web/src/components/chart/Readings.browser.test.ts`:
 
 ```ts
+import '../../styles/global.css';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -6420,9 +6646,9 @@ let { title, readings, children }: Props = $props();
     {#each readings as reading (reading.tradition)}
       <div class="r" data-thread={reading.none ? null : 'reading'}>
         <h3>{reading.tradition}</h3>
-        <p>{#each reading.parts as part, i (i)}{#if part.kind === 'strong'}<strong>{part.text}</strong>{:else if part.kind === 'han'}<span class="han" lang="zh-Hans">{part.text}</span>{:else if part.kind === 'none'}<span class="none">{part.text}</span>{:else}{part.text}{/if}{/each}</p>
+        <p>{#each reading.parts as part, i (i)}{#if part.kind === 'strong'}<strong>{part.text}</strong>{:else if part.kind === 'han'}<span class="reading-han" lang="zh-Hans">{part.text}</span>{:else if part.kind === 'none'}<span class="none">{part.text}</span>{:else}{part.text}{/if}{/each}</p>
         {#if reading.cites.length > 0}
-          <span class="cite">{reading.cites.map((id) => `⟦${id}⟧`).join(' ')}</span>
+          <span class="reading-cite">{reading.cites.map((id) => `⟦${id}⟧`).join(' ')}</span>
         {/if}
       </div>
     {/each}
@@ -6479,7 +6705,7 @@ let { title, readings, children }: Props = $props();
     color: var(--ink-3);
   }
 
-  .han {
+  .reading-han {
     font-family: var(--face-han);
     font-size: 1.45em;
     font-weight: 500;
@@ -6487,7 +6713,7 @@ let { title, readings, children }: Props = $props();
     color: var(--arc);
   }
 
-  .cite {
+  .reading-cite {
     display: block;
     margin-top: 10px;
     font-size: 15px;
@@ -6621,6 +6847,7 @@ Spec §4.4: the current maha, antar and pratyantar dasha with their dates, the c
 `apps/web/src/components/chart/NowStrip.browser.test.ts`:
 
 ```ts
+import '../../styles/global.css';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
@@ -6690,7 +6917,7 @@ const meaningOf = (line: NowLine): string | null => line.ids.map((id) => meaning
   </ol>
 {/snippet}
 
-<section class="now" aria-labelledby="now-title">
+<section class="now-strip" aria-labelledby="now-title">
   <h2 id="now-title" class="headline">Right now</h2>
   {#if strip}
     {@render lines(strip.now)}
@@ -6706,7 +6933,7 @@ const meaningOf = (line: NowLine): string | null => line.ids.map((id) => meaning
 </section>
 
 <style>
-  .now {
+  .now-strip {
     padding: clamp(72px, 9vw, 128px) var(--gutter) 0;
   }
 
@@ -6805,6 +7032,7 @@ Spec §4.6: for practitioners, collapsed by default; Jyotish ayanamsa, node and 
 `apps/web/src/components/chart/ConventionsPanel.browser.test.ts`:
 
 ```ts
+import '../../styles/global.css';
 import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -7092,6 +7320,7 @@ Spec §4.1: the profile name and the confirmation sentence; a profile switcher a
 `apps/web/src/components/chart/ChartHeader.browser.test.ts`:
 
 ```ts
+import '../../styles/global.css';
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -7315,7 +7544,7 @@ type Props = { profile: Profile | null; profiles: readonly Profile[]; keeps: boo
 let { profile, profiles, keeps }: Props = $props();
 </script>
 
-<nav class="top" aria-label="Site">
+<nav class="chart-top" aria-label="Site">
   <a class="brand" href="/" aria-label="yuhd, home">
     <svg viewBox="0 0 30 38" fill="none" aria-hidden="true">
       <line x1="15" y1="1" x2="15" y2="37" stroke="currentColor" stroke-width="1.4"></line>
@@ -7330,7 +7559,7 @@ let { profile, profiles, keeps }: Props = $props();
 </nav>
 
 <style>
-  .top {
+  .chart-top {
     position: absolute;
     z-index: 5;
     top: 22px;
@@ -7370,7 +7599,7 @@ let { profile, profiles, keeps }: Props = $props();
   }
 
   @media (max-width: 860px) {
-    .top {
+    .chart-top {
       gap: 18px;
       font-size: 16px;
     }
@@ -7428,7 +7657,7 @@ function openConventions(event: MouseEvent): void {
 
 <div class="who" class:day={daylight}>
   <h1 class="name" data-sky-text>{name}</h1>
-  {#if birthLine}<p class="confirm" data-sky-text>{birthLine}</p>{/if}
+  {#if birthLine}<p class="birth-line" data-sky-text>{birthLine}</p>{/if}
   {#if conventionsLong}
     <p class="conv" data-sky-text>
       <span class="long">{conventionsLong}</span><span class="short">{conventionsShort}</span> ·
@@ -7469,7 +7698,7 @@ function openConventions(event: MouseEvent): void {
     overflow-wrap: anywhere;
   }
 
-  .confirm {
+  .birth-line {
     margin: 14px 0 0;
     font-size: clamp(18px, 1.4vw, 21px);
     font-style: italic;
@@ -7521,7 +7750,7 @@ function openConventions(event: MouseEvent): void {
       right: var(--gutter);
     }
 
-    .confirm {
+    .birth-line {
       margin-top: 10px;
       font-size: 17px;
     }
@@ -7559,10 +7788,10 @@ Spec §5.1: hairline threads run from every placement up to its body in the sky.
 - Test: `apps/web/src/lib/chart/threads.test.ts`, `apps/web/src/components/chart/Threads.browser.test.ts`
 
 **Interfaces:**
-- Consumes: `Point` (Task 4); `EclipticPositions` (Task 4); `SKY_BODIES`, `SkyBody` (Task 3); `theBody` (Task 4); `selectBody` (Task 9). Reads the page's marks: `[data-thread="reading"]` (Task 14), `[data-lit]` with optional `[data-lit-edge="top"]` (Tasks 9–11), `[data-sky-tag]`, `[data-sky-text]` (Tasks 13, 17).
+- Consumes: `Point` (Task 4); `EclipticPositions` (Task 4); `SKY_BODIES`, `SkyBody` (Task 3); `theBody` (Task 4); `textHoles`, `Hole` (Task 13); `selectBody` (Task 9). Reads the page's marks: `[data-thread="reading"]` (Task 14), `[data-lit]` with optional `[data-lit-edge="top"]` (Tasks 9–11), `[data-sky-tag]`, `[data-sky-text]` (Tasks 13, 17).
 - Produces:
   - `threads.ts`: `Thread = { from: Point; strong: boolean; d: string }`; `threadPath(from: Point, to: Point, options: { phone: boolean; strong: boolean; firstTop: number | null }): string`.
-  - `ThreadsLayer.svelte` props `{ hero: HTMLElement | null; marker: Point | null; bandDot: Point | null; bandShown: boolean; phone: boolean; still: boolean; paused: boolean; redraw: unknown }`. Marks: `[data-thread-path]`, `[data-pulse]`, `#thread-parts rect` holes.
+  - `ThreadsLayer.svelte` props `{ hero: HTMLElement | null; marker: Point | null; bandDot: Point | null; bandShown: boolean; phone: boolean; still: boolean; paused: boolean; redraw: unknown }`. Marks: `svg.chart-threads` over the viewport (sized from `document.documentElement`'s client box, so its `viewBox` matches what it covers), `[data-thread-path]`, `[data-pulse]`, `#thread-parts rect` holes.
   - `SkyBand.svelte` props `{ positions: EclipticPositions | null; selected: SkyBody; shown: boolean; width: number; phone: boolean; onselect: (body: SkyBody) => void; dot?: Point | null (bindable, where band threads end) }`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -7590,6 +7819,7 @@ describe('threadPath', () => {
 `apps/web/src/components/chart/Threads.browser.test.ts`:
 
 ```ts
+import '../../styles/global.css';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { eclipticPositions, skyRequest } from '../../lib/chart/birth-sky';
@@ -7822,6 +8052,7 @@ $effect(() => {
 <script lang="ts">
 import { onMount } from 'svelte';
 import type { Point } from '../../lib/chart/sky-view';
+import { type Hole, textHoles } from '../../lib/chart/text-holes';
 import { type Thread, threadPath } from '../../lib/chart/threads';
 
 type Props = {
@@ -7836,11 +8067,10 @@ type Props = {
 };
 let { hero, marker, bandDot, bandShown, phone, still, paused, redraw }: Props = $props();
 
-type Hole = { x: number; y: number; width: number; height: number };
 let svg = $state<SVGSVGElement | null>(null);
-let threads = $state<Thread[]>([]);
-let holes = $state<Hole[]>([]);
-let view = $state({ width: 0, height: 0 });
+let threads = $state.raw<Thread[]>([]);
+let holes = $state.raw<Hole[]>([]);
+let view = $state.raw({ width: 0, height: 0 });
 let frame = 0;
 
 function target(): Point | null {
@@ -7851,7 +8081,7 @@ function target(): Point | null {
 
 function draw(): void {
   frame = 0;
-  view = { width: innerWidth, height: innerHeight };
+  view = { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight };
   const to = target();
   if (!to) {
     threads = [];
@@ -7878,9 +8108,7 @@ function draw(): void {
       strong: s.strong,
       d: threadPath({ x: s.x, y: s.y }, to, { phone, strong: s.strong, firstTop }),
     }));
-  holes = [...document.querySelectorAll('[data-sky-tag], [data-sky-text]')].flatMap((node) =>
-    [...node.getClientRects()].map((r) => ({ x: r.left - 10, y: r.top - 4, width: r.width + 20, height: r.height + 8 })),
-  );
+  holes = textHoles(document.querySelectorAll('[data-sky-tag], [data-sky-text]'));
 }
 
 function schedule(): void {
@@ -7913,7 +8141,7 @@ $effect(() => {
 });
 </script>
 
-<svg bind:this={svg} class="threads" viewBox={`0 0 ${view.width} ${view.height}`} aria-hidden="true">
+<svg bind:this={svg} class="chart-threads" viewBox={`0 0 ${view.width} ${view.height}`} aria-hidden="true">
   <defs>
     <filter id="thread-feather" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="6" /></filter>
     <mask id="thread-parts" maskUnits="userSpaceOnUse" x="0" y="0" width={view.width} height={view.height}>
@@ -7936,12 +8164,12 @@ $effect(() => {
 </svg>
 
 <style>
-  .threads {
+  .chart-threads {
     position: fixed;
     z-index: 4;
     inset: 0;
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
   }
 </style>
@@ -7957,10 +8185,10 @@ Expected: PASS on node, chromium and webkit.
 ```bash
 pnpm lint && pnpm --filter @yuhd/web check
 git add apps/web/src/lib/chart/threads.ts apps/web/src/lib/chart/threads.test.ts apps/web/src/components/chart/ThreadsLayer.svelte apps/web/src/components/chart/SkyBand.svelte apps/web/src/components/chart/Threads.browser.test.ts
-git commit -m "feat(web): threads from every lit placement to the sky, and the sky band" -m "Hairline threads run from each reading and each lit placement in the charts up to the selected body, parting around the words on the sky instead of running through them, with a pulse travelling up each reading's thread. Once the sky is scrolled past, a thin band of the Sun's path with every body on it stays at the top and the threads end there; on phones a stacked reading's thread climbs its column's edge first." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "feat(web): threads from every lit placement to the sky, and the sky band" -m "Hairline threads run from each reading and each lit placement in the charts up to the selected body, parting around the words on the sky instead of running through them, with a pulse traveling up each reading's thread. Once the sky is scrolled past, a thin band of the Sun's path with every body on it stays at the top and the threads end there; on phones a stacked reading's thread climbs its column's edge first." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
-Update Stage 2 **Status** to Complete.
+> **Controller only, after the stage's last review passes (not part of any task or its commit):** set Stage 2's **Status** to Complete in this plan.
 
 ---
 
@@ -7969,7 +8197,7 @@ Update Stage 2 **Status** to Complete.
 **Goal:** `/chart#<profile-id>` assembled from Stage 2's parts: opens a profile, computes or recomputes its chart, lights one body everywhere, switches vargas and conventions, survives the engine failing, follows other tabs, works in a window that cannot keep anything, and is reachable from the home page and `/profiles`.
 **Success Criteria:** the four component tests spec §8 names pass on Chromium and WebKit, with the page's open, recompute, failure, missing and can't-keep tests.
 **Tests:** `pnpm --filter @yuhd/web exec vitest run --project browser src/components/chart src/components/profiles`.
-**Status:** Not Started
+**Status:** Complete
 
 ### Task 19: The /chart page: open, compute, light, fail and try again
 
@@ -7984,7 +8212,7 @@ Spec §2.3 (one engine client per page, started lazily; a plain message and "Try
 - Consumes: everything in Stages 1 and 2.
 - Produces:
   - `ChartPage.svelte` props `{ openStore?: () => Promise<ProfileStore>; engine?: EngineHandle; engineVersion?: string; now?: () => Date; still?: boolean; hash?: () => string; afterLoad?: () => Promise<void>; download?: (name: string, text: string) => void }` (defaults: the device store, the shipped engine, `ENGINE_VERSION`, the clock, `?still` or reduced motion, `location.hash`, the window `load` event, a file download).
-  - `EngineFailure.svelte` props `{ title: string; message: string; keeps: boolean; onretry: () => void }` (the page's one Ember action in that state).
+  - `EngineFailure.svelte` props `{ title: string; message: string; keeps: boolean; onretry: () => void }` (the page's one Ember action in that state, drawn with the site's own Ember pill, `global.css`'s `.go`).
   - `/chart` in the offline precache; `.island { min-height: 100svh }` in `global.css`.
 
 - [ ] **Step 1: Write the failing page tests**
@@ -7992,6 +8220,7 @@ Spec §2.3 (one engine client per page, started lazily; a plain message and "Try
 `apps/web/src/components/chart/ChartPage.browser.test.ts`:
 
 ```ts
+import '../../styles/global.css';
 import { EngineError } from '@yuhd/engine/worker';
 import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -8125,6 +8354,18 @@ describe('the chart page', () => {
     await expect.element(page.getByRole('link', { name: 'Read your sky' })).toHaveAttribute('href', '/#yours');
   });
 
+  it("says so in a plain sentence when the browser won't remember a setting, and the chart stays", async () => {
+    const store = await storeWith([profileOf(EXACT)], { refuseSettings: true });
+    await openPage(profileOf(EXACT), { store });
+    await expect.element(chartHeading('Human Design')).toBeVisible();
+    await expect.element(page.getByText("This browser didn't let the page remember which chart you opened.")).toBeVisible();
+    await page.getByRole('button', { name: 'North Indian' }).click();
+    await expect.element(page.getByRole('button', { name: 'North Indian' })).toHaveAttribute('aria-pressed', 'true');
+    await expect
+      .element(page.getByText("This browser didn't let the page remember that chart style. It lasts until you close the page."))
+      .toBeVisible();
+  });
+
   it("in a window that can't keep anything, says so and offers the chart as a file", async () => {
     const download = vi.fn();
     const store = await storeWith([profileOf(EXACT)], { persistent: false });
@@ -8155,11 +8396,11 @@ let { title, message, keeps, onretry }: Props = $props();
 
 <section class="failed" aria-labelledby="failed-title">
   <h2 id="failed-title" class="title">{title}</h2>
-  <p class="why" role="alert">
+  <p class="failed-why" role="alert">
     {message}
     {keeps ? 'Your birth details are kept on this device.' : 'Your birth details are still here for this visit.'}
   </p>
-  <button class="ember" type="button" onclick={onretry}>
+  <button class="go" type="button" onclick={onretry}>
     Try again
     <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
       <path d="M4 10h11M11 5.5 15.5 10 11 14.5" fill="none" stroke="currentColor" stroke-width="1.8" />
@@ -8180,38 +8421,10 @@ let { title, message, keeps, onretry }: Props = $props();
     line-height: 1.05;
   }
 
-  .why {
+  .failed-why {
     max-width: 52ch;
     margin: 14px 0 26px;
     color: var(--ink-2);
-  }
-
-  .ember {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 11px 26px 13px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--ember);
-    box-shadow: 0 8px 24px -10px rgb(242 166 90 / 0.6);
-    font: inherit;
-    font-size: 22px;
-    font-weight: 520;
-    color: var(--ember-ink);
-    cursor: pointer;
-    transition:
-      transform 0.25s var(--ease-out),
-      background 0.25s var(--ease-out);
-  }
-
-  .ember:hover {
-    background: var(--ember-hover);
-    transform: translateY(-1px);
-  }
-
-  .ember:active {
-    transform: translateY(1px);
   }
 </style>
 ```
@@ -8322,10 +8535,10 @@ let style = $state<ChartStyle>('south');
 let busy = $state(false);
 let conventionsOpen = $state(false);
 let pan = $state(0);
-let view = $state({ width: innerWidth, height: innerHeight });
+let view = $state.raw({ width: document.documentElement.clientWidth, height: innerHeight });
 let hidden = $state(false);
-let marker = $state<Point | null>(null);
-let bandDot = $state<Point | null>(null);
+let marker = $state.raw<Point | null>(null);
+let bandDot = $state.raw<Point | null>(null);
 let bandShown = $state(false);
 let hero = $state<HTMLElement | null>(null);
 
@@ -8379,6 +8592,7 @@ async function remember(source: ProfileStore, found: Profile): Promise<void> {
     await source.setSetting('activeProfile', found.id);
   } catch (error) {
     console.warn('yuhd: the open profile and the chart style could not be remembered', error);
+    notice = "This browser didn't let the page remember which chart you opened.";
   }
 }
 
@@ -8494,6 +8708,7 @@ async function setStyle(next: ChartStyle): Promise<void> {
     await store?.setSetting('jyotishStyle', next);
   } catch (error) {
     console.warn('yuhd: the chart style could not be remembered', error);
+    notice = "This browser didn't let the page remember that chart style. It lasts until you close the page.";
   }
 }
 
@@ -8519,8 +8734,10 @@ onMount(() => {
   hidden = document.hidden;
   let frame = 0;
   const resize = (): void => {
-    // A phone's toolbar changes the height on scroll; only a new width moves the sky.
-    if (innerWidth !== view.width) view = { width: innerWidth, height: innerHeight };
+    // The sky is as wide as the page without its scrollbar, as the mockup's frame() measures it; a phone's toolbar
+    // changes the height on scroll, so only a new width moves the sky.
+    const width = document.documentElement.clientWidth;
+    if (width !== view.width) view = { width, height: innerHeight };
   };
   const scroll = (): void => {
     if (frame) return;
@@ -8630,7 +8847,7 @@ onMount(() => {
               <h2 id="jy-title" class="title">Jyotish</h2>
               <p class="meta">{metas.jyotish}</p>
             </div>
-            <div class="controls">
+            <div class="jy-controls">
               <div class="seg" role="group" aria-label="Divisional chart">
                 {#each VARGAS as v (v)}
                   <button type="button" aria-pressed={varga === v} onclick={() => (varga = v)}>{v.toUpperCase()}</button>
@@ -8784,7 +9001,7 @@ onMount(() => {
     top: 76px;
   }
 
-  .controls {
+  .jy-controls {
     display: flex;
     flex-wrap: wrap;
     gap: 10px 36px;
@@ -8877,19 +9094,19 @@ const PAGES: Readonly<Record<string, string>> = {
 
 - [ ] **Step 6: Run the tests to see them pass**
 
-Run: `pnpm --filter @yuhd/web exec vitest run --project browser src/components/chart && pnpm --filter @yuhd/web exec vitest run --project node scripts/precache.test.ts`
-Expected: PASS on chromium and webkit; the precache test passes.
+Run: `pnpm --filter @yuhd/web exec vitest run --project browser src/components/chart && pnpm --filter @yuhd/web exec vitest run --project node scripts/precache.test.ts src/components/chart/chart-classes.test.ts`
+Expected: PASS on chromium and webkit; the precache test and the class guard pass.
 
 - [ ] **Step 7: Build, look, lint, check, commit**
 
-Run: `pnpm lint && pnpm --filter @yuhd/engine build && pnpm --filter @yuhd/web build`
-Expected: 0 lint warnings, check 0/0, build passes; postbuild reports the island's inline hashes and no problems.
+Run: `pnpm lint && pnpm --filter @yuhd/engine build && pnpm --filter @yuhd/web check && pnpm --filter @yuhd/web build`
+Expected: 0 lint warnings; check 0/0 (astro check, then svelte-check with `--fail-on-warnings`); build passes; postbuild reports the island's inline hashes and no problems.
 
 Run `pnpm --filter @yuhd/web exec wrangler dev --port 4420 --ip 127.0.0.1`, enter a birth on `/`, confirm, and open `http://localhost:4420/chart#<the id from /profiles>` at 1440 × 900 and 390 × 844 beside `docs/design/3a-chart/chart.html`: the first viewport (sky about two thirds high, name and lines top left, the switcher top right, three readings, the body row), the band and threads on scroll, the three charts with their facts, the now strip, the conventions panel. Check the browser console: no CSP report and no error. Open `?still`: nothing moves. Stop the server.
 
 ```bash
 git add apps/web/src/components/chart/ChartPage.svelte apps/web/src/components/chart/ChartPage.browser.test.ts apps/web/src/components/chart/EngineFailure.svelte apps/web/src/pages/chart.astro apps/web/src/styles/global.css apps/web/scripts/precache.ts apps/web/scripts/precache.test.ts
-git commit -m "feat(web): the chart page, one body lit across the sky and three charts" -m "The page opens a profile from its fragment or the active one, computes a chart the home page saved without one, recomputes one an older engine made and says so, and draws the sky, the three readings, the now strip, the three charts with their facts and the conventions panel, all lit by one selected body. When the engine cannot start it says so plainly, keeps the birth details and tries again with a fresh engine. The engine's downloads wait for the page to load, the page is precached for offline, and the island fills the first screen so nothing jumps." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "feat(web): the chart page, one body lit across the sky and three charts" -m "The page opens a profile from its fragment or the active one, computes a chart the home page saved without one, recomputes one an older engine made and says so, and draws the sky, the three readings, the now strip, the three charts with their facts and the conventions panel, all lit by one selected body. When the engine cannot start it says so plainly, keeps the birth details and tries again with a fresh engine; when the browser will not remember a setting, one plain sentence says so. The engine's downloads wait for the page to load, the page is precached for offline, and the island fills the first screen so nothing jumps." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ### Task 20: Profiles on /chart: switching, tabs in step, and the can't-keep window
@@ -8909,6 +9126,7 @@ Spec §4.1 (the profile switcher), §6.7 (a `BroadcastChannel` keeps open tabs i
 `apps/web/src/components/chart/ChartPage.profiles.browser.test.ts`:
 
 ```ts
+import '../../styles/global.css';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -9058,6 +9276,7 @@ async function refreshProfiles(): Promise<void> {
     if (conventionsChanged && fresh.envelope) void refreshNow({ ...fresh, envelope: fresh.envelope }, false);
   } catch (error) {
     console.warn('yuhd: another tab changed the profiles and this one could not catch up', error);
+    notice = "Another tab changed your profiles, and this page couldn't catch up. Reload to see the change.";
   }
 }
 
@@ -9225,7 +9444,7 @@ git add apps/web/src/pages/index.astro apps/web/src/scripts/home.ts apps/web/src
 git commit -m "feat(web): open my charts from the home page and from each profile" -m "A confirmed birth now leads straight to its charts, from the kept row and from the returning visitor's line, and each profile on /profiles links to its own. In a window that cannot keep anything the home page's link carries the birth details in the fragment, since no other page could find them." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
-Update Stage 3 **Status** to Complete.
+> **Controller only, after the stage's last review passes (not part of any task or its commit):** set Stage 3's **Status** to Complete in this plan.
 
 ---
 
@@ -9234,19 +9453,22 @@ Update Stage 3 **Status** to Complete.
 **Goal:** spec §8 for the chart page: end to end on phones and desktops, accessibility, Lighthouse with a seeded profile, and smooth motion under a 4× slower CPU; plus Part 1's carried `/profiles` and `/` fixes.
 **Success Criteria:** e2e passes in all three projects; axe finds nothing serious on any page, `/profiles` and `/chart` included with a profile in them; Lighthouse holds `/` and `/chart` at performance 0.9 and every page at accessibility 0.95; the frame-time test passes.
 **Tests:** `pnpm --filter @yuhd/web e2e`, `pnpm --filter @yuhd/web lighthouse`.
-**Status:** Not Started
+**Status:** Complete
 
 ### Task 22: End to end on phones and desktops
 
 Spec §8.1: birth details, confirm, chart, reload, offline, at phone and desktop sizes, against the built site on its own port; keyboard-only runs through the chart page. Spec §8.2: the landing page never loads the engine. Part 1's deferred note: that check listened on the page, so it missed requests a service worker makes; it now listens on the browser context.
 
 **Files:**
-- Create: `apps/web/lighthouse/seed-profile.json`, `apps/web/e2e/chart.spec.ts`
+- Create: `apps/web/lighthouse/seed-profile.json`, `apps/web/lighthouse/seed-device.ts`, `apps/web/e2e/chart.spec.ts`
 - Modify: `apps/web/e2e/helpers.ts`, `apps/web/e2e/home.spec.ts`, `apps/web/e2e/head.spec.ts`
 
 **Interfaces:**
 - Consumes: the built site (`apps/web/dist`) served by `wrangler dev` on 4417; `apps/web/src/lib/chart/fixtures/exact.json`.
-- Produces: `SEED_ID`, `seedRecord(): Record<string, unknown>`, `seedProfile(page: Page): Promise<void>` in `e2e/helpers.ts` (one synthetic Tokyo profile with its saved chart, made the active profile); `apps/web/lighthouse/seed-profile.json` (shared with Task 23's Lighthouse seed).
+- Produces:
+  - `apps/web/lighthouse/seed-device.ts`, the one seeding module the e2e helpers and Task 23's Lighthouse seed share: `SEED_ID`; `SeedRecord = { id: string } & Record<string, unknown>`; `seedRecord(): SeedRecord` (one synthetic Tokyo profile with its saved chart); `putSeed(record: SeedRecord): Promise<void>` (runs in the page: keeps the record in the site's IndexedDB as the active profile; self-contained, so `evaluate` can send it).
+  - `e2e/helpers.ts`: `seedProfile(page: Page): Promise<void>`, and `SEED_ID` re-exported.
+  - `apps/web/lighthouse/seed-profile.json`.
 
 - [ ] **Step 1: Write the seed profile**
 
@@ -9277,45 +9499,71 @@ Spec §8.1: birth details, confirm, chart, reload, offline, at phone and desktop
 }
 ```
 
-- [ ] **Step 2: Add the seeding helper**
+- [ ] **Step 2: Write the seeding module and the helper**
 
-Append to `apps/web/e2e/helpers.ts` (and add `import { readFileSync } from 'node:fs';` at the top):
+`apps/web/lighthouse/seed-device.ts` (Playwright imports it from the e2e helpers; Task 23's `seed.cjs` imports it too, with Node stripping its types):
 
 ```ts
+import { readFileSync } from 'node:fs';
+
+/** The seed profile's ID: `/chart#<SEED_ID>` opens it. */
 export const SEED_ID = '00000000-0000-4000-8000-000000000001';
 
-/** A synthetic Tokyo profile with the chart this engine computes for it, as Lighthouse's seed uses. */
-export function seedRecord(): Record<string, unknown> {
-  const profile = JSON.parse(readFileSync(new URL('../lighthouse/seed-profile.json', import.meta.url), 'utf8'));
-  const envelope = JSON.parse(readFileSync(new URL('../src/lib/chart/fixtures/exact.json', import.meta.url), 'utf8'));
-  return { ...profile, envelope };
+export type SeedRecord = { id: string } & Record<string, unknown>;
+
+/** The synthetic Tokyo profile in seed-profile.json, with the chart this engine computes for it (the exact fixture). */
+export function seedRecord(): SeedRecord {
+  const profile: unknown = JSON.parse(readFileSync(new URL('./seed-profile.json', import.meta.url), 'utf8'));
+  const envelope: unknown = JSON.parse(
+    readFileSync(new URL('../src/lib/chart/fixtures/exact.json', import.meta.url), 'utf8'),
+  );
+  if (typeof profile !== 'object' || profile === null || !('id' in profile) || profile.id !== SEED_ID) {
+    throw new Error(`lighthouse/seed-profile.json should hold the profile ${SEED_ID}`);
+  }
+  return { ...profile, id: SEED_ID, envelope };
 }
 
+/**
+ * Keeps a record in the site's IndexedDB as the active profile. It runs in the page, sent by Playwright's or
+ * puppeteer's `evaluate`, so it uses nothing from this module.
+ */
+export function putSeed(record: SeedRecord): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const open = indexedDB.open('yuhd', 1);
+    open.onupgradeneeded = () => {
+      open.result.createObjectStore('profiles', { keyPath: 'id' });
+      open.result.createObjectStore('settings');
+    };
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const transaction = open.result.transaction(['profiles', 'settings'], 'readwrite');
+      transaction.objectStore('profiles').put(record);
+      transaction.objectStore('settings').put(record.id, 'activeProfile');
+      transaction.oncomplete = () => {
+        open.result.close();
+        resolve();
+      };
+      transaction.onerror = () => reject(transaction.error);
+    };
+  });
+}
+```
+
+In `apps/web/e2e/helpers.ts`, add at the top, after the `@playwright/test` import:
+
+```ts
+import { putSeed, seedRecord } from '../lighthouse/seed-device';
+
+export { SEED_ID } from '../lighthouse/seed-device';
+```
+
+and append:
+
+```ts
 /** Keeps the seed profile in the site's IndexedDB, as the active profile, before a test opens a page. */
 export async function seedProfile(page: Page): Promise<void> {
   await page.goto('/gone');
-  await page.evaluate(
-    (record) =>
-      new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open('yuhd', 1);
-        open.onupgradeneeded = () => {
-          open.result.createObjectStore('profiles', { keyPath: 'id' });
-          open.result.createObjectStore('settings');
-        };
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const transaction = open.result.transaction(['profiles', 'settings'], 'readwrite');
-          transaction.objectStore('profiles').put(record);
-          transaction.objectStore('settings').put(record['id'], 'activeProfile');
-          transaction.oncomplete = () => {
-            open.result.close();
-            resolve();
-          };
-          transaction.onerror = () => reject(transaction.error);
-        };
-      }),
-    seedRecord(),
-  );
+  await page.evaluate(putSeed, seedRecord());
 }
 ```
 
@@ -9467,7 +9715,7 @@ Expected: every test passes in its projects (desktop-chromium, phone-webkit, pho
 
 ```bash
 pnpm lint && pnpm --filter @yuhd/web check
-git add apps/web/lighthouse/seed-profile.json apps/web/e2e
+git add apps/web/lighthouse/seed-profile.json apps/web/lighthouse/seed-device.ts apps/web/e2e
 git commit -m "test(web): the chart page end to end on phones and desktops" -m "From the home form to a confirmed birth, its chart, a reload and offline; a window that cannot keep anything still shows the chart and exports it; the page runs under the real CSP without a violation; the keyboard alone lights bodies, switches the divisional chart and changes a convention. The landing page's no-engine check now listens on the browser context, so a service worker's requests count too." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
@@ -9477,10 +9725,10 @@ Spec §8.1–8.2: axe on every page; Lighthouse (mobile) performance at least 0.
 
 **Files:**
 - Create: `apps/web/lighthouse/seed.cjs`, `apps/web/lighthouserc.seeded.json`
-- Modify: `apps/web/lighthouserc.json`, `apps/web/package.json`, `apps/web/e2e/a11y.spec.ts`, `apps/web/src/pages/profiles.astro`, `apps/web/src/pages/index.astro`, `apps/web/src/styles/global.css`, `.gitignore`, `.github/workflows/site.yml`
+- Modify: `apps/web/lighthouserc.json`, `apps/web/package.json`, `apps/web/scripts/lighthouse.ts`, `apps/web/e2e/a11y.spec.ts`, `apps/web/src/pages/profiles.astro`, `apps/web/src/pages/index.astro`, `apps/web/src/styles/global.css`, `.gitignore`, `.github/workflows/site.yml`, `pnpm-lock.yaml`
 
 **Interfaces:**
-- Consumes: `apps/web/lighthouse/seed-profile.json`, `SEED_ID`, `seedProfile` (Task 22); `.island` (Task 19).
+- Consumes: `seedRecord`, `putSeed` (`apps/web/lighthouse/seed-device.ts`, Task 22); `SEED_ID`, `seedProfile` (Task 22); `.island` (Task 19).
 - Produces: `pnpm --filter @yuhd/web lighthouse` runs both configs; reports in `apps/web/.lighthouseci/` and `apps/web/.lighthouseci-seeded/`.
 
 - [ ] **Step 1: Seed /profiles and /chart before axe**
@@ -9545,41 +9793,16 @@ pnpm --filter @yuhd/web add -D -E puppeteer-core@26.3.0
 `apps/web/lighthouse/seed.cjs`:
 
 ```js
-const { readFileSync } = require('node:fs');
-const path = require('node:path');
-
-const profile = JSON.parse(readFileSync(path.join(__dirname, 'seed-profile.json'), 'utf8'));
-const envelope = JSON.parse(readFileSync(path.join(__dirname, '../src/lib/chart/fixtures/exact.json'), 'utf8'));
-
 /**
  * Lighthouse CI runs this before auditing each URL: it keeps one synthetic profile, with the chart this engine
  * computes for it, in the site's IndexedDB, so /profiles and /chart are measured as a returning visitor sees them.
+ * The seeding is the e2e tests' own (seed-device.ts, Task 22); Node strips its types on import.
  */
 module.exports = async (browser, context) => {
+  const { putSeed, seedRecord } = await import('./seed-device.ts');
   const page = await browser.newPage();
   await page.goto(new URL('/gone', context.url).href);
-  await page.evaluate(
-    (record) =>
-      new Promise((resolve, reject) => {
-        const open = indexedDB.open('yuhd', 1);
-        open.onupgradeneeded = () => {
-          open.result.createObjectStore('profiles', { keyPath: 'id' });
-          open.result.createObjectStore('settings');
-        };
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const transaction = open.result.transaction(['profiles', 'settings'], 'readwrite');
-          transaction.objectStore('profiles').put(record);
-          transaction.objectStore('settings').put(record.id, 'activeProfile');
-          transaction.oncomplete = () => {
-            open.result.close();
-            resolve();
-          };
-          transaction.onerror = () => reject(transaction.error);
-        };
-      }),
-    { ...profile, envelope },
-  );
+  await page.evaluate(putSeed, seedRecord());
   await page.close();
 };
 ```
@@ -9646,20 +9869,126 @@ git commit -m "test(web): Lighthouse and axe measure /profiles and /chart with a
 
 Spec §8.2: chart animation holds a smooth frame rate under 4× CPU slowdown, measured with a performance trace of `/chart`. The test throttles a phone-sized Chromium, records a trace (kept with the test results for DevTools), and measures frame intervals while the stardust gathers, the threads redraw and the page scrolls. Smooth means a median frame at 60 Hz (≤ 17.5 ms) and at most one dropped frame at the 95th percentile (≤ 34 ms).
 
+"4× slower" is measured from the reference desktop, as Part 1's ruling R18 does for Lighthouse: GitHub's runner is already about 2.65× slower than it, so a fixed `rate: 4` there would test a phone ten times slower. The test first times a fixed piece of JavaScript in the page, unthrottled, and throttles by 4 × (reference time ÷ measured time), clamped to [1, 8]; the 17.5 and 34 ms thresholds stay as they are.
+
 **Files:**
-- Create: `apps/web/e2e/chart-motion.spec.ts`
-- Modify: whichever chart components the trace shows are slow (Step 3)
+- Create: `apps/web/scripts/cpu-calibration.ts`, `apps/web/e2e/chart-motion.spec.ts`
+- Modify: whichever chart components the trace shows are slow (Step 4)
+- Test: `apps/web/scripts/cpu-calibration.test.ts`
 
 **Interfaces:**
-- Consumes: `SEED_ID`, `seedProfile` (Task 22).
-- Produces: the trace at `apps/web/test-results/<test>/chart-trace.json` on every run.
+- Consumes: `SEED_ID`, `seedProfile` (Task 22); `PHONE_SLOWDOWN` (`apps/web/scripts/lighthouse.ts`, on `main`).
+- Produces:
+  - `scripts/cpu-calibration.ts`: `WORKLOAD_ROUNDS = 6_000_000`; `REFERENCE_WORKLOAD_MS` (the workload's median on the reference desktop, recorded at implementation); `timeWorkload(rounds: number): number` (self-contained, for `page.evaluate`; the median of five runs in ms); `throttleRate(measuredMs: number): number` (4 × reference ÷ measured, clamped to [1, 8], two decimals; throws on a time that is not finite and positive).
+  - The trace at `apps/web/test-results/<test>/chart-trace.json` on every run.
 
-- [ ] **Step 1: Write the test**
+- [ ] **Step 1: Calibrate the throttle to the machine**
+
+`apps/web/scripts/cpu-calibration.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { REFERENCE_WORKLOAD_MS, throttleRate, timeWorkload } from './cpu-calibration.ts';
+import { PHONE_SLOWDOWN } from './lighthouse.ts';
+
+describe('throttleRate', () => {
+  it('slows the reference desktop by the phone slowdown', () => {
+    expect(throttleRate(REFERENCE_WORKLOAD_MS)).toBe(PHONE_SLOWDOWN);
+  });
+
+  it('slows a runner 2.65 times slower than the reference by 1.51, so both run like the same phone', () => {
+    expect(throttleRate(REFERENCE_WORKLOAD_MS * 2.65)).toBe(1.51);
+  });
+
+  it('never speeds up a machine slower than the reference phone', () => {
+    expect(throttleRate(REFERENCE_WORKLOAD_MS * 8)).toBe(1);
+  });
+
+  it('caps the slowdown for a machine much faster than the reference', () => {
+    expect(throttleRate(REFERENCE_WORKLOAD_MS / 4)).toBe(PHONE_SLOWDOWN * 2);
+  });
+
+  it('fails fast when the workload gave no usable time', () => {
+    expect(() => throttleRate(Number.NaN)).toThrow(/no usable time/);
+  });
+});
+
+describe('timeWorkload', () => {
+  it('times the work in milliseconds', () => {
+    expect(timeWorkload(10_000)).toBeGreaterThanOrEqual(0);
+  });
+});
+```
+
+Run: `pnpm --filter @yuhd/web exec vitest run --project node scripts/cpu-calibration.test.ts`
+Expected: FAIL, `./cpu-calibration.ts` not found.
+
+`apps/web/scripts/cpu-calibration.ts`:
+
+```ts
+import { PHONE_SLOWDOWN } from './lighthouse.ts';
+
+/** Rounds of the workload: about 42 ms on the reference desktop, long enough to time and short enough to repeat. */
+export const WORKLOAD_ROUNDS = 6_000_000;
+/** The workload's median in headless Chromium on the reference desktop (Apple M5 Pro), measured 2026-12-18. */
+export const REFERENCE_WORKLOAD_MS = 42;
+
+/**
+ * A fixed piece of JavaScript work, run five times; the median time in milliseconds. It is self-contained, so
+ * Playwright can send it to the page with `page.evaluate`.
+ */
+export function timeWorkload(rounds: number): number {
+  const times: number[] = [];
+  let sink = 0;
+  for (let run = 0; run < 5; run += 1) {
+    const start = performance.now();
+    let x = 0;
+    for (let i = 0; i < rounds; i += 1) x = (x + Math.sqrt(i) * Math.sin(i)) % 1000003;
+    times.push(performance.now() - start);
+    sink += x;
+  }
+  times.sort((a, b) => a - b);
+  // The sum is read, so no engine can drop the loop as dead code.
+  return (times[2] ?? Number.NaN) + (sink === Number.POSITIVE_INFINITY ? 1 : 0);
+}
+
+/** The CPU throttling rate that makes this machine run like the reference phone (Part 1 ruling R18, for frames). */
+export function throttleRate(measuredMs: number): number {
+  if (!Number.isFinite(measuredMs) || measuredMs <= 0) {
+    throw new Error(`The CPU workload gave no usable time (got ${measuredMs} ms)`);
+  }
+  const rate = (PHONE_SLOWDOWN * REFERENCE_WORKLOAD_MS) / measuredMs;
+  return Math.round(Math.min(PHONE_SLOWDOWN * 2, Math.max(1, rate)) * 100) / 100;
+}
+```
+
+Run: `pnpm --filter @yuhd/web exec vitest run --project node scripts/cpu-calibration.test.ts`
+Expected: PASS, six tests.
+
+Record the reference time. On the reference desktop (the Apple M5 Pro that `REFERENCE_BENCHMARK` in `scripts/lighthouse.ts` was measured on), time the workload five times in headless Chromium:
+
+```bash
+pnpm --filter @yuhd/web exec node --input-type=module -e "
+import { chromium } from '@playwright/test';
+import { timeWorkload, WORKLOAD_ROUNDS } from './scripts/cpu-calibration.ts';
+const browser = await chromium.launch();
+const page = await browser.newPage();
+const runs = [];
+for (let i = 0; i < 5; i += 1) runs.push(await page.evaluate(timeWorkload, WORKLOAD_ROUNDS));
+console.log(runs.map((ms) => ms.toFixed(1)).join(' '));
+await browser.close();
+"
+```
+
+Set `REFERENCE_WORKLOAD_MS` to the middle value, rounded to a whole millisecond, and its comment's date to the day you measured. The plan's 42 was measured this way on 2026-12-18 (41.0 to 43.6 ms across runs). On any other machine, keep 42: the constant describes the reference desktop, not the machine at hand.
+
+- [ ] **Step 2: Write the test**
 
 `apps/web/e2e/chart-motion.spec.ts`:
 
 ```ts
 import { expect, test } from '@playwright/test';
+import { REFERENCE_WORKLOAD_MS, throttleRate, timeWorkload, WORKLOAD_ROUNDS } from '../scripts/cpu-calibration';
 import { SEED_ID, seedProfile } from './helpers';
 
 /** Spec 8.2: the chart's animation holds a smooth frame rate with the CPU four times slower, measured with a trace. */
@@ -9667,8 +9996,15 @@ test('the chart moves smoothly with the CPU four times slower', async ({ page, b
   test.skip(info.project.name !== 'phone-chromium', 'CPU throttling and tracing are Chromium-only; a phone is the target');
   test.setTimeout(120_000);
   await seedProfile(page);
+  // Four times slower than the reference desktop, whatever this machine is (Part 1 ruling R18).
+  const measured = await page.evaluate(timeWorkload, WORKLOAD_ROUNDS);
+  const rate = throttleRate(measured);
+  info.annotations.push({
+    type: 'cpu',
+    description: `workload ${measured.toFixed(1)} ms here, ${REFERENCE_WORKLOAD_MS} ms on the reference desktop: throttled ${rate}x`,
+  });
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate });
   await page.goto(`/chart#${SEED_ID}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Tokyo test' })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText('Maha dasha', { exact: true })).toBeVisible({ timeout: 60_000 });
@@ -9704,12 +10040,12 @@ test('the chart moves smoothly with the CPU four times slower', async ({ page, b
 });
 ```
 
-- [ ] **Step 2: Run it**
+- [ ] **Step 3: Run it**
 
 Run: `pnpm --filter @yuhd/web build && pnpm --filter @yuhd/web exec playwright test e2e/chart-motion.spec.ts --project phone-chromium`
-Expected: PASS. Run it three times.
+Expected: PASS. Run it three times. The `cpu` annotation in the report says the rate used (4 on the reference desktop).
 
-- [ ] **Step 3: If it fails, fix what the trace shows**
+- [ ] **Step 4: If it fails, fix what the trace shows**
 
 Open `apps/web/test-results/<test>/chart-trace.json` in Chrome DevTools (Performance, Load profile) and fix the longest work in the dropped frames, one change at a time, rerunning the test after each (at most three attempts per cause, then stop and report what was tried). The likely costs, in this page's order of risk:
 
@@ -9718,19 +10054,19 @@ Open `apps/web/test-results/<test>/chart-trace.json` in Chrome DevTools (Perform
 3. The sky's twinkling stars repaint the SVG: twinkle only stars brighter than magnitude 1.5.
 4. `figureTargets` samples every 6 px of every path in one task: sample every 10 px on phones.
 
-Keep `?still` and reduced motion unaffected. If the test passes here but fails only on GitHub's runner, apply Part 1's ruling R18 (calibrate the slowdown to the runner) rather than loosening 17.5 or 34 ms.
+Keep `?still` and reduced motion unaffected. The rate is already calibrated to the machine (Step 1), so a failure on GitHub's runner is the page's to fix as well; never loosen 17.5 or 34 ms, and never change `REFERENCE_WORKLOAD_MS` to make a run pass.
 
-- [ ] **Step 4: Lint, check, commit**
+- [ ] **Step 5: Lint, check, commit**
 
 ```bash
 pnpm lint && pnpm --filter @yuhd/web check
-git add apps/web/e2e/chart-motion.spec.ts apps/web/src/components/chart
-git commit -m "test(web): the chart moves smoothly with the CPU four times slower" -m "Spec 8.2 asks for a smooth frame rate under a 4x slowdown, measured with a trace. A phone-sized Chromium is throttled while the stardust gathers, the threads redraw and the page scrolls; the median frame must stay at 60 Hz and the 95th percentile within one dropped frame, and the trace is kept with the results for DevTools." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git add apps/web/scripts/cpu-calibration.ts apps/web/scripts/cpu-calibration.test.ts apps/web/e2e/chart-motion.spec.ts apps/web/src/components/chart
+git commit -m "test(web): the chart moves smoothly with the CPU four times slower" -m "Spec 8.2 asks for a smooth frame rate under a 4x slowdown, measured with a trace. A phone-sized Chromium is throttled to four times slower than the reference desktop, calibrated to the machine with a timed workload as the Lighthouse runs are, while the stardust gathers, the threads redraw and the page scrolls; the median frame must stay at 60 Hz and the 95th percentile within one dropped frame, and the trace is kept with the results for DevTools." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
-If Step 3 changed components, say which and why in the commit body.
+If Step 4 changed components, say which and why in the commit body.
 
-Update Stage 4 **Status** to Complete.
+> **Controller only, after the stage's last review passes (not part of any task or its commit):** set Stage 4's **Status** to Complete in this plan.
 
 ---
 
@@ -9739,7 +10075,7 @@ Update Stage 4 **Status** to Complete.
 **Goal:** spec §5.4 step 3 and §9 milestone 7: the built page reviewed against the approved mockups and `DESIGN.md`, the design system updated from what shipped, and the maintainer's approval.
 **Success Criteria:** the finish reviewer returns `disposition: ship`; `DESIGN.md` records Cool Starlight and the chart page's components; the sidecar is refreshed; the maintainer approves.
 **Tests:** every gate of Stage 4 still passes after the finish fixes.
-**Status:** Not Started
+**Status:** Complete
 
 ### Task 25: Finish review against the mockups and DESIGN.md (controller task)
 
@@ -9854,11 +10190,11 @@ Under "## Components", add these sections after "### Pillars":
 ```markdown
 ### Birth Sky
 
-The home page's sky at the birth moment, as SVG: night gradient (or the daytime blue, with only the Sun and the Moon), stars by magnitude and color with the brightest twinkling, the arc of the Sun's path at 0.55 (0.7 by day) and a 0.2 meridian, both parting around every word and tag, four painted ridges and a far town. About three quarters of a phone's height (the sky centers on the selected body when it is up, and drags sideways to look around), 78% of a desktop's. The selected body takes a 1.4px Arc Light ring (22px around the Moon, 9px otherwise) over a breathing glow; below the hills or out of view it is marked on the horizon with a sky tag saying so ("the Sun, below the hills", "Earth, under your feet"). A failed engine leaves the stars and draws no bodies.
+The home page's sky at the birth moment, as SVG: night gradient (or the daytime blue, with only the Sun and the Moon), stars by magnitude and color with the brightest twinkling, the arc of the Sun's path at 0.55 (0.7 by day) and a 0.2 meridian, both parting around every word and tag, four painted ridges and a far town. About three quarters of a phone's height (the sky centers on the selected body when it is up, and drags sideways to look around), 78% of a desktop's. The selected body takes a 1.4px Arc Light ring (22px around the Moon on a desktop, 18px on a phone; 9px otherwise) over a breathing glow; below the hills or out of view it is marked on the horizon with a sky tag saying so ("the Sun, below the hills", "Earth, under your feet"). No other name sits on the hills: a star or body whose tag would reach below the far ridge (60px over the horizon) drops its subline, then its tag. The horizon mark is the one exception: on a desktop it sits at the horizon with its subline; on a phone just above the ridges, without it. A failed engine leaves the stars and draws no bodies.
 
 ### Three Readings and the Body Row
 
-Under the hills, three columns read the selected body: Label Caps tradition name, a Reading-type sentence in Ink 2 with its values in Starlight Ink, Han in Arc Light at 1.45em, and the citation in Arc Light Soft. Each column with a reading opens with a 0.7 Arc Light top rule and threads to the body; a tradition that does not read the body says so in italic Ink 3 and has no thread. The body row, "Touch a body to light it" in italic Ink 2, lists the thirteen bodies as italic 18px words in Ink 3; the lit one turns Arc Light over a 1px Arc Light rule. On phones the row scrolls sideways.
+Under the hills, three columns read the selected body: Label Caps tradition name, a Reading-type sentence in Ink 2 with its values in Starlight Ink, Han in Arc Light at 1.45em, and the citation in Arc Light Soft. Each column opens with a 0.7 Arc Light top rule; a column with a reading threads to the body, and a tradition that does not read the body says so in italic Ink 3 and has no thread. The body row, "Touch a body to light it" in italic Ink 2, lists the thirteen bodies as italic 18px words in Ink 3; the lit one turns Arc Light over a 1px Arc Light rule. On phones the row scrolls sideways.
 
 ### Sky Band
 
@@ -9866,7 +10202,7 @@ Once the sky is scrolled past, a 56px band slides down from the top: the Sun's p
 
 ### Chart Threads
 
-One 1px Arc Light curve from each reading's top-left corner (0.8) and from each lit placement in the charts (0.42) up to the selected body, or to its dot in the band; a 3.2px foot dot in a 9px 0.25 ring, and a 2px pulse travelling each reading's thread over 3.6s. Threads part around every word on the sky. On phones a stacked reading's thread climbs its column's left edge before curving up.
+One 1px Arc Light curve from each reading's top-left corner (0.8) and from each lit placement in the charts (0.42) up to the selected body, or to its dot in the band; a 3.2px foot dot in a 9px 0.25 ring, and a 2px pulse traveling each reading's thread over 3.6s. Threads part around every word on the sky. On phones a stacked reading's thread climbs its column's left edge before curving up.
 
 ### Bodygraph
 
@@ -9898,7 +10234,7 @@ On first view each chart figure gathers from the birth mark's stardust: up to 56
 
 ### Engine Failure
 
-When the engine cannot start: a Headline-weight title, one plain sentence of what happened and that the birth details are kept, and the page's only Ember pill, "Try again".
+When the engine cannot start: a Headline-weight title, one plain sentence of what happened and that the birth details are kept, and the page's only Ember pill (the site's own `.go`), "Try again".
 ```
 
 In "## Do's and Don'ts", under "### Don't:", add:
@@ -9947,4 +10283,4 @@ git add docs/design/3a-chart/README.md
 git commit -m "docs: the built chart page approved by the maintainer" -m "Phase 3a part 2 is done: the page matches the approved mockups as the finish review and the maintainer judged it." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
-Update Stage 5 **Status** to Complete. Then follow superpowers:finishing-a-development-branch; never push without the maintainer's OK at that moment.
+> **Controller only (not part of any task or its commit):** set Stage 5's **Status** to Complete in this plan. Then follow superpowers:finishing-a-development-branch; never push without the maintainer's OK at that moment.
