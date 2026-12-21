@@ -1818,7 +1818,7 @@ Update Stage 2 **Status** to Complete.
 **Goal:** yuhd.com serves the new site; the old stack is gone.
 **Success Criteria:** the smoke check passes against `https://yuhd.com`; old paths answer 410 or 301; Umami counts a visit; every teardown item is confirmed removed by the maintainer.
 **Tests:** `scripts/smoke.ts` against `https://yuhd.com`; the manual checks in the runbook.
-**Status:** In Progress
+**Status:** Complete
 
 ### Task 8: Cutover runbook and its execution (controller task, maintainer-gated)
 
