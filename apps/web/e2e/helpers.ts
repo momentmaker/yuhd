@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { type BrowserContext, test as base, type Page } from '@playwright/test';
 import { putSeed, type SeedRecord, seedRecord } from '../lighthouse/seed-device';
 
 export { SEED_ID, UNCHARTED_SEED_ID } from '../lighthouse/seed-device';
@@ -75,3 +75,53 @@ export async function seedRoughProfile(page: Page): Promise<void> {
   await page.goto('/gone');
   await page.evaluate(putSeed, roughRecord());
 }
+
+/** Where a test's policies send their violation reports; the watch catches them before they leave the browser. */
+const CSP_REPORT = '/__csp-report';
+
+/** The site's policy, also reporting its violations to the watch. */
+export function reportingPolicy(policy: string): string {
+  return `${policy}; report-uri ${CSP_REPORT}`;
+}
+
+/**
+ * Content Security Policy violations wherever the site runs code: the page, its workers and its service worker. The
+ * page's are logged to its console. A worker's are logged only to the worker's own console in WebKit and nowhere a
+ * test can see in Chromium, so every same-origin response's policy also reports to a route the watch catches.
+ */
+async function watchCsp(page: Page, context: BrowserContext, origin: string): Promise<string[]> {
+  const violations: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) violations.push(message.text());
+  });
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      console.error(`Content Security Policy violation: ${event.violatedDirective} ${event.blockedURI}`);
+    });
+  });
+  await context.route(
+    (url) => url.origin === origin,
+    async (route) => {
+      if (new URL(route.request().url()).pathname === CSP_REPORT) {
+        violations.push(`reported: ${route.request().postData() ?? ''}`);
+        await route.fulfill({ status: 204 });
+        return;
+      }
+      const response = await route.fetch();
+      const headers = response.headers();
+      const policy = headers['content-security-policy'];
+      if (policy) headers['content-security-policy'] = reportingPolicy(policy);
+      await route.fulfill({ response, headers });
+    },
+  );
+  return violations;
+}
+
+/** A test given `cspViolations`: every Content Security Policy violation the site makes while it runs, as above. */
+export const cspTest = base.extend<{ cspViolations: string[] }>({
+  cspViolations: async ({ page, context, baseURL }, use) => {
+    await use(await watchCsp(page, context, new URL(baseURL ?? '').origin));
+    // A request the watch is still passing on when the test ends is no failure of the test.
+    await context.unrouteAll({ behavior: 'ignoreErrors' });
+  },
+});

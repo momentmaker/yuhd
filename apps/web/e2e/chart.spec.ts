@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { TAG_ARC_RUN, WORDS_ARC_RUN } from '../src/lib/chart/sky-view';
-import { enterBirth, ROUGH_ID, SEED_ID, savedOnDevice, seedProfile, seedRoughProfile } from './helpers';
+import { cspTest, enterBirth, ROUGH_ID, SEED_ID, savedOnDevice, seedProfile, seedRoughProfile } from './helpers';
 
 const KYOTO = { date: '1990-12-30', time: '22:49', place: 'kyoto', pick: /^Kyoto/, sex: 'female' as const };
 const ENGINE = { timeout: 60_000 };
@@ -95,23 +95,14 @@ test('a rough birth time dates its periods by the range their starts fall in, an
   await expect(strip.getByText('Pratyantar dasha')).toHaveCount(0);
 });
 
-test('the chart page draws under the real headers with no CSP violation', async ({ page }) => {
-  const violations: string[] = [];
-  page.on('console', (message) => {
-    if (message.text().includes('Content Security Policy')) violations.push(message.text());
-  });
-  await page.addInitScript(() => {
-    document.addEventListener('securitypolicyviolation', (event) => {
-      console.error(`Content Security Policy violation: ${event.violatedDirective} ${event.blockedURI}`);
-    });
-  });
+cspTest('the chart page draws under the real headers with no CSP violation', async ({ page, cspViolations }) => {
   await seedProfile(page);
   await page.goto(`/chart#${SEED_ID}`);
   await expect(page.getByText('Maha dasha', { exact: true })).toBeVisible(ENGINE);
   await page.getByRole('button', { name: 'Moon', exact: true }).click();
   await page.getByRole('heading', { level: 2, name: 'BaZi', exact: true }).scrollIntoViewIfNeeded();
   await page.getByText('Conventions', { exact: true }).click();
-  expect(violations).toEqual([]);
+  expect(cspViolations).toEqual([]);
 });
 
 /** The desktop sizes the finish review captures. */

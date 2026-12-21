@@ -1,19 +1,40 @@
-import { expect, type Page, test } from '@playwright/test';
+import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { enterBirth, savedOnDevice } from './helpers';
 
 const KYOTO = { date: '1990-12-30', time: '22:49', place: 'kyoto', pick: /^Kyoto/ };
 
-test('the landing page never loads the engine', async ({ page, context }) => {
-  const engine: string[] = [];
+type Seen = { path: string; byServiceWorker: boolean };
+
+/** Every request the page and its service worker make, by path, as the browser context sees them. */
+function watchRequests(context: BrowserContext): Seen[] {
+  const seen: Seen[] = [];
   context.on('request', (request) => {
-    if (new URL(request.url()).pathname.startsWith('/engine/')) engine.push(request.url());
+    seen.push({ path: new URL(request.url()).pathname, byServiceWorker: request.serviceWorker() !== null });
   });
+  return seen;
+}
+
+test('the landing page never loads the engine', async ({ page, context }) => {
+  const seen = watchRequests(context);
   await page.goto('/');
   await page.waitForLoadState('networkidle');
   await enterBirth(page, KYOTO);
   await page.getByRole('button', { name: 'Looks right' }).click();
   await page.waitForLoadState('networkidle');
-  expect(engine).toEqual([]);
+  expect(seen.filter((request) => request.path.startsWith('/engine/'))).toEqual([]);
+});
+
+test('the landing page’s request watch sees the service worker’s own fetches', async ({ page, context }, info) => {
+  test.skip(info.project.name === 'phone-webkit', 'service workers are checked in Chromium');
+  // #given the request watch the engine check uses
+  const seen = watchRequests(context);
+  // #when the landing page installs its service worker, which stores the pages a visitor may open offline
+  await page.goto('/');
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  // #then the watch saw the service worker fetch one, so it would see the worker fetch the engine too
+  expect(seen).toContainEqual({ path: '/profiles', byServiceWorker: true });
 });
 
 test('a confirmed birth is kept and comes back after a reload', async ({ page }) => {
