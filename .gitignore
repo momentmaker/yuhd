@@ -9,6 +9,7 @@ __screenshots__/
 apps/web/public/engine/
 tools/places/.cache/
 apps/web/.lighthouseci/
+apps/web/.lighthouseci-home/
 apps/web/.lighthouseci-seeded/
 apps/web/test-results/
 apps/web/playwright-report/

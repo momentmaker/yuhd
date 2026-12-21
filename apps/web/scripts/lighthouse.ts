@@ -7,7 +7,8 @@ import { join } from 'node:path';
 export const REFERENCE_BENCHMARK = 4190;
 /** A mid-range phone is taken as about 4x slower than the reference desktop, as in the engine's speed budget. */
 export const PHONE_SLOWDOWN = 4;
-const OUT_DIR = '.lighthouseci';
+/** Where lhci collect keeps its raw results; every collect clears it, so each run uploads its reports elsewhere. */
+const COLLECT_DIR = '.lighthouseci';
 
 /** The CPU slowdown that makes this machine run like the reference phone, so a slower CI runner is not scored as a slower phone. */
 export function cpuSlowdownFor(benchmarkIndex: number): number {
@@ -56,9 +57,11 @@ function lhci(args: string[]): void {
 }
 
 function measuredBenchmark(): number {
-  const report = readdirSync(OUT_DIR).find((name) => name.startsWith('lhr-') && name.endsWith('.json'));
-  if (!report) throw new Error(`The calibration run wrote no Lighthouse report to ${OUT_DIR}`);
-  const lhr = JSON.parse(readFileSync(`${OUT_DIR}/${report}`, 'utf8')) as { environment?: { benchmarkIndex?: number } };
+  const report = readdirSync(COLLECT_DIR).find((name) => name.startsWith('lhr-') && name.endsWith('.json'));
+  if (!report) throw new Error(`The calibration run wrote no Lighthouse report to ${COLLECT_DIR}`);
+  const lhr = JSON.parse(readFileSync(`${COLLECT_DIR}/${report}`, 'utf8')) as {
+    environment?: { benchmarkIndex?: number };
+  };
   return lhr.environment?.benchmarkIndex ?? Number.NaN;
 }
 

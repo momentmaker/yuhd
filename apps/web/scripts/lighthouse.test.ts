@@ -68,3 +68,20 @@ describe('homeConfigFor', () => {
     expect(accessibility(homeConfigFor(config, true))).toEqual(accessibility(config));
   });
 });
+
+describe('the Lighthouse reports', () => {
+  const outputDir = (file: string): string =>
+    (JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8')) as { ci: { upload: { outputDir: string } } }).ci
+      .upload.outputDir;
+
+  it('keep each run in its own folder, apart from the scratch folder every run’s collect clears', () => {
+    // #given the home run and the seeded run, which both collect into lhci's own .lighthouseci
+    // #when each uploads its reports
+    const folders = [outputDir('../lighthouserc.json'), outputDir('../lighthouserc.seeded.json')];
+    // #then neither writes where the other's collect would clear it
+    expect({ distinct: new Set(folders).size, inScratch: folders.includes('./.lighthouseci') }).toEqual({
+      distinct: 2,
+      inScratch: false,
+    });
+  });
+});
