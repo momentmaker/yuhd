@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  CI_HOME_PERFORMANCE_FLOOR,
+  CI_HOME_BUDGETS,
   cpuSlowdownFor,
   homeConfigFor,
   type LhciConfig,
@@ -33,27 +33,38 @@ describe('cpuSlowdownFor', () => {
 
 describe('homeConfigFor', () => {
   const config = JSON.parse(readFileSync(new URL('../lighthouserc.json', import.meta.url), 'utf8')) as LhciConfig;
-  const floor = (c: LhciConfig, category: string): unknown =>
-    c.ci.assert.assertMatrix.flatMap((entry) => {
-      const assertion = entry.assertions[`categories:${category}`];
-      return assertion ? [assertion[1]['minScore']] : [];
-    });
+  const homeAssertions = (c: LhciConfig) =>
+    c.ci.assert.assertMatrix.find((entry) => entry.matchingUrlPattern === 'http://localhost:4419/$')?.assertions;
+  const accessibility = (c: LhciConfig) =>
+    c.ci.assert.assertMatrix.flatMap((entry) => entry.assertions['categories:accessibility'] ?? []);
 
   it('keeps the spec’s performance floor of 0.9 for the home page on the reference machine', () => {
     // #when the script runs away from CI
-    // #then the home page is held to 0.9, as the 3a spec asks of the reference phone
-    expect(floor(homeConfigFor(config, false), 'performance')).toEqual([0.9]);
+    // #then the home page is held to its score, as the 3a spec asks of the reference phone
+    expect(homeAssertions(homeConfigFor(config, false))).toEqual({
+      'categories:performance': ['error', { minScore: 0.9 }],
+    });
   });
 
-  it('holds the home page to the CI floor on a runner, which draws the sky without a GPU', () => {
-    expect(floor(homeConfigFor(config, true), 'performance')).toEqual([CI_HOME_PERFORMANCE_FLOOR]);
+  it('holds the home page to the paint and layout budgets on a runner, and only warns on its score and blocking time', () => {
+    // #given a runner without a GPU, whose blocking time swings with its hardware while paint timings hold
+    // #then the steady metrics fail the build and the swinging ones are reported
+    expect(homeAssertions(homeConfigFor(config, true))).toEqual(CI_HOME_BUDGETS);
+  });
+
+  it('budgets first paint, largest paint, speed index and layout shift as errors', () => {
+    const errors = Object.entries(CI_HOME_BUDGETS)
+      .filter(([, [level]]) => level === 'error')
+      .map(([audit, [, options]]) => [audit, options['maxNumericValue']]);
+    expect(errors).toEqual([
+      ['first-contentful-paint', 2400],
+      ['largest-contentful-paint', 2500],
+      ['speed-index', 3400],
+      ['cumulative-layout-shift', 0.1],
+    ]);
   });
 
   it('leaves the accessibility floor where it is on a runner', () => {
-    expect(floor(homeConfigFor(config, true), 'accessibility')).toEqual(floor(config, 'accessibility'));
-  });
-
-  it('sets the CI floor at 0.85', () => {
-    expect(CI_HOME_PERFORMANCE_FLOOR).toBe(0.85);
+    expect(accessibility(homeConfigFor(config, true))).toEqual(accessibility(config));
   });
 });
