@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  CI_CHART_BUDGETS,
   CI_HOME_BUDGETS,
+  ciConfigFor,
   cpuSlowdownFor,
-  homeConfigFor,
   type LhciConfig,
   PHONE_SLOWDOWN,
   REFERENCE_BENCHMARK,
@@ -31,7 +32,7 @@ describe('cpuSlowdownFor', () => {
   });
 });
 
-describe('homeConfigFor', () => {
+describe('the home run on CI', () => {
   const config = JSON.parse(readFileSync(new URL('../lighthouserc.json', import.meta.url), 'utf8')) as LhciConfig;
   const homeAssertions = (c: LhciConfig) =>
     c.ci.assert.assertMatrix.find((entry) => entry.matchingUrlPattern === 'http://localhost:4419/$')?.assertions;
@@ -41,7 +42,7 @@ describe('homeConfigFor', () => {
   it('keeps the spec’s performance floor of 0.9 for the home page on the reference machine', () => {
     // #when the script runs away from CI
     // #then the home page is held to its score, as the 3a spec asks of the reference phone
-    expect(homeAssertions(homeConfigFor(config, false))).toEqual({
+    expect(homeAssertions(ciConfigFor(config, false, CI_HOME_BUDGETS))).toEqual({
       'categories:performance': ['error', { minScore: 0.9 }],
     });
   });
@@ -49,7 +50,7 @@ describe('homeConfigFor', () => {
   it('holds the home page to the paint and layout budgets on a runner, and only warns on its score and blocking time', () => {
     // #given a runner without a GPU, whose blocking time swings with its hardware while paint timings hold
     // #then the steady metrics fail the build and the swinging ones are reported
-    expect(homeAssertions(homeConfigFor(config, true))).toEqual(CI_HOME_BUDGETS);
+    expect(homeAssertions(ciConfigFor(config, true, CI_HOME_BUDGETS))).toEqual(CI_HOME_BUDGETS);
   });
 
   it('budgets first paint, largest paint, speed index and layout shift as errors', () => {
@@ -65,7 +66,48 @@ describe('homeConfigFor', () => {
   });
 
   it('leaves the accessibility floor where it is on a runner', () => {
-    expect(accessibility(homeConfigFor(config, true))).toEqual(accessibility(config));
+    expect(accessibility(ciConfigFor(config, true, CI_HOME_BUDGETS))).toEqual(accessibility(config));
+  });
+});
+
+describe('the seeded run on CI', () => {
+  const config = JSON.parse(
+    readFileSync(new URL('../lighthouserc.seeded.json', import.meta.url), 'utf8'),
+  ) as LhciConfig;
+  const assertionsFor = (c: LhciConfig, pattern: string) =>
+    c.ci.assert.assertMatrix.find((entry) => entry.matchingUrlPattern === pattern)?.assertions;
+  const chart = (c: LhciConfig) => assertionsFor(c, '.*/chart.*');
+
+  it('keeps the spec’s performance floor of 0.9 for /chart on the reference machine', () => {
+    // #when the script runs away from CI
+    // #then /chart is held to its score, as the 3a spec asks of the reference phone
+    expect(chart(ciConfigFor(config, false, CI_CHART_BUDGETS))).toEqual(chart(config));
+  });
+
+  it('holds /chart to the paint and layout budgets on a runner, and only warns on its score and blocking time', () => {
+    // #given a runner without a GPU, where /chart's blocking time swings while its paint timings hold
+    // #then the steady metrics fail the build and the swinging ones are reported
+    expect(chart(ciConfigFor(config, true, CI_CHART_BUDGETS))).toEqual(CI_CHART_BUDGETS);
+  });
+
+  it('budgets /chart’s first paint, largest paint, speed index and layout shift as errors, by the median run', () => {
+    const errors = Object.entries(CI_CHART_BUDGETS)
+      .filter(([, [level]]) => level === 'error')
+      .map(([audit, [, options]]) => [audit, options['maxNumericValue'], options['aggregationMethod']]);
+    expect(errors).toEqual([
+      ['first-contentful-paint', 400, 'median'],
+      ['largest-contentful-paint', 700, 'median'],
+      ['speed-index', 900, 'median'],
+      ['cumulative-layout-shift', 0.1, 'median'],
+    ]);
+  });
+
+  it('leaves /profiles and every accessibility floor where they are on a runner', () => {
+    const onCi = ciConfigFor(config, true, CI_CHART_BUDGETS);
+    expect([assertionsFor(onCi, '.*/profiles$'), assertionsFor(onCi, '.*')]).toEqual([
+      assertionsFor(config, '.*/profiles$'),
+      assertionsFor(config, '.*'),
+    ]);
   });
 });
 

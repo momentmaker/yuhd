@@ -41,15 +41,37 @@ export const CI_HOME_BUDGETS: Record<string, Assertion> = {
   'cumulative-layout-shift': ['error', { maxNumericValue: 0.1 }],
 };
 
-/** The home run's config: as written on the reference machine, and with the CI budgets on a runner. */
-export function homeConfigFor<T extends LhciConfig>(config: T, onCi: boolean): T {
+/**
+ * What CI holds /chart to in place of its performance score, for the same reason as the home page: on the runners
+ * its score swung from 0.88 to 0.93 with blocking time (330 to 468 ms) on one build, while its 0.1 s first paint,
+ * 0.4 s largest paint and 0.5 s speed index held. Measured, like its layout shift, by the median of its runs. The
+ * maintainer amended the spec to this on 2026-12-21.
+ */
+export const CI_CHART_BUDGETS: Record<string, Assertion> = {
+  'categories:performance': ['warn', { minScore: 0.9, aggregationMethod: 'median' }],
+  'total-blocking-time': ['warn', { maxNumericValue: 200, aggregationMethod: 'median' }],
+  'first-contentful-paint': ['error', { maxNumericValue: 400, aggregationMethod: 'median' }],
+  'largest-contentful-paint': ['error', { maxNumericValue: 700, aggregationMethod: 'median' }],
+  'speed-index': ['error', { maxNumericValue: 900, aggregationMethod: 'median' }],
+  'cumulative-layout-shift': ['error', { maxNumericValue: 0.1, aggregationMethod: 'median' }],
+};
+
+/** A run's config: as written on the reference machine, and on a runner with these budgets for each scored page. */
+export function ciConfigFor<T extends LhciConfig>(config: T, onCi: boolean, budgets: Record<string, Assertion>): T {
   if (!onCi) return config;
   const assertMatrix = config.ci.assert.assertMatrix.map((entry) => {
     if (!entry.assertions['categories:performance']) return entry;
     const { 'categories:performance': _score, ...others } = entry.assertions;
-    return { ...entry, assertions: { ...others, ...CI_HOME_BUDGETS } };
+    return { ...entry, assertions: { ...others, ...budgets } };
   });
   return { ...config, ci: { ...config.ci, assert: { ...config.ci.assert, assertMatrix } } };
+}
+
+/** Writes a run's config, as CI is to hold it, where lhci can read it. */
+function writeConfig(file: string, onCi: boolean, budgets: Record<string, Assertion>): string {
+  const path = join(mkdtempSync(join(tmpdir(), 'yuhd-lighthouse-')), 'lighthouserc.json');
+  writeFileSync(path, JSON.stringify(ciConfigFor(JSON.parse(readFileSync(file, 'utf8')), onCi, budgets)));
+  return path;
 }
 
 function lhci(args: string[]): void {
@@ -74,20 +96,12 @@ if (import.meta.main) {
       `throttling the CPU ${slowdown}x to run like the reference phone.`,
   );
   const onCi = Boolean(process.env['CI']);
-  const homeConfig = join(mkdtempSync(join(tmpdir(), 'yuhd-lighthouse-')), 'lighthouserc.json');
-  writeFileSync(
-    homeConfig,
-    JSON.stringify(homeConfigFor(JSON.parse(readFileSync('./lighthouserc.json', 'utf8')), onCi)),
-  );
   if (onCi) {
     console.log(
-      'On CI, without a GPU: holding / to paint and layout budgets, and warning on its score and blocking time.',
+      'On CI, without a GPU: holding / and /chart to paint and layout budgets, and warning on their scores and blocking time.',
     );
   }
-  lhci(['autorun', `--config=${homeConfig}`, `--collect.settings.throttling.cpuSlowdownMultiplier=${slowdown}`]);
-  lhci([
-    'autorun',
-    '--config=./lighthouserc.seeded.json',
-    `--collect.settings.throttling.cpuSlowdownMultiplier=${slowdown}`,
-  ]);
+  const throttle = `--collect.settings.throttling.cpuSlowdownMultiplier=${slowdown}`;
+  lhci(['autorun', `--config=${writeConfig('./lighthouserc.json', onCi, CI_HOME_BUDGETS)}`, throttle]);
+  lhci(['autorun', `--config=${writeConfig('./lighthouserc.seeded.json', onCi, CI_CHART_BUDGETS)}`, throttle]);
 }
