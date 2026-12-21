@@ -153,7 +153,7 @@ function longestHiddenRun(selector: string): number {
         y >= w.top - origin.top &&
         y <= w.bottom - origin.top,
     );
-  const boxes = [...document.querySelectorAll('#sky-parts > g:not([filter]) rect')]
+  const boxes = [...document.querySelectorAll('[data-mask="sky-parts"] > g:not([filter]) rect')]
     .map((rect) => {
       const read = (name: string): number => Number(rect.getAttribute(name));
       return { x: read('x'), y: read('y'), width: read('width'), height: read('height') };

@@ -115,7 +115,7 @@ $effect(() => {
 <svg bind:this={svg} class="chart-threads" viewBox={`0 0 ${view.width} ${view.height}`} aria-hidden="true">
   <defs>
     <filter id="{uid}-feather" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="6" /></filter>
-    <mask id="thread-parts" maskUnits="userSpaceOnUse" x="0" y="0" width={view.width} height={view.height}>
+    <mask id="{uid}-parts" data-mask="thread-parts" maskUnits="userSpaceOnUse" x="0" y="0" width={view.width} height={view.height}>
       <rect width={view.width} height={view.height} fill="#fff" />
       <g filter="url(#{uid}-feather)" fill="#000">
         {#each holes as hole, i (i)}<rect x={hole.x} y={hole.y} width={hole.width} height={hole.height} rx="6" />{/each}
@@ -133,7 +133,7 @@ $effect(() => {
       </g>
     </mask>
   </defs>
-  <g mask="url(#thread-parts)">
+  <g mask="url(#{uid}-parts)">
     {#each threads as thread, i (i)}
       <path
         class="thread"

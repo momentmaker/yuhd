@@ -6,6 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import { chartFacts } from '../../lib/chart/facts';
 import { EXACT, NOW, WINDOW } from '../../lib/chart/testing';
 import BaziFigure from './BaziFigure.svelte';
+import { svgDefsProblems } from './svg-defs.testing';
 
 const props = { envelope: EXACT, selected: 'sun' as const, now: NOW };
 
@@ -51,6 +52,14 @@ const tickYears = (root: HTMLElement): (string | null)[] =>
   [...root.querySelectorAll('.luck .year')].map((year) => year.textContent);
 
 describe('the BaZi figure', () => {
+  it('draws two element balances on one page, each from its own glow', async () => {
+    // #given two BaZi figures on one page
+    await render(BaziFigure, props);
+    await render(BaziFigure, props);
+    // #then neither borrows the other's defs
+    expect(svgDefsProblems()).toEqual([]);
+  });
+
   it('stands the four pillars in the traditional order, hour to year, with the day master marked', async () => {
     const { container } = await render(BaziFigure, props);
     expect([...container.querySelectorAll('.bz-pillar')].map((p) => p.getAttribute('data-pillar'))).toEqual([

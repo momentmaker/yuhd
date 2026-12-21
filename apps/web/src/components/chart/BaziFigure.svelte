@@ -6,6 +6,8 @@ import { periodHolding, startYearSpan } from '../../lib/chart/periods';
 
 type Props = { envelope: ChartEnvelope; selected: SkyBody; now: Date };
 let { envelope, selected, now }: Props = $props();
+// Ids of its own, so two figures on one page never draw from each other's defs.
+const uid = $props.id();
 
 const ORDER: readonly PillarName[] = ['hour', 'day', 'month', 'year'];
 
@@ -108,7 +110,7 @@ const luck = $derived.by(() => {
   {#if balance}
     <svg class="balance" viewBox="0 0 440 124" role="img" aria-label="Element balance">
       <defs>
-        <radialGradient id="bazi-element">
+        <radialGradient id="{uid}-element">
           <stop offset="0" stop-color="#ffe2b4" stop-opacity="0.9" />
           <stop offset="0.35" stop-color="#ffe2b4" stop-opacity="0.35" />
           <stop offset="1" stop-color="#ffe2b4" stop-opacity="0" />
@@ -119,7 +121,7 @@ const luck = $derived.by(() => {
         {#if e.weight === 0}
           <circle class="empty" cx={e.x} cy="58" r="6" />
         {:else}
-          <circle cx={e.x} cy="58" r={10 + e.k * 22} fill="url(#bazi-element)" opacity={0.4 + e.k * 0.6} />
+          <circle cx={e.x} cy="58" r={10 + e.k * 22} fill="url(#{uid}-element)" opacity={0.4 + e.k * 0.6} />
           <circle cx={e.x} cy="58" r={2 + e.k * 2.5} fill="#fff4dc" />
         {/if}
         <text class="weight" x={e.x} y="102">{e.element} {e.weight}</text>

@@ -74,7 +74,11 @@ describe('the birth sky, without checkVisibility', () => {
     const corner = container.querySelector('.sky-hero')?.getBoundingClientRect();
     await expect
       .poll(() =>
-        holeOver(container.querySelectorAll('#sky-parts g rect'), container.querySelector('[data-sky-text]'), corner),
+        holeOver(
+          container.querySelectorAll('[data-mask="sky-parts"] g rect'),
+          container.querySelector('[data-sky-text]'),
+          corner,
+        ),
       )
       .toBeDefined();
   });
@@ -112,7 +116,10 @@ describe('the threads, without checkVisibility', () => {
     await expect.poll(() => container.querySelectorAll('[data-thread-path]').length).toBe(1);
     await expect
       .poll(() =>
-        holeOver(container.querySelectorAll('#thread-parts g rect'), holder.querySelector('[data-thread-part]')),
+        holeOver(
+          container.querySelectorAll('[data-mask="thread-parts"] g rect'),
+          holder.querySelector('[data-thread-part]'),
+        ),
       )
       .toBeDefined();
   });

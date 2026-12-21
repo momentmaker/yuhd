@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import { COLUMN_ORDER, gateAnchor } from '../../lib/chart/bodygraph-geometry';
 import { EXACT, WINDOW } from '../../lib/chart/testing';
 import Bodygraph from './Bodygraph.svelte';
+import { svgDefsProblems } from './svg-defs.testing';
 
 const FACES = ['17px "Ysabeau Variable"', '10.5px "Ysabeau Variable"'];
 
@@ -18,6 +19,14 @@ const centers = (root: HTMLElement, selector: string): (string | null)[] =>
   [...root.querySelectorAll(selector)].map((c) => c.getAttribute('data-center'));
 
 describe('the bodygraph', () => {
+  it('draws two bodygraphs on one page, each from its own glow and blur', async () => {
+    // #given two bodygraphs on one page
+    await render(Bodygraph, props);
+    await render(Bodygraph, props);
+    // #then neither borrows the other's defs
+    expect(svgDefsProblems()).toEqual([]);
+  });
+
   it('draws nine centers and lights the four this chart defines', async () => {
     const { container } = await render(Bodygraph, props);
     expect(container.querySelectorAll('.center')).toHaveLength(9);

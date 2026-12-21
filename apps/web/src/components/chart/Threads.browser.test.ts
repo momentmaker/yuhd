@@ -8,6 +8,7 @@ import { render } from 'vitest-browser-svelte';
 import { eclipticPositions, skyRequest } from '../../lib/chart/birth-sky';
 import { positionsAt } from '../../lib/chart/testing';
 import SkyBand from './SkyBand.svelte';
+import { svgDefsProblems } from './svg-defs.testing';
 import ThreadsLayer from './ThreadsLayer.svelte';
 
 function place(html: string): HTMLElement {
@@ -35,7 +36,7 @@ function holeOver(container: HTMLElement, word: Element | null): Element | undef
   const range = document.createRange();
   range.selectNodeContents(word);
   const text = range.getBoundingClientRect();
-  return [...container.querySelectorAll('#thread-parts g rect')].find(
+  return [...container.querySelectorAll('[data-mask="thread-parts"] g rect')].find(
     (hole) =>
       Math.abs(Number(hole.getAttribute('x')) - (text.left - 10)) < 1 &&
       Math.abs(Number(hole.getAttribute('y')) - (text.top - 4)) < 1,
@@ -45,6 +46,16 @@ function holeOver(container: HTMLElement, word: Element | null): Element | undef
 const settled = { bandDot: null, bandShown: false, phone: false, still: true, paused: false, redraw: 0 };
 
 describe('the threads', () => {
+  it('draws two thread layers on one page, each parting around words by its own mask', async () => {
+    // #given two thread layers on one page, over the same hero
+    const holder = place('<div id="hero" style="position:absolute;top:0;left:0;width:800px;height:400px"></div>');
+    const hero = holder.querySelector<HTMLElement>('#hero');
+    await render(ThreadsLayer, { hero, marker: { x: 400, y: 200 }, ...settled });
+    await render(ThreadsLayer, { hero, marker: { x: 400, y: 200 }, ...settled });
+    // #then neither borrows the other's defs
+    expect(svgDefsProblems()).toEqual([]);
+  });
+
   it('run from each reading and each lit placement up to the marked body, parting around the words on the sky', async () => {
     const holder = place(`
       <div id="hero" style="position:absolute;top:0;left:0;width:800px;height:400px">
@@ -66,7 +77,7 @@ describe('the threads', () => {
     });
     await expect.poll(() => container.querySelectorAll('[data-thread-path]').length).toBe(3);
     expect(container.querySelectorAll('[data-pulse]')).toHaveLength(2);
-    expect(container.querySelectorAll('#thread-parts g rect').length).toBeGreaterThanOrEqual(1);
+    expect(container.querySelectorAll('[data-mask="thread-parts"] g rect').length).toBeGreaterThanOrEqual(1);
   });
 
   it('send no pulses when the page is still', async () => {
@@ -145,7 +156,7 @@ describe('the threads, parting around the chart’s words', () => {
     if (word) range.selectNodeContents(word);
     const text = range.getBoundingClientRect();
     const hardOver = (): Element | undefined =>
-      [...container.querySelectorAll('#thread-parts rect')].find(
+      [...container.querySelectorAll('[data-mask="thread-parts"] rect')].find(
         (hole) =>
           hole.closest('[filter]') === null &&
           Math.abs(Number(hole.getAttribute('x')) - text.left) < 1 &&
@@ -185,7 +196,7 @@ describe('the threads, parting around the chart’s words', () => {
       marker: { x: 400, y: 200 },
     });
     await expect.poll(() => container.querySelectorAll('[data-thread-path]').length).toBe(1);
-    expect(container.querySelectorAll('#thread-parts g rect')).toHaveLength(0);
+    expect(container.querySelectorAll('[data-mask="thread-parts"] g rect')).toHaveLength(0);
   });
 
   it('measure no word that no thread comes near', async () => {
@@ -200,7 +211,7 @@ describe('the threads, parting around the chart’s words', () => {
       marker: { x: 400, y: 200 },
     });
     await expect.poll(() => container.querySelectorAll('[data-thread-path]').length).toBe(1);
-    expect(container.querySelectorAll('#thread-parts g rect')).toHaveLength(0);
+    expect(container.querySelectorAll('[data-mask="thread-parts"] g rect')).toHaveLength(0);
   });
 });
 
@@ -221,7 +232,7 @@ describe('the threads on a phone', () => {
     });
     await expect.poll(() => holeOver(container, holder.querySelector('[data-thread-part]'))).toBeDefined();
     // #then over the sentence's part, the mask gives back a strip along the rail, from the first reading to the second
-    const whole = [...container.querySelectorAll('#thread-parts g[fill="#fff"] rect')]
+    const whole = [...container.querySelectorAll('[data-mask="thread-parts"] g[fill="#fff"] rect')]
       .map((rect) => ({
         left: Number(rect.getAttribute('x')),
         right: Number(rect.getAttribute('x')) + Number(rect.getAttribute('width')),

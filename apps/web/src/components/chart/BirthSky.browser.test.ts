@@ -19,6 +19,7 @@ import type { SkyBody } from '../../lib/chart/links';
 import { ARC_CLEARANCE, project, SKY_LABEL_FLOOR, skyLayout } from '../../lib/chart/sky-view';
 import { EXACT, positionsAt, WINDOW } from '../../lib/chart/testing';
 import BirthSky from './BirthSky.svelte';
+import { svgDefsProblems } from './svg-defs.testing';
 
 const FACES = ['italic 20px "Ysabeau Variable"', '20px "Ysabeau Variable"', '13px "Ysabeau SC Variable"'];
 
@@ -68,7 +69,7 @@ function holeOver(container: HTMLElement, word: Element): Element | undefined {
   range.selectNodeContents(word);
   const text = range.getBoundingClientRect();
   const corner = root.getBoundingClientRect();
-  return [...container.querySelectorAll('#sky-parts g rect')].find(
+  return [...container.querySelectorAll('[data-mask="sky-parts"] g rect')].find(
     (hole) =>
       Math.abs(Number(hole.getAttribute('x')) - (text.left - corner.left - 10)) < 1 &&
       Math.abs(Number(hole.getAttribute('y')) - (text.top - corner.top - 4)) < 1 &&
@@ -97,6 +98,14 @@ function moved(sky: Sky, body: SkyBody, az: number, alt: number): Sky {
 }
 
 describe('the birth sky', () => {
+  it('draws two skies on one page, each from its own gradients, glows, ridges and parted words', async () => {
+    // #given two birth skies on one page
+    await render(BirthSky, base);
+    await render(BirthSky, base);
+    // #then neither borrows the other's defs
+    expect(svgDefsProblems()).toEqual([]);
+  });
+
   it('draws the night: the stars, the Moon and the planets that are up', async () => {
     const { container } = await render(BirthSky, base);
     expect(container.querySelector('svg')?.getAttribute('aria-label')).toBe(base.label);
@@ -307,7 +316,7 @@ describe('the birth sky', () => {
       if (!words) throw new Error('the words are drawn');
       await expect.poll(() => holeOver(container, words)).toBeDefined();
       // #then no gate tick, which stands across the path, stands inside a hole
-      const holes = [...container.querySelectorAll('#sky-parts g[filter] rect')].map((rect) => {
+      const holes = [...container.querySelectorAll('[data-mask="sky-parts"] g[filter] rect')].map((rect) => {
         const read = (name: string): number => Number(rect.getAttribute(name));
         return { x: read('x'), y: read('y'), width: read('width'), height: read('height') };
       });
@@ -323,7 +332,7 @@ describe('the birth sky', () => {
     it('draws its ticks and spans under the same parts around words as the path', async () => {
       const { container } = await render(BirthSky, base);
       const unmasked = [...container.querySelectorAll('[data-scale], [data-span]')].filter(
-        (line) => line.closest('g[mask="url(#sky-parts)"]') === null,
+        (line) => line.closest('g[mask]') === null,
       );
       expect({ drawn: container.querySelectorAll('[data-scale]').length > 0, unmasked }).toEqual({
         drawn: true,
@@ -384,7 +393,7 @@ describe('the birth sky', () => {
     });
     expect(container.querySelectorAll('g[mask] circle')).toHaveLength(0);
     expect(container.querySelectorAll('circle[data-body]')).toHaveLength(0);
-    expect(container.querySelectorAll('circle[fill="url(#sky-sun)"]')).toHaveLength(1);
+    expect(container.querySelectorAll('circle[data-glow="sun"]')).toHaveLength(1);
   });
 
   it("draws the Sun's path in one stroke where its longitude turns from 357° to 0°", async () => {
@@ -502,7 +511,7 @@ describe('the birth sky', () => {
     if (words) measured.selectNodeContents(words);
     const text = measured.getBoundingClientRect();
     const holeOverWords = (): Element | undefined =>
-      [...container.querySelectorAll('#sky-parts g rect')].find(
+      [...container.querySelectorAll('[data-mask="sky-parts"] g rect')].find(
         (hole) =>
           Math.abs(Number(hole.getAttribute('x')) - (text.left - 10)) < 1 &&
           Math.abs(Number(hole.getAttribute('y')) - (text.top - 4)) < 1,
@@ -554,7 +563,7 @@ describe('the birth sky', () => {
     const text = range.getBoundingClientRect();
     const corner = root.getBoundingClientRect();
     const hardOver = (): Element | undefined =>
-      [...container.querySelectorAll('#sky-parts rect')].find(
+      [...container.querySelectorAll('[data-mask="sky-parts"] rect')].find(
         (hole) =>
           hole.closest('[filter]') === null &&
           Math.abs(Number(hole.getAttribute('x')) - (text.left - corner.left)) < 1 &&
@@ -572,7 +581,7 @@ describe('the birth sky', () => {
     const words = container.querySelector('[data-sky-text]');
     if (!words) throw new Error('the words are drawn');
     const holeAcross = (width: number) => (): Element | undefined =>
-      [...container.querySelectorAll('#sky-parts g rect')].find(
+      [...container.querySelectorAll('[data-mask="sky-parts"] g rect')].find(
         (hole) => Math.abs(Number(hole.getAttribute('width')) - (width + 20)) < 1,
       );
     const measured = document.createRange();

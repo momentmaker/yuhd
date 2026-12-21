@@ -23,6 +23,8 @@ type Props = {
   onselect: (body: SkyBody) => void;
 };
 let { envelope, selected, phone, still, onselect }: Props = $props();
+// Ids of its own, so two bodygraphs on one page never draw from each other's defs.
+const uid = $props.id();
 
 type Side = 'personality' | 'design';
 type Activation = ChartEnvelope['humanDesign']['activations'][number];
@@ -91,11 +93,11 @@ const gateLine = (a: Activation | undefined): string =>
     aria-label="Bodygraph. The facts list beside it says the same."
   >
     <defs>
-      <radialGradient id="bodygraph-glow">
+      <radialGradient id="{uid}-glow">
         <stop offset="0" stop-color={ARC} stop-opacity="0.26" />
         <stop offset="1" stop-color={ARC} stop-opacity="0.04" />
       </radialGradient>
-      <filter id="bodygraph-soft" x="-50%" y="-50%" width="200%" height="200%">
+      <filter id="{uid}-soft" x="-50%" y="-50%" width="200%" height="200%">
         <feGaussianBlur stdDeviation="2.2" />
       </filter>
     </defs>
@@ -104,7 +106,7 @@ const gateLine = (a: Activation | undefined): string =>
     </g>
     <g class="halves">
       {#each halves as half (half.key)}
-        {#if half.full}<path class="glow" d={half.d} stroke={half.color} filter="url(#bodygraph-soft)" />{/if}
+        {#if half.full}<path class="glow" d={half.d} stroke={half.color} filter="url(#{uid}-soft)" />{/if}
         <path class="half" class:full={half.full} d={half.d} stroke={half.color} />
       {/each}
     </g>
@@ -113,6 +115,7 @@ const gateLine = (a: Activation | undefined): string =>
         class="center"
         class:defined={states.get(center) === 'defined'}
         class:depends={states.get(center) === null}
+        style:fill={states.get(center) === 'defined' ? `url(#${uid}-glow)` : null}
         d={centerPath(center)}
         data-center={center}
       />
@@ -190,7 +193,6 @@ const gateLine = (a: Activation | undefined): string =>
   }
 
   .center.defined {
-    fill: url(#bodygraph-glow);
     stroke: var(--arc);
     stroke-opacity: 0.85;
   }

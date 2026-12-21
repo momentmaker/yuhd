@@ -85,6 +85,8 @@ let {
   element = $bindable(null),
   children,
 }: Props = $props();
+// Ids of its own, so two skies on one page never draw from each other's defs.
+const uid = $props.id();
 
 type Tag = {
   key: string;
@@ -370,28 +372,28 @@ $effect(() => {
     use:dragSky={{ enabled: layout.phone, onpan: pan }}
   >
     <defs>
-      <linearGradient id="sky-gradient" x1="0" y1="0" x2="0" y2="1">
+      <linearGradient id="{uid}-gradient" x1="0" y1="0" x2="0" y2="1">
         {#each stops as stop (stop.offset)}<stop offset={stop.offset} stop-color={stop.color} />{/each}
       </linearGradient>
-      <radialGradient id="sky-glow">
+      <radialGradient id="{uid}-glow">
         <stop offset="0" stop-color="#ffe2b4" stop-opacity="0.5" />
         <stop offset="1" stop-color="#ffe2b4" stop-opacity="0" />
       </radialGradient>
-      <radialGradient id="sky-sun">
+      <radialGradient id="{uid}-sun">
         <stop offset="0" stop-color="#fff6e0" stop-opacity="0.9" />
         <stop offset="0.25" stop-color="#fff1cf" stop-opacity="0.35" />
         <stop offset="1" stop-color="#fff1cf" stop-opacity="0" />
       </radialGradient>
       {#each ridges as [top, bottom], i (i)}
-        <linearGradient id={`sky-ridge-${i}`} x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`${uid}-ridge-${i}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color={top} />
           <stop offset="1" stop-color={bottom} />
         </linearGradient>
       {/each}
-      <filter id="sky-feather" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="7" /></filter>
-      <mask id="sky-parts" maskUnits="userSpaceOnUse" x="0" y="0" width={layout.width} height={layout.height}>
+      <filter id="{uid}-feather" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="7" /></filter>
+      <mask id="{uid}-parts" data-mask="sky-parts" maskUnits="userSpaceOnUse" x="0" y="0" width={layout.width} height={layout.height}>
         <rect width={layout.width} height={layout.height} fill="#fff" />
-        <g filter="url(#sky-feather)" fill="#000">
+        <g filter="url(#{uid}-feather)" fill="#000">
           {#each holes as hole, i (i)}<rect x={hole.x} y={hole.y} width={hole.width} height={hole.height} rx="6" />{/each}
         </g>
         <!-- Feathered alone, a small word's hole is never fully dark at its middle, and the arc shows through faintly. -->
@@ -403,8 +405,8 @@ $effect(() => {
         </g>
       </mask>
     </defs>
-    <rect width={layout.width} height={layout.horizonY + 10} fill="url(#sky-gradient)" />
-    <g mask="url(#sky-parts)">
+    <rect width={layout.width} height={layout.horizonY + 10} fill="url(#{uid}-gradient)" />
+    <g mask="url(#{uid}-parts)">
       {#each stars as { star, at } (star.name)}
         <circle
           class:tw={!still && star.mag < 2.2}
@@ -440,7 +442,7 @@ $effect(() => {
     {#each bodies as { body, at } (body)}
       {#if body === 'moon'}
         <g class="moon body" use:selectBody={{ body, onselect }}>
-          <circle class="glow" cx={at.x} cy={at.y} r={moonRadius * 2.6} fill="url(#sky-glow)" opacity="0.35" />
+          <circle class="glow" data-glow="moon" cx={at.x} cy={at.y} r={moonRadius * 2.6} fill="url(#{uid}-glow)" opacity="0.35" />
           <circle cx={at.x} cy={at.y} r={moonRadius} fill="#f4eedd" />
           <circle cx={at.x - moonRadius * 0.3} cy={at.y - moonRadius * 0.15} r={moonRadius * 0.32} fill="#c9c1ae" opacity="0.55" />
           <circle cx={at.x + moonRadius * 0.28} cy={at.y + moonRadius * 0.3} r={moonRadius * 0.22} fill="#c9c1ae" opacity="0.45" />
@@ -448,7 +450,7 @@ $effect(() => {
         </g>
       {:else if body === 'sun'}
         <g class="body" use:selectBody={{ body, onselect }}>
-          <circle class="glow" cx={at.x} cy={at.y} r="60" fill="url(#sky-sun)" />
+          <circle class="glow" data-glow="sun" cx={at.x} cy={at.y} r="60" fill="url(#{uid}-sun)" />
           <circle cx={at.x} cy={at.y} r="7" fill="#fff8e8" />
         </g>
       {:else}
@@ -464,7 +466,7 @@ $effect(() => {
       {/if}
     {/each}
     {#each RIDGE_DEPTHS as i (i)}
-      <path d={ridgeFor(layout, i)} fill={`url(#sky-ridge-${i})`} />
+      <path d={ridgeFor(layout, i)} fill={`url(#${uid}-ridge-${i})`} />
     {/each}
     <g fill="rgb(255 207 143 / 0.9)">
       {#each TOWN as i (i)}
@@ -474,7 +476,7 @@ $effect(() => {
     <rect y={layout.height - 2} width={layout.width} height="2" fill="#050507" />
     {#if mark}
       <g class="mark">
-        <circle class:breathe={!still} cx={mark.at.x} cy={mark.at.y} r="34" fill="url(#sky-glow)" />
+        <circle class:breathe={!still} cx={mark.at.x} cy={mark.at.y} r="34" fill="url(#{uid}-glow)" />
         <circle class="ring" cx={mark.at.x} cy={mark.at.y} r={mark.ring} data-marker={selected} />
         {#if mark.below}<circle cx={mark.at.x} cy={mark.at.y} r="2.4" fill="#ffe2b4" />{/if}
       </g>
