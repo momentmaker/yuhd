@@ -333,7 +333,7 @@ Beside each chart, its text equivalent: rows opened by a 0.12 ink hairline, a 9.
 
 ### Conventions Panel
 
-A closed `details` titled "Conventions" (320, clamp 30 to 40px, underlined, Arc Light once open) with a meta-caps "for practitioners" line. Each convention is a row: its name over its tradition in meta caps, then its options as italic 18px words, the chosen one in Starlight Ink over an Arc Light rule, the default marked "default". While the chart recomputes the options fade to 0.55 and a status line says so.
+A level-2 heading holding a disclosure button, closed at first: "Conventions" (320, clamp 30 to 40px, underlined, Arc Light once open) with a meta-caps "for practitioners" line. Each convention is a row: its name over its tradition in meta caps, then its options as italic 18px words, the chosen one in Starlight Ink over an Arc Light rule, the default marked "default". While the chart recomputes the options fade to 0.55 and a status line says so.
 
 ### Stardust Gathering
 

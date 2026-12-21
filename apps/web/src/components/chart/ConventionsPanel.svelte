@@ -42,39 +42,45 @@ $effect(() => {
 });
 </script>
 
-<details class="conventions" id="conventions" bind:open>
-  <summary>
-    <h2 class="title">Conventions</h2>
-    <span class="meta">for practitioners: change how the charts are computed</span>
-  </summary>
-  <div class="grid" bind:this={grid}>
-    {#each choices as choice (`${choice.system}.${choice.field}`)}
-      <fieldset aria-disabled={busy ? 'true' : undefined}>
-        <legend>{choice.label.replace(/ \(.*\)$/, '')} <small>{SYSTEM_NAMES[choice.system]}</small></legend>
-        <div class="options">
-          {#each choice.options as option (option.value)}
-            <label class="option">
-              <input
-                class="visually-hidden"
-                type="radio"
-                name={`${uid}-${choice.system}-${choice.field}`}
-                checked={option.value === choice.current}
-                data-chosen={option.value === choice.current}
-                onchange={() => choose(choice.system, choice.field, option.value)}
-              />
-              <span class="word">{option.label}{#if option.value === conventionDefault(choice.system, choice.field)}{' '}<span class="default">default</span>{/if}</span>
-            </label>
-          {/each}
-        </div>
-      </fieldset>
-    {/each}
+<!-- A heading holding its button, not a summary holding a heading: a summary's contents are not exposed as a heading
+     everywhere, and heading navigation should find the conventions. -->
+<section class="conventions" id="conventions">
+  <h2 class="heading">
+    <button type="button" class="toggle" aria-expanded={open} aria-controls="{uid}-panel" onclick={() => (open = !open)}>
+      <span class="title">Conventions</span>
+      <span class="meta">for practitioners: change how the charts are computed</span>
+    </button>
+  </h2>
+  <div class="conventions-panel" id="{uid}-panel" hidden={!open}>
+    <div class="grid" bind:this={grid}>
+      {#each choices as choice (`${choice.system}.${choice.field}`)}
+        <fieldset aria-disabled={busy ? 'true' : undefined}>
+          <legend>{choice.label.replace(/ \(.*\)$/, '')} <small>{SYSTEM_NAMES[choice.system]}</small></legend>
+          <div class="options">
+            {#each choice.options as option (option.value)}
+              <label class="option">
+                <input
+                  class="visually-hidden"
+                  type="radio"
+                  name={`${uid}-${choice.system}-${choice.field}`}
+                  checked={option.value === choice.current}
+                  data-chosen={option.value === choice.current}
+                  onchange={() => choose(choice.system, choice.field, option.value)}
+                />
+                <span class="word">{option.label}{#if option.value === conventionDefault(choice.system, choice.field)}{' '}<span class="default">default</span>{/if}</span>
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+      {/each}
+    </div>
+    <p class="status" role="status">{#if busy}Recomputing your chart…{:else}{status}{/if}</p>
+    <p class="note">
+      A change recomputes the chart and is saved with this profile. The line under your name then says "changed from
+      default".
+    </p>
   </div>
-  <p class="status" role="status">{#if busy}Recomputing your chart…{:else}{status}{/if}</p>
-  <p class="note">
-    A change recomputes the chart and is saved with this profile. The line under your name then says "changed from
-    default".
-  </p>
-</details>
+</section>
 
 <style>
   .conventions {
@@ -83,21 +89,26 @@ $effect(() => {
     border-top: 1px solid var(--ink-4);
   }
 
-  summary {
+  .heading {
+    margin: 0;
+    font: inherit;
+  }
+
+  .toggle {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 6px 22px;
-    list-style: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
     cursor: pointer;
   }
 
-  summary::-webkit-details-marker {
-    display: none;
-  }
-
   .title {
-    margin: 0;
     font-size: clamp(30px, 3vw, 40px);
     font-weight: 320;
     line-height: 1.05;
@@ -107,7 +118,7 @@ $effect(() => {
     text-underline-offset: 0.18em;
   }
 
-  .conventions[open] .title {
+  .toggle[aria-expanded='true'] .title {
     text-decoration-color: var(--arc);
   }
 

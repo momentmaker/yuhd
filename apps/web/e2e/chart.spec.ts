@@ -275,8 +275,10 @@ test('the keyboard alone lights a body, switches the divisional chart and change
   await page.keyboard.press('Enter');
   await expect(d9).toHaveAttribute('aria-pressed', 'true');
 
-  await tabTo(page, page.locator('#conventions summary'), 'the Conventions summary');
+  const conventions = page.getByRole('heading', { level: 2 }).getByRole('button', { name: /^Conventions/ });
+  await tabTo(page, conventions, 'the Conventions button');
   await page.keyboard.press('Enter');
+  await expect(conventions).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press('Tab');
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('radio', { name: 'True Chitra' })).toBeChecked();

@@ -6,6 +6,20 @@ import { EXACT } from '../../lib/chart/testing';
 import ConventionsPanel from './ConventionsPanel.svelte';
 
 describe('the conventions panel', () => {
+  it('is a heading whose button opens and closes the conventions, and says which it is', async () => {
+    // #given the closed panel, read by its heading
+    await render(ConventionsPanel, { envelope: EXACT, busy: false, status: '', onchoose: () => {} });
+    const toggle = page.getByRole('heading', { level: 2 }).getByRole('button', { name: /^Conventions/ });
+    const states = [toggle.element().getAttribute('aria-expanded')];
+    // #when a practitioner opens it, then closes it
+    await toggle.click();
+    states.push(toggle.element().getAttribute('aria-expanded'));
+    await toggle.click();
+    states.push(toggle.element().getAttribute('aria-expanded'));
+    // #then the heading's button said so each time
+    expect(states).toEqual(['false', 'true', 'false']);
+  });
+
   it('is closed until a practitioner opens it, then lists the six conventions with the current ones chosen', async () => {
     const { container } = await render(ConventionsPanel, {
       envelope: EXACT,
@@ -13,10 +27,10 @@ describe('the conventions panel', () => {
       status: '',
       onchoose: () => {},
     });
-    const details = container.querySelector('details');
-    expect(details?.open).toBe(false);
+    const panel = container.querySelector('.conventions-panel');
+    expect(panel?.checkVisibility()).toBe(false);
     await page.getByText('Conventions', { exact: true }).click();
-    expect(details?.open).toBe(true);
+    expect(panel?.checkVisibility()).toBe(true);
     expect([...container.querySelectorAll('legend')].map((l) => l.textContent?.trim())).toEqual([
       'Ayanamsa Jyotish',
       'Node Jyotish',
