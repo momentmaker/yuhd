@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>yuhd · ゆ, drawn as the sky (logo sketch)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ysabeau:ital,wght@0,300..620;1,300..620&family=Ysabeau+SC:wght@400..620&display=swap" rel="stylesheet">
+<style>
+:root {
+  --night-0: #03050b; --night-1: #070b17;
+  --ink: #f1ead9; --ink-2: rgb(241 234 217 / 0.78); --ink-3: rgb(241 234 217 / 0.58); --ink-4: rgb(241 234 217 / 0.3);
+  --arc: #ffe2b4; --arc-soft: rgb(255 226 180 / 0.72); --ember: #f2a65a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--night-0); color: var(--ink); font: 380 17px/1.55 Ysabeau, sans-serif; padding: 44px 48px 96px; }
+h1 { font-weight: 300; font-size: 46px; margin: 0; line-height: 1.1; }
+h1 .yu { font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; font-weight: 300; }
+h2 { font-weight: 320; font-size: 30px; margin: 64px 0 6px; }
+p { max-width: 720px; color: var(--ink-2); margin: 10px 0; }
+.cap { font: 520 13px/1.4 "Ysabeau SC", sans-serif; letter-spacing: .14em; text-transform: lowercase; color: var(--ink-3); margin: 0 0 8px; }
+.row { display: flex; gap: 40px; align-items: flex-end; flex-wrap: wrap; margin-top: 22px; }
+.fig { text-align: center; margin: 0; }
+.fig figcaption { font-style: italic; font-size: 15px; color: var(--ink-2); margin-top: 8px; max-width: 220px; }
+.ghost-glyph { font-family: "Hiragino Sans", sans-serif; font-size: 200px; line-height: 200px; width: 200px; height: 200px; color: var(--ink); }
+.variant { display: grid; grid-template-columns: 260px 1fr 220px; gap: 32px; align-items: center; padding: 26px 0; border-top: 1px solid var(--ink-4); }
+.variant h3 { font-weight: 360; font-size: 22px; margin: 0 0 4px; }
+.variant .note { font-size: 15px; color: var(--ink-2); margin: 0; }
+.sizes { display: flex; flex-direction: column; gap: 10px; }
+.chrome { display: flex; align-items: center; gap: 18px; padding: 10px 14px; border-radius: 8px; width: max-content; }
+.chrome.light { background: #e8eaed; }
+.chrome.dark { background: #202124; }
+.chrome .px { font: 520 11px "Ysabeau SC", sans-serif; letter-spacing: .1em; color: #80868b; margin-left: -10px; }
+.lockup { display: flex; align-items: center; gap: 10px; padding: 14px 18px; background: var(--night-1); border-radius: 6px; width: max-content; }
+.lockup span { font: 360 26px Ysabeau, sans-serif; letter-spacing: .01em; }
+.big { position: relative; width: 200px; height: 200px; }
+.big .ghost { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; pointer-events: none; }
+body.show-ghost .big .ghost { opacity: .22; }
+.big svg { position: absolute; inset: 0; }
+.controls { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-top: 18px; font-size: 15px; color: var(--ink-2); }
+.controls label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.controls select, button { font: inherit; color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid var(--ink-4); padding: 2px 0; cursor: pointer; }
+button { border: 1px solid var(--ink-4); border-radius: 99px; padding: 4px 14px; }
+.sky { position: relative; width: 520px; height: 400px; margin-top: 12px; }
+.sky .tag { position: absolute; font-style: italic; font-size: 17px; color: var(--arc); white-space: nowrap; }
+.sky .sub { position: absolute; font: 520 12px "Ysabeau SC", sans-serif; letter-spacing: .12em; text-transform: lowercase; color: var(--arc-soft); white-space: nowrap; }
+.write { display: flex; gap: 56px; flex-wrap: wrap; align-items: center; }
+ol, ul { max-width: 720px; color: var(--ink-2); padding-left: 20px; }
+li { margin: 8px 0; }
+</style>
+</head>
+<body>
+<p class="cap">logo sketch · 2026-12-21 · not shipped</p>
+<h1>ゆ, drawn as the sky</h1>
+<p>The placeholder mark is an orbit with an upright axis. ゆ is a loop crossed by an upright stroke. Same bones. Read as Japanese, the mark says <em>yu</em>; read as a diagram, it is the Sun's day around the sky, the meridian through it, and the Sun at noon where they cross. One mark, two readings, for a site about one sky read three ways.</p>
+
+<div class="row">
+  <figure class="fig"><div class="ghost-glyph">ゆ</div><figcaption>ゆ in Hiragino Sans</figcaption></figure>
+  <figure class="fig"><div class="big" data-variant="today"></div><figcaption>today's placeholder</figcaption></figure>
+  <figure class="fig"><div class="big" data-variant="written"></div><figcaption>ゆ, drawn with the sky's lines</figcaption></figure>
+</div>
+
+<h2>Variants</h2>
+<p>From closest to today's mark to most plainly ゆ. Each at favicon sizes on light and dark tab bars, in the nav lockup, and large. Strokes are one weight, like every line on the sky; the dot is Ember, the one warm point the mark is allowed.</p>
+<div class="controls">
+  <label><input type="checkbox" id="ghost"> show the written ゆ behind the large marks</label>
+  <label>in <select id="ghost-font">
+    <option value="Hiragino Sans">Hiragino Sans</option>
+    <option value="Hiragino Mincho ProN">Hiragino Mincho</option>
+    <option value="Tsukushi A Round Gothic">Tsukushi Round Gothic</option>
+    <option value="Klee">Klee</option>
+  </select></label>
+</div>
+<div id="variants"></div>
+
+<h2>Read as the sky</h2>
+<p>Facing south, east is on the left. The Sun climbs from the eastern horizon up the loop's straight left side, crosses the meridian at its highest (noon), sets down the right side, and runs under the hills through the night. The stem is the horizon's east post, where the day begins; the vertical is the meridian the home page already draws as the ruler's needle.</p>
+<div class="sky" id="sky"></div>
+
+<h2>Drawn once, in stroke order</h2>
+<p>On a first visit the mark could write itself the way ゆ is written: the stem and loop in one stroke, then the meridian, then the Sun lights at noon. About 1.4 seconds; with reduced motion it simply appears.</p>
+<div class="write" id="write"></div>
+<div class="controls"><button id="replay">Write it again</button></div>
+
+<h2>Open questions</h2>
+<ul>
+  <li><strong>The bathhouse.</strong> In Japan a lone ゆ on a curtain marks a public bath or hot spring (湯, hot water). Drawn as an orbit and set beside "yuhd", the sky reading should win, and some will find the echo warm rather than odd. Worth showing to two or three Japanese readers before choosing.</li>
+  <li><strong>Tilt.</strong> Today's orbit leans 18°. The ecliptic's true tilt to the equator is 23.44°; variant B uses it, so the lean is a fact rather than a style.</li>
+  <li><strong>The birth sigil.</strong> DESIGN.md builds the stardust birth mark on the same orbit-and-axis geometry. It can stay an orbit (your sky) while the site's mark becomes ゆ (yuhd's), or follow it. Decide before DESIGN.md changes.</li>
+  <li><strong>Smallest size.</strong> At 16px the tail and the foot sweep blur; variant D drops both, as a favicon cut of whichever variant wins.</li>
+</ul>
+
+<script>
+const rad = (d) => (d * Math.PI) / 180;
+const INK = '#f1ead9', ARC = '#ffe2b4', EMBER = '#f2a65a', NIGHT = '#03050b';
+
+function ellipsePoint(e, t) {
+  const c = Math.cos(e.phi), s = Math.sin(e.phi), x = e.rx * Math.cos(t), y = e.ry * Math.sin(t);
+  return [e.cx + x * c - y * s, e.cy + x * s + y * c];
+}
+function ellipseTangent(e, t) {
+  const c = Math.cos(e.phi), s = Math.sin(e.phi), dx = -e.rx * Math.sin(t), dy = e.ry * Math.cos(t);
+  const vx = dx * c - dy * s, vy = dx * s + dy * c, n = Math.hypot(vx, vy);
+  return [vx / n, vy / n];
+}
+/** Where a line from P meets the ellipse as a tangent, travelling clockwise (left side, rising). */
+function tangentFrom(e, P) {
+  let best = null;
+  for (let i = 0; i <= 6000; i++) {
+    const t = Math.PI * 0.75 + (Math.PI * 1.0 * i) / 6000;
+    const q = ellipsePoint(e, t), d = [q[0] - P[0], q[1] - P[1]], n = Math.hypot(d[0], d[1]), u = ellipseTangent(e, t);
+    const cross = Math.abs(d[0] * u[1] - d[1] * u[0]) / n, dot = (d[0] * u[0] + d[1] * u[1]) / n;
+    if (dot > 0.5 && (!best || cross < best.cross)) best = { t, cross };
+  }
+  return best.t;
+}
+/** The angle where the ellipse crosses x, on its upper or lower side. */
+function crossing(e, x, upper) {
+  let best = null;
+  for (let i = 0; i <= 12000; i++) {
+    const t = (2 * Math.PI * i) / 12000, q = ellipsePoint(e, t);
+    if (Math.abs(q[0] - x) < 0.06 && (!best || (upper ? q[1] < best.y : q[1] > best.y))) best = { t, x: q[0], y: q[1] };
+  }
+  return best;
+}
+const f = (n) => n.toFixed(2);
+
+/** ゆ from the sky's parts: a stem, a rising diagonal into the Sun's loop, an optional tail, and the meridian. */
+function yu(v) {
+  const e = v.loop;
+  const turn = v.turn; // the point the diagonal starts from, just right of the stem's foot
+  const t0 = tangentFrom(e, turn);
+  const top = crossing(e, v.meridian.x, true);
+  const bottom = crossing(e, v.tailUntilX, false);
+  let t1 = bottom.t;
+  while (t1 <= t0) t1 += 2 * Math.PI;
+  const p0 = ellipsePoint(e, t0), p1 = ellipsePoint(e, t1);
+  const span = t1 - t0;
+  let loop = `M ${f(v.stem.x)} ${f(v.stem.top)} L ${f(v.stem.x)} ${f(v.stem.bottom)}`;
+  loop += ` Q ${f(v.stem.x)} ${f(v.stem.bottom + 5)} ${f(turn[0])} ${f(turn[1])}`;
+  loop += ` L ${f(p0[0])} ${f(p0[1])}`;
+  const deg = (e.phi * 180) / Math.PI;
+  if (span > Math.PI) {
+    const mid = ellipsePoint(e, t0 + span / 2);
+    loop += ` A ${f(e.rx)} ${f(e.ry)} ${f(deg)} 0 1 ${f(mid[0])} ${f(mid[1])}`;
+    loop += ` A ${f(e.rx)} ${f(e.ry)} ${f(deg)} 0 1 ${f(p1[0])} ${f(p1[1])}`;
+  } else {
+    loop += ` A ${f(e.rx)} ${f(e.ry)} ${f(deg)} 0 1 ${f(p1[0])} ${f(p1[1])}`;
+  }
+  if (v.tail) {
+    const u = ellipseTangent(e, t1), [ex, ey] = v.tail;
+    loop += ` C ${f(p1[0] + u[0] * 6)} ${f(p1[1] + u[1] * 6)} ${f(ex + 3)} ${f(ey + 5)} ${f(ex)} ${f(ey)}`;
+  }
+  const m = v.meridian;
+  let meridian = `M ${f(m.x)} ${f(m.top)} L ${f(m.x)} ${f(m.bottom)}`;
+  if (m.sweep) meridian += ` C ${f(m.x)} ${f(m.bottom + 7)} ${f(m.sweep[0] + 9)} ${f(m.sweep[1] - 2)} ${f(m.sweep[0])} ${f(m.sweep[1])}`;
+  return { loop, meridian, sun: [top.x, top.y] };
+}
+
+/** A closed orbit and its axis, as today's mark draws it. */
+function orbit(v) {
+  const e = v.loop, deg = (e.phi * 180) / Math.PI;
+  const a = ellipsePoint(e, Math.PI), b = ellipsePoint(e, 0);
+  const loop = `M ${f(a[0])} ${f(a[1])} A ${f(e.rx)} ${f(e.ry)} ${f(deg)} 1 1 ${f(b[0])} ${f(b[1])} A ${f(e.rx)} ${f(e.ry)} ${f(deg)} 1 1 ${f(a[0])} ${f(a[1])}`;
+  const m = v.meridian;
+  const meridian = `M ${f(m.x)} ${f(m.top)} L ${f(m.x)} ${f(m.bottom)}`;
+  const sun = v.sunAt === 'noon' ? (({ x, y }) => [x, y])(crossing(e, m.x, true)) : ellipsePoint(e, v.sunAt);
+  return { loop, meridian, sun };
+}
+
+const VARIANTS = [
+  {
+    id: 'today', name: 'Today', note: 'The placeholder: an orbit tilted 18° on an upright axis, the dot on the orbit. Reads as Φ.',
+    shape: () => orbit({ loop: { cx: 50, cy: 50, rx: 43, ry: 21.5, phi: rad(-18) }, meridian: { x: 50, top: 2, bottom: 98 }, sunAt: -0.4 }),
+  },
+  {
+    id: 'tilt', name: 'A · The true tilt', note: 'Today\'s mark, retuned: the orbit at the ecliptic\'s 23.44°, the Sun moved to noon where the axis crosses. ゆ only by suggestion.',
+    shape: () => orbit({ loop: { cx: 50, cy: 50, rx: 43, ry: 19, phi: rad(-23.44) }, meridian: { x: 50, top: 2, bottom: 98 }, sunAt: 'noon' }),
+  },
+  {
+    id: 'orbit', name: 'B · ゆ as an orbit', note: 'ゆ\'s parts on today\'s orbit: the stem, the rising diagonal, the loop tilted 23.44°, the axis straight. The bridge between the two.',
+    shape: () => yu({
+      loop: { cx: 62, cy: 50, rx: 33, ry: 23, phi: rad(-23.44) },
+      stem: { x: 10, top: 22, bottom: 76 }, turn: [13.5, 73.5],
+      tailUntilX: 46, tail: [37, 66],
+      meridian: { x: 54, top: 3, bottom: 95 },
+    }),
+  },
+  {
+    id: 'written', name: 'C · ゆ as written', note: 'The glyph\'s own proportions: a round loop, the meridian left of its center, the tail hooking in, the foot sweeping left.',
+    shape: () => yu({
+      loop: { cx: 64, cy: 47, rx: 28.5, ry: 27, phi: 0 },
+      stem: { x: 14, top: 14, bottom: 71 }, turn: [18, 68.5],
+      tailUntilX: 50, tail: [39, 62],
+      meridian: { x: 54, top: 4, bottom: 84, sweep: [38, 97] },
+    }),
+  },
+  {
+    id: 'small', name: 'D · The small cut', note: 'C without the tail and the foot sweep, at a heavier weight: the favicon of whichever variant wins.',
+    weight: 1.35, sunScale: 1.3,
+    shape: () => yu({
+      loop: { cx: 64, cy: 47, rx: 28.5, ry: 27, phi: 0 },
+      stem: { x: 14, top: 14, bottom: 71 }, turn: [18, 68.5],
+      tailUntilX: 52, tail: null,
+      meridian: { x: 54, top: 4, bottom: 94 },
+    }),
+  },
+  {
+    id: 'day', name: 'E · The Sun\'s day', note: 'C with the loop in Arc Light, the colour of the Sun\'s path on the home page sky; stem and meridian stay ink.',
+    loopColor: ARC,
+    shape: () => yu({
+      loop: { cx: 64, cy: 47, rx: 28.5, ry: 27, phi: 0 },
+      stem: { x: 14, top: 14, bottom: 71 }, turn: [18, 68.5],
+      tailUntilX: 50, tail: [39, 62],
+      meridian: { x: 54, top: 4, bottom: 84, sweep: [38, 97] },
+    }),
+  },
+];
+
+/** Stroke width in px for a mark drawn `size` px wide: thin like the sky's lines, never under 1.3px. */
+const strokePx = (size, weight = 1) => (1.1 + size * 0.022) * weight;
+
+function svg(v, size, { tile = false, ghost = false, ids = false } = {}) {
+  const s = v.shape();
+  const inset = tile ? 14 : 4;
+  const box = 100 + inset * 2;
+  const sw = (strokePx(size, v.weight) * box) / size;
+  const r = (((1.0 + size * 0.035) * box) / size) * (v.sunScale ?? 1);
+  const bg = tile ? `<rect x="0" y="0" width="${box}" height="${box}" rx="${box * 0.22}" fill="${NIGHT}"/>` : '';
+  const stroke = `fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="${f(sw)}"`;
+  return `<svg viewBox="${-inset} ${-inset} ${box} ${box}" width="${size}" height="${size}" aria-hidden="true">${bg.replace('x="0" y="0"', `x="${-inset}" y="${-inset}"`)}
+    <path ${ids ? 'class="s1"' : ''} d="${s.loop}" stroke="${v.loopColor ?? INK}" ${stroke}/>
+    <path ${ids ? 'class="s2"' : ''} d="${s.meridian}" stroke="${INK}" ${stroke}/>
+    <circle ${ids ? 'class="sun"' : ''} cx="${f(s.sun[0])}" cy="${f(s.sun[1])}" r="${f(r)}" fill="${EMBER}"/></svg>`;
+}
+
+function ghostFont() { return document.getElementById('ghost-font').value; }
+function bigHtml(v) {
+  return `<div class="ghost" style="font-family:'${ghostFont()}';font-size:200px;line-height:200px;text-align:center;color:${INK}">ゆ</div>${svg(v, 200)}`;
+}
+
+function render() {
+  document.querySelectorAll('.big[data-variant]').forEach((el) => {
+    el.innerHTML = bigHtml(VARIANTS.find((v) => v.id === el.dataset.variant));
+  });
+  document.getElementById('variants').innerHTML = VARIANTS.map((v) => `
+    <div class="variant">
+      <div><h3>${v.name}</h3><p class="note">${v.note}</p></div>
+      <div class="sizes">
+        ${['light', 'dark'].map((tone) => `<div class="chrome ${tone}">${[16, 24, 32, 48].map((n) => `${svg(v, n, { tile: true })}<span class="px">${n}</span>`).join('')}</div>`).join('')}
+        <div class="lockup">${svg(v, 34)}<span>yuhd</span></div>
+      </div>
+      <div class="big">${bigHtml(v)}</div>
+    </div>`).join('');
+  sky();
+  write();
+}
+
+function sky() {
+  const v = VARIANTS.find((x) => x.id === 'written');
+  const s = v.shape();
+  const W = 520, H = 400, k = 3, ox = 70, oy = 70;
+  const P = (x, y) => [ox + x * k, oy + y * k];
+  const [sx, sy] = P(...s.sun);
+  const el = document.getElementById('sky');
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+      <g transform="translate(${ox} ${oy}) scale(${k})" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="${f(1.6 / k)}">
+        <path d="${s.loop}" stroke="${ARC}"/><path d="${s.meridian}" stroke="${INK}" stroke-opacity=".7"/>
+      </g>
+      <circle cx="${sx}" cy="${sy}" r="7" fill="${EMBER}"/><circle cx="${sx}" cy="${sy}" r="15" fill="none" stroke="${ARC}" stroke-opacity=".35"/>
+    </svg>
+    <div class="tag" style="left:${sx + 16}px;top:${sy - 76}px">the Sun at noon</div>
+    <div class="sub" style="left:${sx + 16}px;top:${sy - 52}px">where the day crosses the meridian</div>
+    <div class="tag" style="left:${P(14, 0)[0] - 44}px;top:${P(0, 14)[1] - 14}px">east</div>
+    <div class="tag" style="left:${P(29, 0)[0] + 8}px;top:${P(0, 50)[1] - 6}px">rising</div>
+    <div class="tag" style="left:${P(93, 0)[0] + 10}px;top:${P(0, 45)[1] - 12}px">setting</div>
+    <div class="tag" style="left:${P(70, 0)[0]}px;top:${P(0, 76)[1] + 6}px">the night</div>
+    <div class="sub" style="left:${P(54, 0)[0] + 12}px;top:${P(0, 92)[1]}px">the meridian</div>`;
+}
+
+function write() {
+  const el = document.getElementById('write');
+  el.innerHTML = ['orbit', 'written'].map((id) => `<div class="big" data-write>${svg(VARIANTS.find((v) => v.id === id), 200, { ids: true })}</div>`).join('');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.querySelectorAll('[data-write] svg').forEach((g) => {
+    const s1 = g.querySelector('.s1'), s2 = g.querySelector('.s2'), sun = g.querySelector('.sun');
+    if (still) return;
+    for (const p of [s1, s2]) {
+      const len = p.getTotalLength();
+      p.style.strokeDasharray = `${len}`;
+      p.style.strokeDashoffset = `${len}`;
+    }
+    sun.style.opacity = '0';
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      s1.style.transition = 'stroke-dashoffset 820ms cubic-bezier(.45,.05,.35,1)';
+      s1.style.strokeDashoffset = '0';
+      s2.style.transition = 'stroke-dashoffset 380ms cubic-bezier(.3,.1,.3,1) 900ms';
+      s2.style.strokeDashoffset = '0';
+      sun.style.transition = 'opacity 320ms ease-out 1300ms';
+      sun.style.opacity = '1';
+    }));
+  });
+}
+
+document.getElementById('ghost').addEventListener('change', (e) => document.body.classList.toggle('show-ghost', e.target.checked));
+document.getElementById('ghost-font').addEventListener('change', render);
+document.getElementById('replay').addEventListener('click', write);
+render();
+</script>
+</body>
+</html>
