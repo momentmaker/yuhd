@@ -3,7 +3,7 @@
   "name": "yuhd",
   "main": "./worker/index.ts",
   "compatibility_date": "2026-12-18",
-  "workers_dev": true,
+  "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "yuhd.com", "custom_domain": true }],
   "observability": { "enabled": false },
