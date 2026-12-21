@@ -5,6 +5,7 @@
   "compatibility_date": "2026-12-18",
   "workers_dev": true,
   "preview_urls": false,
+  "routes": [{ "pattern": "yuhd.com", "custom_domain": true }],
   "observability": { "enabled": false },
   "assets": {
     "directory": "./dist",
