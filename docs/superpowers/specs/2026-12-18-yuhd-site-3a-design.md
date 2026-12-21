@@ -311,7 +311,7 @@ It does **not** touch the Umami instance at `analytics.walktalkmeditate.org` or 
 ### 8.2 Budgets
 
 - The landing page never loads the engine; CI fails if it does.
-- Lighthouse (mobile): performance at least 90 on `/` and on `/chart` with a seeded profile, accessibility at least 95 on every page.
+- Lighthouse (mobile): performance at least 90 on `/` and on `/chart` with a seeded profile, accessibility at least 95 on every page. These are measured on the reference phone, a desktop with its GPU throttled to the phone's CPU. CI's runners have no GPU, so the home sky, redrawn every frame, is drawn on the CPU there and scores about 5 lower; CI holds `/` to at least 85 and keeps every other floor (amended 2026-12-21 by the maintainer).
 - The engine's size and speed budgets keep running.
 - Chart animation holds a smooth frame rate under 4× CPU slowdown, measured with a performance trace of `/chart`.
 
