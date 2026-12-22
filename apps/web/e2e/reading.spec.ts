@@ -91,6 +91,14 @@ test('the keepsake is all that prints', async ({ page }) => {
   await expect(page.locator('.reading-screen')).toBeHidden();
 });
 
+test('printing the menu says how to print a reading, not a blank page', async ({ page }) => {
+  await seedProfile(page);
+  await page.goto(`/reading#${SEED_ID}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'A new reading' })).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByText('To print a reading as a keepsake, open it here, then print it.')).toBeVisible();
+});
+
 cspTest('the reading page draws under the real headers with no CSP violation', async ({ page, cspViolations }) => {
   await seedKept(page);
   await page.goto(`/reading#${SEED_ID}`);

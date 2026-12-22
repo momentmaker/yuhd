@@ -520,12 +520,28 @@ onMount(() => {
     facts={openFacts}
     colophon={colophonLine(open, open.ids ? countCitations(checkCitations(open.text, new Set(open.ids))) : null)}
   />
+{:else}
+  <p class="print-note">To print a reading as a keepsake, open it here, then print it.</p>
 {/if}
 
 <style>
   .skip {
     position: absolute;
     left: -9999px;
+  }
+
+  /* With no reading open there is no keepsake, so a print says how to make one rather than printing a blank page. */
+  .print-note {
+    display: none;
+  }
+
+  @media print {
+    .print-note {
+      display: block;
+      margin: 40px 0;
+      font: 380 12pt/1.5 var(--face);
+      color: #1b1b1f;
+    }
   }
 
   .skip:focus {
