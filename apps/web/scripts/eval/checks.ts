@@ -70,7 +70,10 @@ export function checkReading(text: string, ids: ReadonlySet<string>): ReadingChe
     citations: countCitations(checkCitations(text, ids)),
     sentences: sentences.length,
     untagged: sentences.filter((sentence) => !sentence.includes('⟦')).length,
-    flagged: sentences.filter((sentence) => FORBIDDEN.test(sentence) || ILLNESS.test(sentence)),
+    flagged: sentences.filter((sentence) => {
+      const words = sentence.replace(TAG, ' ');
+      return FORBIDDEN.test(words) || ILLNESS.test(words);
+    }),
     sections: sectionWords(text),
     words: wordCount(text),
   };
