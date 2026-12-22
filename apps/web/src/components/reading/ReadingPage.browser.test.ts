@@ -134,6 +134,25 @@ describe('the reading page', () => {
     expect([record?.id, record?.state]).toEqual([waiting.id, 'kept']);
   });
 
+  it('lights the bodies of the page you are on in the sky band, and follows a turn', async () => {
+    // #given a kept reading whose first page cites the Moon and whose second cites Saturn
+    const profile = profileOf(EXACT);
+    const reading = readingOf({
+      profileId: profile.id,
+      createdAt: '2026-12-18T10:00:00.000Z',
+      keptAt: '2026-12-18T10:00:00.000Z',
+      text: '# Two pages\n\n## The core\n\nYou feel things ⟦jy:moon:sign:taurus⟧.\n\n## Your gifts\n\nYou build ⟦jy:saturn:sign:capricorn⟧.',
+      ids: IDS,
+    });
+    await openPage(profile, { readings: [reading] });
+    const lit = () => [...document.querySelectorAll('.band [data-body].lit')].map((d) => d.getAttribute('data-body'));
+    await expect.poll(lit).toEqual(['moon']);
+    // #when the page is turned
+    await page.getByRole('button', { name: 'On to Your gifts' }).click();
+    // #then the band lights Saturn instead
+    await expect.poll(lit).toEqual(['saturn']);
+  });
+
   it('links a note to the chart, with its placement lit', async () => {
     const profile = profileOf(EXACT);
     await openPage(profile, { readings: [kept(profile, 'For you', '2026-12-10T10:00:00.000Z')] });

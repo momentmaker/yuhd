@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookOf, pageTitles, plainText } from './book.ts';
+import { bookOf, citationsOf, pageTitles, plainText } from './book.ts';
 import { parseReading } from './markdown.ts';
 
 const IDS = new Set(['hd:type:manifestor']);
@@ -53,5 +53,24 @@ describe('plainText', () => {
 describe('pageTitles', () => {
   it('names each page by its section, an untitled first page the opening, and ends with then and now', () => {
     expect(pageTitles(book('Before.\n\n## The core\n\nOne.').pages)).toEqual(['Opening', 'The core', 'Then and now']);
+  });
+});
+
+describe('citationsOf', () => {
+  it('finds every tag on a page, in its paragraphs, lists and quotes, in reading order', () => {
+    // #given a page with tags in a paragraph, under emphasis, in a list and in a quote
+    const { pages } = bookOf(
+      parseReading(
+        '## The core\n\nYou begin **things ⟦hd:type:manifestor⟧**.\n\n- One ⟦jy:moon:sign:taurus⟧.\n\n> Two ⟦bad⟧.',
+        IDS,
+      ),
+    );
+    // #when its tags are read
+    // #then each is found once, in order, with its status
+    expect(citationsOf(pages[0]?.blocks ?? []).map((c) => [c.id, c.status])).toEqual([
+      ['hd:type:manifestor', 'found'],
+      ['jy:moon:sign:taurus', 'not-in-chart'],
+      ['bad', 'malformed'],
+    ]);
   });
 });

@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import type { EclipticPositions } from '../chart/birth-sky.ts';
+import { BAND_HEIGHT, bandOf, circularMean, citedBodies, movingBodies } from './band.ts';
+import { bookOf } from './book.ts';
+import { parseReading } from './markdown.ts';
+
+const SKY: EclipticPositions = {
+  sun: { lon: 278, lat: 0 },
+  moon: { lon: 50, lat: 0 },
+  mercury: { lon: 262, lat: 0 },
+  jupiter: { lon: 112, lat: 0 },
+  saturn: { lon: 290, lat: 0 },
+};
+const VIEW = 1200;
+const lit = (band: ReturnType<typeof bandOf>) => band.dots.filter((d) => d.lit).map((d) => d.body);
+
+describe('circularMean', () => {
+  it('averages longitudes the short way round the circle', () => {
+    expect(circularMean([350, 10])).toBeCloseTo(0, 6);
+  });
+
+  it('has no mean for nothing, or for two bodies opposite each other', () => {
+    expect([circularMean([]), circularMean([0, 180])]).toEqual([null, null]);
+  });
+});
+
+describe('bandOf', () => {
+  it('slides the band so the lit bodies sit at the middle of the screen', () => {
+    // #given the Sun and Saturn lit
+    const band = bandOf(SKY, ['sun', 'saturn'], VIEW);
+    // #when the band is laid out
+    // #then the point midway between them, by longitude, is at the screen's middle
+    const sun = band.homes.get('sun');
+    const saturn = band.homes.get('saturn');
+    expect(((sun?.x ?? 0) + (saturn?.x ?? 0)) / 2).toBeCloseTo(VIEW / 2, 0);
+  });
+
+  it('shows three hundred degrees of the path across the screen', () => {
+    // #given a band 1,200 pixels across
+    const band = bandOf(SKY, ['sun'], VIEW);
+    // #then 300 degrees of longitude span the screen, out of the 720 drawn
+    expect([band.width, (band.homes.get('saturn')?.x ?? 0) - (band.homes.get('sun')?.x ?? 0)]).toEqual([2880, 48]);
+  });
+
+  it('lights one copy of each lit body, the one nearest the middle', () => {
+    expect(lit(bandOf(SKY, ['moon', 'jupiter'], VIEW))).toEqual(['moon', 'jupiter']);
+  });
+
+  it('draws every body of the birth sky, lit or not, at each place the path passes it', () => {
+    // #given five bodies and the path drawn from -180 to 540 degrees
+    const band = bandOf(SKY, [], VIEW);
+    // #then each body sits on it twice, the Moon and Jupiter, early in the circle, three times
+    expect(band.dots.filter((d) => d.body === 'moon').length).toBe(2);
+    expect(band.dots.length).toBe(10);
+  });
+
+  it('rests at the middle of the winter sky when nothing is lit', () => {
+    const band = bandOf(SKY, [], VIEW);
+    expect([lit(band), band.labels]).toEqual([[], []]);
+    expect((band.homes.get('sun')?.x ?? 0) - VIEW / 2).toBeCloseTo(((278 - 270) / 720) * 2880, 0);
+  });
+
+  it('names each lit body above its point, and lets crowded names take turns above and below the line', () => {
+    // #given the Sun, Mercury and Saturn lit, 16 and 12 degrees apart: 64 and 48 pixels on this screen
+    const band = bandOf(SKY, ['sun', 'mercury', 'saturn'], VIEW);
+    // #when their names are placed, from west to east, each centered on its point
+    // #then the first sits above the line, the next below, the third back above
+    expect(band.labels.map((l) => [l.name, l.side])).toEqual([
+      ['Mercury', 'above'],
+      ['Sun', 'below'],
+      ['Saturn', 'above'],
+    ]);
+    expect(band.labels.every((l) => l.x === band.dots.find((d) => d.lit && d.body === l.body)?.x)).toBe(true);
+  });
+
+  it('keeps every name inside the band, above the line or below it', () => {
+    const band = bandOf(SKY, ['sun', 'mercury', 'saturn', 'moon', 'jupiter'], VIEW);
+    expect(band.labels.every((l) => l.y >= 14 && l.y <= BAND_HEIGHT - 5)).toBe(true);
+  });
+});
+
+const pageOf = (text: string, ids: readonly string[]) => bookOf(parseReading(text, new Set(ids))).pages;
+
+describe('citedBodies', () => {
+  it("lists the bodies a page's found tags are about, once each, in the order it cites them", () => {
+    // #given a page citing Saturn, the type, the Moon, Saturn again and a tag not in the chart
+    const [page] = pageOf(
+      '## The core\n\nA ⟦jy:saturn:sign:capricorn⟧ ⟦hd:type:manifestor⟧ b ⟦jy:moon:house:4⟧ c ⟦jy:saturn:house:12⟧ ⟦jy:mars:sign:aries⟧.',
+      ['jy:saturn:sign:capricorn', 'hd:type:manifestor', 'jy:moon:house:4', 'jy:saturn:house:12'],
+    );
+    // #then Saturn and the Moon, and nothing for the type or the missing tag
+    expect(citedBodies(page?.blocks ?? [])).toEqual(['saturn', 'moon']);
+  });
+});
+
+describe('movingBodies', () => {
+  it('lists the bodies whose moments a reading cites: its transits, dashas and contacts', () => {
+    // #given a reading citing a natal Moon, a Jupiter transit and a Rahu maha dasha
+    const pages = pageOf(
+      '## One\n\nA ⟦jy:moon:sign:taurus⟧.\n\n## Two\n\nB ⟦jy:transit:jupiter:cancer⟧ ⟦jy:dasha:rahu⟧.',
+      ['jy:moon:sign:taurus', 'jy:transit:jupiter:cancer', 'jy:dasha:rahu'],
+    );
+    // #then Jupiter and the north node, the Moon's natal place left out
+    expect(movingBodies(pages)).toEqual(['jupiter', 'north-node']);
+  });
+});

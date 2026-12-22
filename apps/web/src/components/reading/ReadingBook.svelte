@@ -1,6 +1,7 @@
 <script lang="ts">
 import { type Snippet, tick } from 'svelte';
 import { fade } from 'svelte/transition';
+import { BAND_HEIGHT } from '../../lib/reading/band';
 import { type BookPage, pageTitles } from '../../lib/reading/book';
 import type { Place, PromptFact } from '../../lib/reading/notes';
 import Prose from './Prose.svelte';
@@ -42,13 +43,13 @@ const titles = $derived(pageTitles(pages));
 let heading = $state<HTMLElement | null>(null);
 let leaf = $state<HTMLElement | null>(null);
 
-/** Turns to a page, as a reader would: focus goes to its heading, and its top comes into view. */
+/** Turns to a page, as a reader would: focus goes to its heading, and its top comes into view under the sky band. */
 export async function turn(to: number): Promise<void> {
   if (to < 0 || to >= titles.length || to === page) return;
   page = to;
   await tick();
   heading?.focus({ preventScroll: true });
-  if (leaf && leaf.getBoundingClientRect().top < 0) {
+  if (leaf && leaf.getBoundingClientRect().top < BAND_HEIGHT) {
     leaf.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
   }
 }
@@ -112,6 +113,8 @@ function key(event: KeyboardEvent): void {
 
 <style>
   .leaf {
+    /* A turned page's top comes into view below the sky band, which is fixed across the top of the window. */
+    scroll-margin-top: 88px;
     min-height: 560px;
     outline: none;
     /* A sideways drag turns the page: left to the browser, it would claim the drag and the swipe would never end. */

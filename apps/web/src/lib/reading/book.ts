@@ -4,6 +4,24 @@ import type { Block, Inline } from './markdown.ts';
 export type BookPage = { title: string | null; blocks: Block[] };
 export type Book = { title: string | null; pages: BookPage[] };
 
+export type CitationNode = Extract<Inline, { kind: 'citation' }>;
+
+/** Every tag in some blocks, in reading order: in paragraphs, headings, lists and quotes, under emphasis too. */
+export function citationsOf(blocks: readonly Block[]): CitationNode[] {
+  const out: CitationNode[] = [];
+  const walk = (nodes: readonly Inline[]): void => {
+    for (const node of nodes) {
+      if (node.kind === 'citation') out.push(node);
+      else if (node.kind === 'strong' || node.kind === 'em') walk(node.children);
+    }
+  };
+  for (const block of blocks) {
+    if (block.kind === 'list') for (const item of block.items) walk(item);
+    else if (block.kind !== 'rule') walk(block.children);
+  }
+  return out;
+}
+
 /** The words of inline nodes, without their tags, on one line. */
 export function plainText(nodes: readonly Inline[]): string {
   const words = (list: readonly Inline[]): string =>

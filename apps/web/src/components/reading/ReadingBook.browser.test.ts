@@ -39,6 +39,29 @@ describe('a kept reading, as a book', () => {
     expect(back().elements()).toHaveLength(0);
   });
 
+  it("brings a turned page's top into view under the sky band, never behind it", async () => {
+    // #given a book scrolled so its top sits under the 64px band across the top of the window
+    const before = document.createElement('div');
+    const after = document.createElement('div');
+    before.style.height = '3000px';
+    after.style.height = '3000px';
+    document.body.append(before);
+    try {
+      const { container } = await open();
+      document.body.append(after);
+      const leaf = container.querySelector('.leaf') as HTMLElement;
+      scrollTo({ top: leaf.getBoundingClientRect().top + scrollY - 30, behavior: 'instant' });
+      expect(Math.round(leaf.getBoundingClientRect().top)).toBe(30);
+      // #when the next page is turned to
+      await next().click();
+      // #then its top shows below the band
+      await expect.poll(() => leaf.getBoundingClientRect().top).toBeGreaterThanOrEqual(64);
+    } finally {
+      before.remove();
+      after.remove();
+    }
+  });
+
   it('turns to the next page and back, moving focus to the page heading', async () => {
     // #given the first page
     await open();

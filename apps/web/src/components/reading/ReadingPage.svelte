@@ -2,12 +2,14 @@
 import type { ChartEnvelope, TimingReport } from '@yuhd/engine';
 import { ENGINE_VERSION } from '@yuhd/engine/version';
 import { onMount, tick } from 'svelte';
+import type { EclipticPositions } from '../../lib/chart/birth-sky';
 import { chartLights, chartTarget, litHref } from '../../lib/chart/chart-link';
-import { openChart, timingNow } from '../../lib/chart/chart-session';
+import { openChart, skyPositions, timingNow } from '../../lib/chart/chart-session';
 import { birthDate } from '../../lib/chart/header-text';
 import { engineFailureMessage } from '../../lib/engine/engine-messages';
 import { type EngineHandle, engineHandle } from '../../lib/engine/engine-store';
 import { MARK_PATHS, MARK_SUN, MARK_VIEW_BOX } from '../../lib/mark';
+import { bandOf, citedBodies, movingBodies } from '../../lib/reading/band';
 import { bookOf, pageTitles } from '../../lib/reading/book';
 import { checkCitations, countCitations, readingIds } from '../../lib/reading/citations';
 import { parseReading } from '../../lib/reading/markdown';
@@ -34,6 +36,7 @@ import Contents from './Contents.svelte';
 import Keepsake from './Keepsake.svelte';
 import Menu from './Menu.svelte';
 import PasteBack from './PasteBack.svelte';
+import ReadingBand from './ReadingBand.svelte';
 import ReadingBook from './ReadingBook.svelte';
 
 /**
@@ -93,6 +96,9 @@ let store = $state.raw<ProfileStore | null>(null);
 let profile = $state.raw<Profile | null>(null);
 let envelope = $state.raw<ChartEnvelope | null>(null);
 let timing = $state.raw<TimingReport | null>(null);
+/** The birth sky's bodies on the Sun's path, for the band; the page works without them. */
+let positions = $state.raw<EclipticPositions | null>(null);
+let view = $state(0);
 let status = $state<Status>('loading');
 let failure = $state('');
 let trouble = $state('');
@@ -137,6 +143,15 @@ const openIds = $derived(open?.ids ? new Set(open.ids) : null);
 const openBook = $derived(open ? bookOf(parseReading(open.text, openIds ?? new Set())) : null);
 const factsFor = (prompt: string | null) => readingFacts(prompt, chartPrompt);
 const openFacts = $derived(open ? factsFor(open.prompt) : new Map());
+/** The page's bodies; "Then and now" lights those whose moments the reading cites. */
+const lit = $derived(
+  openBook
+    ? page < openBook.pages.length
+      ? citedBodies(openBook.pages[page]?.blocks ?? [])
+      : movingBodies(openBook.pages)
+    : [],
+);
+const band = $derived(positions && view > 0 ? bandOf(positions, lit, view) : null);
 const name = $derived(profile ? displayName(profile) : '');
 const keptOn = (record: ReadingRecord): string =>
   birthDate(localDate(new Date(record.keptAt ?? record.createdAt), timeZone));
@@ -232,10 +247,21 @@ async function compute(found: Profile, source: ProfileStore): Promise<void> {
     envelope = opened.profile.envelope;
     timing = year;
     status = 'ready';
+    void showSky(opened.profile.envelope);
     void rebuildImported(source, found.id);
   } catch (error) {
     failure = engineFailureMessage(error);
     status = 'failed';
+  }
+}
+
+/** The band waits for the birth sky; without it the band stays dark and the page reads on. */
+async function showSky(chart: ChartEnvelope): Promise<void> {
+  try {
+    const placed = await skyPositions(engine, chart);
+    if (placed && envelope === chart) positions = placed;
+  } catch (error) {
+    console.warn('yuhd: the birth sky could not be placed on the band', error);
   }
 }
 
@@ -425,8 +451,11 @@ onMount(() => {
   {/if}
 {/snippet}
 
+<svelte:window bind:innerWidth={view} />
+
 <a class="skip" href="#reading-page">Skip to the page</a>
 <div class="reading-screen">
+  <ReadingBand {band} {still} />
   <header class="head">
     <a class="brand" href="/" aria-label="yuhd, home">
       <svg viewBox={MARK_VIEW_BOX} fill="none" aria-hidden="true">
@@ -557,7 +586,7 @@ onMount(() => {
     display: flex;
     gap: 24px;
     align-items: baseline;
-    padding: 30px var(--gutter) 0;
+    padding: 86px var(--gutter) 0;
   }
 
   .brand {
