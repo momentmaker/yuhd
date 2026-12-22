@@ -39,6 +39,10 @@
     "jupiter": "leo",
     "saturn": "pisces"
   },
+  "retrograde": {
+    "jupiter": true,
+    "saturn": false
+  },
   "changes": [
     {
       "kind": "pratyantar",
@@ -5050,6 +5054,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2027-01-24T20:01:28.550Z",
+      "retrograde": true,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -5057,6 +5062,7 @@
       "body": "saturn",
       "sign": "aries",
       "atUtc": "2027-06-02T23:58:13.872Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -5064,6 +5070,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2027-06-25T23:49:12.686Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -5071,6 +5078,7 @@
       "body": "saturn",
       "sign": "pisces",
       "atUtc": "2027-10-20T01:42:08.394Z",
+      "retrograde": true,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -5078,6 +5086,7 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2027-11-26T13:14:54.946Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -5085,6 +5094,7 @@
       "body": "saturn",
       "sign": "aries",
       "atUtc": "2028-02-23T13:53:56.353Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -5092,6 +5102,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2028-02-28T13:47:05.684Z",
+      "retrograde": true,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -5099,6 +5110,7 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2028-07-24T10:06:51.108Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -5106,6 +5118,7 @@
       "body": "jupiter",
       "sign": "libra",
       "atUtc": "2028-12-26T08:09:35.684Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -5113,6 +5126,7 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2029-03-29T09:02:07.222Z",
+      "retrograde": true,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -5120,6 +5134,7 @@
       "body": "saturn",
       "sign": "taurus",
       "atUtc": "2029-08-08T07:01:59.751Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -5127,6 +5142,7 @@
       "body": "jupiter",
       "sign": "libra",
       "atUtc": "2029-08-24T19:31:28.330Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -5134,6 +5150,7 @@
       "body": "saturn",
       "sign": "aries",
       "atUtc": "2029-10-05T11:22:47.358Z",
+      "retrograde": true,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -5141,6 +5158,7 @@
       "body": "jupiter",
       "sign": "scorpio",
       "atUtc": "2030-01-24T20:25:00.513Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -5148,6 +5166,7 @@
       "body": "saturn",
       "sign": "taurus",
       "atUtc": "2030-04-17T03:37:46.260Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -5155,6 +5174,7 @@
       "body": "jupiter",
       "sign": "libra",
       "atUtc": "2030-05-01T08:47:03.486Z",
+      "retrograde": true,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -5162,6 +5182,7 @@
       "body": "jupiter",
       "sign": "scorpio",
       "atUtc": "2030-09-22T20:56:07.310Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -5169,6 +5190,7 @@
       "body": "jupiter",
       "sign": "sagittarius",
       "atUtc": "2031-02-17T09:37:27.144Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -5176,6 +5198,7 @@
       "body": "jupiter",
       "sign": "scorpio",
       "atUtc": "2031-06-13T21:56:47.959Z",
+      "retrograde": true,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -5183,6 +5206,7 @@
       "body": "jupiter",
       "sign": "sagittarius",
       "atUtc": "2031-10-15T10:38:58.550Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -5190,6 +5214,7 @@
       "body": "jupiter",
       "sign": "capricorn",
       "atUtc": "2032-03-05T08:42:54.976Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -5197,6 +5222,7 @@
       "body": "saturn",
       "sign": "gemini",
       "atUtc": "2032-05-30T21:30:52.295Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -5204,6 +5230,7 @@
       "body": "jupiter",
       "sign": "sagittarius",
       "atUtc": "2032-08-12T14:04:48.281Z",
+      "retrograde": true,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -5211,6 +5238,7 @@
       "body": "jupiter",
       "sign": "capricorn",
       "atUtc": "2032-10-23T15:50:05.200Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -5218,6 +5246,7 @@
       "body": "jupiter",
       "sign": "aquarius",
       "atUtc": "2033-03-17T21:08:27.568Z",
+      "retrograde": false,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -5225,6 +5254,7 @@
       "body": "jupiter",
       "sign": "pisces",
       "atUtc": "2034-03-28T00:21:24.741Z",
+      "retrograde": false,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -5232,6 +5262,7 @@
       "body": "saturn",
       "sign": "cancer",
       "atUtc": "2034-07-12T22:53:01.641Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -5239,6 +5270,7 @@
       "body": "jupiter",
       "sign": "aries",
       "atUtc": "2035-04-06T06:29:47.695Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -5246,6 +5278,7 @@
       "body": "jupiter",
       "sign": "taurus",
       "atUtc": "2036-04-14T22:27:02.681Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -5253,6 +5286,7 @@
       "body": "saturn",
       "sign": "leo",
       "atUtc": "2036-08-27T15:06:17.051Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -5260,6 +5294,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2036-09-09T18:24:36.563Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -5267,6 +5302,7 @@
       "body": "jupiter",
       "sign": "taurus",
       "atUtc": "2036-11-17T00:22:49.775Z",
+      "retrograde": true,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -5274,6 +5310,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2037-04-26T09:44:07.266Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -5281,6 +5318,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2037-09-16T09:04:05.874Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -5288,6 +5326,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2038-01-17T12:35:18.604Z",
+      "retrograde": true,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -5295,6 +5334,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2038-05-11T14:22:09.126Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -5302,6 +5342,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2038-10-07T07:50:23.438Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -5309,6 +5350,7 @@
       "body": "saturn",
       "sign": "virgo",
       "atUtc": "2038-10-22T11:25:21.606Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -5316,6 +5358,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2039-03-03T13:10:18.750Z",
+      "retrograde": true,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -5323,6 +5366,7 @@
       "body": "saturn",
       "sign": "leo",
       "atUtc": "2039-04-05T15:35:01.465Z",
+      "retrograde": true,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -5330,6 +5374,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2039-06-02T00:37:26.484Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -5337,6 +5382,7 @@
       "body": "saturn",
       "sign": "virgo",
       "atUtc": "2039-07-12T20:28:41.997Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -5344,6 +5390,7 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2039-11-04T01:20:55.518Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -5351,6 +5398,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2040-04-06T04:17:45.015Z",
+      "retrograde": true,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -5358,6 +5406,7 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2040-06-29T12:18:39.946Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -5365,6 +5414,7 @@
       "body": "jupiter",
       "sign": "libra",
       "atUtc": "2040-12-03T15:44:17.153Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -5372,6 +5422,7 @@
       "body": "saturn",
       "sign": "libra",
       "atUtc": "2041-01-27T21:40:08.643Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -5379,6 +5430,7 @@
       "body": "saturn",
       "sign": "virgo",
       "atUtc": "2041-02-06T09:23:55.034Z",
+      "retrograde": true,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -5386,6 +5438,7 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2041-05-06T12:33:54.888Z",
+      "retrograde": true,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -5393,6 +5446,7 @@
       "body": "jupiter",
       "sign": "libra",
       "atUtc": "2041-07-31T00:13:44.634Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -5400,6 +5454,7 @@
       "body": "saturn",
       "sign": "libra",
       "atUtc": "2041-09-26T00:52:21.650Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -5407,6 +5462,7 @@
       "body": "jupiter",
       "sign": "scorpio",
       "atUtc": "2042-01-02T07:01:57.114Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -5414,6 +5470,7 @@
       "body": "jupiter",
       "sign": "libra",
       "atUtc": "2042-06-09T23:13:13.872Z",
+      "retrograde": true,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -5421,6 +5478,7 @@
       "body": "jupiter",
       "sign": "scorpio",
       "atUtc": "2042-08-27T22:23:33.721Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -5428,6 +5486,7 @@
       "body": "jupiter",
       "sign": "sagittarius",
       "atUtc": "2043-01-27T15:01:25.693Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -5435,6 +5494,7 @@
       "body": "jupiter",
       "sign": "scorpio",
       "atUtc": "2043-07-30T05:06:08.701Z",
+      "retrograde": true,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -5442,6 +5502,7 @@
       "body": "jupiter",
       "sign": "sagittarius",
       "atUtc": "2043-09-11T08:14:56.045Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -5449,6 +5510,7 @@
       "body": "saturn",
       "sign": "scorpio",
       "atUtc": "2043-12-11T17:54:09.976Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -5456,6 +5518,7 @@
       "body": "jupiter",
       "sign": "capricorn",
       "atUtc": "2044-02-16T05:29:44.619Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -5463,6 +5526,7 @@
       "body": "saturn",
       "sign": "libra",
       "atUtc": "2044-06-23T02:14:16.494Z",
+      "retrograde": true,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -5470,6 +5534,7 @@
       "body": "saturn",
       "sign": "scorpio",
       "atUtc": "2044-08-30T01:28:48.809Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -5477,6 +5542,7 @@
       "body": "jupiter",
       "sign": "aquarius",
       "atUtc": "2045-03-01T19:20:32.446Z",
+      "retrograde": false,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -5484,6 +5550,7 @@
       "body": "jupiter",
       "sign": "pisces",
       "atUtc": "2046-03-12T20:32:21.504Z",
+      "retrograde": false,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -5491,6 +5558,7 @@
       "body": "saturn",
       "sign": "sagittarius",
       "atUtc": "2046-12-07T18:44:32.314Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -5498,6 +5566,7 @@
       "body": "jupiter",
       "sign": "aries",
       "atUtc": "2047-03-21T16:51:22.764Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -5505,6 +5574,7 @@
       "body": "jupiter",
       "sign": "taurus",
       "atUtc": "2047-08-18T16:21:29.136Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -5512,6 +5582,7 @@
       "body": "jupiter",
       "sign": "aries",
       "atUtc": "2047-10-11T01:48:45.879Z",
+      "retrograde": true,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -5519,6 +5590,7 @@
       "body": "jupiter",
       "sign": "taurus",
       "atUtc": "2048-03-28T04:41:15.659Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -5526,6 +5598,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2048-08-12T21:00:21.094Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -5533,6 +5606,7 @@
       "body": "jupiter",
       "sign": "taurus",
       "atUtc": "2048-12-27T16:58:53.643Z",
+      "retrograde": true,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -5540,6 +5614,7 @@
       "body": "saturn",
       "sign": "capricorn",
       "atUtc": "2049-03-06T11:05:04.102Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -5547,6 +5622,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2049-04-03T08:11:33.018Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -5554,6 +5630,7 @@
       "body": "saturn",
       "sign": "sagittarius",
       "atUtc": "2049-07-09T19:53:04.277Z",
+      "retrograde": true,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -5561,6 +5638,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2049-08-27T07:28:54.082Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -5568,6 +5646,7 @@
       "body": "saturn",
       "sign": "capricorn",
       "atUtc": "2049-12-04T02:18:01.274Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -5575,6 +5654,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2050-03-07T20:09:22.500Z",
+      "retrograde": true,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -5582,6 +5662,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2050-04-01T23:30:07.690Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -5589,6 +5670,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2050-09-19T05:09:43.594Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -5596,6 +5678,7 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2051-10-17T12:35:50.903Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -5603,6 +5686,7 @@
       "body": "saturn",
       "sign": "aquarius",
       "atUtc": "2052-02-24T22:32:50.728Z",
+      "retrograde": false,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -5610,6 +5694,7 @@
       "body": "jupiter",
       "sign": "libra",
       "atUtc": "2052-11-16T05:06:59.458Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -5617,6 +5702,7 @@
       "body": "jupiter",
       "sign": "scorpio",
       "atUtc": "2053-12-15T22:46:37.339Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -5624,6 +5710,7 @@
       "body": "saturn",
       "sign": "pisces",
       "atUtc": "2054-05-14T14:39:17.446Z",
+      "retrograde": false,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -5631,6 +5718,7 @@
       "body": "saturn",
       "sign": "aquarius",
       "atUtc": "2054-09-01T23:30:12.964Z",
+      "retrograde": true,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -5638,6 +5726,7 @@
       "body": "jupiter",
       "sign": "sagittarius",
       "atUtc": "2055-01-10T19:03:49.175Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -5645,6 +5734,7 @@
       "body": "saturn",
       "sign": "pisces",
       "atUtc": "2055-02-05T12:33:30.498Z",
+      "retrograde": false,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -5652,6 +5742,7 @@
       "body": "jupiter",
       "sign": "capricorn",
       "atUtc": "2056-01-31T05:02:09.419Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -5659,6 +5750,7 @@
       "body": "jupiter",
       "sign": "aquarius",
       "atUtc": "2057-02-14T07:54:20.742Z",
+      "retrograde": false,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -5666,6 +5758,7 @@
       "body": "saturn",
       "sign": "aries",
       "atUtc": "2057-04-07T02:26:33.457Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -5673,6 +5766,7 @@
       "body": "jupiter",
       "sign": "pisces",
       "atUtc": "2058-02-25T01:30:21.094Z",
+      "retrograde": false,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -5680,6 +5774,7 @@
       "body": "jupiter",
       "sign": "aries",
       "atUtc": "2059-03-03T23:53:32.402Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -5687,6 +5782,7 @@
       "body": "saturn",
       "sign": "taurus",
       "atUtc": "2059-05-27T18:18:55.767Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -5694,6 +5790,7 @@
       "body": "jupiter",
       "sign": "taurus",
       "atUtc": "2059-07-16T19:35:36.841Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -5701,6 +5798,7 @@
       "body": "jupiter",
       "sign": "aries",
       "atUtc": "2059-11-26T02:04:07.412Z",
+      "retrograde": true,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -5708,6 +5806,7 @@
       "body": "jupiter",
       "sign": "taurus",
       "atUtc": "2060-03-04T15:21:22.104Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -5715,6 +5814,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2060-07-23T18:11:32.798Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -5722,6 +5822,7 @@
       "body": "saturn",
       "sign": "gemini",
       "atUtc": "2061-07-10T23:15:50.757Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -5729,6 +5830,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2061-08-10T01:37:09.126Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -5736,6 +5838,7 @@
       "body": "saturn",
       "sign": "taurus",
       "atUtc": "2062-02-13T07:01:47.227Z",
+      "retrograde": true,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -5743,6 +5846,7 @@
       "body": "saturn",
       "sign": "gemini",
       "atUtc": "2062-03-06T21:04:42.129Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -5750,6 +5854,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2062-09-03T04:49:57.070Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -5757,6 +5862,7 @@
       "body": "saturn",
       "sign": "cancer",
       "atUtc": "2063-08-24T06:27:18.062Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -5764,6 +5870,7 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2063-10-02T03:27:53.657Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -5771,6 +5878,7 @@
       "body": "saturn",
       "sign": "gemini",
       "atUtc": "2064-02-05T21:45:58.667Z",
+      "retrograde": true,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -5778,6 +5886,7 @@
       "body": "saturn",
       "sign": "cancer",
       "atUtc": "2064-05-09T08:48:33.135Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -5785,6 +5894,7 @@
       "body": "jupiter",
       "sign": "libra",
       "atUtc": "2064-11-01T02:42:10.151Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -5792,6 +5902,7 @@
       "body": "saturn",
       "sign": "leo",
       "atUtc": "2065-10-12T22:33:34.893Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -5799,6 +5910,7 @@
       "body": "jupiter",
       "sign": "scorpio",
       "atUtc": "2065-11-30T21:45:58.008Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -5806,6 +5918,7 @@
       "body": "saturn",
       "sign": "cancer",
       "atUtc": "2066-02-03T15:54:54.580Z",
+      "retrograde": true,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -5813,6 +5926,7 @@
       "body": "saturn",
       "sign": "leo",
       "atUtc": "2066-07-03T05:46:19.980Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -5820,6 +5934,7 @@
       "body": "jupiter",
       "sign": "sagittarius",
       "atUtc": "2066-12-26T18:23:08.892Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -5827,6 +5942,7 @@
       "body": "jupiter",
       "sign": "capricorn",
       "atUtc": "2068-01-16T03:07:53.291Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -5834,6 +5950,7 @@
       "body": "saturn",
       "sign": "virgo",
       "atUtc": "2068-08-30T02:06:57.480Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -5841,6 +5958,7 @@
       "body": "jupiter",
       "sign": "aquarius",
       "atUtc": "2069-01-29T18:23:39.873Z",
+      "retrograde": false,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -5848,6 +5966,7 @@
       "body": "jupiter",
       "sign": "pisces",
       "atUtc": "2070-02-07T21:06:19.028Z",
+      "retrograde": false,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -5855,6 +5974,7 @@
       "body": "jupiter",
       "sign": "aries",
       "atUtc": "2070-06-23T11:02:04.146Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -5862,6 +5982,7 @@
       "body": "jupiter",
       "sign": "pisces",
       "atUtc": "2070-10-15T12:12:59.150Z",
+      "retrograde": true,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -5869,6 +5990,7 @@
       "body": "saturn",
       "sign": "libra",
       "atUtc": "2070-11-04T10:06:01.011Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -5876,6 +5998,7 @@
       "body": "jupiter",
       "sign": "aries",
       "atUtc": "2071-02-09T21:59:49.893Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -5883,6 +6006,7 @@
       "body": "jupiter",
       "sign": "taurus",
       "atUtc": "2071-06-25T12:14:14.956Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -5890,6 +6014,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2072-07-06T07:12:23.994Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -5897,6 +6022,7 @@
       "body": "saturn",
       "sign": "scorpio",
       "atUtc": "2073-02-05T13:31:18.442Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -5904,6 +6030,7 @@
       "body": "saturn",
       "sign": "libra",
       "atUtc": "2073-03-31T03:23:18.120Z",
+      "retrograde": true,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -5911,6 +6038,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2073-07-25T00:43:42.876Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -5918,6 +6046,7 @@
       "body": "saturn",
       "sign": "scorpio",
       "atUtc": "2073-10-23T12:33:10.063Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -5925,6 +6054,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2074-08-18T20:16:57.334Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -5932,6 +6062,7 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2075-09-17T03:32:39.082Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -5939,6 +6070,7 @@
       "body": "saturn",
       "sign": "sagittarius",
       "atUtc": "2076-01-16T11:29:11.001Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -5946,6 +6078,7 @@
       "body": "saturn",
       "sign": "scorpio",
       "atUtc": "2076-07-10T18:34:15.981Z",
+      "retrograde": true,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -5953,6 +6086,7 @@
       "body": "saturn",
       "sign": "sagittarius",
       "atUtc": "2076-10-11T17:02:54.243Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -5960,6 +6094,7 @@
       "body": "jupiter",
       "sign": "libra",
       "atUtc": "2076-10-17T05:55:38.965Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -5967,6 +6102,7 @@
       "body": "jupiter",
       "sign": "scorpio",
       "atUtc": "2077-11-15T23:47:01.509Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -5974,6 +6110,7 @@
       "body": "jupiter",
       "sign": "sagittarius",
       "atUtc": "2078-12-11T16:02:30.732Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -5981,6 +6118,7 @@
       "body": "saturn",
       "sign": "capricorn",
       "atUtc": "2079-01-14T19:46:18.223Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -5988,6 +6126,7 @@
       "body": "jupiter",
       "sign": "capricorn",
       "atUtc": "2079-12-31T14:44:00.894Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -5995,6 +6134,7 @@
       "body": "jupiter",
       "sign": "aquarius",
       "atUtc": "2081-01-13T02:42:58.931Z",
+      "retrograde": false,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -6002,6 +6142,7 @@
       "body": "saturn",
       "sign": "aquarius",
       "atUtc": "2081-04-11T21:55:27.539Z",
+      "retrograde": false,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -6009,6 +6150,7 @@
       "body": "jupiter",
       "sign": "pisces",
       "atUtc": "2081-06-02T20:01:57.554Z",
+      "retrograde": false,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -6016,6 +6158,7 @@
       "body": "saturn",
       "sign": "capricorn",
       "atUtc": "2081-08-03T04:17:57.539Z",
+      "retrograde": true,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -6023,6 +6166,7 @@
       "body": "jupiter",
       "sign": "aquarius",
       "atUtc": "2081-08-30T14:17:04.585Z",
+      "retrograde": true,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -6030,6 +6174,7 @@
       "body": "saturn",
       "sign": "aquarius",
       "atUtc": "2082-01-06T19:28:44.194Z",
+      "retrograde": false,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -6037,6 +6182,7 @@
       "body": "jupiter",
       "sign": "pisces",
       "atUtc": "2082-01-18T19:47:09.639Z",
+      "retrograde": false,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -6044,6 +6190,7 @@
       "body": "jupiter",
       "sign": "aries",
       "atUtc": "2082-05-31T09:42:19.819Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -6051,6 +6198,7 @@
       "body": "jupiter",
       "sign": "pisces",
       "atUtc": "2082-12-13T11:09:22.500Z",
+      "retrograde": true,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -6058,6 +6206,7 @@
       "body": "jupiter",
       "sign": "aries",
       "atUtc": "2082-12-25T23:57:13.887Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -6065,6 +6214,7 @@
       "body": "jupiter",
       "sign": "taurus",
       "atUtc": "2083-06-07T22:42:50.581Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -6072,6 +6222,7 @@
       "body": "saturn",
       "sign": "pisces",
       "atUtc": "2084-03-19T21:28:18.706Z",
+      "retrograde": false,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -6079,6 +6230,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2084-06-20T10:57:36.519Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -6086,6 +6238,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2085-07-09T19:25:06.665Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -6093,6 +6246,7 @@
       "body": "saturn",
       "sign": "aries",
       "atUtc": "2086-05-21T14:48:13.359Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -6100,6 +6254,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2086-08-03T20:57:48.823Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -6107,6 +6262,7 @@
       "body": "saturn",
       "sign": "pisces",
       "atUtc": "2086-11-10T01:05:55.737Z",
+      "retrograde": true,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -6114,6 +6270,7 @@
       "body": "saturn",
       "sign": "aries",
       "atUtc": "2087-02-08T03:06:38.145Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -6121,6 +6278,7 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2087-09-02T07:15:33.838Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -6128,6 +6286,7 @@
       "body": "saturn",
       "sign": "taurus",
       "atUtc": "2088-07-18T01:19:43.667Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -6135,6 +6294,7 @@
       "body": "jupiter",
       "sign": "libra",
       "atUtc": "2088-10-02T09:38:58.770Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -6142,6 +6302,7 @@
       "body": "saturn",
       "sign": "aries",
       "atUtc": "2088-10-31T01:45:22.852Z",
+      "retrograde": true,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -6149,6 +6310,7 @@
       "body": "saturn",
       "sign": "taurus",
       "atUtc": "2089-04-05T11:18:29.619Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -6156,6 +6318,7 @@
       "body": "jupiter",
       "sign": "scorpio",
       "atUtc": "2089-10-31T23:20:34.863Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -6163,6 +6326,7 @@
       "body": "saturn",
       "sign": "gemini",
       "atUtc": "2090-09-18T23:42:24.653Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -6170,6 +6334,7 @@
       "body": "saturn",
       "sign": "taurus",
       "atUtc": "2090-10-25T06:19:17.520Z",
+      "retrograde": true,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -6177,6 +6342,7 @@
       "body": "jupiter",
       "sign": "sagittarius",
       "atUtc": "2090-11-26T06:13:30.791Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -6184,6 +6350,7 @@
       "body": "saturn",
       "sign": "gemini",
       "atUtc": "2091-05-21T00:34:27.188Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -6191,6 +6358,7 @@
       "body": "jupiter",
       "sign": "capricorn",
       "atUtc": "2091-12-15T08:08:16.582Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -6198,6 +6366,7 @@
       "body": "jupiter",
       "sign": "aquarius",
       "atUtc": "2092-05-11T05:24:39.419Z",
+      "retrograde": false,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -6205,6 +6374,7 @@
       "body": "jupiter",
       "sign": "capricorn",
       "atUtc": "2092-07-18T09:00:03.955Z",
+      "retrograde": true,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -6212,6 +6382,7 @@
       "body": "jupiter",
       "sign": "aquarius",
       "atUtc": "2092-12-25T11:01:11.411Z",
+      "retrograde": false,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -6219,6 +6390,7 @@
       "body": "jupiter",
       "sign": "pisces",
       "atUtc": "2093-05-07T18:22:05.610Z",
+      "retrograde": false,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -6226,6 +6398,7 @@
       "body": "saturn",
       "sign": "cancer",
       "atUtc": "2093-07-02T12:11:50.596Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -6233,6 +6406,7 @@
       "body": "jupiter",
       "sign": "aquarius",
       "atUtc": "2093-10-15T03:34:54.214Z",
+      "retrograde": true,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -6240,6 +6414,7 @@
       "body": "jupiter",
       "sign": "pisces",
       "atUtc": "2093-12-20T23:47:00.850Z",
+      "retrograde": false,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -6247,6 +6422,7 @@
       "body": "jupiter",
       "sign": "aries",
       "atUtc": "2094-05-13T05:32:01.069Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -6254,6 +6430,7 @@
       "body": "jupiter",
       "sign": "taurus",
       "atUtc": "2095-05-22T21:58:39.360Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -6261,6 +6438,7 @@
       "body": "saturn",
       "sign": "leo",
       "atUtc": "2095-08-18T09:50:14.429Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -6268,6 +6446,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2096-06-04T22:26:31.040Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -6275,6 +6454,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2097-06-24T04:16:25.913Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -6282,6 +6462,7 @@
       "body": "saturn",
       "sign": "virgo",
       "atUtc": "2097-10-11T10:38:01.860Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -6289,6 +6470,7 @@
       "body": "saturn",
       "sign": "leo",
       "atUtc": "2098-05-02T13:44:26.821Z",
+      "retrograde": true,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -6296,6 +6478,7 @@
       "body": "saturn",
       "sign": "virgo",
       "atUtc": "2098-06-19T22:30:34.937Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -6303,6 +6486,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2098-07-19T01:37:35.493Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -6310,6 +6494,7 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2099-08-17T11:20:50.684Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -6317,6 +6502,7 @@
       "body": "saturn",
       "sign": "libra",
       "atUtc": "2099-12-25T23:18:32.915Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -6324,6 +6510,7 @@
       "body": "saturn",
       "sign": "virgo",
       "atUtc": "2100-03-17T06:54:13.711Z",
+      "retrograde": true,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -6331,6 +6518,7 @@
       "body": "saturn",
       "sign": "libra",
       "atUtc": "2100-09-16T11:38:23.394Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -6338,6 +6526,7 @@
       "body": "jupiter",
       "sign": "libra",
       "atUtc": "2100-09-17T14:22:42.085Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -6345,6 +6534,7 @@
       "body": "jupiter",
       "sign": "scorpio",
       "atUtc": "2101-10-17T01:33:26.982Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -6352,6 +6542,7 @@
       "body": "jupiter",
       "sign": "sagittarius",
       "atUtc": "2102-11-10T20:17:17.769Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -6359,6 +6550,7 @@
       "body": "saturn",
       "sign": "scorpio",
       "atUtc": "2102-12-02T22:51:35.947Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -6366,6 +6558,7 @@
       "body": "jupiter",
       "sign": "capricorn",
       "atUtc": "2103-04-10T15:58:42.656Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -6373,6 +6566,7 @@
       "body": "jupiter",
       "sign": "sagittarius",
       "atUtc": "2103-06-19T11:49:52.236Z",
+      "retrograde": true,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -6380,6 +6574,7 @@
       "body": "jupiter",
       "sign": "capricorn",
       "atUtc": "2103-11-28T07:51:48.472Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -6387,6 +6582,7 @@
       "body": "jupiter",
       "sign": "aquarius",
       "atUtc": "2104-04-13T08:33:05.669Z",
+      "retrograde": false,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -6394,6 +6590,7 @@
       "body": "jupiter",
       "sign": "capricorn",
       "atUtc": "2104-09-01T11:21:32.871Z",
+      "retrograde": true,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -6401,6 +6598,7 @@
       "body": "jupiter",
       "sign": "aquarius",
       "atUtc": "2104-12-02T13:26:43.564Z",
+      "retrograde": false,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -6408,6 +6606,7 @@
       "body": "jupiter",
       "sign": "pisces",
       "atUtc": "2105-04-20T02:01:04.160Z",
+      "retrograde": false,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -6415,6 +6614,7 @@
       "body": "saturn",
       "sign": "sagittarius",
       "atUtc": "2105-11-29T12:00:34.937Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -6422,6 +6622,7 @@
       "body": "jupiter",
       "sign": "aries",
       "atUtc": "2106-04-28T08:42:15.425Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -6429,6 +6630,7 @@
       "body": "jupiter",
       "sign": "taurus",
       "atUtc": "2107-05-08T16:25:07.324Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -6436,6 +6638,7 @@
       "body": "saturn",
       "sign": "capricorn",
       "atUtc": "2108-02-24T18:43:44.194Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -6443,6 +6646,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2108-05-21T05:34:40.591Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -6450,6 +6654,7 @@
       "body": "saturn",
       "sign": "sagittarius",
       "atUtc": "2108-07-28T21:57:01.802Z",
+      "retrograde": true,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -6457,6 +6662,7 @@
       "body": "saturn",
       "sign": "capricorn",
       "atUtc": "2108-11-23T00:27:49.043Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -6464,6 +6670,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2109-06-08T12:20:56.396Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -6471,6 +6678,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2109-11-11T06:25:14.136Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -6478,6 +6686,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2110-01-13T22:24:43.594Z",
+      "retrograde": true,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -6485,6 +6694,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2110-07-02T15:04:55.972Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -6492,6 +6702,7 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2110-12-05T19:54:43.813Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -6499,6 +6710,7 @@
       "body": "saturn",
       "sign": "aquarius",
       "atUtc": "2111-02-16T20:12:37.617Z",
+      "retrograde": false,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -6506,6 +6718,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2111-02-19T07:26:27.744Z",
+      "retrograde": true,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -6513,6 +6726,7 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2111-07-31T20:37:01.655Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -6520,6 +6734,7 @@
       "body": "jupiter",
       "sign": "libra",
       "atUtc": "2112-01-05T11:24:50.625Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -6527,6 +6742,7 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2112-03-20T04:31:59.971Z",
+      "retrograde": true,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -6534,6 +6750,7 @@
       "body": "jupiter",
       "sign": "libra",
       "atUtc": "2112-08-31T03:08:04.497Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -6541,6 +6758,7 @@
       "body": "jupiter",
       "sign": "scorpio",
       "atUtc": "2113-02-02T23:37:09.565Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -6548,6 +6766,7 @@
       "body": "jupiter",
       "sign": "libra",
       "atUtc": "2113-04-21T20:53:51.519Z",
+      "retrograde": true,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -6555,6 +6774,7 @@
       "body": "saturn",
       "sign": "pisces",
       "atUtc": "2113-05-02T09:00:13.184Z",
+      "retrograde": false,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -6562,6 +6782,7 @@
       "body": "saturn",
       "sign": "aquarius",
       "atUtc": "2113-09-21T20:23:58.550Z",
+      "retrograde": true,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -6569,6 +6790,7 @@
       "body": "jupiter",
       "sign": "scorpio",
       "atUtc": "2113-09-29T10:15:37.134Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -6576,6 +6798,7 @@
       "body": "saturn",
       "sign": "pisces",
       "atUtc": "2114-01-25T18:37:32.417Z",
+      "retrograde": false,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -6583,6 +6806,7 @@
       "body": "jupiter",
       "sign": "sagittarius",
       "atUtc": "2114-02-25T18:42:03.999Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -6590,6 +6814,7 @@
       "body": "jupiter",
       "sign": "scorpio",
       "atUtc": "2114-06-04T06:15:31.421Z",
+      "retrograde": true,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -6597,6 +6822,7 @@
       "body": "jupiter",
       "sign": "sagittarius",
       "atUtc": "2114-10-22T22:54:32.607Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -6604,6 +6830,7 @@
       "body": "jupiter",
       "sign": "capricorn",
       "atUtc": "2115-03-13T17:27:35.420Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -6611,6 +6838,7 @@
       "body": "jupiter",
       "sign": "sagittarius",
       "atUtc": "2115-08-01T10:28:09.258Z",
+      "retrograde": true,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -6618,6 +6846,7 @@
       "body": "jupiter",
       "sign": "capricorn",
       "atUtc": "2115-11-04T19:47:59.736Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -6625,6 +6854,7 @@
       "body": "jupiter",
       "sign": "aquarius",
       "atUtc": "2116-03-24T12:52:57.905Z",
+      "retrograde": false,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -6632,6 +6862,7 @@
       "body": "saturn",
       "sign": "aries",
       "atUtc": "2116-03-29T08:47:17.329Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -6639,6 +6870,7 @@
       "body": "jupiter",
       "sign": "pisces",
       "atUtc": "2117-04-03T07:43:00.469Z",
+      "retrograde": false,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -6646,6 +6878,7 @@
       "body": "jupiter",
       "sign": "aries",
       "atUtc": "2118-04-12T12:15:47.241Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -6653,6 +6886,7 @@
       "body": "saturn",
       "sign": "taurus",
       "atUtc": "2118-05-18T17:56:25.767Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -6660,6 +6894,7 @@
       "body": "jupiter",
       "sign": "taurus",
       "atUtc": "2119-04-22T08:55:08.643Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -6667,6 +6902,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2119-09-28T02:42:49.702Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -6674,6 +6910,7 @@
       "body": "jupiter",
       "sign": "taurus",
       "atUtc": "2119-10-31T16:37:42.085Z",
+      "retrograde": true,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -6681,6 +6918,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2120-05-03T09:10:34.790Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -6688,6 +6926,7 @@
       "body": "saturn",
       "sign": "gemini",
       "atUtc": "2120-07-01T07:22:29.780Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -6695,6 +6934,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2120-09-24T16:17:52.925Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -6702,6 +6942,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2121-01-08T03:38:40.972Z",
+      "retrograde": true,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -6709,6 +6950,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2121-05-19T12:47:53.364Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -6716,6 +6958,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2121-10-14T09:39:30.410Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -6723,6 +6966,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2122-02-22T04:36:15.073Z",
+      "retrograde": true,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -6730,6 +6974,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2122-06-11T01:21:41.001Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -6737,6 +6982,7 @@
       "body": "saturn",
       "sign": "cancer",
       "atUtc": "2122-08-13T18:34:10.049Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -6744,6 +6990,7 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2122-11-10T22:52:53.071Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -6751,6 +6998,7 @@
       "body": "saturn",
       "sign": "gemini",
       "atUtc": "2123-03-08T12:05:09.155Z",
+      "retrograde": true,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -6758,6 +7006,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2123-03-28T07:45:41.968Z",
+      "retrograde": true,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -6765,6 +7014,7 @@
       "body": "saturn",
       "sign": "cancer",
       "atUtc": "2123-04-15T18:05:34.204Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -6772,6 +7022,7 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2123-07-10T03:33:19.951Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -6779,6 +7030,7 @@
       "body": "jupiter",
       "sign": "libra",
       "atUtc": "2123-12-11T19:09:46.450Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -6786,6 +7038,7 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2124-04-26T03:12:14.326Z",
+      "retrograde": true,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -6793,6 +7046,7 @@
       "body": "jupiter",
       "sign": "libra",
       "atUtc": "2124-08-09T21:55:37.427Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -6800,6 +7054,7 @@
       "body": "saturn",
       "sign": "leo",
       "atUtc": "2124-09-30T03:59:41.323Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -6807,6 +7062,7 @@
       "body": "jupiter",
       "sign": "scorpio",
       "atUtc": "2125-01-09T15:13:03.105Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -6814,6 +7070,7 @@
       "body": "saturn",
       "sign": "cancer",
       "atUtc": "2125-02-25T05:27:23.555Z",
+      "retrograde": true,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -6821,6 +7078,7 @@
       "body": "jupiter",
       "sign": "libra",
       "atUtc": "2125-05-29T12:15:07.690Z",
+      "retrograde": true,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -6828,6 +7086,7 @@
       "body": "saturn",
       "sign": "leo",
       "atUtc": "2125-06-20T03:14:02.432Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -6835,6 +7094,7 @@
       "body": "jupiter",
       "sign": "scorpio",
       "atUtc": "2125-09-07T15:44:12.539Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -6842,6 +7102,7 @@
       "body": "jupiter",
       "sign": "sagittarius",
       "atUtc": "2126-02-03T17:28:46.611Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -6849,6 +7110,7 @@
       "body": "jupiter",
       "sign": "scorpio",
       "atUtc": "2126-07-14T01:15:30.542Z",
+      "retrograde": true,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -6856,6 +7118,7 @@
       "body": "jupiter",
       "sign": "sagittarius",
       "atUtc": "2126-09-26T22:23:18.560Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -6863,6 +7126,7 @@
       "body": "saturn",
       "sign": "virgo",
       "atUtc": "2126-12-07T12:16:07.017Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -6870,6 +7134,7 @@
       "body": "saturn",
       "sign": "leo",
       "atUtc": "2127-02-04T18:10:34.790Z",
+      "retrograde": true,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -6877,6 +7142,7 @@
       "body": "jupiter",
       "sign": "capricorn",
       "atUtc": "2127-02-22T17:00:36.475Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -6884,6 +7150,7 @@
       "body": "saturn",
       "sign": "virgo",
       "atUtc": "2127-08-21T06:53:28.887Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -6891,6 +7158,7 @@
       "body": "jupiter",
       "sign": "aquarius",
       "atUtc": "2128-03-07T15:31:15.366Z",
+      "retrograde": false,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -6898,6 +7166,7 @@
       "body": "jupiter",
       "sign": "pisces",
       "atUtc": "2129-03-18T07:09:55.679Z",
+      "retrograde": false,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -6905,6 +7174,7 @@
       "body": "saturn",
       "sign": "libra",
       "atUtc": "2129-10-26T07:21:58.799Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -6912,6 +7182,7 @@
       "body": "jupiter",
       "sign": "aries",
       "atUtc": "2130-03-27T02:41:38.511Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -6919,6 +7190,7 @@
       "body": "jupiter",
       "sign": "taurus",
       "atUtc": "2131-04-04T03:52:51.313Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -6926,6 +7198,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2131-08-20T18:23:59.648Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -6933,6 +7206,7 @@
       "body": "jupiter",
       "sign": "taurus",
       "atUtc": "2131-12-20T09:15:24.170Z",
+      "retrograde": true,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -6940,6 +7214,7 @@
       "body": "saturn",
       "sign": "scorpio",
       "atUtc": "2132-01-18T06:06:57.261Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -6947,6 +7222,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2132-04-11T04:23:23.174Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -6954,6 +7230,7 @@
       "body": "saturn",
       "sign": "libra",
       "atUtc": "2132-04-25T18:53:11.089Z",
+      "retrograde": true,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -6961,6 +7238,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2132-09-02T05:03:21.929Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -6968,6 +7246,7 @@
       "body": "saturn",
       "sign": "scorpio",
       "atUtc": "2132-10-13T21:11:07.090Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -6975,6 +7254,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2133-02-19T04:32:38.862Z",
+      "retrograde": true,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -6982,6 +7262,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2133-04-19T05:53:08.013Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -6989,6 +7270,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2133-09-24T23:41:14.121Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -6996,6 +7278,7 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2134-10-23T10:48:33.354Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
     },
@@ -7003,6 +7286,7 @@
       "body": "saturn",
       "sign": "sagittarius",
       "atUtc": "2135-01-07T10:41:57.188Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -7010,6 +7294,7 @@
       "body": "saturn",
       "sign": "scorpio",
       "atUtc": "2135-08-08T02:01:14.707Z",
+      "retrograde": true,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -7017,6 +7302,7 @@
       "body": "saturn",
       "sign": "sagittarius",
       "atUtc": "2135-09-21T10:52:06.270Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -7024,6 +7310,7 @@
       "body": "jupiter",
       "sign": "libra",
       "atUtc": "2135-11-23T08:34:55.752Z",
+      "retrograde": false,
       "houseFromLagna": 2,
       "houseFromMoon": 6
     },
@@ -7031,6 +7318,7 @@
       "body": "jupiter",
       "sign": "scorpio",
       "atUtc": "2136-12-22T04:04:16.860Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 7
     },
@@ -7038,6 +7326,7 @@
       "body": "saturn",
       "sign": "capricorn",
       "atUtc": "2138-01-06T18:27:54.976Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -7045,6 +7334,7 @@
       "body": "jupiter",
       "sign": "sagittarius",
       "atUtc": "2138-01-16T19:28:52.764Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 8
     },
@@ -7052,6 +7342,7 @@
       "body": "jupiter",
       "sign": "capricorn",
       "atUtc": "2139-02-05T19:36:11.777Z",
+      "retrograde": false,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -7059,6 +7350,7 @@
       "body": "jupiter",
       "sign": "aquarius",
       "atUtc": "2140-02-20T13:24:23.159Z",
+      "retrograde": false,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -7066,6 +7358,7 @@
       "body": "saturn",
       "sign": "aquarius",
       "atUtc": "2140-03-31T07:50:55.737Z",
+      "retrograde": false,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -7073,6 +7366,7 @@
       "body": "saturn",
       "sign": "capricorn",
       "atUtc": "2140-08-22T09:40:05.347Z",
+      "retrograde": true,
       "houseFromLagna": 5,
       "houseFromMoon": 9
     },
@@ -7080,6 +7374,7 @@
       "body": "saturn",
       "sign": "aquarius",
       "atUtc": "2140-12-27T09:51:25.620Z",
+      "retrograde": false,
       "houseFromLagna": 6,
       "houseFromMoon": 10
     },
@@ -7087,6 +7382,7 @@
       "body": "jupiter",
       "sign": "pisces",
       "atUtc": "2141-03-02T04:54:08.877Z",
+      "retrograde": false,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -7094,6 +7390,7 @@
       "body": "jupiter",
       "sign": "aries",
       "atUtc": "2142-03-09T15:16:37.998Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -7101,6 +7398,7 @@
       "body": "jupiter",
       "sign": "taurus",
       "atUtc": "2142-07-23T23:48:24.565Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -7108,6 +7406,7 @@
       "body": "jupiter",
       "sign": "aries",
       "atUtc": "2142-11-17T12:01:03.281Z",
+      "retrograde": true,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -7115,6 +7414,7 @@
       "body": "saturn",
       "sign": "pisces",
       "atUtc": "2143-03-12T19:47:14.253Z",
+      "retrograde": false,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -7122,6 +7422,7 @@
       "body": "jupiter",
       "sign": "taurus",
       "atUtc": "2143-03-13T09:19:01.699Z",
+      "retrograde": false,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -7129,6 +7430,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2143-07-30T14:16:44.810Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -7136,6 +7438,7 @@
       "body": "jupiter",
       "sign": "taurus",
       "atUtc": "2144-02-17T05:52:21.870Z",
+      "retrograde": true,
       "houseFromLagna": 9,
       "houseFromMoon": 1
     },
@@ -7143,6 +7446,7 @@
       "body": "jupiter",
       "sign": "gemini",
       "atUtc": "2144-02-22T21:35:33.105Z",
+      "retrograde": false,
       "houseFromLagna": 10,
       "houseFromMoon": 2
     },
@@ -7150,6 +7454,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2144-08-15T14:58:15.850Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 3
     },
@@ -7157,6 +7462,7 @@
       "body": "saturn",
       "sign": "aries",
       "atUtc": "2145-05-12T04:31:29.648Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -7164,6 +7470,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2145-09-08T16:25:48.853Z",
+      "retrograde": false,
       "houseFromLagna": 12,
       "houseFromMoon": 4
     },
@@ -7171,6 +7478,7 @@
       "body": "saturn",
       "sign": "pisces",
       "atUtc": "2145-12-07T18:50:57.935Z",
+      "retrograde": true,
       "houseFromLagna": 7,
       "houseFromMoon": 11
     },
@@ -7178,6 +7486,7 @@
       "body": "saturn",
       "sign": "aries",
       "atUtc": "2146-01-17T09:51:45.396Z",
+      "retrograde": false,
       "houseFromLagna": 8,
       "houseFromMoon": 12
     },
@@ -7185,8 +7494,200 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2146-10-07T13:24:33.047Z",
+      "retrograde": false,
       "houseFromLagna": 1,
       "houseFromMoon": 5
+    }
+  ],
+  "contacts": [
+    {
+      "body": "jupiter",
+      "point": "lagna",
+      "hitsUtc": [
+        "2027-12-26T01:44:50.552Z",
+        "2028-01-29T12:36:49.570Z",
+        "2028-08-09T02:03:06.768Z",
+        "2039-11-20T22:54:54.360Z",
+        "2040-03-14T18:27:02.241Z",
+        "2040-07-20T04:26:02.695Z",
+        "2051-10-31T19:41:29.502Z",
+        "2052-04-24T09:23:16.143Z",
+        "2052-06-19T23:37:39.888Z",
+        "2063-10-15T10:17:47.651Z",
+        "2075-09-30T01:37:23.628Z",
+        "2087-09-15T07:39:32.827Z",
+        "2099-08-31T02:11:27.744Z",
+        "2111-08-15T21:33:15.337Z",
+        "2122-11-29T07:45:49.878Z",
+        "2123-03-06T13:45:01.099Z",
+        "2123-07-28T16:24:17.886Z",
+        "2134-11-07T06:19:26.748Z",
+        "2135-04-13T05:25:22.266Z",
+        "2135-07-03T08:39:15.469Z",
+        "2146-10-21T01:00:47.241Z"
+      ]
+    },
+    {
+      "body": "jupiter",
+      "point": "mercury",
+      "hitsUtc": [
+        "2031-02-27T05:10:36.328Z",
+        "2031-06-02T17:26:07.090Z",
+        "2031-10-23T20:22:15.059Z",
+        "2043-02-04T00:58:46.611Z",
+        "2043-07-13T21:49:59.927Z",
+        "2043-09-27T06:57:14.985Z",
+        "2055-01-17T08:55:48.853Z",
+        "2067-01-01T23:43:30.571Z",
+        "2078-12-17T19:08:57.012Z",
+        "2090-12-02T12:54:30.190Z",
+        "2102-11-17T14:13:53.423Z",
+        "2114-03-09T06:12:23.555Z",
+        "2114-05-22T23:26:11.704Z",
+        "2114-10-30T19:22:37.690Z",
+        "2126-02-11T14:28:49.907Z",
+        "2126-07-01T18:21:39.902Z",
+        "2126-10-08T09:33:22.588Z",
+        "2138-01-23T13:27:11.250Z"
+      ]
+    },
+    {
+      "body": "saturn",
+      "point": "moon",
+      "hitsUtc": [
+        "2031-09-05T05:05:02.783Z",
+        "2031-11-04T16:28:38.262Z",
+        "2032-05-14T00:00:14.502Z",
+        "2061-06-24T07:00:47.900Z",
+        "2090-08-15T10:01:53.159Z",
+        "2090-11-29T21:46:51.401Z",
+        "2091-05-03T00:46:25.034Z",
+        "2120-06-15T01:23:26.470Z"
+      ]
+    },
+    {
+      "body": "jupiter",
+      "point": "sun",
+      "hitsUtc": [
+        "2031-12-26T21:28:18.706Z",
+        "2043-12-11T16:57:41.792Z",
+        "2055-11-25T12:00:31.641Z",
+        "2067-03-14T22:08:24.053Z",
+        "2067-06-15T04:45:55.151Z",
+        "2067-11-06T22:45:22.852Z",
+        "2079-02-18T18:45:27.026Z",
+        "2079-07-27T18:51:11.118Z",
+        "2079-10-10T20:48:37.090Z",
+        "2091-01-31T10:46:28.110Z",
+        "2103-01-16T11:20:38.159Z",
+        "2115-01-01T10:47:54.463Z",
+        "2126-12-17T17:11:50.815Z",
+        "2138-12-01T13:30:04.614Z"
+      ]
+    },
+    {
+      "body": "jupiter",
+      "point": "moon",
+      "hitsUtc": [
+        "2036-08-23T23:57:39.595Z",
+        "2036-12-04T08:54:07.998Z",
+        "2037-04-14T16:36:12.437Z",
+        "2048-08-01T09:38:31.743Z",
+        "2049-01-14T22:54:39.199Z",
+        "2049-03-16T10:41:49.277Z",
+        "2060-07-13T20:11:24.448Z",
+        "2072-06-27T00:21:06.284Z",
+        "2084-06-11T08:26:22.910Z",
+        "2096-05-26T16:37:35.493Z",
+        "2108-05-11T11:36:42.539Z",
+        "2119-09-04T12:09:20.962Z",
+        "2119-11-24T04:55:11.499Z",
+        "2120-04-22T08:19:44.106Z",
+        "2131-08-08T14:47:54.243Z",
+        "2132-01-05T14:09:36.343Z",
+        "2132-03-27T00:29:14.736Z",
+        "2143-07-20T09:44:13.857Z"
+      ]
+    },
+    {
+      "body": "jupiter",
+      "point": "jupiter",
+      "hitsUtc": [
+        "2038-08-11T09:33:01.494Z",
+        "2050-07-27T06:46:52.061Z",
+        "2062-07-11T15:45:53.394Z",
+        "2073-11-15T06:14:39.346Z",
+        "2073-12-13T07:05:20.142Z",
+        "2074-06-24T12:28:04.863Z",
+        "2085-10-08T14:27:51.240Z",
+        "2086-01-29T14:45:05.493Z",
+        "2086-06-04T15:27:22.017Z",
+        "2097-09-17T19:03:03.032Z",
+        "2098-03-12T03:14:45.938Z",
+        "2098-05-04T14:45:41.089Z",
+        "2109-09-01T17:58:15.190Z",
+        "2121-08-16T22:54:04.922Z",
+        "2133-08-01T12:02:29.634Z",
+        "2145-07-17T04:49:15.542Z"
+      ]
+    },
+    {
+      "body": "saturn",
+      "point": "lagna",
+      "hitsUtc": [
+        "2038-11-20T05:13:38.921Z",
+        "2039-02-28T06:39:23.159Z",
+        "2039-08-12T02:05:50.244Z",
+        "2068-09-21T16:20:10.693Z",
+        "2097-11-05T20:29:11.001Z",
+        "2098-03-20T10:20:40.356Z",
+        "2098-07-30T09:54:08.438Z",
+        "2127-09-13T12:25:17.432Z"
+      ]
+    },
+    {
+      "body": "saturn",
+      "point": "mercury",
+      "hitsUtc": [
+        "2046-12-19T14:48:35.771Z",
+        "2076-01-30T05:37:39.229Z",
+        "2076-06-20T17:55:33.032Z",
+        "2076-10-29T05:31:42.612Z",
+        "2105-12-11T12:37:43.623Z",
+        "2135-01-20T04:30:11.206Z",
+        "2135-07-11T22:32:19.746Z",
+        "2135-10-17T04:39:03.823Z"
+      ]
+    },
+    {
+      "body": "saturn",
+      "point": "sun",
+      "hitsUtc": [
+        "2048-01-18T08:49:44.985Z",
+        "2048-09-04T22:34:23.672Z",
+        "2048-09-20T12:01:57.993Z",
+        "2077-03-08T02:03:38.408Z",
+        "2077-06-02T04:28:47.490Z",
+        "2077-12-01T10:53:01.641Z",
+        "2107-01-10T03:34:39.053Z",
+        "2136-02-23T03:12:31.465Z",
+        "2136-06-22T22:43:45.952Z",
+        "2136-11-21T20:34:59.048Z"
+      ]
+    },
+    {
+      "body": "saturn",
+      "point": "saturn",
+      "hitsUtc": [
+        "2049-03-30T10:53:39.873Z",
+        "2049-06-13T02:45:06.152Z",
+        "2049-12-20T22:36:05.845Z",
+        "2079-01-29T18:48:50.713Z",
+        "2108-03-15T04:23:47.563Z",
+        "2108-07-04T20:01:10.752Z",
+        "2108-12-11T18:21:14.194Z",
+        "2138-01-21T16:07:03.633Z"
+      ]
     }
   ],
   "turningPoints": [

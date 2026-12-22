@@ -100,7 +100,8 @@ const ADULT: readonly AdultTick[] = [
     id: 'year',
     label: 'The year ahead',
     question: 'What opens in the next 12 months, and what asks for care?',
-    reads: 'Jyotish: the dasha changes and the transits in the next 12 months. BaZi: the next year pillar.',
+    reads:
+      "Jyotish: the dasha changes and the transits in the next 12 months, and the dates Jupiter or Saturn reach this chart's own points. BaZi: the next year pillar.",
   },
   {
     id: 'turning',

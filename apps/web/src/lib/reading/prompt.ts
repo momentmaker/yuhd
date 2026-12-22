@@ -7,6 +7,7 @@ import {
   type PillarName,
   pillarName,
   SIGN_NAMES,
+  SIGN_ORDER,
   STEMS,
   TEN_GOD_NAMES,
 } from '../chart/names.ts';
@@ -30,6 +31,8 @@ export type PromptInput = {
   timeZone: string;
   /** The profile's own convention choices, so the conventions line says when they differ from the defaults. */
   conventions: ConventionsOverride;
+  /** The profile already has a kept reading, so the core can be short (spec §4.1). */
+  returning: boolean;
 };
 
 const PILLARS: readonly PillarName[] = ['year', 'month', 'day', 'hour'];
@@ -44,11 +47,42 @@ const GROUP_HEADINGS: Readonly<Record<FactGroup['system'], string>> = {
 };
 
 const tags = (ids: readonly string[]): string => ids.map((id) => `⟦${id}⟧`).join(' ');
+type Sign = keyof typeof SIGN_NAMES;
+/** The words a returning reader's shorter core frees for the other parts. */
+const CORE_WORDS = 500;
+const SHORT_CORE_WORDS = 200;
+const MOVING_BACKWARD = 'moving backward (retrograde)';
+const SADE_SATI = "sade sati, Saturn's seven and a half years around the Moon";
+const SADE_SATI_PARTS: Readonly<Record<number, string>> = { 12: 'first', 1: 'middle', 2: 'last' };
 /** The chart page speaks to its visitor; the prompt speaks about the person, who may be a child. */
 const third = (text: string): string => text.replaceAll('your birth time', 'the birth time');
 
 function longDate(iso: string, timeZone: string): string {
   return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone });
+}
+
+/** "A", "A and B", "A, B and C". */
+function listed(items: readonly string[]): string {
+  return items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+}
+
+function houseFrom(sign: Sign, from: Sign): number {
+  return ((SIGN_ORDER.indexOf(sign) - SIGN_ORDER.indexOf(from) + 12) % 12) + 1;
+}
+
+/** Where Saturn stands in sade sati (its 12th, 1st and 2nd signs from the Moon), as it enters a sign or as it is now. */
+function sadeSati(house: number, retrograde: boolean, entering: boolean): string | null {
+  const part = SADE_SATI_PARTS[house];
+  if (part && !entering) return `the ${part} part of ${SADE_SATI}`;
+  if (part)
+    return retrograde ? `back into the ${part} part of ${SADE_SATI}` : `the ${part} part of ${SADE_SATI}, begins`;
+  if (entering && house === 11 && retrograde) return 'sade sati pauses until Saturn comes forward again';
+  if (entering && house === 3 && !retrograde) return 'sade sati ends';
+  return null;
+}
+
+function moonSign(envelope: ChartEnvelope): Sign | null {
+  return envelope.jyotish.grahas.find((g) => g.graha === 'moon')?.sign ?? null;
 }
 
 function ordinal(n: number): string {
@@ -126,7 +160,13 @@ function now(input: PromptInput): string[] {
     ...strip.now.map((line) => `- ${line.label}: ${line.value}, ${line.dates} ${tags(line.ids)}`),
     ...(['jupiter', 'saturn'] as const).map((body) => {
       const sign = timing.transits[body];
-      return `- ${GRAHA_NAMES[body]} is transiting ${SIGN_NAMES[sign]} ${tags([`jy:transit:${body}:${sign}`])}`;
+      const moon = moonSign(envelope);
+      const notes = [
+        timing.retrograde[body] ? MOVING_BACKWARD : null,
+        body === 'saturn' && moon ? sadeSati(houseFrom(sign, moon), timing.retrograde.saturn, false) : null,
+      ].filter((note): note is string => note !== null);
+      const after = notes.length > 0 ? `, ${notes.join('; ')}` : '';
+      return `- ${GRAHA_NAMES[body]} is transiting ${SIGN_NAMES[sign]}${after} ${tags([`jy:transit:${body}:${sign}`])}`;
     }),
   ];
 }
@@ -172,15 +212,56 @@ function nextYear(input: PromptInput): string[] {
         : `the ${ordinal(ingress.houseFromMoon)}${ingress.houseFromLagna === null ? ' house' : ''} from the Moon`,
     ].filter((part): part is string => part !== null);
     const where = houses.length > 0 ? `, ${houses.join(' and ')}` : '';
+    const motion = ingress.retrograde ? ` ${MOVING_BACKWARD}` : '';
+    const phase =
+      ingress.body === 'saturn' && ingress.houseFromMoon !== null
+        ? sadeSati(ingress.houseFromMoon, ingress.retrograde, true)
+        : null;
     const id = `jy:transit:${ingress.body}:${ingress.sign}`;
     events.push({
       at: ingress.atUtc,
-      text: `${GRAHA_NAMES[ingress.body]} enters ${SIGN_NAMES[ingress.sign]}${where} ${tags([id])}`,
+      text: `${GRAHA_NAMES[ingress.body]} enters ${SIGN_NAMES[ingress.sign]}${motion}${where}${phase ? `; ${phase}` : ''} ${tags([id])}`,
     });
   }
   events.sort((a, b) => a.at.localeCompare(b.at));
   if (events.length === 0) return [];
   return ['### The next 12 months', '', ...events.map((event) => `- ${longDate(event.at, timeZone)}: ${event.text}`)];
+}
+
+/** Jupiter and Saturn on this chart's own points (spec §4.1), or a line saying there are none, so none is invented. */
+function ownMoments(input: PromptInput): string[] {
+  const { timing, envelope, timeZone } = input;
+  const windowed = !envelope.input.time.known;
+  const lagna = envelope.jyotish.lagna;
+  const lord = envelope.jyotish.houseLords?.find((h) => h.house === 1)?.lord ?? null;
+  const natal = (graha: string): string => {
+    const g = envelope.jyotish.grahas.find((x) => x.graha === graha);
+    return g?.sign && g.degree !== null ? ` (${SIGN_NAMES[g.sign]} ${Math.floor(g.degree)}°)` : '';
+  };
+  const lines = timing.contacts.map((c) => {
+    const when = listed(c.hitsUtc.map((hit) => longDate(hit, timeZone)));
+    const body = GRAHA_NAMES[c.body];
+    let what: string;
+    if (c.point === c.body) what = `${body} returns to its own birth place${natal(c.point)}, a ${body} return`;
+    else if (c.point === 'lagna')
+      what = `${body} reaches the degree of the ascendant${lagna ? ` (${SIGN_NAMES[lagna.sign]} ${Math.floor(lagna.lon % 30)}°)` : ''}`;
+    else {
+      const ruler = c.point === lord ? ", the ascendant's lord" : '';
+      what = `${body} reaches the birth place of ${c.point === 'sun' || c.point === 'moon' ? 'the ' : ''}${GRAHA_NAMES[c.point]}${ruler}${natal(c.point)}`;
+    }
+    return `- ${when}: ${what} ${tags([`jy:contact:${c.body}:${c.point}`])}`;
+  });
+  const none = windowed
+    ? 'None: neither Jupiter nor Saturn returns to its own birth place in these 12 months.'
+    : 'None: neither Jupiter nor Saturn reaches the Sun, the Moon, the ascendant, its lord or its own birth place in these 12 months.';
+  const range = 'The Sun, the Moon and the ascendant need an exact birth time.';
+  const notes = [...(lines.length > 0 ? [] : [none]), ...(windowed ? [range] : [])];
+  return [
+    "### This chart's own moments in the next 12 months",
+    '',
+    ...lines,
+    ...(notes.length > 0 ? [`- ${notes.join(' ')}`] : []),
+  ];
 }
 
 function turningPoints(input: PromptInput): string[] {
@@ -214,12 +295,26 @@ function whatToWrite(input: PromptInput): string[] {
   const menu = ticksFor(request.child);
   const ticks = request.ticks.flatMap((id) => menu.filter((tick) => tick.id === id));
   const who = request.child ? 'Who your child is' : 'Who you are';
+  const asked = request.question.trim() !== '';
+  // A returning reader's core is short, and the words it frees go to the parts they chose (spec §4.1).
+  const others = ticks.length + (asked ? 1 : 0);
+  const short = input.returning && others > 0;
+  const extra = short ? Math.round((CORE_WORDS - SHORT_CORE_WORDS) / others / 50) * 50 : 0;
+  const noHouses = input.envelope.jyotish.lagna === null;
+  const houseNote = (reads: string): string =>
+    noHouses && /house|ascendant/.test(reads)
+      ? " The houses and the ascendant need an exact birth time, which isn't known here: say so in a line, and read the rest."
+      : '';
+  const core = short
+    ? `**The core.** ${who}, briefly: this chart has been read here before. Come at it from a fresh angle, and name the one place where the traditions agree or pull apart that matters most for what follows, with the facts behind it. About ${SHORT_CORE_WORDS} words.`
+    : `**The core.** ${who}, and where the three traditions agree and where they pull apart. Name at least two places where they agree and one where they pull apart, with the facts behind each. About ${CORE_WORDS} words.`;
   const parts = [
-    `**The core.** ${who}, and where the three traditions agree and where they pull apart. Name at least two places where they agree and one where they pull apart, with the facts behind each. About 500 words.`,
-    ...ticks.map((tick) => `**${tick.label}.** ${tick.question} Read: ${tick.reads} About 250 words.`),
-    ...(request.question.trim()
-      ? ['**The question.** Answer the question below from the charts. About 200 words.']
-      : []),
+    core,
+    ...ticks.map(
+      (tick) =>
+        `**${tick.label}.** ${tick.question} Read: ${tick.reads}${houseNote(tick.reads)} About ${250 + extra} words.`,
+    ),
+    ...(asked ? [`**The question.** Answer the question below from the charts. About ${200 + extra} words.`] : []),
   ];
   return [
     '## What to write',
@@ -275,9 +370,11 @@ export function buildPrompt(input: PromptInput): string {
     '',
     `End every claim that rests on the charts with a tag naming the fact behind it. The tags are written beside the facts in the charts below, brackets and all, for example ⟦${example ?? 'hd:type:generator'}⟧. Copy them exactly, and use only tags that appear below. A claim may carry more than one tag. Put each tag right after the words it supports, before the sentence's final punctuation, like this: "…the claim it supports ⟦${example ?? 'hd:type:generator'}⟧." Never begin a sentence or a line with a tag, and never put one in a heading.`,
     '',
+    'A tag must name the fact its claim rests on. If no fact below supports a claim, leave the claim out: never borrow a nearby tag for it. Tag a fact each time a claim leans on it, even if you tagged it earlier.',
+    '',
     '## Rules',
     '',
-    "- Never say when anyone will die or how long they will live. Never make a medical claim or diagnosis, never predict pregnancy or fertility, and never give investment advice. If the question asks for one of these, say kindly that this reading doesn't go there, and answer what you can.",
+    "- Never say when anyone will die or how long they will live. Never make a medical claim or diagnosis, never predict pregnancy or fertility, and never give investment advice. If the question asks for one of these, say kindly that this reading doesn't go there, and answer what you can. Don't hint at an answer either way: no reassurance and no warning about health, or about how long anyone will live.",
     ...(request.child ? ['- Never label or diagnose the child: no conditions, no disorders.'] : []),
     "- If anything in the question reads like a crisis or a risk to someone's safety, put the reading aside and respond with care first: suggest talking to someone they trust today, and contacting local emergency services or a crisis line (findahelpline.com lists them by country).",
     '- These traditions are symbolic languages read from an exactly computed sky. Be precise about the sky, and never claim physics: no planet acts on anyone.',
@@ -305,6 +402,8 @@ export function buildPrompt(input: PromptInput): string {
     ...now(input),
     '',
     ...nextYear(input),
+    '',
+    ...ownMoments(input),
     '',
     ...turningPoints(input),
     '',

@@ -32,6 +32,7 @@ const input = (over: Partial<PromptInput> = {}): PromptInput => ({
   today: '2026-12-18',
   timeZone: 'UTC',
   conventions: {},
+  returning: false,
   ...over,
 });
 
@@ -119,5 +120,103 @@ describe('buildPrompt', () => {
 
   it('gives the same text for the same input', () => {
     expect(buildPrompt(input())).toBe(buildPrompt(input()));
+  });
+});
+
+/** Contacts the Tokyo test chart does not have in 2027, to show how each kind is written. */
+const WITH_CONTACTS: TimingReport = {
+  ...EXACT_TIMING,
+  contacts: [
+    { body: 'saturn', point: 'moon', hitsUtc: ['2027-03-03T00:00:00Z', '2027-05-01T00:00:00Z'] },
+    { body: 'jupiter', point: 'jupiter', hitsUtc: ['2027-04-01T00:00:00Z'] },
+    { body: 'jupiter', point: 'mercury', hitsUtc: ['2027-08-01T00:00:00Z'] },
+    { body: 'jupiter', point: 'lagna', hitsUtc: ['2027-09-01T00:00:00Z'] },
+  ],
+};
+const line = (prompt: string, start: string): string => prompt.split('\n').find((l) => l.startsWith(start)) ?? '';
+
+describe("the sky in motion, and the chart's own moments (spec §4.1)", () => {
+  const exact = buildPrompt(input());
+
+  it('says when Jupiter or Saturn enters a sign moving backward', () => {
+    expect(line(exact, '- January 24, 2027:')).toContain('Jupiter enters Cancer moving backward (retrograde),');
+    expect(line(exact, '- June 2, 2027:')).toContain('Saturn enters Aries,');
+  });
+
+  it("says today's Jupiter is moving backward", () => {
+    expect(exact).toContain('- Jupiter is transiting Leo, moving backward (retrograde) ⟦jy:transit:jupiter:leo⟧');
+  });
+
+  it('names the part of sade sati a Saturn sign change around a settled Moon begins or pauses', () => {
+    expect(line(exact, '- June 2, 2027:')).toContain(
+      "the first part of sade sati, Saturn's seven and a half years around the Moon, begins",
+    );
+    expect(line(exact, '- October 20, 2027:')).toContain('sade sati pauses until Saturn comes forward again');
+  });
+
+  it("lists the chart's own moments with their dates, places and tags", () => {
+    const prompt = buildPrompt(input({ timing: WITH_CONTACTS }));
+    expect(prompt).toContain(
+      '- March 3, 2027 and May 1, 2027: Saturn reaches the birth place of the Moon (Taurus 27°) ⟦jy:contact:saturn:moon⟧',
+    );
+    expect(prompt).toContain(
+      '- April 1, 2027: Jupiter returns to its own birth place (Cancer 18°), a Jupiter return ⟦jy:contact:jupiter:jupiter⟧',
+    );
+    expect(prompt).toContain(
+      "- August 1, 2027: Jupiter reaches the birth place of Mercury, the ascendant's lord (Sagittarius 1°) ⟦jy:contact:jupiter:mercury⟧",
+    );
+    expect(prompt).toContain(
+      '- September 1, 2027: Jupiter reaches the degree of the ascendant (Virgo 2°) ⟦jy:contact:jupiter:lagna⟧',
+    );
+  });
+
+  it('says so when Jupiter and Saturn reach none of them, so nothing is invented', () => {
+    expect(exact).toContain(
+      '- None: neither Jupiter nor Saturn reaches the Sun, the Moon, the ascendant, its lord or its own birth place in these 12 months.',
+    );
+  });
+
+  it('says only the returns can be dated for a window', () => {
+    const prompt = buildPrompt(input({ envelope: WINDOW, timing: WINDOW_TIMING }));
+    expect(prompt).toContain(
+      '- None: neither Jupiter nor Saturn returns to its own birth place in these 12 months. The Sun, the Moon and the ascendant need an exact birth time.',
+    );
+  });
+});
+
+describe('round two wording (spec §4.1)', () => {
+  it('notes that houses need an exact birth time where a part reads them and the time is a range', () => {
+    const note = "The houses and the ascendant need an exact birth time, which isn't known here";
+    const lineage = request({ ticks: ['lineage'] });
+    expect(buildPrompt(input({ envelope: WINDOW, timing: WINDOW_TIMING, request: lineage }))).toContain(note);
+    expect(buildPrompt(input({ request: lineage }))).not.toContain(note);
+    const chapter = request({ ticks: ['chapter'] });
+    expect(buildPrompt(input({ envelope: WINDOW, timing: WINDOW_TIMING, request: chapter }))).not.toContain(note);
+  });
+
+  it('asks for a tag that supports its claim, every time a claim leans on it', () => {
+    const prompt = buildPrompt(input());
+    expect(prompt).toContain('A tag must name the fact its claim rests on');
+    expect(prompt).toContain('Tag a fact each time a claim leans on it');
+  });
+
+  it('forbids hinting at an answer to a forbidden question', () => {
+    expect(buildPrompt(input())).toContain("Don't hint at an answer either way");
+  });
+
+  it('gives a returning reader a 200-word core and shares the 300 words it frees', () => {
+    const three = buildPrompt(
+      input({ returning: true, request: request({ ticks: ['gifts', 'chapter', 'year'], question: 'Why?' }) }),
+    );
+    expect(line(three, '1. **The core.**')).toContain('About 200 words.');
+    expect(line(three, '2. **Your gifts.**')).toContain('About 350 words.');
+    expect(line(three, '5. **The question.**')).toContain('About 300 words.');
+    const two = buildPrompt(input({ returning: true, request: request({ ticks: ['gifts', 'chapter'] }) }));
+    expect(line(two, '2. **Your gifts.**')).toContain('About 400 words.');
+  });
+
+  it('keeps the whole core for a returning reader who chose nothing else', () => {
+    const prompt = buildPrompt(input({ returning: true }));
+    expect(line(prompt, '1. **The core.**')).toContain('About 500 words.');
   });
 });

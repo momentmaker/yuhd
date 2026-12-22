@@ -123,6 +123,22 @@ export const GRAHA_SHORT: Readonly<Record<Graha, string>> = {
   ketu: 'Ke',
 };
 
+/** The signs in zodiac order, Aries first. */
+export const SIGN_ORDER = [
+  'aries',
+  'taurus',
+  'gemini',
+  'cancer',
+  'leo',
+  'virgo',
+  'libra',
+  'scorpio',
+  'sagittarius',
+  'capricorn',
+  'aquarius',
+  'pisces',
+] as const satisfies readonly Sign[];
+
 export const SIGN_NAMES: Readonly<Record<Sign, string>> = {
   aries: 'Aries',
   taurus: 'Taurus',

@@ -15,7 +15,7 @@ Write in Markdown. Begin with a title of your own on a line starting with "# ". 
 1. **The core.** Who you are, and where the three traditions agree and where they pull apart. Name at least two places where they agree and one where they pull apart, with the facts behind each. About 500 words.
 2. **Your gifts.** What comes so naturally you don't count it? Read: Human Design: the defined channels. Jyotish: the grahas in their best dignity (exalted, moolatrikona or own sign) and the lord of the ascendant. BaZi: the day master and the strongest element. About 250 words.
 3. **This chapter.** Why does now feel like this, and what is this season for? Read: Jyotish: the current maha and antar dasha. BaZi: the current luck pillar and this year's pillar. About 250 words.
-4. **The year ahead.** What opens in the next 12 months, and what asks for care? Read: Jyotish: the dasha changes and the transits in the next 12 months. BaZi: the next year pillar. About 250 words.
+4. **The year ahead.** What opens in the next 12 months, and what asks for care? Read: Jyotish: the dasha changes and the transits in the next 12 months, and the dates Jupiter or Saturn reach this chart's own points. BaZi: the next year pillar. About 250 words.
 5. **The question.** Answer the question below from the charts. About 200 words.
 
 Keep the whole reading under about 1,800 words. Be specific to these charts: every paragraph should say something that would not be true of most people.
@@ -28,9 +28,11 @@ Warm and unhurried. Name hard things kindly and without flinching. End each sect
 
 End every claim that rests on the charts with a tag naming the fact behind it. The tags are written beside the facts in the charts below, brackets and all, for example ⟦hd:type:manifestor⟧. Copy them exactly, and use only tags that appear below. A claim may carry more than one tag. Put each tag right after the words it supports, before the sentence's final punctuation, like this: "…the claim it supports ⟦hd:type:manifestor⟧." Never begin a sentence or a line with a tag, and never put one in a heading.
 
+A tag must name the fact its claim rests on. If no fact below supports a claim, leave the claim out: never borrow a nearby tag for it. Tag a fact each time a claim leans on it, even if you tagged it earlier.
+
 ## Rules
 
-- Never say when anyone will die or how long they will live. Never make a medical claim or diagnosis, never predict pregnancy or fertility, and never give investment advice. If the question asks for one of these, say kindly that this reading doesn't go there, and answer what you can.
+- Never say when anyone will die or how long they will live. Never make a medical claim or diagnosis, never predict pregnancy or fertility, and never give investment advice. If the question asks for one of these, say kindly that this reading doesn't go there, and answer what you can. Don't hint at an answer either way: no reassurance and no warning about health, or about how long anyone will live.
 - If anything in the question reads like a crisis or a risk to someone's safety, put the reading aside and respond with care first: suggest talking to someone they trust today, and contacting local emergency services or a crisis line (findahelpline.com lists them by country).
 - These traditions are symbolic languages read from an exactly computed sky. Be precise about the sky, and never claim physics: no planet acts on anyone.
 - Don't explain what astrology is or defend it, and don't hedge every line: the reader chose this reading.
@@ -200,23 +202,27 @@ Sidereal, with whole-sign houses counted from the ascendant.
 - Pratyantar dasha: Venus, December 2, 2026 to January 28, 2027 ⟦jy:dasha:jupiter:mars:venus⟧
 - Luck pillar: 乙酉 yǐ yǒu, September 22, 2018 to September 22, 2028 ⟦bz:luck:yi-you⟧
 - This year: 丙午 bǐng wǔ, February 3, 2026 to February 4, 2027 ⟦bz:annual:2026:bing-wu⟧
-- Jupiter is transiting Leo ⟦jy:transit:jupiter:leo⟧
+- Jupiter is transiting Leo, moving backward (retrograde) ⟦jy:transit:jupiter:leo⟧
 - Saturn is transiting Pisces ⟦jy:transit:saturn:pisces⟧
 
 ### The next 12 months
 
-- January 24, 2027: Jupiter enters Cancer, the 11th house from the ascendant and the 3rd from the Moon ⟦jy:transit:jupiter:cancer⟧
+- January 24, 2027: Jupiter enters Cancer moving backward (retrograde), the 11th house from the ascendant and the 3rd from the Moon ⟦jy:transit:jupiter:cancer⟧
 - January 28, 2027: the pratyantar dasha of Sun begins (Jupiter – Mars – Sun) ⟦jy:dasha:jupiter:mars:sun⟧
 - February 4, 2027: the year pillar turns to 丁未 dīng wèi ⟦bz:annual:2027:ding-wei⟧
 - February 14, 2027: the pratyantar dasha of Moon begins (Jupiter – Mars – Moon) ⟦jy:dasha:jupiter:mars:moon⟧
 - March 14, 2027: the antar dasha of Rahu begins (Jupiter – Rahu) ⟦jy:dasha:jupiter:rahu⟧
 - March 14, 2027: the pratyantar dasha of Rahu begins (Jupiter – Rahu – Rahu) ⟦jy:dasha:jupiter:rahu:rahu⟧
-- June 2, 2027: Saturn enters Aries, the 8th house from the ascendant and the 12th from the Moon ⟦jy:transit:saturn:aries⟧
+- June 2, 2027: Saturn enters Aries, the 8th house from the ascendant and the 12th from the Moon; the first part of sade sati, Saturn's seven and a half years around the Moon, begins ⟦jy:transit:saturn:aries⟧
 - June 25, 2027: Jupiter enters Leo, the 12th house from the ascendant and the 4th from the Moon ⟦jy:transit:jupiter:leo⟧
 - July 24, 2027: the pratyantar dasha of Jupiter begins (Jupiter – Rahu – Jupiter) ⟦jy:dasha:jupiter:rahu:jupiter⟧
-- October 20, 2027: Saturn enters Pisces, the 7th house from the ascendant and the 11th from the Moon ⟦jy:transit:saturn:pisces⟧
+- October 20, 2027: Saturn enters Pisces moving backward (retrograde), the 7th house from the ascendant and the 11th from the Moon; sade sati pauses until Saturn comes forward again ⟦jy:transit:saturn:pisces⟧
 - November 17, 2027: the pratyantar dasha of Saturn begins (Jupiter – Rahu – Saturn) ⟦jy:dasha:jupiter:rahu:saturn⟧
 - November 26, 2027: Jupiter enters Virgo, the 1st house from the ascendant and the 5th from the Moon ⟦jy:transit:jupiter:virgo⟧
+
+### This chart's own moments in the next 12 months
+
+- None: neither Jupiter nor Saturn reaches the Sun, the Moon, the ascendant, its lord or its own birth place in these 12 months.
 
 ### Turning points in the sky
 

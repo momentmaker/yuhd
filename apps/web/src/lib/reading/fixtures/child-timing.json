@@ -39,6 +39,10 @@
     "jupiter": "leo",
     "saturn": "pisces"
   },
+  "retrograde": {
+    "jupiter": true,
+    "saturn": false
+  },
   "changes": [
     {
       "kind": "pratyantar",
@@ -98,6 +102,7 @@
       "body": "jupiter",
       "sign": "cancer",
       "atUtc": "2027-01-24T20:01:28.550Z",
+      "retrograde": true,
       "houseFromLagna": 2,
       "houseFromMoon": 8
     },
@@ -105,6 +110,7 @@
       "body": "saturn",
       "sign": "aries",
       "atUtc": "2027-06-02T23:58:13.872Z",
+      "retrograde": false,
       "houseFromLagna": 11,
       "houseFromMoon": 5
     },
@@ -112,6 +118,7 @@
       "body": "jupiter",
       "sign": "leo",
       "atUtc": "2027-06-25T23:49:12.686Z",
+      "retrograde": false,
       "houseFromLagna": 3,
       "houseFromMoon": 9
     },
@@ -119,6 +126,7 @@
       "body": "saturn",
       "sign": "pisces",
       "atUtc": "2027-10-20T01:42:08.394Z",
+      "retrograde": true,
       "houseFromLagna": 10,
       "houseFromMoon": 4
     },
@@ -126,10 +134,12 @@
       "body": "jupiter",
       "sign": "virgo",
       "atUtc": "2027-11-26T13:14:54.946Z",
+      "retrograde": false,
       "houseFromLagna": 4,
       "houseFromMoon": 10
     }
   ],
+  "contacts": [],
   "turningPoints": [
     {
       "kind": "maha",

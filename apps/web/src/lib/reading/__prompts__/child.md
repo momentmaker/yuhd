@@ -27,9 +27,11 @@ Lyrical and full of images, with every image resting on a cited fact. Keep each 
 
 End every claim that rests on the charts with a tag naming the fact behind it. The tags are written beside the facts in the charts below, brackets and all, for example ⟦hd:type:projector⟧. Copy them exactly, and use only tags that appear below. A claim may carry more than one tag. Put each tag right after the words it supports, before the sentence's final punctuation, like this: "…the claim it supports ⟦hd:type:projector⟧." Never begin a sentence or a line with a tag, and never put one in a heading.
 
+A tag must name the fact its claim rests on. If no fact below supports a claim, leave the claim out: never borrow a nearby tag for it. Tag a fact each time a claim leans on it, even if you tagged it earlier.
+
 ## Rules
 
-- Never say when anyone will die or how long they will live. Never make a medical claim or diagnosis, never predict pregnancy or fertility, and never give investment advice. If the question asks for one of these, say kindly that this reading doesn't go there, and answer what you can.
+- Never say when anyone will die or how long they will live. Never make a medical claim or diagnosis, never predict pregnancy or fertility, and never give investment advice. If the question asks for one of these, say kindly that this reading doesn't go there, and answer what you can. Don't hint at an answer either way: no reassurance and no warning about health, or about how long anyone will live.
 - Never label or diagnose the child: no conditions, no disorders.
 - If anything in the question reads like a crisis or a risk to someone's safety, put the reading aside and respond with care first: suggest talking to someone they trust today, and contacting local emergency services or a crisis line (findahelpline.com lists them by country).
 - These traditions are symbolic languages read from an exactly computed sky. Be precise about the sky, and never claim physics: no planet acts on anyone.
@@ -192,13 +194,13 @@ Sidereal, with whole-sign houses counted from the ascendant.
 - Pratyantar dasha: Rahu, November 6, 2026 to January 9, 2027 ⟦jy:dasha:venus:mars:rahu⟧
 - Luck pillar: 甲辰 jiǎ chén, May 14, 2020 to May 14, 2030 ⟦bz:luck:jia-chen⟧
 - This year: 丙午 bǐng wǔ, February 3, 2026 to February 4, 2027 ⟦bz:annual:2026:bing-wu⟧
-- Jupiter is transiting Leo ⟦jy:transit:jupiter:leo⟧
+- Jupiter is transiting Leo, moving backward (retrograde) ⟦jy:transit:jupiter:leo⟧
 - Saturn is transiting Pisces ⟦jy:transit:saturn:pisces⟧
 
 ### The next 12 months
 
 - January 9, 2027: the pratyantar dasha of Jupiter begins (Venus – Mars – Jupiter) ⟦jy:dasha:venus:mars:jupiter⟧
-- January 24, 2027: Jupiter enters Cancer, the 2nd house from the ascendant and the 8th from the Moon ⟦jy:transit:jupiter:cancer⟧
+- January 24, 2027: Jupiter enters Cancer moving backward (retrograde), the 2nd house from the ascendant and the 8th from the Moon ⟦jy:transit:jupiter:cancer⟧
 - February 4, 2027: the year pillar turns to 丁未 dīng wèi ⟦bz:annual:2027:ding-wei⟧
 - March 7, 2027: the pratyantar dasha of Saturn begins (Venus – Mars – Saturn) ⟦jy:dasha:venus:mars:saturn⟧
 - May 13, 2027: the pratyantar dasha of Mercury begins (Venus – Mars – Mercury) ⟦jy:dasha:venus:mars:mercury⟧
@@ -207,11 +209,15 @@ Sidereal, with whole-sign houses counted from the ascendant.
 - July 13, 2027: the pratyantar dasha of Ketu begins (Venus – Mars – Ketu) ⟦jy:dasha:venus:mars:ketu⟧
 - August 6, 2027: the pratyantar dasha of Venus begins (Venus – Mars – Venus) ⟦jy:dasha:venus:mars:venus⟧
 - October 17, 2027: the pratyantar dasha of Sun begins (Venus – Mars – Sun) ⟦jy:dasha:venus:mars:sun⟧
-- October 20, 2027: Saturn enters Pisces, the 10th house from the ascendant and the 4th from the Moon ⟦jy:transit:saturn:pisces⟧
+- October 20, 2027: Saturn enters Pisces moving backward (retrograde), the 10th house from the ascendant and the 4th from the Moon ⟦jy:transit:saturn:pisces⟧
 - November 7, 2027: the pratyantar dasha of Moon begins (Venus – Mars – Moon) ⟦jy:dasha:venus:mars:moon⟧
 - November 26, 2027: Jupiter enters Virgo, the 4th house from the ascendant and the 10th from the Moon ⟦jy:transit:jupiter:virgo⟧
 - December 12, 2027: the antar dasha of Rahu begins (Venus – Rahu) ⟦jy:dasha:venus:rahu⟧
 - December 12, 2027: the pratyantar dasha of Rahu begins (Venus – Rahu – Rahu) ⟦jy:dasha:venus:rahu:rahu⟧
+
+### This chart's own moments in the next 12 months
+
+- None: neither Jupiter nor Saturn reaches the Sun, the Moon, the ascendant, its lord or its own birth place in these 12 months.
 
 ### Turning points in the sky
 
