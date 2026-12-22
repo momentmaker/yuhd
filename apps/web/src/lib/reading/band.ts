@@ -46,6 +46,27 @@ export function circularMean(lons: readonly number[]): number | null {
   return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
 }
 
+/**
+ * The shortest stretch of the circle that holds some longitudes: it runs from the far side of their widest gap. Its
+ * middle keeps them all on one screen whenever they fit in one, which their mean doesn't when they pull opposite ways.
+ */
+export function shortestArc(lons: readonly number[]): { middle: number; span: number } | null {
+  const sorted = [...new Set(lons.map((lon) => ((lon % 360) + 360) % 360))].sort((a, b) => a - b);
+  const first = sorted[0];
+  if (first === undefined) return null;
+  let start = first;
+  let widest = -1;
+  sorted.forEach((lon, i) => {
+    const next = sorted[i + 1] ?? first + 360;
+    if (next - lon > widest) {
+      widest = next - lon;
+      start = sorted[i + 1] ?? first;
+    }
+  });
+  const span = sorted.length === 1 ? 0 : 360 - widest;
+  return { middle: (start + span / 2) % 360, span };
+}
+
 function pathOf(width: number): string {
   const points: string[] = [];
   for (let lon = FROM; lon <= TO; lon += 4) points.push(`${round(bandX(lon, width))} ${round(bandY(lon))}`);
@@ -54,7 +75,8 @@ function pathOf(width: number): string {
 
 /**
  * The band for one screen: every body of the birth sky on the Sun's path, the lit ones named, and the band slid so
- * they sit at the middle. `view` is the screen's width; the band is wider, so it can glide from page to page.
+ * the shortest stretch of the path that holds them sits at the middle. `view` is the screen's width; the band is
+ * wider, so it can glide from page to page.
  */
 export function bandOf(positions: EclipticPositions, lit: readonly SkyBody[], view: number): Band {
   const width = (view * (TO - FROM)) / SHOWN;
@@ -62,7 +84,9 @@ export function bandOf(positions: EclipticPositions, lit: readonly SkyBody[], vi
     const at = positions[body];
     return at ? [{ body, lon: at.lon }] : [];
   }).sort((a, b) => a.lon - b.lon);
-  const center = circularMean(placed.filter((p) => lit.includes(p.body)).map((p) => p.lon)) ?? REST;
+  const lons = placed.filter((p) => lit.includes(p.body)).map((p) => p.lon);
+  const arc = shortestArc(lons);
+  const center = arc && arc.span <= SHOWN ? arc.middle : (circularMean(lons) ?? REST);
   const shift = view / 2 - bandX(center, width);
   const dots: BandDot[] = [];
   const homes = new Map<SkyBody, Point>();

@@ -45,7 +45,10 @@ function measure(): Drawn | null {
     line: Number.parseFloat(getComputedStyle(block).lineHeight) || 32,
     pageRight: leaf.getBoundingClientRect().right,
   };
-  const ends = bodiesOf(mark).flatMap((body) => homes?.get(body) ?? []);
+  // A body the band holds off the screen gets no thread: it would run off the edge to nothing.
+  const ends = bodiesOf(mark)
+    .flatMap((body) => homes?.get(body) ?? [])
+    .filter((home) => home.x >= 0 && home.x <= view.width);
   if (ends.length === 0) return null;
   const reach = threadReach([from, ...ends, { x: room.pageRight + 14, y: from.y }], view);
   const crossed = nodesMeeting(document.querySelectorAll(WORDS), reach).filter(

@@ -7,7 +7,7 @@ import ReadingThreads from './ReadingThreads.svelte';
 
 const HOMES: ReadonlyMap<SkyBody, Point> = new Map([
   ['moon', { x: 300, y: 30 }],
-  ['saturn', { x: 520, y: 40 }],
+  ['saturn', { x: 360, y: 40 }],
 ]);
 
 /** A reading screen with one paragraph holding one mark, and a word in the header where threads bend to the band. */
@@ -36,7 +36,7 @@ describe("an open mark's threads", () => {
     // #when the threads are drawn
     await render(ReadingThreads, { homes: HOMES, redraw: 0 });
     // #then one thread ends under each body
-    await expect.poll(() => paths().map((d) => d.split(', ').at(-1))).toEqual(['300.0 39.0', '520.0 49.0']);
+    await expect.poll(() => paths().map((d) => d.split(', ').at(-1))).toEqual(['300.0 39.0', '360.0 49.0']);
   });
 
   it('parts around the words a thread crosses on its way up, but not the words of its own line', async () => {
@@ -47,6 +47,18 @@ describe("an open mark's threads", () => {
     // #then the header's word is parted around, and the mark's own paragraph, at 300px, is not
     expect(holes.length).toBeGreaterThan(0);
     expect(holes.every((y) => y < 200)).toBe(true);
+  });
+
+  it('draws no thread to a body the band holds off the screen', async () => {
+    // #given an open mark naming the Moon, on the screen, and Saturn, which the band holds past its left edge
+    screen({ status: 'found', ids: 'jy:moon:sign:taurus jy:saturn:sign:capricorn', open: true });
+    const homes: ReadonlyMap<SkyBody, Point> = new Map([
+      ['moon', { x: 300, y: 30 }],
+      ['saturn', { x: -40, y: 40 }],
+    ]);
+    await render(ReadingThreads, { homes, redraw: 0 });
+    // #then only the Moon's thread is drawn
+    await expect.poll(() => paths().map((d) => d.split(', ').at(-1))).toEqual(['300.0 39.0']);
   });
 
   it('draws nothing for a closed mark, or for a tag not in the chart', async () => {

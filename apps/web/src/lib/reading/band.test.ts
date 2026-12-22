@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { EclipticPositions } from '../chart/birth-sky.ts';
+import { type EclipticPositions, eclipticPositions, skyMoment, skyRequest } from '../chart/birth-sky.ts';
+import type { SkyBody } from '../chart/links.ts';
+import { EXACT, positionsAt } from '../chart/testing.ts';
 import { BAND_HEIGHT, bandOf, circularMean, citedBodies, movingBodies } from './band.ts';
 import { bookOf } from './book.ts';
 import { parseReading } from './markdown.ts';
@@ -33,6 +35,26 @@ describe('bandOf', () => {
     const sun = band.homes.get('sun');
     const saturn = band.homes.get('saturn');
     expect(((sun?.x ?? 0) + (saturn?.x ?? 0)) / 2).toBeCloseTo(VIEW / 2, 0);
+  });
+
+  it('keeps every lit body on the screen, centering the shortest stretch of the path that holds them', () => {
+    // #given the Tokyo test chart's birth sky, and the lit sets a page or a menu choice gives it
+    const request = skyRequest('true');
+    const sky = eclipticPositions(request, positionsAt(skyMoment(EXACT.input).toISOString(), request));
+    const sets: SkyBody[][] = [
+      ['jupiter', 'moon', 'saturn'],
+      ['sun', 'moon', 'saturn', 'jupiter'],
+      ['sun', 'earth', 'moon'],
+      ['north-node', 'south-node', 'sun'],
+    ];
+    // #then on a phone and on a desktop, every lit body sits within the screen
+    for (const view of [390, 1440]) {
+      for (const lit of sets) {
+        const band = bandOf(sky, lit, view);
+        const xs = lit.map((body) => band.homes.get(body)?.x ?? Number.NaN);
+        expect({ view, lit, inside: xs.every((x) => x >= 0 && x <= view) }).toEqual({ view, lit, inside: true });
+      }
+    }
   });
 
   it('shows three hundred degrees of the path across the screen', () => {
