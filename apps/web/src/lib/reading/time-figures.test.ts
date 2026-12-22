@@ -59,6 +59,21 @@ describe('yearArc', () => {
     expect(arc.turns.map((t) => t.name?.above)).toEqual([true, false, false, true]);
   });
 
+  it("keeps a turn's name inside the figure, however near the year's ends its turn falls", () => {
+    // #given a turn three days into the year, and one three days before its end, on a phone's page
+    const ends = [
+      { date: '2026-12-21', id: 'jy:transit:jupiter:cancer', label: 'Jupiter into Cancer' },
+      { date: '2027-12-15', id: 'jy:transit:saturn:aries', label: 'Saturn into Aries' },
+    ];
+    const arc = yearArc(ends, '2026-12-18T00:00:00Z', 336, new Set(ends.map((e) => e.id)));
+    // #then each name, centered where it can be, stays within the page
+    for (const turn of arc.turns) {
+      expect(turn.name?.width).toBeGreaterThan(60);
+      expect((turn.name?.x ?? 0) - (turn.name?.width ?? 0) / 2).toBeGreaterThanOrEqual(0);
+      expect((turn.name?.x ?? 0) + (turn.name?.width ?? 0) / 2).toBeLessThanOrEqual(336);
+    }
+  });
+
   it('never lets two names overlap on one side, and leaves off a name with no room on either', () => {
     // #given five cited turns a few days apart on a narrow page
     const crowded = ['2027-03-01', '2027-03-03', '2027-03-05', '2027-03-07', '2027-03-09'].map((date, i) => ({
@@ -116,6 +131,13 @@ describe('chapterOf', () => {
     expect([noLuck.lucks, noLuck.mahas.some((m) => m.lit)]).toEqual([[], true]);
   });
 
+  it('keeps "you are here" inside the page for a reading written soon after the birth', () => {
+    // #given a reading of a newborn's chart, on a phone's page
+    const newborn = chapterOf(EXACT, '1991-01-15T00:00:00Z', 336);
+    // #then its label is centered where it can be, never past the page's left edge
+    expect(newborn.hereLabel - newborn.hereWidth / 2).toBeGreaterThanOrEqual(0);
+  });
+
   it('keeps its sixty years inside the page', () => {
     const xs = [...chapter.mahas.flatMap((m) => [m.from, m.to]), ...chapter.lucks.map((l) => l.x), chapter.here];
     expect(Math.min(...xs)).toBeGreaterThanOrEqual(24);
@@ -157,6 +179,20 @@ describe('skyRing', () => {
     );
     // #then the two names stand a line apart
     expect(Math.abs((names[0]?.y ?? 0) - (names[1]?.y ?? 0))).toBeGreaterThanOrEqual(13);
+  });
+
+  it("keeps a lit name inside its own half of the figure, as a phone's narrow page needs", () => {
+    // #given the north node at the far left of a ring near the figure's left edge
+    const ring = skyRing(
+      { 'north-node': { lon: 180, lat: 0 } },
+      ['north-node'],
+      { x: 60, y: 76, r: 50 },
+      { left: 0, right: 168 },
+    );
+    // #then its name ends where it starts inside the figure, not past its edge
+    const name = ring[0]?.name;
+    expect(name?.width).toBeGreaterThan(40);
+    expect([name?.anchor, (name?.x ?? 0) - (name?.width ?? 0) >= 0]).toEqual(['end', true]);
   });
 
   it('is empty while its sky is still being worked out', () => {

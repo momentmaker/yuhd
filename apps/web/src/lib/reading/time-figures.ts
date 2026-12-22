@@ -68,7 +68,9 @@ const MONTH_NAMES = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'se
 const round = (n: number): number => Math.round(n * 10) / 10;
 
 type Side = 'above' | 'below';
-export type ArcTurn = { label: string; lit: boolean; x: number; y: number; name: { above: boolean } | null };
+/** A turn's name: centered at `x`, which keeps it inside the figure near the year's ends, `width` pixels wide. */
+export type TurnName = { above: boolean; x: number; width: number };
+export type ArcTurn = { label: string; lit: boolean; x: number; y: number; name: TurnName | null };
 export type YearArc = { path: string; turns: ArcTurn[]; months: { name: string; x: number }[] };
 
 /** The room a turn's name takes at 13px: Han characters are square, the italic Latin about half as wide. */
@@ -77,6 +79,11 @@ function nameWidth(label: string): number {
 }
 /** The space kept between two names on one side of the arc. */
 const NAME_GAP = 8;
+
+/** Where a name `width` wide is centered nearest `x` while it stays between `left` and `right`. */
+function inside(x: number, width: number, left: number, right: number): number {
+  return Math.min(Math.max(x, left + width / 2), right - width / 2);
+}
 
 /** A pratyantar dasha lasts weeks: the arc shows one only when the reading cites it. */
 const isPratyantar = (id: string): boolean => id.startsWith('jy:dasha:') && id.split(':').length === 5;
@@ -110,13 +117,14 @@ export function yearArc(
     .map(({ e, t }): ArcTurn => {
       const x = round(xAt(t));
       const lit = cited.has(e.id);
-      const half = nameWidth(e.label) / 2;
+      const named = Math.ceil(nameWidth(e.label));
+      const nameX = inside(x, named, 0, width);
       const preferred: Side = last === 'above' ? 'below' : 'above';
       const fallback: Side = preferred === 'above' ? 'below' : 'above';
-      const side = [preferred, fallback].find((s) => x - half > taken[s] + NAME_GAP);
-      const name = (!narrow || lit) && side ? { above: side === 'above' } : null;
+      const side = [preferred, fallback].find((s) => nameX - named / 2 > taken[s] + NAME_GAP);
+      const name = (!narrow || lit) && side ? { above: side === 'above', x: round(nameX), width: named } : null;
       if (name && side) {
-        taken[side] = x + half;
+        taken[side] = nameX + named / 2;
         last = side;
       }
       return { label: e.label, lit, x, y: round(yAt(x)), name };
@@ -133,8 +141,16 @@ export function yearArc(
 
 export type ChapterSpan = { name: string; from: number; to: number; lit: boolean; named: boolean };
 export type ChapterPillar = { han: string; x: number; to: number; lit: boolean };
-export type Chapter = { mahas: ChapterSpan[]; lucks: ChapterPillar[]; here: number };
+/** `hereLabel` centers "you are here" over `here` where it fits inside the page, `hereWidth` pixels wide. */
+export type Chapter = {
+  mahas: ChapterSpan[];
+  lucks: ChapterPillar[];
+  here: number;
+  hereLabel: number;
+  hereWidth: number;
+};
 
+const HERE = 'you are here';
 /** How many years the chapter figure shows: sixty, from the birth or from 45 years before the reading. */
 const YEARS = 60;
 const yearOf = (iso: string): number => {
@@ -165,7 +181,9 @@ export function chapterOf(envelope: ChartEnvelope, asOfUtc: string, width: numbe
       { han: pillarHan(`${pillar.stem}-${pillar.branch}`) ?? '', x: xAt(s), to: xAt(e), lit: s <= now && now < e },
     ];
   });
-  return { mahas, lucks, here: xAt(now) };
+  const here = xAt(now);
+  const hereWidth = Math.ceil(nameWidth(HERE));
+  return { mahas, lucks, here, hereLabel: round(inside(here, hereWidth, 0, width)), hereWidth };
 }
 
 export type RingBody = {
@@ -173,7 +191,7 @@ export type RingBody = {
   x: number;
   y: number;
   lit: boolean;
-  name: { x: number; y: number; anchor: 'start' | 'end'; text: string } | null;
+  name: { x: number; y: number; anchor: 'start' | 'end'; text: string; width: number } | null;
 };
 /** A lit name that would sit on another steps down this far, a line at a time. */
 const NAME_LINE = 13;
@@ -189,6 +207,7 @@ export function skyRing(
   positions: EclipticPositions | null,
   lit: readonly SkyBody[],
   ring: { x: number; y: number; r: number },
+  bounds: { left: number; right: number } = { left: Number.NEGATIVE_INFINITY, right: Number.POSITIVE_INFINITY },
 ): RingBody[] {
   if (!positions) return [];
   const taken: { x: number; y: number }[] = [];
@@ -203,11 +222,15 @@ export function skyRing(
     let nameY = y + 4;
     while (taken.some((n) => Math.abs(n.x - x) < 40 && Math.abs(n.y - nameY) < NAME_LINE)) nameY += NAME_LINE;
     taken.push({ x, y: nameY });
+    const text = HD_BODY_NAMES[body];
+    const named = Math.ceil(nameWidth(text));
+    // A name runs outward from its body; at the figure's edge it comes back in, so it never runs past it.
     const name = {
-      x: right ? x + 9 : x - 9,
+      x: round(right ? Math.min(x + 9, bounds.right - named) : Math.max(x - 9, bounds.left + named)),
       y: round(nameY),
       anchor: right ? ('start' as const) : ('end' as const),
-      text: HD_BODY_NAMES[body],
+      text,
+      width: named,
     };
     return [{ body, x, y, lit: true, name }];
   });

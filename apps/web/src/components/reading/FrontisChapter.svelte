@@ -39,7 +39,7 @@ const caption = $derived(dashas && lucky ? 'maha dashas, then luck pillars' : da
     <line class="here" x1={chapter.here} y1="22" x2={chapter.here} y2={dashas && lucky ? 126 : 68}></line>
     {#if dashas}<circle class="dot" cx={chapter.here} cy="58" r="3.4"></circle>{/if}
     {#if lucky}<circle class="dot" cx={chapter.here} cy={luckY} r="3.4"></circle>{/if}
-    <text class="name lit" x={chapter.here} y="14">you are here</text>
+    <text class="name lit" x={chapter.hereLabel} y="14">you are here</text>
   </svg>
   <figcaption>{caption}</figcaption>
 </figure>

@@ -24,7 +24,7 @@ const isHan = (text: string): boolean => hanSegments(text).some((segment) => seg
           class:lit={turn.lit}
           class:han={isHan(turn.label)}
           lang={isHan(turn.label) ? 'zh-Hans' : undefined}
-          x={turn.x}
+          x={turn.name.x}
           y={turn.name.above ? turn.y - 14 : turn.y + 24}>{turn.label}</text
         >
       {/if}
