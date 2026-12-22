@@ -1,0 +1,80 @@
+import '../../styles/global.css';
+import { describe, expect, it } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { bookOf } from '../../lib/reading/book';
+import { parseReading } from '../../lib/reading/markdown';
+import type { PromptFact } from '../../lib/reading/notes';
+import Keepsake from './Keepsake.svelte';
+
+const IDS = new Set(['hd:type:manifestor', 'jy:moon:house:9', 'jy:moon:dignity:exalted']);
+const FACTS = new Map<string, readonly PromptFact[]>([
+  ['hd:type:manifestor', [{ line: 1, section: 'Human Design', fact: 'Type: Manifestor', detail: null }]],
+  ['jy:moon:house:9', [{ line: 2, section: 'Jyotish', fact: 'Moon: Taurus 27° (house 9 · exalted)', detail: null }]],
+  [
+    'jy:moon:dignity:exalted',
+    [{ line: 2, section: 'Jyotish', fact: 'Moon: Taurus 27° (house 9 · exalted)', detail: null }],
+  ],
+]);
+const TEXT = [
+  '# The one who starts',
+  '## The core',
+  'You begin ⟦hd:type:manifestor⟧. Your Moon is steady ⟦jy:moon:house:9⟧.',
+  '## Your gifts',
+  'Still you begin ⟦hd:type:manifestor⟧, exalted ⟦jy:moon:dignity:exalted⟧, and wrong ⟦hd:type:generator⟧.',
+].join('\n\n');
+
+async function print() {
+  const { title, pages } = bookOf(parseReading(TEXT, IDS));
+  return await render(Keepsake, {
+    title: title ?? '',
+    cover: "A reading of Tokyo test's birth moment, December 30, 1990 in Tokyo, Japan",
+    kept: 'Kept December 18, 2026',
+    pages,
+    facts: FACTS,
+    colophon: "Written in a chat from yuhd's prompt, version 1.",
+  });
+}
+
+describe('the printed keepsake', () => {
+  it('opens with the title, the birth and the day it was kept, then every page in order', async () => {
+    const { container } = await print();
+    const text = (selector: string) => [...container.querySelectorAll(selector)].map((n) => n.textContent?.trim());
+    expect([text('h1'), text('.cover p'), text('h2')]).toEqual([
+      ['The one who starts'],
+      ["A reading of Tokyo test's birth moment, December 30, 1990 in Tokyo, Japan", 'Kept December 18, 2026'],
+      ['The core', 'Your gifts', 'What it rests on'],
+    ]);
+  });
+
+  it('numbers each mark in reading order, and marks resting on the same rows share a number', async () => {
+    // #given two marks on the type and two on the Moon's one row, and a tag not in the chart
+    const { container } = await print();
+    // #when it prints
+    // #then the type is 1 both times, the Moon's row 2 both times, and the stray tag 3
+    expect([...container.querySelectorAll('sup')].map((sup) => sup.textContent)).toEqual(['1', '2', '1', '2', '3']);
+  });
+
+  it('lists what every number rests on, by tradition, and the tags not in the chart as such', async () => {
+    const { container } = await print();
+    expect(
+      [...container.querySelectorAll('.notes li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim()),
+    ).toEqual([
+      'Human Design · Type: Manifestor',
+      'Jyotish · Moon: Taurus 27° (house 9 · exalted)',
+      '⟦hd:type:generator⟧ is not in the chart',
+    ]);
+  });
+
+  it('ends with how it was made', async () => {
+    const { container } = await print();
+    expect(container.querySelector('.colophon')?.textContent).toBe(
+      "Written in a chat from yuhd's prompt, version 1. yuhd.com",
+    );
+  });
+
+  it('stays off the screen', async () => {
+    const { container } = await print();
+    const keepsake = container.querySelector('.keepsake');
+    expect(keepsake && getComputedStyle(keepsake).display).toBe('none');
+  });
+});
