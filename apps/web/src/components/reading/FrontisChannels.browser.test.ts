@@ -2,7 +2,7 @@ import '../../styles/global.css';
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { EXACT } from '../../lib/chart/testing';
+import { EXACT, WINDOW } from '../../lib/chart/testing';
 import FrontisChannels from './FrontisChannels.svelte';
 
 describe('the gifts page’s figure', () => {
@@ -22,5 +22,10 @@ describe('the gifts page’s figure', () => {
       envelope: { ...EXACT, humanDesign: { ...EXACT.humanDesign, channels: [[1, 8]] } },
     });
     await expect.element(page.getByText('one channel', { exact: true })).toBeInTheDocument();
+  });
+
+  it('says the channels it counts for an unknown birth time hold whatever the time was', async () => {
+    await render(FrontisChannels, { envelope: WINDOW });
+    await expect.element(page.getByText('two channels, whatever the birth time', { exact: true })).toBeInTheDocument();
   });
 });

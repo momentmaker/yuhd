@@ -12,8 +12,12 @@ const lit = $derived(new Set(channels.map(([lo, hi]) => `${lo}-${hi}`)));
 const defined = $derived(
   new Set(envelope.humanDesign.centers.filter((c) => c.state === 'defined').map((c) => c.center)),
 );
+const uncertain = $derived(new Set(envelope.humanDesign.centers.filter((c) => c.state === null).map((c) => c.center)));
+/** For an unknown birth time the engine keeps only the channels defined whatever the time was, and says so. */
 const counted = $derived(
-  `${COUNTS[channels.length - 1] ?? channels.length} channel${channels.length === 1 ? '' : 's'}`,
+  `${COUNTS[channels.length - 1] ?? channels.length} channel${channels.length === 1 ? '' : 's'}${
+    envelope.input.time.known ? '' : ', whatever the birth time'
+  }`,
 );
 </script>
 
@@ -23,7 +27,12 @@ const counted = $derived(
       <path class="channel" class:lit={lit.has(`${lo}-${hi}`)} d={channelPath(lo, hi)}></path>
     {/each}
     {#each CENTER_ORDER as center (center)}
-      <path class="center" class:defined={defined.has(center)} d={centerPath(center)}></path>
+      <path
+        class="center"
+        class:defined={defined.has(center)}
+        class:uncertain={uncertain.has(center)}
+        d={centerPath(center)}
+      ></path>
     {/each}
   </svg>
   <ul>
@@ -75,6 +84,10 @@ const counted = $derived(
     stroke: var(--ink-4);
     stroke-width: 1.4px;
     vector-effect: non-scaling-stroke;
+  }
+
+  .center.uncertain {
+    stroke-dasharray: 3 4;
   }
 
   .center.defined {

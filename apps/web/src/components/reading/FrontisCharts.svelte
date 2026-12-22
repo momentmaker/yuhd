@@ -17,6 +17,8 @@ let { envelope, light, key }: Props = $props();
 const PILLARS: readonly PillarName[] = ['hour', 'day', 'month', 'year'];
 const hd = $derived(envelope.humanDesign);
 const defined = $derived(new Set(hd.centers.filter((c) => c.state === 'defined').map((c) => c.center)));
+/** An unknown birth time leaves some centers uncertain: they are dashed, never drawn as open. */
+const uncertain = $derived(new Set(hd.centers.filter((c) => c.state === null).map((c) => c.center)));
 const definedChannels = $derived(new Set((hd.channels ?? []).map(([lo, hi]) => `${lo}-${hi}`)));
 const lagna = $derived(envelope.jyotish.lagna?.sign ?? null);
 const grahasIn = $derived(
@@ -39,6 +41,7 @@ const grahasIn = $derived(
         <path
           class="center"
           class:defined={defined.has(center)}
+          class:uncertain={uncertain.has(center)}
           class:lit={light.centers.has(center)}
           d={centerPath(center)}
           data-center={center}
@@ -130,6 +133,10 @@ const grahasIn = $derived(
     stroke: var(--ink-4);
     stroke-width: 1.4px;
     vector-effect: non-scaling-stroke;
+  }
+
+  .center.uncertain {
+    stroke-dasharray: 3 4;
   }
 
   .center.defined {

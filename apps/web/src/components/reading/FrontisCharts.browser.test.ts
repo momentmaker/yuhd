@@ -40,6 +40,12 @@ describe('the three charts that open a page', () => {
     expect([marks(key.container), marks(plain.container)]).toEqual([['hd', 'jy', 'bz'], []]);
   });
 
+  it('dashes the centers an unknown birth time leaves uncertain, rather than draw them open', async () => {
+    const { container } = await render(FrontisCharts, { envelope: WINDOW, light: chartLight([], WINDOW), key: false });
+    const dashed = [...container.querySelectorAll('[data-center].uncertain')].map((n) => n.getAttribute('data-center'));
+    expect(dashed.sort()).toEqual(['heart', 'solar-plexus', 'spleen']);
+  });
+
   it('leaves the hour pillar empty, and marks no ascendant, for an unknown birth time', async () => {
     const { container } = await render(FrontisCharts, { envelope: WINDOW, light: chartLight([], WINDOW), key: false });
     expect([
