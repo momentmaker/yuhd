@@ -47,6 +47,11 @@ const BZ_KINDS: Readonly<Record<string, WhatKind>> = {
   hidden: 'bz-hidden',
 };
 
+/** Whether a word is a tradition's short name, as a mark's `data-tradition` carries it. */
+export function isTradition(name: string): name is Tradition {
+  return Object.hasOwn(TRADITION_NAMES, name);
+}
+
 /** The tradition a tag belongs to: Human Design, Jyotish or BaZi by its prefix; the sky's own facts otherwise. */
 export function traditionOf(id: string): Tradition {
   const prefix = id.split(':')[0];

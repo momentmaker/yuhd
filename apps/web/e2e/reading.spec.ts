@@ -108,3 +108,29 @@ cspTest('the reading page draws under the real headers with no CSP violation', a
   await expect(page.getByRole('button', { name: 'Copy prompt' })).toBeEnabled(ENGINE);
   expect(cspViolations).toEqual([]);
 });
+
+test("turning from the foot of a long page brings the next page's top into view", async ({ page }) => {
+  // #given a kept reading whose first page runs far below the window, and whose second is short
+  const long = Array.from({ length: 14 }, () => 'You begin things, and you say so first ⟦hd:type:manifestor⟧.').join(
+    '\n\n',
+  );
+  await seedProfile(page);
+  await seedReading(
+    page,
+    readingOf({
+      profileId: SEED_ID,
+      text: `# For you\n\n## The core\n\n${long}\n\n## Your gifts\n\nYou go first ⟦hd:type:manifestor⟧.`,
+      ids: ['hd:type:manifestor'],
+    }),
+  );
+  await page.goto(`/reading#${SEED_ID}`);
+  const next = page.getByRole('button', { name: 'On to Your gifts' });
+  await expect(next).toBeVisible(ENGINE);
+  // #when the page is turned from its foot
+  await next.scrollIntoViewIfNeeded();
+  await next.click();
+  // #then the next page's top comes into view under the sky band, and stays
+  const top = () => page.evaluate(() => document.querySelector('.leaf')?.getBoundingClientRect().top ?? -1);
+  await expect.poll(top).toBeGreaterThanOrEqual(64);
+  expect(await top()).toBeLessThan(200);
+});

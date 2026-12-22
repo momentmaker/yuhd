@@ -6,6 +6,7 @@ import type { EclipticPositions } from '../../lib/chart/birth-sky';
 import { chartLights, chartTarget, litHref } from '../../lib/chart/chart-link';
 import { openChart, positionsAt, skyPositions, timingNow } from '../../lib/chart/chart-session';
 import { birthDate } from '../../lib/chart/header-text';
+import { PHONE_MAX_WIDTH } from '../../lib/chart/sky-view';
 import { engineFailureMessage } from '../../lib/engine/engine-messages';
 import { type EngineHandle, engineHandle } from '../../lib/engine/engine-store';
 import { MARK_PATHS, MARK_SUN, MARK_VIEW_BOX } from '../../lib/mark';
@@ -46,6 +47,7 @@ import Menu from './Menu.svelte';
 import PasteBack from './PasteBack.svelte';
 import ReadingBand from './ReadingBand.svelte';
 import ReadingBook from './ReadingBook.svelte';
+import ReadingBraid from './ReadingBraid.svelte';
 import ReadingThreads from './ReadingThreads.svelte';
 
 /**
@@ -583,6 +585,7 @@ onMount(() => {
         {#if trouble}<p class="trouble" role="alert">{trouble}</p>{/if}
         {#if open && openBook}
           {#key open.id}
+            <div class="gutter"><ReadingBraid redraw={page} phone={view < PHONE_MAX_WIDTH} /></div>
             <ReadingBook
               bind:this={book}
               bind:page
@@ -730,8 +733,18 @@ onMount(() => {
   }
 
   .page {
+    position: relative;
     min-width: 0;
     outline: none;
+  }
+
+  /* The braid runs in the gap between the contents and the page (the comps' decision 4). */
+  .gutter {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -78px;
+    width: 64px;
   }
 
   .trouble {
@@ -756,7 +769,13 @@ onMount(() => {
 
     .book {
       display: block;
-      padding: 28px var(--gutter) 72px;
+      padding: 28px var(--gutter) 72px 34px;
+    }
+
+    /* On a phone the braid is one narrow strand at the page's left edge. */
+    .gutter {
+      left: -28px;
+      width: 22px;
     }
   }
 </style>

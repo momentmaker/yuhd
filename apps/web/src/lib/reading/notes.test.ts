@@ -5,7 +5,7 @@ import { EXACT, WINDOW } from '../chart/testing.ts';
 import { readingIds } from './citations.ts';
 import exactTimingJson from './fixtures/exact-timing-1y.json';
 import windowTimingJson from './fixtures/window-timing-1y.json';
-import { placeNow, promptFacts, readingFacts, traditionOf, whatThisIs } from './notes.ts';
+import { isTradition, placeNow, promptFacts, readingFacts, traditionOf, whatThisIs } from './notes.ts';
 
 const snapshot = (name: string): string => readFileSync(new URL(`./__prompts__/${name}.md`, import.meta.url), 'utf8');
 const EXACT_PROMPT = snapshot('exact');
@@ -142,5 +142,11 @@ describe('readingFacts', () => {
     expect(readingFacts(null, '- Moon: Taurus 27° ⟦jy:moon:house:9⟧').get('jy:moon:house:9')?.[0]?.fact).toBe(
       'Moon: Taurus 27°',
     );
+  });
+});
+
+describe('isTradition', () => {
+  it("tells a tradition's short name from any other word", () => {
+    expect(['hd', 'jy', 'bz', 'sky', 'none', ''].map(isTradition)).toEqual([true, true, true, true, false, false]);
   });
 });

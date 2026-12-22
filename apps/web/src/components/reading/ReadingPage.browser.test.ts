@@ -239,6 +239,22 @@ describe('the reading page', () => {
     expect([...document.querySelectorAll('.then text.name')].map((t) => t.textContent)).toEqual(['Jupiter', 'Jupiter']);
   });
 
+  it('knots the braid beside a paragraph that draws on two traditions', async () => {
+    // #given a kept reading with one paragraph citing Human Design and Jyotish, and one citing Human Design alone
+    const profile = profileOf(EXACT);
+    const reading = readingOf({
+      profileId: profile.id,
+      createdAt: '2026-12-18T10:00:00.000Z',
+      keptAt: '2026-12-18T10:00:00.000Z',
+      text: '# One page\n\n## The core\n\nYou begin ⟦hd:type:manifestor⟧, and you feel ⟦jy:moon:sign:taurus⟧.\n\nYou say so ⟦hd:center:throat:defined⟧.',
+      ids: IDS,
+    });
+    await openPage(profile, { readings: [reading] });
+    // #then the braid knots once, beside the first paragraph
+    await expect.poll(() => document.querySelectorAll('[data-knot]').length).toBe(1);
+    expect(document.querySelectorAll('[data-strand]').length).toBe(3);
+  });
+
   it('links a note to the chart, with its placement lit', async () => {
     const profile = profileOf(EXACT);
     await openPage(profile, { readings: [kept(profile, 'For you', '2026-12-10T10:00:00.000Z')] });
