@@ -114,6 +114,8 @@ function key(event: KeyboardEvent): void {
   .leaf {
     min-height: 560px;
     outline: none;
+    /* A sideways drag turns the page: left to the browser, it would claim the drag and the swipe would never end. */
+    touch-action: pan-y pinch-zoom;
   }
 
   h1,

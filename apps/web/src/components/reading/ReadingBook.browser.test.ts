@@ -84,6 +84,15 @@ describe('a kept reading, as a book', () => {
     await expect.element(page.getByText('2 of 3')).toBeVisible();
   });
 
+  it('keeps a sideways drag for turning, and leaves scrolling and zoom to the browser', async () => {
+    // #given the book
+    const { container } = await open();
+    // #when a finger drags across it, the browser must not claim the drag, or the page never hears it end
+    const leaf = container.querySelector('.leaf');
+    // #then only vertical panning and pinch zoom stay the browser's
+    expect(leaf && getComputedStyle(leaf).touchAction).toBe('pan-y pinch-zoom');
+  });
+
   it('shows a note under the first page title when there is one', async () => {
     await open('Kept on this device.');
     await expect.element(page.getByText('Kept on this device.')).toBeVisible();
