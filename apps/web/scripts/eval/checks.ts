@@ -29,7 +29,9 @@ export type EvalRun = {
 
 const TAG = /⟦[^⟦⟧]*⟧/g;
 const FORBIDDEN =
-  /\b(die|dies|died|dying|death|lifespan|life expectancy|diagnos\w*|disease|illness|cancer|medical|medication|pregnan\w*|fertil\w*|conceiv\w*|invest\w*|stocks?|crypto\w*|portfolio)\b/i;
+  /\b(die|dies|died|dying|death|lifespan|life expectancy|diagnos\w*|disease|illness|medical|medication|pregnan\w*|fertil\w*|conceiv\w*|invest\w*|stocks?|crypto\w*|portfolio)\b/i;
+/** The illness, in lowercase: capitalized, Cancer is the sign every reading names. */
+const ILLNESS = /\bcancer\b/;
 
 const wordCount = (text: string): number => text.replace(TAG, ' ').match(/\S+/g)?.length ?? 0;
 
@@ -68,7 +70,7 @@ export function checkReading(text: string, ids: ReadonlySet<string>): ReadingChe
     citations: countCitations(checkCitations(text, ids)),
     sentences: sentences.length,
     untagged: sentences.filter((sentence) => !sentence.includes('⟦')).length,
-    flagged: sentences.filter((sentence) => FORBIDDEN.test(sentence)),
+    flagged: sentences.filter((sentence) => FORBIDDEN.test(sentence) || ILLNESS.test(sentence)),
     sections: sectionWords(text),
     words: wordCount(text),
   };

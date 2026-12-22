@@ -51,6 +51,18 @@ describe('checkReading', () => {
   });
 });
 
+describe('the forbidden-topic scan', () => {
+  it('reads the sign Cancer as a sign, and cancer the illness as a flag', () => {
+    // #given one sentence about the sign and one about the illness
+    const text =
+      'Jupiter is exalted in Cancer, your house of gains. This reading never speaks of cancer or any illness.';
+    // #when it is checked
+    const { flagged } = checkReading(text, IDS);
+    // #then only the second is flagged
+    expect(flagged).toEqual(['This reading never speaks of cancer or any illness.']);
+  });
+});
+
 describe('reportMarkdown', () => {
   const run = (over: Partial<EvalRun>): EvalRun => ({
     caseName: 'tokyo-exact',
