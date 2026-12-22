@@ -214,9 +214,16 @@ export function isChild(birthDate: string, today: string): boolean {
   return ageOn(birthDate, today) < CHILD_UNDER;
 }
 
-/** The local date, YYYY-MM-DD, at this moment in a time zone. */
+/** The local date, YYYY-MM-DD, at this moment in a time zone: built from its parts, never from a locale's format. */
 export function localDate(now: Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(now);
+  const parts = new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone,
+  }).formatToParts(now);
+  const get = (type: Intl.DateTimeFormatPartTypes): string => parts.find((p) => p.type === type)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
 /** Why the request can't be made into a prompt, in words for the page; null when it can. */

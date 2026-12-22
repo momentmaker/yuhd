@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ageOn, isChild, localDate, MAX_TICKS, type ReadingRequest, requestProblem, ticksFor, VOICES } from './menu.ts';
 
 const request = (over: Partial<ReadingRequest> = {}): ReadingRequest => ({
@@ -76,6 +76,16 @@ describe('localDate', () => {
     const moment = new Date('2026-12-21T23:30:00Z');
     expect(localDate(moment, 'UTC')).toBe('2026-12-21');
     expect(localDate(moment, 'Asia/Tokyo')).toBe('2026-12-22');
+  });
+
+  it("is YYYY-MM-DD even where a runtime writes en-CA's dates month first, as an ICU update once did", () => {
+    // #given a runtime whose formatted en-CA date reads 12/21/2026
+    const format = vi.spyOn(Intl.DateTimeFormat.prototype, 'format', 'get').mockReturnValue(() => '12/21/2026');
+    // #when the local date is taken
+    const date = localDate(new Date('2026-12-21T12:00:00Z'), 'UTC');
+    format.mockRestore();
+    // #then it is still year, month, day
+    expect(date).toBe('2026-12-21');
   });
 });
 
