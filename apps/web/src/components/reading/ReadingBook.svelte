@@ -18,6 +18,8 @@ type Props = {
   notice?: string | null;
   pages: readonly BookPage[];
   last: Snippet;
+  /** The figure that opens a page, by its number ("Then and now" is the last). */
+  figure?: Snippet<[number]>;
   page?: number;
   facts: ReadonlyMap<string, readonly PromptFact[]>;
   place: (id: string) => Place;
@@ -31,6 +33,7 @@ let {
   notice = null,
   pages,
   last,
+  figure,
   page = $bindable(0),
   facts,
   place,
@@ -69,6 +72,7 @@ function key(event: KeyboardEvent): void {
 <article class="leaf" bind:this={leaf} use:swipe={(direction) => void turn(page + direction)}>
   {#key page}
     <div class="sheet" in:fade={{ duration: still ? 0 : 420 }}>
+      {@render figure?.(page)}
       {#if page === 0}
         <h1 tabindex="-1" bind:this={heading}>{title}</h1>
         <p class="sub">{sub}</p>

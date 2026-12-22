@@ -10,8 +10,9 @@ import { engineFailureMessage } from '../../lib/engine/engine-messages';
 import { type EngineHandle, engineHandle } from '../../lib/engine/engine-store';
 import { MARK_PATHS, MARK_SUN, MARK_VIEW_BOX } from '../../lib/mark';
 import { bandOf, citedBodies, movingBodies } from '../../lib/reading/band';
-import { bookOf, pageTitles } from '../../lib/reading/book';
+import { bookOf, citationsOf, pageTitles } from '../../lib/reading/book';
 import { checkCitations, countCitations, readingIds } from '../../lib/reading/citations';
+import { chartLight, frontispieces } from '../../lib/reading/frontis';
 import { parseReading } from '../../lib/reading/markdown';
 import { ageOn, CHILD_UNDER, localDate, type ReadingRequest, VOICES } from '../../lib/reading/menu';
 import { type Place, placeNow, readingFacts } from '../../lib/reading/notes';
@@ -33,6 +34,8 @@ import { displayName, openProfileStore, type Profile, type ProfileStore } from '
 import EngineFailure from '../chart/EngineFailure.svelte';
 import BackMatter from './BackMatter.svelte';
 import Contents from './Contents.svelte';
+import FrontisChannels from './FrontisChannels.svelte';
+import FrontisCharts from './FrontisCharts.svelte';
 import Keepsake from './Keepsake.svelte';
 import Menu from './Menu.svelte';
 import PasteBack from './PasteBack.svelte';
@@ -153,6 +156,10 @@ const lit = $derived(
     : [],
 );
 const band = $derived(positions && view > 0 ? bandOf(positions, lit, view) : null);
+const frontis = $derived(openBook && envelope ? frontispieces(openBook.pages, open?.request ?? null, envelope) : []);
+/** The found tags of a page, for the parts of its figure they light. */
+const foundOn = (at: number): string[] =>
+  citationsOf(openBook?.pages[at]?.blocks ?? []).flatMap((c) => (c.status === 'found' ? [c.id] : []));
 const name = $derived(profile ? displayName(profile) : '');
 const keptOn = (record: ReadingRecord): string =>
   birthDate(localDate(new Date(record.keptAt ?? record.createdAt), timeZone));
@@ -439,6 +446,17 @@ onMount(() => {
 });
 </script>
 
+{#snippet figure(at: number)}
+  {@const shown = frontis[at]}
+  {#if shown && envelope}
+    {#if shown.kind === 'charts'}
+      <FrontisCharts {envelope} light={chartLight(foundOn(at), envelope)} key={shown.key} />
+    {:else if shown.kind === 'channels'}
+      <FrontisChannels {envelope} />
+    {/if}
+  {/if}
+{/snippet}
+
 {#snippet back()}
   {#if open}
     <BackMatter
@@ -525,6 +543,7 @@ onMount(() => {
               notice={open.ids === null ? (unchecked.has(open.id) || status === 'failed' ? CANT_CHECK : CHECKING) : notice}
               pages={openBook.pages}
               last={back}
+              {figure}
               facts={openFacts}
               {place}
               {href}

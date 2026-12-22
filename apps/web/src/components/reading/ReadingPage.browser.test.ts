@@ -175,6 +175,26 @@ describe('the reading page', () => {
     await expect.poll(threads).toBe(0);
   });
 
+  it("opens page one with the three charts as the reading's key, and the gifts page with its channels", async () => {
+    // #given a kept reading of the core and the gifts, as its prompt asked
+    const profile = profileOf(EXACT);
+    const reading = readingOf({
+      profileId: profile.id,
+      createdAt: '2026-12-18T10:00:00.000Z',
+      keptAt: '2026-12-18T10:00:00.000Z',
+      request: { ticks: ['gifts'], voice: 'gentle', question: '', child: false },
+      text: '# Two pages\n\n## The core\n\nYou begin ⟦hd:type:manifestor⟧.\n\n## Your gifts\n\nYou go first ⟦hd:channel:1-8⟧.',
+      ids: IDS,
+    });
+    await openPage(profile, { readings: [reading] });
+    // #then page one draws the three charts, their names led by their marks
+    await expect.poll(() => document.querySelectorAll('.leaf figcaption [data-tradition]').length).toBe(3);
+    // #when the page is turned to the gifts
+    await page.getByRole('button', { name: 'On to Your gifts' }).click();
+    // #then the gifts page draws its channels
+    await expect.element(page.getByText('channel 1–8')).toBeInTheDocument();
+  });
+
   it('links a note to the chart, with its placement lit', async () => {
     const profile = profileOf(EXACT);
     await openPage(profile, { readings: [kept(profile, 'For you', '2026-12-10T10:00:00.000Z')] });
