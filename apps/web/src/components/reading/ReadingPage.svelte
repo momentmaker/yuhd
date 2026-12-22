@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { ChartEnvelope, TimingReport } from '@yuhd/engine';
 import { ENGINE_VERSION } from '@yuhd/engine/version';
-import { onMount } from 'svelte';
+import { onMount, tick } from 'svelte';
 import { chartLights, chartTarget, litHref } from '../../lib/chart/chart-link';
 import { openChart, timingNow } from '../../lib/chart/chart-session';
 import { birthDate } from '../../lib/chart/header-text';
@@ -303,6 +303,7 @@ async function keep(text: string, answering: ReadingRecord | null): Promise<void
   if (!record) return;
   await save(record);
   openReading(record.id, KEPT_NOTE);
+  await focusTitle();
 }
 
 async function remove(record: ReadingRecord): Promise<void> {
@@ -317,6 +318,13 @@ async function remove(record: ReadingRecord): Promise<void> {
     return;
   }
   startView(readings);
+  await focusTitle();
+}
+
+/** After a change of view the visitor asked for, focus goes to its title, so a keyboard or a reader follows it. */
+async function focusTitle(): Promise<void> {
+  await tick();
+  document.querySelector<HTMLElement>('#reading-page h1')?.focus();
 }
 
 async function copyOpen(): Promise<boolean> {
@@ -440,8 +448,14 @@ onMount(() => {
         earlier={kept.filter((r) => r.id !== open?.id).map((r) => ({ id: r.id, ...readingLine(r) }))}
         onMenu={!open}
         onturn={(to) => void book?.turn(to)}
-        onopen={(id) => openReading(id)}
-        onnew={() => (openId = null)}
+        onopen={(id) => {
+          openReading(id);
+          void focusTitle();
+        }}
+        onnew={() => {
+          openId = null;
+          void focusTitle();
+        }}
       />
       <main class="page" id="reading-page" tabindex="-1">
         {#if status === 'failed'}

@@ -93,7 +93,7 @@ describe('the reading page', () => {
     });
     await expect.element(page.getByRole('heading', { level: 1, name: 'The newer one' })).toBeVisible();
     await page.getByRole('button', { name: /^December 18, 2026/ }).click();
-    await expect.element(page.getByRole('heading', { level: 1, name: 'The older one' })).toBeVisible();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'The older one' })).toHaveFocus();
   });
 
   it('opens on the menu when a copied prompt is newer than the latest reading: the visitor is back to paste it', async () => {
@@ -128,7 +128,7 @@ describe('the reading page', () => {
     await page.getByRole('button', { name: 'Check it' }).click();
     await page.getByRole('button', { name: 'Keep it' }).click();
     // #then it opens as a book, says how to keep a copy, and is the waiting prompt's record, kept
-    await expect.element(page.getByRole('heading', { level: 1, name: 'For you' })).toBeVisible();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'For you' })).toHaveFocus();
     await expect.element(page.getByText(/^Kept on this device\./)).toBeVisible();
     const [record] = await store.readings(profile.id);
     expect([record?.id, record?.state]).toEqual([waiting.id, 'kept']);
@@ -180,8 +180,8 @@ describe('the reading page', () => {
     await page.getByRole('button', { name: 'Then and now' }).click();
     await page.getByRole('button', { name: 'Delete this reading' }).click();
     await page.getByRole('button', { name: 'Yes, delete this reading' }).click();
-    // #then it is gone, and the menu leads
-    await expect.element(menuHeading()).toBeVisible();
+    // #then it is gone, and the menu leads, with focus on its heading
+    await expect.element(menuHeading()).toHaveFocus();
     expect(await store.readings(profile.id)).toEqual([]);
   });
 

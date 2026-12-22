@@ -73,7 +73,7 @@ async function copy(): Promise<void> {
 }
 </script>
 
-<h1>A new reading</h1>
+<h1 tabindex="-1">A new reading</h1>
 <p class="sub">
   {#if child}
     Written for a parent: understanding your child, who is {age}. Every reading begins with who they are, and where the
@@ -159,6 +159,7 @@ async function copy(): Promise<void> {
 
 <style>
   h1 {
+    outline: none;
     margin: 0 0 10px;
     font-size: clamp(40px, 4.2vw, 58px);
     font-weight: 300;
