@@ -401,6 +401,21 @@ describe('the reading page', () => {
     await expect.poll(day).toBeGreaterThan(0);
   });
 
+  it('starts a new reading with no question chosen, after a reading was opened from the menu', async () => {
+    // #given the menu, reached from a kept reading, with the gifts chosen
+    const profile = profileOf(EXACT);
+    await openPage(profile, { readings: [kept(profile, 'One page', '2026-12-10T10:00:00.000Z')] });
+    await page.getByRole('button', { name: 'A new reading' }).click();
+    await expect.element(copyButton()).toBeEnabled();
+    await page.getByRole('button', { name: /^Your gifts/ }).click();
+    // #when the reading is opened, then a new reading is begun again
+    await page.getByRole('button', { name: /^December 18, 2026/ }).click();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'One page' })).toBeVisible();
+    await page.getByRole('button', { name: 'A new reading' }).click();
+    // #then nothing is chosen, as the voice and the question start afresh too
+    await expect.element(page.getByRole('button', { name: /^Your gifts/ })).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('links a note to the chart, with its placement lit', async () => {
     const profile = profileOf(EXACT);
     await openPage(profile, { readings: [kept(profile, 'For you', '2026-12-10T10:00:00.000Z')] });

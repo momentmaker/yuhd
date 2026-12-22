@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { ChartEnvelope, TimingReport } from '@yuhd/engine';
 import { ENGINE_VERSION } from '@yuhd/engine/version';
-import { onMount, tick } from 'svelte';
+import { onMount, tick, untrack } from 'svelte';
 import type { EclipticPositions } from '../../lib/chart/birth-sky';
 import { chartLights, chartTarget, litHref } from '../../lib/chart/chart-link';
 import { openChart, positionsAt, skyPositions, timingNow } from '../../lib/chart/chart-session';
@@ -336,6 +336,14 @@ async function showDay(chart: ChartEnvelope, utc: string): Promise<void> {
     dayAsked = null;
   }
 }
+
+// Opening a reading leaves the menu: the next new reading starts with nothing chosen, as its voice and question do.
+$effect(() => {
+  if (openId === null) return;
+  untrack(() => {
+    menuTicks = [];
+  });
+});
 
 $effect(() => {
   const utc = open?.asOfUtc;
