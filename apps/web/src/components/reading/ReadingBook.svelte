@@ -1,0 +1,201 @@
+<script lang="ts">
+import { type Snippet, tick } from 'svelte';
+import { fade } from 'svelte/transition';
+import { type BookPage, pageTitles } from '../../lib/reading/book';
+import type { Place, PromptFact } from '../../lib/reading/notes';
+import Prose from './Prose.svelte';
+import { swipe } from './swipe';
+
+/**
+ * A kept reading as a book (the comps' decisions 1 and 6): one page at a time, turned by the folio's buttons, the arrow
+ * keys or a swipe; then a last page, "Then and now", that `last` draws. Turning moves focus to the new page's heading.
+ */
+type Props = {
+  title: string;
+  sub: string;
+  /** A line under the first page's title, such as the note after a reading is kept. */
+  notice?: string | null;
+  pages: readonly BookPage[];
+  last: Snippet;
+  page?: number;
+  facts: ReadonlyMap<string, readonly PromptFact[]>;
+  place: (id: string) => Place;
+  href: (id: string) => string;
+  unchecked?: boolean;
+  still: boolean;
+};
+let {
+  title,
+  sub,
+  notice = null,
+  pages,
+  last,
+  page = $bindable(0),
+  facts,
+  place,
+  href,
+  unchecked = false,
+  still,
+}: Props = $props();
+
+const titles = $derived(pageTitles(pages));
+let heading = $state<HTMLElement | null>(null);
+let leaf = $state<HTMLElement | null>(null);
+
+/** Turns to a page, as a reader would: focus goes to its heading, and its top comes into view. */
+export async function turn(to: number): Promise<void> {
+  if (to < 0 || to >= titles.length || to === page) return;
+  page = to;
+  await tick();
+  heading?.focus({ preventScroll: true });
+  if (leaf && leaf.getBoundingClientRect().top < 0) {
+    leaf.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+  }
+}
+
+function key(event: KeyboardEvent): void {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]')) {
+    return;
+  }
+  if (event.key === 'ArrowRight') void turn(page + 1);
+  else if (event.key === 'ArrowLeft') void turn(page - 1);
+}
+</script>
+
+<svelte:window onkeydown={key} />
+
+<article class="leaf" bind:this={leaf} use:swipe={(direction) => void turn(page + direction)}>
+  {#key page}
+    <div class="sheet" in:fade={{ duration: still ? 0 : 420 }}>
+      {#if page === 0}
+        <h1 tabindex="-1" bind:this={heading}>{title}</h1>
+        <p class="sub">{sub}</p>
+        {#if notice}<p class="notice">{notice}</p>{/if}
+        {#if pages[0]?.title}<h2>{pages[0].title}</h2>{/if}
+      {:else}
+        <h2 tabindex="-1" bind:this={heading}>{titles[page]}</h2>
+      {/if}
+      {#if page < pages.length}
+        <Prose blocks={pages[page]?.blocks ?? []} {facts} {place} {href} {unchecked} />
+      {:else}
+        {@render last()}
+      {/if}
+    </div>
+  {/key}
+  <footer class="folio">
+    <button
+      type="button"
+      class="turn"
+      class:gone={page === 0}
+      aria-label={`Back to ${titles[page - 1] ?? ''}`}
+      onclick={() => void turn(page - 1)}
+    >
+      <svg width="20" height="12" viewBox="0 0 20 12" aria-hidden="true">
+        <path d="M19 6H2M6.5 1.5 2 6l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+      </svg><span>{titles[page - 1] ?? ''}</span>
+    </button>
+    <span class="number" aria-live="polite">{page + 1} of {titles.length}</span>
+    <button
+      type="button"
+      class="turn"
+      class:gone={page === titles.length - 1}
+      aria-label={`On to ${titles[page + 1] ?? ''}`}
+      onclick={() => void turn(page + 1)}
+    >
+      <span>{titles[page + 1] ?? ''}</span><svg width="20" height="12" viewBox="0 0 20 12" aria-hidden="true">
+        <path d="M1 6h17M13.5 1.5 18 6l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+      </svg>
+    </button>
+  </footer>
+</article>
+
+<style>
+  .leaf {
+    min-height: 560px;
+    outline: none;
+  }
+
+  h1,
+  h2 {
+    margin: 0;
+    font-weight: 300;
+    letter-spacing: -0.012em;
+    line-height: 1.04;
+    text-wrap: balance;
+    outline: none;
+  }
+
+  h1 {
+    margin-bottom: 10px;
+    font-size: clamp(40px, 4.2vw, 58px);
+  }
+
+  h2 {
+    margin-bottom: 24px;
+    font-size: clamp(30px, 3vw, 42px);
+  }
+
+  .sub,
+  .notice {
+    max-width: 56ch;
+    font-size: 18px;
+    font-style: italic;
+    color: var(--ink-2);
+  }
+
+  .sub {
+    margin: 0 0 40px;
+  }
+
+  .notice {
+    margin: -24px 0 40px;
+    font-size: 16px;
+    color: var(--arc-soft);
+  }
+
+  .folio {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 62ch;
+    margin-top: 48px;
+    padding-top: 16px;
+    border-top: 1px solid rgb(241 234 217 / 0.1);
+  }
+
+  .turn {
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 18px;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: color 0.25s var(--ease-out);
+  }
+
+  .turn:hover {
+    color: var(--ink);
+  }
+
+  .turn.gone {
+    visibility: hidden;
+  }
+
+  .number {
+    font: 520 13px/1.3 var(--face-caps);
+    letter-spacing: 0.12em;
+    text-transform: lowercase;
+    color: var(--ink-3);
+  }
+
+  @media (max-width: 859.98px) {
+    .turn span {
+      display: none;
+    }
+  }
+</style>

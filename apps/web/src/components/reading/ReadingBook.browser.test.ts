@@ -1,0 +1,91 @@
+import '../../styles/global.css';
+import { createRawSnippet } from 'svelte';
+import { describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import { bookOf } from '../../lib/reading/book';
+import { parseReading } from '../../lib/reading/markdown';
+import ReadingBook from './ReadingBook.svelte';
+
+const BOOK = bookOf(
+  parseReading('# The one who starts\n\n## The core\n\nFirst words.\n\n## Your gifts\n\nSecond words.', new Set()),
+);
+const last = createRawSnippet(() => ({ render: () => '<p>The back matter.</p>' }));
+
+async function open(notice: string | null = null) {
+  return await render(ReadingBook, {
+    title: 'The one who starts',
+    sub: "A gentle reading of Tokyo test's birth moment, kept December 18, 2026.",
+    notice,
+    pages: BOOK.pages,
+    last,
+    facts: new Map(),
+    place: () => 'link' as const,
+    href: (id: string) => id,
+    still: true,
+  });
+}
+
+const next = () => page.getByRole('button', { name: /^On to / });
+const back = () => page.getByRole('button', { name: /^Back to / });
+
+describe('a kept reading, as a book', () => {
+  it('opens on its first page: the title, the line under it, the section and its words', async () => {
+    await open();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'The one who starts' })).toBeVisible();
+    await expect.element(page.getByRole('heading', { level: 2, name: 'The core' })).toBeVisible();
+    await expect.element(page.getByText('First words.')).toBeVisible();
+    await expect.element(page.getByText('1 of 3')).toBeVisible();
+    expect(back().elements()).toHaveLength(0);
+  });
+
+  it('turns to the next page and back, moving focus to the page heading', async () => {
+    // #given the first page
+    await open();
+    // #when the next page is asked for
+    await next().click();
+    // #then its heading has focus, and turning back returns
+    await expect.element(page.getByRole('heading', { level: 2, name: 'Your gifts' })).toHaveFocus();
+    await expect.element(page.getByText('Second words.')).toBeVisible();
+    await back().click();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'The one who starts' })).toHaveFocus();
+  });
+
+  it('ends on then and now, drawn by its last page', async () => {
+    await open();
+    await next().click();
+    await next().click();
+    await expect.element(page.getByRole('heading', { level: 2, name: 'Then and now' })).toBeVisible();
+    await expect.element(page.getByText('The back matter.')).toBeVisible();
+    expect(next().elements()).toHaveLength(0);
+  });
+
+  it('turns with the arrow keys, but not while typing', async () => {
+    // #given the first page, and a field elsewhere on the page
+    await open();
+    const field = document.body.appendChild(document.createElement('input'));
+    // #when the right arrow is pressed in the field, then outside it
+    field.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(page.getByText('1 of 3')).toBeVisible();
+    field.remove();
+    await userEvent.keyboard('{ArrowRight}');
+    // #then only the second press turns the page
+    await expect.element(page.getByText('2 of 3')).toBeVisible();
+  });
+
+  it('turns with a swipe of a finger', async () => {
+    const { container } = await open();
+    const leaf = container.querySelector('.leaf');
+    const at = (type: string, x: number) =>
+      leaf?.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', clientX: x, clientY: 200, bubbles: true }));
+    at('pointerdown', 300);
+    at('pointerup', 180);
+    await expect.element(page.getByText('2 of 3')).toBeVisible();
+  });
+
+  it('shows a note under the first page title when there is one', async () => {
+    await open('Kept on this device.');
+    await expect.element(page.getByText('Kept on this device.')).toBeVisible();
+  });
+});
