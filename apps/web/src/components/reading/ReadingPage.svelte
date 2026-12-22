@@ -447,6 +447,7 @@ onMount(() => {
 
 {#if open && openBook && profile}
   <Keepsake
+    unchecked={open.ids === null}
     title={openBook.title ?? 'Your reading'}
     cover={`A reading of ${name}'s birth moment, ${birthDate(profile.details.date)} in ${profile.details.place.label}`}
     kept={`Kept ${keptOn(open)}`}

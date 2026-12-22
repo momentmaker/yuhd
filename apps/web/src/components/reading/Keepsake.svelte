@@ -18,8 +18,10 @@ type Props = {
   pages: readonly BookPage[];
   facts: ReadonlyMap<string, readonly PromptFact[]>;
   colophon: string;
+  /** This device couldn't rebuild the reading's chart, so its tags print as unchecked, never as wrong. */
+  unchecked?: boolean;
 };
-let { title, cover, kept, pages, facts, colophon }: Props = $props();
+let { title, cover, kept, pages, facts, colophon, unchecked = false }: Props = $props();
 
 type Run = Gathered[];
 type Part =
@@ -74,7 +76,7 @@ const printed = $derived.by(() => {
 const factsOf = (mark: MarkNode): string => mark.ids.map((id) => facts.get(id)?.[0]?.fact ?? id).join('; ');
 </script>
 
-{#snippet inline(nodes: Gathered[])}{#each nodes as node, i (i)}{#if node.kind === 'text'}{node.text}{:else if node.kind === 'strong'}<strong>{@render inline(node.children)}</strong>{:else if node.kind === 'em'}<em>{@render inline(node.children)}</em>{:else}<sup class:miss={node.status !== 'found'}><Mark tradition={node.tradition} size={7} />{printed.numberOf.get(node)}</sup>{/if}{/each}{/snippet}
+{#snippet inline(nodes: Gathered[])}{#each nodes as node, i (i)}{#if node.kind === 'text'}{node.text}{:else if node.kind === 'strong'}<strong>{@render inline(node.children)}</strong>{:else if node.kind === 'em'}<em>{@render inline(node.children)}</em>{:else}<sup class:miss={!unchecked && node.status !== 'found'} class:unchecked><Mark tradition={node.tradition} size={7} />{printed.numberOf.get(node)}</sup>{/if}{/each}{/snippet}
 
 <section class="keepsake" aria-label="The printed keepsake">
   <div class="cover">
@@ -102,9 +104,11 @@ const factsOf = (mark: MarkNode): string => mark.ids.map((id) => facts.get(id)?.
     <h2>What it rests on</h2>
     <ol>
       {#each printed.notes as { n, mark } (n)}
-        <li class:miss={mark.status !== 'found'}>
+        <li class:miss={!unchecked && mark.status !== 'found'} class:unchecked>
           <Mark tradition={mark.tradition} size={9} />
-          {#if mark.status === 'found' && mark.tradition}
+          {#if unchecked}
+            ⟦{mark.raw}⟧ couldn't be checked on this device
+          {:else if mark.status === 'found' && mark.tradition}
             {TRADITION_NAMES[mark.tradition]} · {factsOf(mark)}
           {:else if mark.status === 'not-in-chart'}
             ⟦{mark.raw}⟧ is not in the chart
@@ -200,6 +204,11 @@ const factsOf = (mark: MarkNode): string => mark.ids.map((id) => facts.get(id)?.
     --mark-fill: none;
     --mark-stroke: #9a4a1c;
     color: #9a4a1c;
+  }
+
+  .unchecked {
+    --mark-fill: none;
+    --mark-stroke: #5d5a52;
   }
 
   .notes {

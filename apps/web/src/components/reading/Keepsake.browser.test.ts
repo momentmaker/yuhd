@@ -23,9 +23,10 @@ const TEXT = [
   'Still you begin ⟦hd:type:manifestor⟧, exalted ⟦jy:moon:dignity:exalted⟧, and wrong ⟦hd:type:generator⟧.',
 ].join('\n\n');
 
-async function print() {
-  const { title, pages } = bookOf(parseReading(TEXT, IDS));
+async function print(unchecked = false) {
+  const { title, pages } = bookOf(parseReading(TEXT, unchecked ? new Set() : IDS));
   return await render(Keepsake, {
+    unchecked,
     title: title ?? '',
     cover: "A reading of Tokyo test's birth moment, December 30, 1990 in Tokyo, Japan",
     kept: 'Kept December 18, 2026',
@@ -70,6 +71,17 @@ describe('the printed keepsake', () => {
     expect(container.querySelector('.colophon')?.textContent).toBe(
       "Written in a chat from yuhd's prompt, version 1. yuhd.com",
     );
+  });
+
+  it("prints the tags of a reading this device couldn't check as unchecked, never as wrong", async () => {
+    // #given a reading imported from a file whose chart this device couldn't rebuild, so no tag could be checked
+    const { container } = await print(true);
+    // #when it prints
+    // #then no tag is printed as wrong, and each says it wasn't checked
+    expect([
+      container.querySelectorAll('.miss').length,
+      container.querySelector('.notes li')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ]).toEqual([0, "⟦hd:type:manifestor⟧ couldn't be checked on this device"]);
   });
 
   it('stays off the screen', async () => {

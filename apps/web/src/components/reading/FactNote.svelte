@@ -30,7 +30,7 @@ const linked = $derived(rows.find((row) => row.place === 'link')?.id ?? null);
 const heading = $derived(rows[0]?.line?.section || (mark.tradition ? TRADITION_NAMES[mark.tradition] : ''));
 </script>
 
-<div class="fact-note" class:missing={unchecked || mark.status !== 'found'} role="note">
+<div class="fact-note" class:missing={!unchecked && mark.status !== 'found'} class:unchecked role="note">
   {#if unchecked}
     <p class="sys"><Mark tradition={mark.tradition} size={12} />not checked</p>
     <b>⟦{mark.raw}⟧</b>
@@ -106,6 +106,15 @@ const heading = $derived(rows[0]?.line?.section || (mark.tradition ? TRADITION_N
   .missing {
     --mark-fill: none;
     --mark-stroke: var(--error);
+  }
+
+  .unchecked {
+    --mark-fill: none;
+    --mark-stroke: var(--ink-3);
+  }
+
+  .unchecked b {
+    color: var(--ink-2);
   }
 
   .quiet {

@@ -102,8 +102,11 @@ describe('a page of a reading', () => {
   });
 
   it("draws the tags of a reading this device couldn't check as such, without calling them wrong", async () => {
-    await draw({ unchecked: true });
+    const { container } = await draw({ unchecked: true });
     await expect.element(page.getByText('not in your chart', { exact: true })).not.toBeInTheDocument();
+    // The error color is for a tag that is wrong; an unchecked one is drawn as a quiet ring.
+    const shape = container.querySelector('.pt .shape');
+    expect(shape && getComputedStyle(shape).stroke).not.toBe('rgb(255, 201, 160)');
     await page.getByRole('button', { name: "A tag this device can't check: ⟦jy:moon:house:9⟧" }).click();
     await expect.element(page.getByRole('note')).toMatchTextContent("can't be checked");
   });
