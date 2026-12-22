@@ -80,7 +80,9 @@ describe('localDate', () => {
 
   it("is YYYY-MM-DD even where a runtime writes en-CA's dates month first, as an ICU update once did", () => {
     // #given a runtime whose formatted en-CA date reads 12/21/2026
-    const format = vi.spyOn(Intl.DateTimeFormat.prototype, 'format', 'get').mockReturnValue(() => '12/21/2026');
+    // format is a getter that hands back a bound function, so the getter is what a runtime's format replaces.
+    const proto: { format: unknown } = Intl.DateTimeFormat.prototype;
+    const format = vi.spyOn(proto, 'format', 'get').mockReturnValue(() => '12/21/2026');
     // #when the local date is taken
     const date = localDate(new Date('2026-12-21T12:00:00Z'), 'UTC');
     format.mockRestore();
