@@ -320,15 +320,17 @@ function whatToWrite(input: PromptInput): string[] {
   const { jyotish, bazi } = input.envelope;
   /** What a part reads that this chart lacks, and why, in one sentence; empty when it lacks nothing. */
   const missingNote = (reads: string): string => {
+    // Luck pillars go missing when sex was skipped, or when a rough time leaves the month pillar unsettled.
+    const noLuck = bazi.luck === null && /luck pillar/.test(reads);
+    const sexSkipped = input.envelope.input.sex === null;
     const needTime = [
       ...(jyotish.lagna === null && /house|ascendant/.test(reads) ? ['the houses', 'the ascendant'] : []),
       ...(jyotish.dashas === null && /dasha/.test(reads) ? ['the dashas'] : []),
+      ...(noLuck && !sexSkipped ? ['the luck pillars'] : []),
     ];
     const needs = [
       ...(needTime.length > 0 ? [`${listed(needTime)} need an exact birth time, which isn't known here`] : []),
-      ...(bazi.luck === null && /luck pillar/.test(reads)
-        ? ['the luck pillars need the sex at birth, which was skipped']
-        : []),
+      ...(noLuck && sexSkipped ? ['the luck pillars need the sex at birth, which was skipped'] : []),
     ].join(', and ');
     return needs ? ` ${needs[0]?.toUpperCase()}${needs.slice(1)}: say so in a line, and read the rest.` : '';
   };

@@ -262,6 +262,17 @@ describe('round two wording (spec §4.1)', () => {
     ]);
   });
 
+  it('blames the birth time, not the sex, for luck pillars a rough time leaves out though sex was given', () => {
+    // #given a rough birth time with sex given, whose window leaves the month, and so the luck pillars, unsettled
+    const envelope = { ...WINDOW, bazi: { ...WINDOW.bazi, luck: null } };
+    // #when "This chapter" is asked for
+    const prompt = buildPrompt(input({ envelope, timing: WINDOW_TIMING, request: request({ ticks: ['chapter'] }) }));
+    // #then the note puts the luck pillars with the dashas, as needing an exact birth time
+    expect(line(prompt, '2. **This chapter.**')).toContain(
+      "The dashas and the luck pillars need an exact birth time, which isn't known here: say so in a line, and read the rest.",
+    );
+  });
+
   it('asks for a tag that supports its claim, every time a claim leans on it', () => {
     const prompt = buildPrompt(input());
     expect(prompt).toContain('A tag must name the fact its claim rests on');
