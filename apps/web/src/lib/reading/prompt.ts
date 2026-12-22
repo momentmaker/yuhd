@@ -306,11 +306,21 @@ function whatToWrite(input: PromptInput): string[] {
   const others = ticks.length + (asked ? 1 : 0);
   const short = input.returning && others > 0;
   const extra = short ? Math.round((CORE_WORDS - SHORT_CORE_WORDS) / others / 50) * 50 : 0;
-  const noHouses = input.envelope.jyotish.lagna === null;
-  const houseNote = (reads: string): string =>
-    noHouses && /house|ascendant/.test(reads)
-      ? " The houses and the ascendant need an exact birth time, which isn't known here: say so in a line, and read the rest."
-      : '';
+  const { jyotish, bazi } = input.envelope;
+  /** What a part reads that this chart lacks, and why, in one sentence; empty when it lacks nothing. */
+  const missingNote = (reads: string): string => {
+    const needTime = [
+      ...(jyotish.lagna === null && /house|ascendant/.test(reads) ? ['the houses', 'the ascendant'] : []),
+      ...(jyotish.dashas === null && /dasha/.test(reads) ? ['the dashas'] : []),
+    ];
+    const needs = [
+      ...(needTime.length > 0 ? [`${listed(needTime)} need an exact birth time, which isn't known here`] : []),
+      ...(bazi.luck === null && /luck pillar/.test(reads)
+        ? ['the luck pillars need the sex at birth, which was skipped']
+        : []),
+    ].join(', and ');
+    return needs ? ` ${needs[0]?.toUpperCase()}${needs.slice(1)}: say so in a line, and read the rest.` : '';
+  };
   const core = short
     ? `**The core.** ${who}, briefly: this chart has been read here before. Come at it from a fresh angle, and name the one place where the traditions agree or pull apart that matters most for what follows, with the facts behind it. About ${SHORT_CORE_WORDS} words.`
     : `**The core.** ${who}, and where the three traditions agree and where they pull apart. Name at least two places where they agree and one where they pull apart, with the facts behind each. About ${CORE_WORDS} words.`;
@@ -318,7 +328,7 @@ function whatToWrite(input: PromptInput): string[] {
     core,
     ...ticks.map(
       (tick) =>
-        `**${tick.label}.** ${tick.question} Read: ${tick.reads}${houseNote(tick.reads)} About ${250 + extra} words.`,
+        `**${tick.label}.** ${tick.question} Read: ${tick.reads}${missingNote(tick.reads)} About ${250 + extra} words.`,
     ),
     ...(asked ? [`**The question.** Answer the question below from the charts. About ${200 + extra} words.`] : []),
   ];

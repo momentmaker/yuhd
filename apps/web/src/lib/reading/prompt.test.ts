@@ -207,6 +207,34 @@ describe('round two wording (spec §4.1)', () => {
     expect(buildPrompt(input({ envelope: WINDOW, timing: WINDOW_TIMING, request: chapter }))).not.toContain(note);
   });
 
+  it('notes the dashas a rough time lacks and the luck pillars a skipped sex lacks, where a part reads them', () => {
+    // #given "This chapter", which reads both, on charts lacking one, the other, both, and neither
+    const chapter = request({ ticks: ['chapter'] });
+    const noSex = <T extends ChartEnvelope>(e: T): T => ({
+      ...e,
+      input: { ...e.input, sex: null },
+      bazi: { ...e.bazi, luck: null },
+    });
+    const noteOf = (envelope: ChartEnvelope, timing: TimingReport): string =>
+      line(buildPrompt(input({ envelope, timing, request: chapter })), '2. **This chapter.**').replace(
+        /^.*?pillar\./,
+        '',
+      );
+    // #when each prompt is written
+    // #then each names what is missing, once, in one sentence
+    expect([
+      noteOf(WINDOW, WINDOW_TIMING),
+      noteOf(noSex(EXACT), EXACT_TIMING),
+      noteOf(noSex(WINDOW), WINDOW_TIMING),
+      noteOf(EXACT, EXACT_TIMING),
+    ]).toEqual([
+      " The dashas need an exact birth time, which isn't known here: say so in a line, and read the rest. About 250 words.",
+      ' The luck pillars need the sex at birth, which was skipped: say so in a line, and read the rest. About 250 words.',
+      " The dashas need an exact birth time, which isn't known here, and the luck pillars need the sex at birth, which was skipped: say so in a line, and read the rest. About 250 words.",
+      ' About 250 words.',
+    ]);
+  });
+
   it('asks for a tag that supports its claim, every time a claim leans on it', () => {
     const prompt = buildPrompt(input());
     expect(prompt).toContain('A tag must name the fact its claim rests on');
