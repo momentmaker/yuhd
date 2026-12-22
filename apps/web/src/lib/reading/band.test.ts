@@ -73,6 +73,21 @@ describe('bandOf', () => {
     expect(band.labels.every((l) => l.x === band.dots.find((d) => d.lit && d.body === l.body)?.x)).toBe(true);
   });
 
+  it('leaves off the name of a body crowded on both sides, rather than write one name over another', () => {
+    // #given Venus, Saturn and the north node lit within a few degrees of each other
+    const close: EclipticPositions = {
+      venus: { lon: 300, lat: 0 },
+      saturn: { lon: 303, lat: 0 },
+      'north-node': { lon: 306, lat: 0 },
+    };
+    const band = bandOf(close, ['venus', 'saturn', 'north-node'], VIEW);
+    // #then the first two are named, above and below, and the third is a lit point only
+    expect(band.labels.map((l) => [l.name, l.side])).toEqual([
+      ['Venus', 'above'],
+      ['Saturn', 'below'],
+    ]);
+  });
+
   it('keeps every name inside the band, above the line or below it', () => {
     const band = bandOf(SKY, ['sun', 'mercury', 'saturn', 'moon', 'jupiter'], VIEW);
     expect(band.labels.every((l) => l.y >= 14 && l.y <= BAND_HEIGHT - 5)).toBe(true);

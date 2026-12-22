@@ -175,12 +175,15 @@ export type RingBody = {
   lit: boolean;
   name: { x: number; y: number; anchor: 'start' | 'end'; text: string } | null;
 };
+/** A lit name that would sit on another steps down this far, a line at a time. */
+const NAME_LINE = 13;
 /** Earth and the south node are the points opposite the Sun and the north node: a ring of the sky leaves them out. */
 const RING_BODIES = SKY_BODIES.filter((body) => body !== 'earth' && body !== 'south-node');
 
 /**
  * One sky of "Then and now" (the comps' decision 2): its bodies around a ring by longitude, the ones whose moments the
- * reading cites lit and named outside the ring, on their own side. Empty while the sky is still being worked out.
+ * reading cites lit and named outside the ring, on their own side, a name that would sit on another stepping down a
+ * line. Empty while the sky is still being worked out.
  */
 export function skyRing(
   positions: EclipticPositions | null,
@@ -188,22 +191,24 @@ export function skyRing(
   ring: { x: number; y: number; r: number },
 ): RingBody[] {
   if (!positions) return [];
+  const taken: { x: number; y: number }[] = [];
   return RING_BODIES.flatMap((body): RingBody[] => {
     const at = positions[body];
     if (!at) return [];
     const t = ((at.lon - 90) * Math.PI) / 180;
     const x = round(ring.x + ring.r * Math.cos(t));
     const y = round(ring.y - ring.r * Math.sin(t));
+    if (!lit.includes(body)) return [{ body, x, y, lit: false, name: null }];
     const right = x > ring.x;
-    const on = lit.includes(body);
-    const name = on
-      ? {
-          x: right ? x + 9 : x - 9,
-          y: y + 4,
-          anchor: right ? ('start' as const) : ('end' as const),
-          text: HD_BODY_NAMES[body],
-        }
-      : null;
-    return [{ body, x, y, lit: on, name }];
+    let nameY = y + 4;
+    while (taken.some((n) => Math.abs(n.x - x) < 40 && Math.abs(n.y - nameY) < NAME_LINE)) nameY += NAME_LINE;
+    taken.push({ x, y: nameY });
+    const name = {
+      x: right ? x + 9 : x - 9,
+      y: round(nameY),
+      anchor: right ? ('start' as const) : ('end' as const),
+      text: HD_BODY_NAMES[body],
+    };
+    return [{ body, x, y, lit: true, name }];
   });
 }

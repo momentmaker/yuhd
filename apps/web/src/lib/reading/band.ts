@@ -11,7 +11,7 @@ const FROM = -180;
 const TO = 540;
 /** How many degrees of the path one screen's width shows. */
 const SHOWN = 300;
-/** A lit body's name this close to the one before it takes the other side of the line. */
+/** A lit body's name this close to the last name on its side of the line goes to the other side, or is left off. */
 const CROWDED = 70;
 /** Where the band rests when nothing is lit: the longitudes of the winter sky. */
 const REST = 270;
@@ -82,12 +82,19 @@ export function bandOf(positions: EclipticPositions, lit: readonly SkyBody[], vi
   return { width: round(width), path: pathOf(width), dots, labels: labelsOf(dots), shift: round(shift), homes };
 }
 
-/** The lit bodies' names, west to east: a name too close to the one before it takes the other side of the line. */
+/**
+ * The lit bodies' names, west to east, each centered on its point: a name too close to the one before it takes the
+ * other side of the line, and a name with no room on either side is left off, its point still lit.
+ */
 function labelsOf(dots: readonly BandDot[]): BandLabel[] {
   const labels: BandLabel[] = [];
+  const last: Record<BandLabel['side'], number> = { above: Number.NEGATIVE_INFINITY, below: Number.NEGATIVE_INFINITY };
   for (const dot of dots.filter((d) => d.lit).sort((a, b) => a.x - b.x)) {
-    const before = labels.at(-1);
-    const side = before && dot.x - before.x < CROWDED && before.side === 'above' ? 'below' : 'above';
+    const preferred: BandLabel['side'] = labels.at(-1)?.side === 'above' ? 'below' : 'above';
+    const other: BandLabel['side'] = preferred === 'above' ? 'below' : 'above';
+    const side = [preferred, other].find((s) => dot.x - last[s] >= CROWDED);
+    if (!side) continue;
+    last[side] = dot.x;
     const y = side === 'above' ? dot.y - ABOVE : dot.y + BELOW;
     labels.push({ body: dot.body, name: HD_BODY_NAMES[dot.body], x: dot.x, y: round(y), side });
   }

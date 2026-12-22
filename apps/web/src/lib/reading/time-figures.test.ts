@@ -149,6 +149,16 @@ describe('skyRing', () => {
     expect([name('jupiter')?.anchor, name('north-node')?.anchor]).toEqual(['start', 'end']);
   });
 
+  it('steps a lit name down when it would sit on another, as two bodies near each other would', () => {
+    // #given Venus and the north node three degrees apart, both lit
+    const close = { venus: { lon: 300, lat: 0 }, 'north-node': { lon: 303, lat: 0 } };
+    const names = skyRing(close, ['venus', 'north-node'], { x: 100, y: 76, r: 62 }).flatMap((b) =>
+      b.name ? [b.name] : [],
+    );
+    // #then the two names stand a line apart
+    expect(Math.abs((names[0]?.y ?? 0) - (names[1]?.y ?? 0))).toBeGreaterThanOrEqual(13);
+  });
+
   it('is empty while its sky is still being worked out', () => {
     expect(skyRing(null, ['jupiter'], { x: 100, y: 76, r: 62 })).toEqual([]);
   });
