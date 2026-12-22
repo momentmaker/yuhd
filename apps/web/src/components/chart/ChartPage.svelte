@@ -121,6 +121,7 @@ let selected = $state<SkyBody>('sun');
 /** The placement a reading's note links to (spec §3.5), and the one last brought into view. */
 let litId = $state<string | null>(null);
 let litShown: string | null = null;
+let releaseLit = (): void => {};
 let varga = $state<Varga>('d1');
 let style = $state<ChartStyle>('south');
 let busy = $state(false);
@@ -223,6 +224,7 @@ const metas = $derived(envelope ? chartMetas(envelope, facts) : null);
 
 /** A reading's note asked for a placement: select its body, show its chart's varga, and light its rows. */
 function light(id: string | null): void {
+  releaseLit();
   litId = id;
   litShown = null;
   if (!id) return;
@@ -659,6 +661,29 @@ $effect(() => {
   return () => observer.disconnect();
 });
 
+const LIT_SETTLES_MS = 4000;
+const OWN_SCROLLS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+
+/**
+ * Safari doesn't anchor its scroll, so a figure that finishes drawing above a lit row after the jump would push the
+ * row out of view. Until the page settles, a row pushed out comes back; any scroll of the visitor's own lets it go.
+ */
+function holdInView(row: Element): () => void {
+  const observer = new ResizeObserver(() => {
+    const box = row.getBoundingClientRect();
+    if (box.top < 0 || box.bottom > innerHeight) row.scrollIntoView({ block: 'center' });
+  });
+  const release = (): void => {
+    observer.disconnect();
+    clearTimeout(settled);
+    for (const scroll of OWN_SCROLLS) removeEventListener(scroll, release);
+  };
+  const settled = setTimeout(release, LIT_SETTLES_MS);
+  for (const scroll of OWN_SCROLLS) addEventListener(scroll, release, { passive: true });
+  observer.observe(document.body);
+  return release;
+}
+
 // A lit placement's first row comes into view once: after the charts, after right now, which may hold it, and after
 // the fonts, which move the rows as they load. A link's jump to one row is instant, so nothing can cut it short.
 $effect(() => {
@@ -671,6 +696,7 @@ $effect(() => {
       if (!row || litShown === id) return;
       litShown = id;
       row.scrollIntoView({ block: 'center' });
+      releaseLit = holdInView(row);
     });
 });
 
@@ -712,6 +738,7 @@ onMount(() => {
     document.removeEventListener('visibilitychange', visibility);
     removeEventListener('hashchange', reopen);
     stopListening();
+    releaseLit();
     cancelAnimationFrame(frame);
     cancelAnimationFrame(panFrame);
   };

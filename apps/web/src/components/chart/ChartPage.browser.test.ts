@@ -233,6 +233,27 @@ describe('the chart page', () => {
       await expect.element(page.elementLocator(container.querySelector('[data-cited]') as Element)).toBeInViewport();
     });
 
+    it('keeps the lit row in view while the charts above it finish drawing', async () => {
+      // #given a page that, like Safari, does not anchor its scroll, opened on a link to the type's row
+      document.documentElement.style.overflowAnchor = 'none';
+      try {
+        const profile = profileOf(EXACT);
+        const { container } = await openPage(profile, { hash: () => `#${profile.id}/hd:type:manifestor` });
+        await expect.poll(() => cited(container)).toEqual(['hd.type']);
+        const row = page.elementLocator(container.querySelector('[data-cited]') as Element);
+        await expect.element(row).toBeInViewport();
+        // #when something above the row grows late, as a figure still drawing does
+        const tall = document.createElement('div');
+        tall.style.height = '2000px';
+        container.querySelector('main')?.prepend(tall);
+        // #then the row is brought back into view
+        await expect.element(row).toBeInViewport();
+        tall.remove();
+      } finally {
+        document.documentElement.style.overflowAnchor = '';
+      }
+    });
+
     it('opens the fold that holds a cited row', async () => {
       const profile = profileOf(EXACT);
       const { container } = await openPage(profile, { hash: () => `#${profile.id}/hd:channel:1-8` });
