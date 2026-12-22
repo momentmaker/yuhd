@@ -34,10 +34,13 @@ const MAX_DEPTH = 4;
 
 /** "## Title ##" as a heading of level 3 at most; null for any other line. Read without a regular expression, so a long run of #s costs only its length. */
 function headingOf(line: string): { level: 1 | 2 | 3; text: string } | null {
+  let indent = 0;
+  while (indent < 3 && line[indent] === ' ') indent++;
   let hashes = 0;
-  while (line[hashes] === '#') hashes++;
-  if (hashes === 0 || hashes > 6 || (line[hashes] !== ' ' && line[hashes] !== '\t')) return null;
-  let text = line.slice(hashes).trim();
+  while (line[indent + hashes] === '#') hashes++;
+  const after = line[indent + hashes];
+  if (hashes === 0 || hashes > 6 || (after !== ' ' && after !== '\t')) return null;
+  let text = line.slice(indent + hashes).trim();
   let end = text.length;
   while (end > 0 && text[end - 1] === '#') end--;
   if (end === 0 || text[end - 1] === ' ' || text[end - 1] === '\t') text = text.slice(0, end).trim();
@@ -219,6 +222,19 @@ function merged(nodes: readonly Inline[]): Inline[] {
   return out;
 }
 
+const FENCE_OPEN = /^ {0,3}```[\w-]*[ \t]*$/;
+const FENCE_CLOSE = /^ {0,3}```[ \t]*$/;
+
+/** The lines inside a code fence wrapped around the whole reading, as chat apps sometimes wrap one; else the lines. */
+function unwrapped(lines: readonly string[]): readonly string[] {
+  let first = 0;
+  let last = lines.length - 1;
+  while (first <= last && (lines[first] ?? '').trim() === '') first++;
+  while (last > first && (lines[last] ?? '').trim() === '') last--;
+  const wrapped = last > first && FENCE_OPEN.test(lines[first] ?? '') && FENCE_CLOSE.test(lines[last] ?? '');
+  return wrapped ? lines.slice(first + 1, last) : lines;
+}
+
 /**
  * A reading's Markdown as a tree for Svelte to draw (spec §5.2): headings, paragraphs, lists, quotes, rules, bold,
  * italics and citations checked against the IDs. Anything else, raw HTML included, stays text; links keep only their
@@ -244,7 +260,12 @@ export function parseReading(text: string, ids: ReadonlySet<string>): Block[] {
     open.quote = [];
     open.list = null;
   };
-  for (const raw of text.replace(/\r\n?/g, '\n').split('\n')) {
+  for (const raw of unwrapped(
+    text
+      .replace(/^\uFEFF/, '')
+      .replace(/\r\n?/g, '\n')
+      .split('\n'),
+  )) {
     const line = raw.trimEnd();
     if (line.trim() === '') {
       if (open.list) open.list.gap = true;

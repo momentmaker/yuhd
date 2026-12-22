@@ -88,6 +88,24 @@ describe('parseReading: blocks', () => {
     ]);
   });
 
+  it('reads a reading a chat app wrapped in a code block as the reading inside it', () => {
+    // #given a reading pasted with the fence a chat app put around it
+    // #when it is read
+    // #then the fence leaves no trace
+    expect(read('\n```markdown\n# Title\n\nBody.\n```\n')).toEqual([
+      { kind: 'heading', level: 1, children: [t('Title')] },
+      { kind: 'paragraph', children: [t('Body.')] },
+    ]);
+  });
+
+  it('reads a title behind a byte order mark, and headings indented up to three spaces', () => {
+    expect(read('\uFEFF# Title\n   ## Part\n    ## Code-like')).toEqual([
+      { kind: 'heading', level: 1, children: [t('Title')] },
+      { kind: 'heading', level: 2, children: [t('Part')] },
+      { kind: 'paragraph', children: [t('## Code-like')] },
+    ]);
+  });
+
   it('gives nothing for nothing', () => {
     expect(read('')).toEqual([]);
     expect(read('\n  \n')).toEqual([]);
