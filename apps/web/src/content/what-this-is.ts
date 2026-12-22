@@ -1,8 +1,11 @@
 import type { FactKind } from '../lib/chart/facts.ts';
 import type { NowKind } from '../lib/chart/now.ts';
 
+/** The kinds of fact a reading can cite: the chart page's rows, its now strip, and a few only a reading names. */
+export type WhatKind = FactKind | NowKind | 'jy-lord' | 'jy-transit' | 'jy-contact' | 'bz-ten-god' | 'bz-hidden';
+
 /** One plain line per kind of fact: what it is, not what it means for you (that is a meaning, part 3c). */
-export const WHAT_THIS_IS: Readonly<Record<FactKind | NowKind, string>> = {
+export const WHAT_THIS_IS: Readonly<Record<WhatKind, string>> = {
   'hd-type':
     'Your type is the broad way you meet the world in Human Design. Each type comes with a strategy for making choices.',
   'hd-authority':
@@ -40,6 +43,16 @@ export const WHAT_THIS_IS: Readonly<Record<FactKind | NowKind, string>> = {
   'jy-pratyantar': 'Each antar dasha divides again into pratyantar dashas, a few weeks to a few months long.',
   'bz-luck-now': 'The ten-year luck pillar you are in now, read against your four birth pillars.',
   'bz-annual': 'Every year has its own pillar too, read against your chart and your current luck pillar.',
+  'jy-lord':
+    "Each house is ruled by the graha that rules its sign. That graha is the house's lord, and Jyotish reads the house through it.",
+  'jy-transit':
+    'A transit is where a graha moves through the sky now, counted from your ascendant and your Moon. Jupiter and Saturn move slowly, so theirs last months or years.',
+  'jy-contact':
+    'A contact is a day when Jupiter or Saturn reaches the exact place of a point in your birth chart, or comes back to its own: a return.',
+  'bz-ten-god':
+    'Each stem in your chart stands to your day master as one of ten gods: a peer, an output, wealth, an authority or a resource.',
+  'bz-hidden':
+    'Each earthly branch holds one to three stems inside it. BaZi reads these hidden stems beside the ones on top.',
   'sky-turning':
     'Turning points are dates when a long period changes, or when a slow planet returns to, or reaches the point opposite, where it stood at your birth.',
 };

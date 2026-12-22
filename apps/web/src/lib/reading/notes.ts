@@ -1,0 +1,117 @@
+import { extractCitations } from '@yuhd/engine/ids';
+import { WHAT_THIS_IS, type WhatKind } from '../../content/what-this-is.ts';
+
+export type Tradition = 'hd' | 'jy' | 'bz' | 'sky';
+
+/** The name a tradition goes by on the page. */
+export const TRADITION_NAMES: Readonly<Record<Tradition, string>> = {
+  hd: 'Human Design',
+  jy: 'Jyotish',
+  bz: 'BaZi',
+  sky: 'The sky',
+};
+
+/** One line of the prompt's charts that names a tag: the fact before its tags, and what the prompt adds after them. */
+export type PromptFact = {
+  /** The line's place in the prompt: tags on one line name one row of the chart. */
+  line: number;
+  /** The heading it sits under, such as "Jyotish: the birth chart (D1)". */
+  section: string;
+  fact: string;
+  detail: string | null;
+};
+
+const HD_KINDS: Readonly<Record<string, WhatKind>> = {
+  type: 'hd-type',
+  authority: 'hd-authority',
+  profile: 'hd-profile',
+  definition: 'hd-definition',
+  center: 'hd-center',
+  channel: 'hd-channel',
+  cross: 'hd-cross',
+  gate: 'hd-activation',
+  personality: 'hd-activation',
+  design: 'hd-activation',
+};
+
+const BZ_KINDS: Readonly<Record<string, WhatKind>> = {
+  pillar: 'bz-pillar',
+  'day-master': 'bz-day-master',
+  strength: 'bz-strength',
+  element: 'bz-balance',
+  favorable: 'bz-favorable',
+  clash: 'bz-clash',
+  luck: 'bz-luck',
+  annual: 'bz-annual',
+  'ten-god': 'bz-ten-god',
+  hidden: 'bz-hidden',
+};
+
+/** The tradition a tag belongs to: Human Design, Jyotish or BaZi by its prefix; the sky's own facts otherwise. */
+export function traditionOf(id: string): Tradition {
+  const prefix = id.split(':')[0];
+  return prefix === 'hd' || prefix === 'jy' || prefix === 'bz' ? prefix : 'sky';
+}
+
+/** Every tag on a fact line of the prompt (a line starting "- "), with the lines that carry it, in the prompt's order. */
+export function promptFacts(prompt: string): ReadonlyMap<string, readonly PromptFact[]> {
+  const facts = new Map<string, PromptFact[]>();
+  let section = '';
+  prompt.split('\n').forEach((text, line) => {
+    if (text.startsWith('### ')) section = text.slice(4).trim();
+    else if (text.startsWith('## ')) section = '';
+    if (!text.startsWith('- ')) return;
+    const tags = extractCitations(text);
+    const first = tags[0];
+    const last = tags.at(-1);
+    if (!first || !last) return;
+    const after = text.slice(last.end).trim();
+    const fact: PromptFact = { line, section, fact: text.slice(2, first.start).trim(), detail: after || null };
+    for (const { id } of tags) {
+      const list = facts.get(id) ?? [];
+      if (!list.some((f) => f.line === line)) list.push(fact);
+      facts.set(id, list);
+    }
+  });
+  return facts;
+}
+
+function kindOf(id: string): WhatKind | null {
+  const parts = id.split(':');
+  const [system, field = '', next = ''] = parts;
+  if (system === 'hd') return HD_KINDS[field] ?? null;
+  if (system === 'bz') return BZ_KINDS[field] ?? null;
+  if (system === 'sky') return 'sky-turning';
+  if (system !== 'jy') return null;
+  if (field === 'dasha') return parts.length === 3 ? 'jy-maha' : parts.length === 4 ? 'jy-antar' : 'jy-pratyantar';
+  if (field === 'house') return 'jy-lord';
+  if (field === 'transit') return 'jy-transit';
+  if (field === 'contact') return 'jy-contact';
+  if (next === 'd9' || next === 'd10') return 'jy-varga';
+  return field === 'lagna' ? 'jy-ascendant' : 'jy-graha';
+}
+
+/** What a cited fact is, in one plain line chosen by the kind its ID names; null for an ID yuhd never writes. */
+export function whatThisIs(id: string): string | null {
+  const kind = kindOf(id);
+  return kind ? WHAT_THIS_IS[kind] : null;
+}
+
+/** Where a found tag's placement stands today: still in the chart, read differently since, or a passed moment of the sky. */
+export type Place = 'link' | 'changed' | 'past';
+
+/**
+ * Where a cited placement stands in the chart as it is now (spec §3.5), given today's IDs. A transit, a contact, a year
+ * pillar, a turning point and an antar or pratyantar dasha were the sky of their time, so a missing one is past; any
+ * other missing placement means the chart now reads it differently, as after a convention change.
+ */
+export function placeNow(id: string, here: ReadonlySet<string>): Place {
+  if (here.has(id)) return 'link';
+  const parts = id.split(':');
+  const [system, field] = parts;
+  const ofTheYear =
+    system === 'sky' ||
+    (system === 'bz' && field === 'annual') ||
+    (system === 'jy' && (field === 'transit' || field === 'contact' || (field === 'dasha' && parts.length > 3)));
+  return ofTheYear ? 'past' : 'changed';
+}

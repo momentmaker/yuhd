@@ -1,5 +1,6 @@
 import { extractCitations } from '@yuhd/engine/ids';
 import { type CitationCount, checkCitations, countCitations } from '../../src/lib/reading/citations.ts';
+import { promptFacts } from '../../src/lib/reading/notes.ts';
 
 export type ReadingChecks = {
   citations: CitationCount;
@@ -121,24 +122,15 @@ export function checkReading(text: string, ids: ReadonlySet<string>): ReadingChe
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
-/** Each tag written beside a fact in the prompt's lists, with those lines, tags taken out. */
-function factLinesById(prompt: string): Map<string, string[]> {
-  const lines = new Map<string, string[]>();
-  for (const line of prompt.split('\n')) {
-    if (!line.startsWith('- ')) continue;
-    const fact = line.slice(2).replace(TAG, ' ').replace(/\s+/g, ' ').trim();
-    for (const { id } of extractCitations(line)) lines.set(id, [...new Set([...(lines.get(id) ?? []), fact])]);
-  }
-  return lines;
-}
-
-/** The tagged sentences whose tags the prompt lists, each with the facts they name. */
+/** The tagged sentences whose tags the prompt lists, each with the facts they name, as the prompt wrote them. */
 export function claimPairs(prompt: string, reading: string): ClaimPair[] {
-  const facts = factLinesById(prompt);
+  const facts = promptFacts(prompt);
+  const lineOf = ({ fact, detail }: { fact: string; detail: string | null }): string =>
+    detail ? `${fact} ${detail}` : fact;
   return sentencesOf(reading)
     .map((sentence) => ({
       sentence,
-      facts: [...new Set(extractCitations(sentence).flatMap(({ id }) => facts.get(id) ?? []))],
+      facts: [...new Set(extractCitations(sentence).flatMap(({ id }) => (facts.get(id) ?? []).map(lineOf)))],
     }))
     .filter((pair) => pair.facts.length > 0)
     .map((pair, i) => ({ n: i + 1, ...pair }));
