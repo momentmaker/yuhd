@@ -239,7 +239,12 @@ function ownMoments(input: PromptInput): string[] {
     return g?.sign && g.degree !== null ? ` (${SIGN_NAMES[g.sign]} ${Math.floor(g.degree)}°)` : '';
   };
   const lines = timing.contacts.map((c) => {
-    const when = listed(c.hitsUtc.map((hit) => longDate(hit, timeZone)));
+    // A rough birth time moves the day a return falls on, so a window's returns are dated by month.
+    const month = (hit: string): string =>
+      new Date(hit).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone });
+    const when = windowed
+      ? `Around ${listed([...new Set(c.hitsUtc.map(month))])}`
+      : listed(c.hitsUtc.map((hit) => longDate(hit, timeZone)));
     const body = GRAHA_NAMES[c.body];
     let what: string;
     let note = '';

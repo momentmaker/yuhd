@@ -189,6 +189,20 @@ describe("the sky in motion, and the chart's own moments (spec §4.1)", () => {
     );
   });
 
+  it('gives a window its returns by month, since the day moves with the birth time', () => {
+    // #given a rough birth time whose Jupiter return falls in the year
+    const timing: TimingReport = {
+      ...WINDOW_TIMING,
+      contacts: [{ body: 'jupiter', point: 'jupiter', hitsUtc: ['2026-12-21T05:00:00Z', '2027-01-03T00:00:00Z'] }],
+    };
+    // #when the prompt is written
+    const prompt = buildPrompt(input({ envelope: WINDOW, timing }));
+    // #then the return is dated by its months, and no day is claimed
+    expect(line(prompt, '- Around')).toMatch(
+      /^- Around December 2026 and January 2027: Jupiter returns to its own birth place.* ⟦jy:contact:jupiter:jupiter⟧$/,
+    );
+  });
+
   it('says only the returns can be dated for a window', () => {
     const prompt = buildPrompt(input({ envelope: WINDOW, timing: WINDOW_TIMING }));
     expect(prompt).toContain(
