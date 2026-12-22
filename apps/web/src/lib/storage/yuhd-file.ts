@@ -1,5 +1,6 @@
-import type { BirthInput } from '@yuhd/engine';
+import type { BirthInput, ConventionsOverride } from '@yuhd/engine';
 import { type BirthDetails, type Resolved, resolveBirth, type TimeMode } from '../birth/resolve.ts';
+import { type ConventionSystem, DEFAULTS } from '../chart/conventions.ts';
 import { isTickId, isVoice, type ReadingRequest, requestProblem } from '../reading/menu.ts';
 import type { ReadingRecord, ReadingSource, ThreadTurn } from '../reading/record.ts';
 import { newProfile, type Profile, type ProfileStore } from './profiles.ts';
@@ -21,22 +22,75 @@ export type ImportReady = {
 };
 export type ImportDecision = 'keep-both' | 'replace';
 
-/** Only a reading's own fields, named one by one: nothing else on the record, or in a file, is carried over. */
+const SYSTEMS: readonly ConventionSystem[] = ['jyotish', 'humanDesign', 'bazi'];
+const TIME_FIELDS: Readonly<Record<TimeMode['kind'], readonly string[]>> = {
+  exact: ['kind', 'time'],
+  rough: ['kind', 'time', 'widthMinutes'],
+  part: ['kind', 'part'],
+  unknown: ['kind'],
+};
+
+/** The fields named in `keys`, in the value's own order so a profile's export still matches it: a file plants no other. */
+function only<T>(value: T, keys: readonly string[]): T {
+  return Object.fromEntries(Object.entries(value as object).filter(([key]) => keys.includes(key))) as T;
+}
+
+function ownDetails(d: BirthDetails): BirthDetails {
+  return {
+    ...only(d, ['place', 'date', 'time', 'fold']),
+    place: only(d.place, ['name', 'label', 'lat', 'lon', 'timeZone', 'lmtUntil']),
+    time: only(d.time, TIME_FIELDS[d.time.kind]),
+  };
+}
+
+function ownConventions(c: ConventionsOverride): ConventionsOverride {
+  return Object.fromEntries(
+    Object.entries(only(c, SYSTEMS)).map(([system, chosen]) => [
+      system,
+      only(chosen, Object.keys(DEFAULTS[system as ConventionSystem])),
+    ]),
+  );
+}
+
+function ownInput(i: BirthInput): BirthInput {
+  return {
+    ...only(i, ['time', 'lat', 'lon', 'sex']),
+    time: only(i.time, i.time.known ? ['known', 'utc'] : ['known', 'windowStartUtc', 'windowEndUtc']),
+  };
+}
+
+/** A profile's own fields, at every depth. */
+function exportedProfile(p: ExportedProfile): ExportedProfile {
+  return {
+    label: p.label,
+    createdAt: p.createdAt,
+    updatedAt: p.updatedAt,
+    details: ownDetails(p.details),
+    sex: p.sex,
+    conventions: ownConventions(p.conventions),
+  };
+}
+
+/** Only a reading's own fields, named one by one at every depth: nothing else on the record, or in a file, is carried over. */
 function exportedReading(r: ExportedReading): ExportedReading {
   return {
     createdAt: r.createdAt,
     keptAt: r.keptAt,
-    request: r.request,
+    request: r.request && {
+      ...only(r.request, ['ticks', 'voice', 'question', 'child']),
+      ticks: [...r.request.ticks],
+      question: r.request.question.trim(),
+    },
     promptDate: r.promptDate,
     asOfUtc: r.asOfUtc,
     promptVersion: r.promptVersion,
     engineVersion: r.engineVersion,
-    input: r.input,
-    conventions: r.conventions,
+    input: ownInput(r.input),
+    conventions: ownConventions(r.conventions),
     prompt: r.prompt,
-    source: r.source,
+    source: only(r.source, r.source.path === 'copy' ? ['path'] : ['path', 'provider', 'model']),
     text: r.text,
-    thread: r.thread,
+    thread: r.thread.map((turn) => only(turn, ['role', 'text', 'at'])),
     stoppedEarly: r.stoppedEarly,
   };
 }
@@ -242,14 +296,15 @@ export function parseYuhdFile(
     if (!isExported(item) || !readings) {
       return { ok: false, reason: `Profile ${i + 1} in this file is damaged, so nothing was imported.` };
     }
-    const resolved = resolveBirth(item.details, nowMs);
+    const exported = exportedProfile(item);
+    const resolved = resolveBirth(exported.details, nowMs);
     if (resolved.status !== 'ok') {
       return {
         ok: false,
         reason: `Profile ${i + 1} in this file has a birth time that can't be read, so nothing was imported.`,
       };
     }
-    profiles.push({ exported: item, resolved, readings });
+    profiles.push({ exported, resolved, readings: readings.map(exportedReading) });
   }
   return { ok: true, profiles };
 }

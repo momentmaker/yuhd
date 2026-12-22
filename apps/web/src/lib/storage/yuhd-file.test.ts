@@ -24,6 +24,12 @@ const RESOLVED: Extract<Resolved, { status: 'ok' }> = {
   end: { utcMs: Date.UTC(1990, 11, 30, 13, 49), offsetSeconds: 32400, basis: 'zone' },
 };
 const NOW = new Date('2026-12-18T00:00:00Z');
+/** Sets the value at a path of keys inside parsed JSON. */
+function setAt(root: unknown, path: readonly (string | number)[], value: unknown): void {
+  let node = root as Record<string | number, unknown>;
+  for (const key of path.slice(0, -1)) node = node[key] as Record<string | number, unknown>;
+  node[path.at(-1) ?? ''] = value;
+}
 const profile = newProfile({ details: DETAILS, resolved: RESOLVED, sex: 'male', label: 'Me', now: NOW });
 
 describe('export', () => {
@@ -178,6 +184,85 @@ describe('importProfiles', () => {
     const [imported] = await store.list();
     const [kept] = await store.readings(imported?.id ?? '');
     expect([kept?.id === reading.id, kept?.state, kept?.ids, kept?.text]).toEqual([false, 'kept', null, reading.text]);
+  });
+
+  it('keeps every field yuhd wrote, at every depth', async () => {
+    // #given a profile with conventions, and a reading with them, a follow-up and an own-key source
+    const store = memoryProfileStore();
+    const chosen = {
+      ...profile,
+      conventions: { jyotish: { ayanamsa: 'raman' as const }, bazi: { luckStart: 'default' as const } },
+    };
+    const reading = readingOf({
+      profileId: chosen.id,
+      conventions: chosen.conventions,
+      source: { path: 'own-key', provider: 'anthropic', model: 'claude-opus-5-5' },
+      thread: [{ role: 'visitor', text: 'Why?', at: '2026-12-18T00:06:00.000Z' }],
+    });
+    const parsed = parseYuhdFile(exportProfiles([chosen], NOW, [reading]), NOW.getTime());
+    if (!parsed.ok) throw new Error(parsed.reason);
+    // #when it is imported
+    await importProfiles(store, parsed.profiles, () => 'keep-both', NOW);
+    // #then the profile's conventions and every field of the reading came through
+    const [imported] = await store.list();
+    const [kept] = await store.readings(imported?.id ?? '');
+    const { id: _id, profileId: _profileId, ids: _ids, ...fields } = reading;
+    expect([imported?.conventions, kept && { ...kept, id: undefined, profileId: undefined, ids: undefined }]).toEqual([
+      chosen.conventions,
+      { ...fields, id: undefined, profileId: undefined, ids: undefined },
+    ]);
+  });
+
+  it.each<[string, [readonly (string | number)[], unknown][]]>([
+    ["a reading's request", [[['readings', 0, 'request', 'apiKey'], 'sk-secret']]],
+    ["a reading's birth input", [[['readings', 0, 'input', 'apiKey'], 'sk-secret']]],
+    ["a reading's birth time", [[['readings', 0, 'input', 'time', 'apiKey'], 'sk-secret']]],
+    ["a copied reading's source", [[['readings', 0, 'source', 'apiKey'], 'sk-secret']]],
+    [
+      "an own-key reading's source",
+      [[['readings', 0, 'source'], { path: 'own-key', provider: 'anthropic', model: 'm', apiKey: 'sk-secret' }]],
+    ],
+    [
+      "a reading's follow-up",
+      [
+        [
+          ['readings', 0, 'thread'],
+          [{ role: 'visitor', text: 'Why?', at: '2026-12-18T00:06:00Z', apiKey: 'sk-secret' }],
+        ],
+      ],
+    ],
+    ["a reading's conventions", [[['readings', 0, 'conventions'], { jyotish: { node: 'true', apiKey: 'sk-secret' } }]]],
+    ["a profile's conventions", [[['conventions'], { bazi: { luckStart: 'default', apiKey: 'sk-secret' } }]]],
+    ["a profile's birth details", [[['details', 'apiKey'], 'sk-secret']]],
+    ["a profile's birth place", [[['details', 'place', 'apiKey'], 'sk-secret']]],
+    ["a profile's birth time", [[['details', 'time', 'apiKey'], 'sk-secret']]],
+  ])('keeps nothing a file plants in %s', async (_name, plants) => {
+    // #given a file with a field yuhd never wrote, deep inside a profile or its reading
+    const store = memoryProfileStore();
+    const file = JSON.parse(exportProfiles([profile], NOW, [readingOf({ profileId: profile.id })]));
+    for (const [path, value] of plants) setAt(file.profiles[0], path, value);
+    const parsed = parseYuhdFile(JSON.stringify(file), NOW.getTime());
+    if (!parsed.ok) throw new Error(parsed.reason);
+    // #when it is imported
+    await importProfiles(store, parsed.profiles, () => 'keep-both', NOW);
+    // #then nothing kept holds it
+    const [imported] = await store.list();
+    expect(JSON.stringify([imported, await store.readings(imported?.id ?? '')])).not.toContain('sk-secret');
+  });
+
+  it("keeps a question's words, not the spaces padding it", async () => {
+    // #given a reading whose short question is padded with two million spaces
+    const store = memoryProfileStore();
+    const file = JSON.parse(exportProfiles([profile], NOW, [readingOf({ profileId: profile.id })]));
+    file.profiles[0].readings[0].request.question = `Why? ${' '.repeat(2_000_000)}`;
+    const parsed = parseYuhdFile(JSON.stringify(file), NOW.getTime());
+    if (!parsed.ok) throw new Error(parsed.reason);
+    // #when it is imported
+    await importProfiles(store, parsed.profiles, () => 'keep-both', NOW);
+    // #then the question is its words alone
+    const [imported] = await store.list();
+    const [kept] = await store.readings(imported?.id ?? '');
+    expect(kept?.request?.question).toBe('Why?');
   });
 
   it('carries over only the fields a reading has', async () => {
