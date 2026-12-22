@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+import { type Block, type Inline, parseReading } from './markdown.ts';
+
+const IDS = new Set(['hd:type:manifestor', 'jy:moon:sign:taurus']);
+const read = (text: string): Block[] => parseReading(text, IDS);
+const t = (text: string): Inline => ({ kind: 'text', text });
+/** The words of a block, with each citation as its ID in brackets. */
+function words(inlines: readonly Inline[]): string {
+  return inlines
+    .map((node) =>
+      node.kind === 'text' ? node.text : node.kind === 'citation' ? `[${node.id}]` : words(node.children),
+    )
+    .join('');
+}
+
+describe('parseReading: blocks', () => {
+  it('reads headings to level 3, and drops closing hashes', () => {
+    expect(read('# Title\n## Part ##\n#### Deep\n## C#')).toEqual([
+      { kind: 'heading', level: 1, children: [t('Title')] },
+      { kind: 'heading', level: 2, children: [t('Part')] },
+      { kind: 'heading', level: 3, children: [t('Deep')] },
+      { kind: 'heading', level: 2, children: [t('C#')] },
+    ]);
+  });
+
+  it('keeps a line that only starts with a hash as text', () => {
+    expect(read('#hashtag')).toEqual([{ kind: 'paragraph', children: [t('#hashtag')] }]);
+  });
+
+  it('joins the lines of a paragraph with spaces, and splits paragraphs at blank lines', () => {
+    expect(read('One\ntwo\r\n\r\nThree')).toEqual([
+      { kind: 'paragraph', children: [t('One two')] },
+      { kind: 'paragraph', children: [t('Three')] },
+    ]);
+  });
+
+  it('reads bulleted and numbered lists, with indented lines continuing an item', () => {
+    expect(read('- a\n  more\n* b\n\n1. c\n2) d')).toEqual([
+      { kind: 'list', ordered: false, items: [[t('a more')], [t('b')]] },
+      { kind: 'list', ordered: true, items: [[t('c')], [t('d')]] },
+    ]);
+  });
+
+  it('reads quotes and rules', () => {
+    expect(read('> said\n> twice\n\n---\n* * *')).toEqual([
+      { kind: 'quote', children: [t('said twice')] },
+      { kind: 'rule' },
+      { kind: 'rule' },
+    ]);
+  });
+
+  it('gives nothing for nothing', () => {
+    expect(read('')).toEqual([]);
+    expect(read('\n  \n')).toEqual([]);
+  });
+});
+
+describe('parseReading: inline', () => {
+  it('reads bold and italics, nested', () => {
+    expect(read('**bold *and* more** _it_')).toEqual([
+      {
+        kind: 'paragraph',
+        children: [
+          { kind: 'strong', children: [t('bold '), { kind: 'em', children: [t('and')] }, t(' more')] },
+          t(' '),
+          { kind: 'em', children: [t('it')] },
+        ],
+      },
+    ]);
+  });
+
+  it('leaves marks that open or close nothing as text', () => {
+    expect(read('2 * 3 * 4, snake_case_name, **open')).toEqual([
+      { kind: 'paragraph', children: [t('2 * 3 * 4, snake_case_name, **open')] },
+    ]);
+  });
+
+  it('checks each citation against the IDs, inside emphasis and headings too', () => {
+    const [heading, paragraph] = read(
+      '## Moon ⟦jy:moon:sign:taurus⟧\n\n**Bold ⟦hd:type:manifestor⟧** ⟦hd:type:generator⟧ ⟦??⟧',
+    );
+    expect(heading).toEqual({
+      kind: 'heading',
+      level: 2,
+      children: [
+        t('Moon '),
+        { kind: 'citation', id: 'jy:moon:sign:taurus', raw: 'jy:moon:sign:taurus', status: 'found' },
+      ],
+    });
+    expect(paragraph?.kind === 'paragraph' && paragraph.children).toEqual([
+      {
+        kind: 'strong',
+        children: [
+          t('Bold '),
+          { kind: 'citation', id: 'hd:type:manifestor', raw: 'hd:type:manifestor', status: 'found' },
+        ],
+      },
+      t(' '),
+      { kind: 'citation', id: 'hd:type:generator', raw: 'hd:type:generator', status: 'not-in-chart' },
+      t(' '),
+      { kind: 'citation', id: '??', raw: '??', status: 'malformed' },
+    ]);
+  });
+
+  it("keeps a link's words and drops its address, and keeps code as its text", () => {
+    expect(read('See [the chart](javascript:alert(1)) and `code`.')).toEqual([
+      { kind: 'paragraph', children: [t('See the chart and code.')] },
+    ]);
+  });
+
+  it('keeps raw HTML as text', () => {
+    const [block] = read('<script>alert(1)</script> <img src=x onerror=alert(1)>');
+    expect(block).toEqual({
+      kind: 'paragraph',
+      children: [t('<script>alert(1)</script> <img src=x onerror=alert(1)>')],
+    });
+  });
+});
+
+describe('parseReading: hostile input', () => {
+  it.each([
+    ['openers with no closers', '*a '.repeat(70_000)],
+    ['brackets with no ends', '['.repeat(200_000)],
+    ['unclosed citations', '⟦'.repeat(200_000)],
+    ['a long run of hashes', `# ${'#'.repeat(200_000)}`],
+    ['deep emphasis', `${'**_'.repeat(30_000)}x${'_**'.repeat(30_000)}`],
+  ])('reads 200 KB of %s quickly', (_name, text) => {
+    const started = performance.now();
+    const blocks = read(text);
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(blocks.length).toBeGreaterThan(0);
+  });
+
+  it('keeps every word of what it was given', () => {
+    const text = 'Plain **bold** and _it_ with ⟦hd:type:manifestor⟧ and <b>tags</b>.';
+    const [block] = read(text);
+    expect(block?.kind === 'paragraph' && words(block.children)).toBe(
+      'Plain bold and it with [hd:type:manifestor] and <b>tags</b>.',
+    );
+  });
+});

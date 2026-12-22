@@ -1,0 +1,240 @@
+import { extractCitations } from '@yuhd/engine/ids';
+import { type CitationStatus, citationStatus } from './citations.ts';
+
+export type Inline =
+  | { kind: 'text'; text: string }
+  | { kind: 'strong'; children: Inline[] }
+  | { kind: 'em'; children: Inline[] }
+  | { kind: 'citation'; id: string; raw: string; status: CitationStatus };
+export type Block =
+  | { kind: 'heading'; level: 1 | 2 | 3; children: Inline[] }
+  | { kind: 'paragraph'; children: Inline[] }
+  | { kind: 'list'; ordered: boolean; items: Inline[][] }
+  | { kind: 'quote'; children: Inline[] }
+  | { kind: 'rule' };
+
+type Special =
+  | { kind: 'citation'; end: number; raw: string; id: string }
+  | { kind: 'code'; end: number; text: string }
+  | { kind: 'link'; end: number; textStart: number; textEnd: number };
+type Marker = '*' | '_';
+type Open = { paragraph: string[]; quote: string[]; list: { ordered: boolean; items: string[] } | null };
+
+const BULLET = /^[ \t]*[-*+][ \t]+(.*)$/;
+const NUMBERED = /^[ \t]*\d{1,9}[.)][ \t]+(.*)$/;
+const QUOTE = /^[ \t]*>[ \t]?(.*)$/;
+const WORD = /[\p{L}\p{N}]/u;
+const SPACE = /\s/;
+/** Emphasis inside emphasis this deep is left as it was written. */
+const MAX_DEPTH = 4;
+
+/** "## Title ##" as a heading of level 3 at most; null for any other line. Read without a regular expression, so a long run of #s costs only its length. */
+function headingOf(line: string): { level: 1 | 2 | 3; text: string } | null {
+  let hashes = 0;
+  while (line[hashes] === '#') hashes++;
+  if (hashes === 0 || hashes > 6 || (line[hashes] !== ' ' && line[hashes] !== '\t')) return null;
+  let text = line.slice(hashes).trim();
+  let end = text.length;
+  while (end > 0 && text[end - 1] === '#') end--;
+  if (end === 0 || text[end - 1] === ' ' || text[end - 1] === '\t') text = text.slice(0, end).trim();
+  return { level: hashes === 1 ? 1 : hashes === 2 ? 2 : 3, text };
+}
+
+/** "---", "* * *" or "___": three or more of one mark and nothing else but spaces. */
+function isRule(line: string): boolean {
+  const marks = line.replace(/[ \t]/g, '');
+  const first = marks[0];
+  return marks.length >= 3 && (first === '-' || first === '*' || first === '_') && [...marks].every((c) => c === first);
+}
+
+/** Where citations, code spans and links begin, each with where it ends: they are read whole. */
+function specials(source: string): Map<number, Special> {
+  const at = new Map<number, Special>();
+  for (const c of extractCitations(source)) at.set(c.start, { kind: 'citation', end: c.end, raw: c.raw, id: c.id });
+  for (const m of source.matchAll(/`([^`\n]*)`/g)) {
+    if (!at.has(m.index)) at.set(m.index, { kind: 'code', end: m.index + m[0].length, text: m[1] ?? '' });
+  }
+  // No [ inside the words and one level of brackets in the address, so a run of [ or ( is read in one pass.
+  for (const m of source.matchAll(/\[([^[\]\n]*)\]\((?:[^()\n]|\([^()\n]*\))*\)/g)) {
+    const textStart = m.index + 1;
+    if (!at.has(m.index)) {
+      at.set(m.index, {
+        kind: 'link',
+        end: m.index + m[0].length,
+        textStart,
+        textEnd: textStart + (m[1] ?? '').length,
+      });
+    }
+  }
+  return at;
+}
+
+/** The length of the run of `mark` starting at i, when it is a single or double mark standing alone; else 0. */
+function runAt(source: string, i: number, mark: Marker): 0 | 1 | 2 {
+  if (source[i] !== mark || source[i - 1] === mark) return 0;
+  if (source[i + 1] !== mark) return 1;
+  return source[i + 2] === mark ? 0 : 2;
+}
+
+/** Every place a single or double mark could close emphasis: after a non-space, and for _ not inside a word. */
+function closers(source: string, mark: Marker, length: 1 | 2): number[] {
+  const found: number[] = [];
+  for (let j = 1; j < source.length; j++) {
+    if (runAt(source, j, mark) !== length) continue;
+    if (SPACE.test(source[j - 1] ?? ' ')) continue;
+    if (mark === '_' && WORD.test(source[j + length] ?? ' ')) continue;
+    found.push(j);
+  }
+  return found;
+}
+
+/** The first entry of a sorted list greater than `after`, or -1. */
+function firstAfter(sorted: readonly number[], after: number): number {
+  let lo = 0;
+  let hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((sorted[mid] ?? 0) > after) hi = mid;
+    else lo = mid + 1;
+  }
+  return sorted[lo] ?? -1;
+}
+
+function parseInline(source: string, ids: ReadonlySet<string>, depth: number): Inline[] {
+  const out: Inline[] = [];
+  const at = specials(source);
+  const lists = new Map<string, number[]>();
+  const closerList = (mark: Marker, length: 1 | 2): number[] => {
+    const key = `${mark}${length}`;
+    let list = lists.get(key);
+    if (!list) {
+      list = closers(source, mark, length);
+      lists.set(key, list);
+    }
+    return list;
+  };
+  let text = '';
+  const flush = (): void => {
+    if (text) out.push({ kind: 'text', text });
+    text = '';
+  };
+  let i = 0;
+  while (i < source.length) {
+    const special = at.get(i);
+    if (special?.kind === 'citation') {
+      flush();
+      out.push({ kind: 'citation', id: special.id, raw: special.raw, status: citationStatus(special.id, ids) });
+      i = special.end;
+      continue;
+    }
+    if (special?.kind === 'code') {
+      text += special.text;
+      i = special.end;
+      continue;
+    }
+    if (special?.kind === 'link' && depth < MAX_DEPTH) {
+      // A link keeps its words and drops its address: nothing in a reading is made clickable.
+      flush();
+      out.push(...parseInline(source.slice(special.textStart, special.textEnd), ids, depth + 1));
+      i = special.end;
+      continue;
+    }
+    const ch = source[i] ?? '';
+    if ((ch === '*' || ch === '_') && depth < MAX_DEPTH) {
+      const length = runAt(source, i, ch);
+      const after = source[i + length] ?? ' ';
+      const opens = length > 0 && !SPACE.test(after) && !(ch === '_' && WORD.test(source[i - 1] ?? ' '));
+      const close = opens ? firstAfter(closerList(ch, length === 2 ? 2 : 1), i + length) : -1;
+      if (length > 0 && close !== -1) {
+        flush();
+        const children = parseInline(source.slice(i + length, close), ids, depth + 1);
+        out.push({ kind: length === 2 ? 'strong' : 'em', children });
+        i = close + length;
+        continue;
+      }
+      if (length > 0) {
+        text += source.slice(i, i + length);
+        i += length;
+        continue;
+      }
+    }
+    text += ch === '\n' ? ' ' : ch;
+    i++;
+  }
+  flush();
+  return merged(out);
+}
+
+/** Neighboring text nodes as one, as a link's words leave them. */
+function merged(nodes: readonly Inline[]): Inline[] {
+  const out: Inline[] = [];
+  for (const node of nodes) {
+    const last = out.at(-1);
+    if (node.kind === 'text' && last?.kind === 'text')
+      out[out.length - 1] = { kind: 'text', text: last.text + node.text };
+    else out.push(node);
+  }
+  return out;
+}
+
+/**
+ * A reading's Markdown as a tree for Svelte to draw (spec §5.2): headings, paragraphs, lists, quotes, rules, bold,
+ * italics and citations checked against the IDs. Anything else, raw HTML included, stays text; links keep only their
+ * words.
+ */
+export function parseReading(text: string, ids: ReadonlySet<string>): Block[] {
+  const blocks: Block[] = [];
+  /** The block being gathered: lines of a paragraph or a quote, or a list's items. */
+  const open: Open = { paragraph: [], quote: [], list: null };
+  const inline = (source: string): Inline[] => parseInline(source, ids, 0);
+  const flush = (): void => {
+    if (open.paragraph.length > 0) blocks.push({ kind: 'paragraph', children: inline(open.paragraph.join('\n')) });
+    if (open.quote.length > 0) blocks.push({ kind: 'quote', children: inline(open.quote.join('\n')) });
+    if (open.list) blocks.push({ kind: 'list', ordered: open.list.ordered, items: open.list.items.map(inline) });
+    open.paragraph = [];
+    open.quote = [];
+    open.list = null;
+  };
+  for (const raw of text.replace(/\r\n?/g, '\n').split('\n')) {
+    const line = raw.trimEnd();
+    if (line.trim() === '') {
+      flush();
+      continue;
+    }
+    const heading = headingOf(line);
+    if (heading) {
+      flush();
+      blocks.push({ kind: 'heading', level: heading.level, children: inline(heading.text) });
+      continue;
+    }
+    if (isRule(line)) {
+      flush();
+      blocks.push({ kind: 'rule' });
+      continue;
+    }
+    const quoted = QUOTE.exec(line);
+    if (quoted) {
+      if (open.quote.length === 0) flush();
+      open.quote.push(quoted[1] ?? '');
+      continue;
+    }
+    const bullet = BULLET.exec(line);
+    const numbered = bullet ? null : NUMBERED.exec(line);
+    const item = bullet ?? numbered;
+    if (item) {
+      const ordered = numbered !== null;
+      if (open.list?.ordered !== ordered) flush();
+      open.list ??= { ordered, items: [] };
+      open.list.items.push(item[1] ?? '');
+      continue;
+    }
+    if (open.list && /^[ \t]/.test(raw)) {
+      open.list.items[open.list.items.length - 1] += `\n${line.trim()}`;
+      continue;
+    }
+    if (open.list || open.quote.length > 0) flush();
+    open.paragraph.push(line.trim());
+  }
+  flush();
+  return blocks;
+}
