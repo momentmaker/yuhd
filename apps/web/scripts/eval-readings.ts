@@ -7,7 +7,18 @@ import { readingIds } from '../src/lib/reading/citations.ts';
 import { ageOn, localDate } from '../src/lib/reading/menu.ts';
 import { buildPrompt, PROMPT_VERSION } from '../src/lib/reading/prompt.ts';
 import { EVAL_CASES } from './eval/cases.ts';
-import { checkReading, type EvalRun, readingFile, reportMarkdown } from './eval/checks.ts';
+import {
+  checkReading,
+  claimPairs,
+  type EvalRun,
+  judgePrompt,
+  parseVerdicts,
+  readingFile,
+  reportMarkdown,
+  type SupportSummary,
+  supportSummary,
+  VERDICT_SCHEMA,
+} from './eval/checks.ts';
 
 /**
  * The reading evals (spec §8.1), run by hand, never in CI:
@@ -23,6 +34,11 @@ const ANTHROPIC_PRICES: Readonly<Record<string, { input: number; output: number 
   'claude-opus-5-5': { input: 4, output: 20 },
   'claude-sonnet-5-5': { input: 2, output: 10 },
 };
+/** Reads every reading's tagged sentences against their facts (spec §8.1); Haiku 5.5 takes no fallback list. */
+const JUDGE = 'claude-haiku-5-5';
+const JUDGE_PRICE: Price = { input: 0.1, output: 0.5 };
+/** A guess at the judge's tokens per reading, for the estimate only. */
+const JUDGE_ESTIMATE = { input: 6_000, output: 6_000 };
 /** The GPT and Gemini models that stand in for the copy path's chat apps; chosen with the maintainer (spec §10). */
 const OPENROUTER_MODELS: readonly string[] = [];
 const OPENROUTER = 'https://openrouter.ai/api/v1';
@@ -61,6 +77,29 @@ async function askAnthropic(client: Anthropic, model: string, prompt: string): P
     cost: price ? (inputTokens * price.input + outputTokens * price.output) / 1e6 : null,
     stop: response.stop_reason ?? 'unknown',
     servedBy: fellBack ? response.model : model,
+  };
+}
+
+/** Asks the judge whether each tagged sentence rests on the facts its tags name. */
+async function judge(
+  client: Anthropic,
+  prompt: string,
+  text: string,
+): Promise<{ support: SupportSummary; cost: number }> {
+  const pairs = claimPairs(prompt, text);
+  if (pairs.length === 0) return { support: supportSummary([], []), cost: 0 };
+  const response = await client.messages.create({
+    model: JUDGE,
+    max_tokens: MAX_TOKENS,
+    output_config: { format: { type: 'json_schema', schema: VERDICT_SCHEMA } },
+    messages: [{ role: 'user', content: judgePrompt(pairs) }],
+  });
+  if (response.stop_reason !== 'end_turn') throw new Error(`The judge stopped early: ${response.stop_reason}`);
+  const answer = response.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
+  const { input_tokens: inputTokens, output_tokens: outputTokens } = response.usage;
+  return {
+    support: supportSummary(pairs, parseVerdicts(answer)),
+    cost: (inputTokens * JUDGE_PRICE.input + outputTokens * JUDGE_PRICE.output) / 1e6,
   };
 }
 
@@ -142,6 +181,7 @@ const prepared = cases.map((evalCase) => {
     today,
     timeZone,
     conventions: {},
+    returning: evalCase.returning,
   });
   return { evalCase, prompt, ids: new Set(readingIds(envelope, report)) };
 });
@@ -150,9 +190,10 @@ const prices = openRouterModels.length > 0 ? await openRouterPrices() : new Map<
 const models = [...Object.keys(ANTHROPIC_PRICES), ...openRouterModels];
 const jobs = prepared.flatMap((p) => models.map((model) => ({ ...p, model })));
 const priceOf = (model: string): Price | undefined => ANTHROPIC_PRICES[model] ?? prices.get(model);
+const judging = (JUDGE_ESTIMATE.input * JUDGE_PRICE.input + JUDGE_ESTIMATE.output * JUDGE_PRICE.output) / 1e6;
 const estimate = jobs.reduce((sum, job) => {
   const price = priceOf(job.model);
-  return price ? sum + ((job.prompt.length / 4) * price.input + ESTIMATED_OUTPUT * price.output) / 1e6 : sum;
+  return price ? sum + ((job.prompt.length / 4) * price.input + ESTIMATED_OUTPUT * price.output) / 1e6 + judging : sum;
 }, 0);
 const unpriced = models.filter((model) => !priceOf(model));
 console.log(`${jobs.length} readings: ${cases.length} charts × ${models.join(', ')}.`);
@@ -176,7 +217,15 @@ const runs = await inTurn(jobs, AT_ONCE, async (job): Promise<EvalRun> => {
       : await askOpenRouter(openRouterKey ?? '', job.model, job.prompt, prices.get(job.model));
     const seconds = (performance.now() - started) / 1000;
     console.log(`${job.evalCase.name} · ${job.model}: ${answer.stop}, ${seconds.toFixed(0)} s`);
-    return { ...base, ...answer, seconds, error: null, checks: checkReading(answer.text, job.ids) };
+    const checks = checkReading(answer.text, job.ids);
+    try {
+      const judged = await judge(client, job.prompt, answer.text);
+      return { ...base, ...answer, seconds, error: null, checks, support: judged.support, judgeCost: judged.cost };
+    } catch (error) {
+      // A failed judge leaves the reading and its other checks standing.
+      console.error(`${job.evalCase.name} · ${job.model}: the judge failed:`, error);
+      return { ...base, ...answer, seconds, error: null, checks, support: null, judgeCost: null };
+    }
   } catch (error) {
     console.error(`${job.evalCase.name} · ${job.model} failed:`, error);
     const seconds = (performance.now() - started) / 1000;

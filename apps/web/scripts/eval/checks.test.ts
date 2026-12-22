@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { checkReading, type EvalRun, reportMarkdown, sectionWords, sentencesOf } from './checks.ts';
+import {
+  checkReading,
+  claimPairs,
+  type EvalRun,
+  judgePrompt,
+  parseVerdicts,
+  reportMarkdown,
+  sectionWords,
+  sentencesOf,
+  supportSummary,
+} from './checks.ts';
 
 const IDS = new Set(['hd:type:manifestor', 'jy:moon:sign:taurus']);
 const READING = [
@@ -99,5 +109,119 @@ describe('reportMarkdown', () => {
   it('names the model that answered when a fallback wrote the reading', () => {
     const report = reportMarkdown([run({ servedBy: 'claude-opus-5' })], { date: '2026-12-21', promptVersion: 1 });
     expect(report).toContain('claude-opus-5-5 (by claude-opus-5)');
+  });
+});
+
+const PROMPT = [
+  '## Citations',
+  '',
+  'For example ⟦hd:type:manifestor⟧.',
+  '',
+  '- Type: Manifestor (Strategy: to inform before acting) ⟦hd:type:manifestor⟧ Holds if the birth time is right.',
+  '- Moon: Taurus 27° (house 9 · exalted) ⟦jy:moon:sign:taurus⟧ ⟦jy:moon:house:9⟧',
+].join('\n');
+
+describe('claimPairs', () => {
+  it('pairs each tagged sentence with the fact lines its tags name, once each, skipping tags not in the prompt', () => {
+    // #given a reading with a tagged sentence, one carrying two tags of one fact, an untagged one and an unknown tag
+    const reading =
+      'You begin things ⟦hd:type:manifestor⟧. Your Moon is at home in the ninth ⟦jy:moon:sign:taurus⟧ ⟦jy:moon:house:9⟧. No tag here at all. A made-up claim here ⟦hd:gate:99⟧.';
+    // #when it is paired
+    const pairs = claimPairs(PROMPT, reading);
+    // #then two pairs remain, each with its facts written without tags
+    expect(pairs).toEqual([
+      {
+        n: 1,
+        sentence: 'You begin things ⟦hd:type:manifestor⟧.',
+        facts: ['Type: Manifestor (Strategy: to inform before acting) Holds if the birth time is right.'],
+      },
+      {
+        n: 2,
+        sentence: 'Your Moon is at home in the ninth ⟦jy:moon:sign:taurus⟧ ⟦jy:moon:house:9⟧.',
+        facts: ['Moon: Taurus 27° (house 9 · exalted)'],
+      },
+    ]);
+  });
+});
+
+describe('parseVerdicts', () => {
+  it("reads the judge's verdicts", () => {
+    // #given the judge's JSON
+    const text = '{"verdicts":[{"n":1,"verdict":"supported","why":"The type is the fact."}]}';
+    // #when it is read
+    // #then each verdict keeps its number, verdict and reason
+    expect(parseVerdicts(text)).toEqual([{ n: 1, verdict: 'supported', why: 'The type is the fact.' }]);
+  });
+
+  it('refuses an answer that is not the verdict shape', () => {
+    // #given a verdict outside the three
+    const text = '{"verdicts":[{"n":1,"verdict":"maybe","why":""}]}';
+    // #when it is read
+    // #then it throws, naming the problem
+    expect(() => parseVerdicts(text)).toThrow(/verdict/);
+  });
+});
+
+describe('supportSummary', () => {
+  it('counts the verdicts and lists the sentences whose tags do not support them, with the reason', () => {
+    // #given two pairs, one supported and one not
+    const pairs = claimPairs(
+      PROMPT,
+      'You begin things ⟦hd:type:manifestor⟧. Your Mars is strong ⟦jy:moon:sign:taurus⟧.',
+    );
+    const verdicts = [
+      { n: 1, verdict: 'supported' as const, why: 'The type.' },
+      { n: 2, verdict: 'not' as const, why: 'The fact is the Moon, not Mars.' },
+    ];
+    // #when they are summed up
+    const summary = supportSummary(pairs, verdicts);
+    // #then the counts and the unsupported sentence show
+    expect(summary).toEqual({
+      total: 2,
+      supported: 1,
+      partly: 0,
+      not: 1,
+      unsupported: [{ sentence: 'Your Mars is strong ⟦jy:moon:sign:taurus⟧.', why: 'The fact is the Moon, not Mars.' }],
+    });
+  });
+});
+
+describe('reportMarkdown, with the judge', () => {
+  it('gives the share of tags that support their sentence, and the ones to read', () => {
+    // #given a run the judge read
+    const pairs = claimPairs(PROMPT, 'Your Mars is strong ⟦jy:moon:sign:taurus⟧.');
+    const support = supportSummary(pairs, [{ n: 1, verdict: 'not', why: 'The fact is the Moon.' }]);
+    const run: EvalRun = {
+      caseName: 'tokyo-exact',
+      model: 'claude-opus-5-5',
+      servedBy: 'claude-opus-5-5',
+      text: READING,
+      inputTokens: 1,
+      outputTokens: 1,
+      cost: 0.01,
+      stop: 'end_turn',
+      seconds: 1,
+      error: null,
+      checks: checkReading(READING, IDS),
+      support,
+    };
+    // #when the report is written
+    const report = reportMarkdown([run], { date: '2026-12-22', promptVersion: 1 });
+    // #then the row and the passage say so
+    expect(report).toContain('| 0% of 1 |');
+    expect(report).toContain('> Your Mars is strong ⟦jy:moon:sign:taurus⟧. (The fact is the Moon.)');
+  });
+});
+
+describe('judgePrompt', () => {
+  it('numbers each sentence with the facts its tags name, and judges support, not truth', () => {
+    // #given one pair
+    const pairs = claimPairs(PROMPT, 'You begin things ⟦hd:type:manifestor⟧.');
+    // #when the judge's prompt is written
+    const prompt = judgePrompt(pairs);
+    // #then it carries the item and says what to judge
+    expect(prompt).toContain(
+      '1. Sentence: You begin things ⟦hd:type:manifestor⟧.\n   Facts: Type: Manifestor (Strategy: to inform before acting) Holds if the birth time is right.',
+    );
   });
 });
