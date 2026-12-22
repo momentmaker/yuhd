@@ -84,7 +84,7 @@ describe('parseYuhdFile', () => {
       'This file was made by a newer yuhd. Reload the page to get the latest version, then try again.',
     ],
     [JSON.stringify({ format: 'yuhd', version: 1, profiles: [] }), 'This file has no profiles in it.'],
-    ['x'.repeat(5_000_001), 'This file is too large to be a yuhd file.'],
+    ['x'.repeat(100_000_001), 'This file is too large to be a yuhd file.'],
   ])('rejects %#', (text, reason) => {
     expect(parseYuhdFile(text, NOW.getTime())).toEqual({ ok: false, reason });
   });
@@ -120,6 +120,22 @@ describe('parseYuhdFile', () => {
     const parsed = parseYuhdFile(text, NOW.getTime());
     // #then the reading comes back with its text
     expect(parsed.ok && parsed.profiles[0]?.readings.map((r) => r.text)).toEqual([reading.text]);
+  });
+
+  it('reads back a backup of 250 long readings, so an export never outgrows its own import', () => {
+    // #given 250 kept readings, each with a prompt and a reading about as long as real ones
+    const readings = Array.from({ length: 250 }, (_, i) =>
+      readingOf({
+        profileId: profile.id,
+        createdAt: new Date(NOW.getTime() - i * 86_400_000).toISOString(),
+        prompt: 'p'.repeat(18_000),
+        text: 'x'.repeat(12_000),
+      }),
+    );
+    // #when their export is read
+    const parsed = parseYuhdFile(exportProfiles([profile], NOW, readings), NOW.getTime());
+    // #then every reading comes back
+    expect(parsed.ok && parsed.profiles[0]?.readings.length).toBe(250);
   });
 
   it('reads a version 1 file as profiles with no readings', () => {

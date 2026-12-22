@@ -9,7 +9,8 @@ import { newProfile, type Profile, type ProfileStore } from './profiles.ts';
 export const YUHD_VERSION = 2;
 /** The longest reading, prompt or follow-up a file may carry: the paste box's own limit (spec §3.4). */
 const MAX_TEXT = 200_000;
-const MAX_CHARS = 5_000_000;
+/** Past this a file is no backup yuhd wrote: room for about 3,000 readings as long as real ones, prompts included. */
+const MAX_CHARS = 100_000_000;
 const NOT_YUHD = "This isn't a yuhd file.";
 
 export type ExportedProfile = Pick<Profile, 'label' | 'createdAt' | 'updatedAt' | 'details' | 'sex' | 'conventions'>;
