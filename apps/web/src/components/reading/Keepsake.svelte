@@ -1,9 +1,11 @@
 <script lang="ts">
 import type { BookPage } from '../../lib/reading/book';
+import type { Constellation } from '../../lib/reading/constellation';
 import { type Gathered, gather, type Mark as MarkNode } from '../../lib/reading/gather';
 import type { Inline } from '../../lib/reading/markdown';
 import { type PromptFact, TRADITION_NAMES } from '../../lib/reading/notes';
 import Mark from './Mark.svelte';
+import ReadingConstellation from './ReadingConstellation.svelte';
 
 /**
  * The printed keepsake (spec §3.6, the comps' decision 8): ink on white, the title and the birth, every page in order,
@@ -20,8 +22,10 @@ type Props = {
   colophon: string;
   /** This device couldn't rebuild the reading's chart, so its tags print as unchecked, never as wrong. */
   unchecked?: boolean;
+  /** The reading's constellation, complete and in ink, for the cover (the comps' decision 8). */
+  constellation?: Constellation | null;
 };
-let { title, cover, kept, pages, facts, colophon, unchecked = false }: Props = $props();
+let { title, cover, kept, pages, facts, colophon, unchecked = false, constellation = null }: Props = $props();
 
 type Run = Gathered[];
 type Part =
@@ -80,6 +84,9 @@ const factsOf = (mark: MarkNode): string => mark.ids.map((id) => facts.get(id)?.
 
 <section class="keepsake" aria-label="The printed keepsake">
   <div class="cover">
+    {#if constellation && constellation.stars.length > 0}
+      <div class="cover-sky"><ReadingConstellation {constellation} ink /></div>
+    {/if}
     <h1>{title}</h1>
     <p>{cover}</p>
     <p>{kept}</p>
@@ -165,6 +172,11 @@ const factsOf = (mark: MarkNode): string => mark.ids.map((id) => facts.get(id)?.
     font-weight: 300;
     letter-spacing: -0.01em;
     line-height: 1.05;
+  }
+
+  .cover-sky {
+    width: 220px;
+    margin: 0 auto 28px;
   }
 
   .cover p {

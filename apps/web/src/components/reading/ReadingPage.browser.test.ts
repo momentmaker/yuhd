@@ -255,6 +255,56 @@ describe('the reading page', () => {
     expect(document.querySelectorAll('[data-strand]').length).toBe(3);
   });
 
+  it('grows the constellation beside the page as the reading is read, and completes it on the last page', async () => {
+    // #given a kept reading whose first page cites Saturn and the Moon, and whose second cites Jupiter
+    const profile = profileOf(EXACT);
+    const reading = readingOf({
+      profileId: profile.id,
+      createdAt: '2026-12-18T10:00:00.000Z',
+      keptAt: '2026-12-18T10:00:00.000Z',
+      text: '# Two pages\n\n## The core\n\nSaturn ⟦jy:saturn:sign:capricorn⟧ and the Moon ⟦jy:moon:sign:taurus⟧.\n\n## Your gifts\n\nJupiter ⟦jy:jupiter:sign:cancer⟧.',
+      ids: IDS,
+    });
+    await openPage(profile, { readings: [reading] });
+    // #then it starts with two of its three stars
+    await expect.element(page.getByText('Its constellation: 2 of 3 stars so far')).toBeInTheDocument();
+    // #when the pages are turned, #then it grows, and completes on the last
+    await page.getByRole('button', { name: 'On to Your gifts' }).click();
+    await expect.element(page.getByText('Its constellation: 3 of 3 stars so far')).toBeInTheDocument();
+    await page.getByRole('button', { name: 'On to Then and now' }).click();
+    await expect.element(page.getByText('Its constellation, complete')).toBeInTheDocument();
+  });
+
+  it("leaves the sky dark and the constellation out when the engine can't place the birth sky, and the reading reads on", async () => {
+    // #given an engine that works out the charts but can't place the sky's bodies
+    const engine = fakeEngine();
+    const run = engine.run.bind(engine);
+    engine.run = (job) =>
+      run((client) =>
+        job({
+          ...client,
+          positions: async () => {
+            throw new EngineError('wasm-load-failed', 'the sky could not be placed');
+          },
+        }),
+      );
+    const profile = profileOf(EXACT);
+    const reading = readingOf({
+      profileId: profile.id,
+      createdAt: '2026-12-18T10:00:00.000Z',
+      keptAt: '2026-12-18T10:00:00.000Z',
+      text: '# One page\n\n## The core\n\nYou feel things deeply ⟦jy:moon:sign:taurus⟧.',
+      ids: IDS,
+    });
+    await openPage(profile, { readings: [reading], engine });
+    // #then the reading reads, with no band and no constellation claiming stars it can't draw
+    await expect.element(page.getByRole('heading', { level: 2, name: 'The core' })).toBeVisible();
+    await expect.poll(() => engine.calls.timing.length).toBeGreaterThan(0);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(document.querySelectorAll('.band [data-body]').length).toBe(0);
+    expect(document.querySelector('.aside')).toBeNull();
+  });
+
   it('links a note to the chart, with its placement lit', async () => {
     const profile = profileOf(EXACT);
     await openPage(profile, { readings: [kept(profile, 'For you', '2026-12-10T10:00:00.000Z')] });

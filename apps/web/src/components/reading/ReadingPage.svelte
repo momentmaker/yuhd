@@ -13,6 +13,7 @@ import { MARK_PATHS, MARK_SUN, MARK_VIEW_BOX } from '../../lib/mark';
 import { bandOf, citedBodies, movingBodies } from '../../lib/reading/band';
 import { bookOf, citationsOf, pageTitles } from '../../lib/reading/book';
 import { checkCitations, countCitations, readingIds } from '../../lib/reading/citations';
+import { constellationOf } from '../../lib/reading/constellation';
 import { chartLight, frontispieces } from '../../lib/reading/frontis';
 import { parseReading } from '../../lib/reading/markdown';
 import { ageOn, CHILD_UNDER, localDate, type ReadingRequest, VOICES } from '../../lib/reading/menu';
@@ -48,6 +49,7 @@ import PasteBack from './PasteBack.svelte';
 import ReadingBand from './ReadingBand.svelte';
 import ReadingBook from './ReadingBook.svelte';
 import ReadingBraid from './ReadingBraid.svelte';
+import ReadingConstellation from './ReadingConstellation.svelte';
 import ReadingThreads from './ReadingThreads.svelte';
 
 /**
@@ -168,6 +170,15 @@ const lit = $derived(
     : [],
 );
 const band = $derived(positions && view > 0 ? bandOf(positions, lit, view) : null);
+/** The constellation beside the page, grown to the page being read (the comps' decision 5). */
+const constellation = $derived(constellationOf(openBook?.pages ?? [], openBook ? page : -1, positions));
+const starsLine = $derived(
+  !openBook
+    ? 'A reading grows its constellation as you read it'
+    : page >= openBook.pages.length
+      ? 'Its constellation, complete'
+      : `Its constellation: ${constellation.seen} of ${constellation.all} star${constellation.all === 1 ? '' : 's'} so far`,
+);
 const frontis = $derived(openBook && envelope ? frontispieces(openBook.pages, open?.request ?? null, envelope) : []);
 /** The found tags of a page, for the parts of its figure they light. */
 /** The year a reading was written for, as its prompt gave it; a reading pasted with no prompt, today's year. */
@@ -607,12 +618,20 @@ onMount(() => {
           <PasteBack {waiting} check={checkFor} {place} {href} onkeep={keep} onchecked={(waits) => (pasted = waits)} />
         {/if}
       </main>
+      <!-- No constellation until the birth sky is placed: its caption would count stars it can't draw. -->
+      {#if positions && (!openBook || constellation.all > 0)}
+        <div class="aside">
+          <ReadingConstellation {constellation} />
+          <p class="caption">{starsLine}</p>
+        </div>
+      {/if}
     </div>
   {/if}
 </div>
 
 {#if open && openBook && profile}
   <Keepsake
+    constellation={constellationOf(openBook.pages, openBook.pages.length, positions, { ink: true })}
     unchecked={open.ids === null}
     title={openBook.title ?? 'Your reading'}
     cover={`A reading of ${name}'s birth moment, ${birthDate(profile.details.date)} in ${profile.details.place.label}`}
@@ -738,6 +757,35 @@ onMount(() => {
     outline: none;
   }
 
+  /* The constellation sits under the page, and beside it where the screen has room (the comps' decision 5). */
+  .aside {
+    grid-column: 2;
+    max-width: 280px;
+    margin-top: 32px;
+  }
+
+  .caption {
+    margin: 8px 0 0;
+    font-size: 15px;
+    font-style: italic;
+    color: var(--ink-3);
+    text-align: center;
+  }
+
+  @media (min-width: 1400px) {
+    .book {
+      grid-template-columns: 220px minmax(0, 660px) 220px;
+    }
+
+    .aside {
+      grid-row: 1;
+      grid-column: 3;
+      max-width: none;
+      margin-top: 0;
+      padding-top: 12px;
+    }
+  }
+
   /* The braid runs in the gap between the contents and the page (the comps' decision 4). */
   .gutter {
     position: absolute;
@@ -770,6 +818,11 @@ onMount(() => {
     .book {
       display: block;
       padding: 28px var(--gutter) 72px 34px;
+    }
+
+    .aside {
+      max-width: 240px;
+      margin: 40px auto 0;
     }
 
     /* On a phone the braid is one narrow strand at the page's left edge. */

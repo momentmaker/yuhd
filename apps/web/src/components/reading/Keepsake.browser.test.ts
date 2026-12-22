@@ -2,6 +2,7 @@ import '../../styles/global.css';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { bookOf } from '../../lib/reading/book';
+import { constellationOf } from '../../lib/reading/constellation';
 import { parseReading } from '../../lib/reading/markdown';
 import type { PromptFact } from '../../lib/reading/notes';
 import Keepsake from './Keepsake.svelte';
@@ -27,6 +28,7 @@ async function print(unchecked = false) {
   const { title, pages } = bookOf(parseReading(TEXT, unchecked ? new Set() : IDS));
   return await render(Keepsake, {
     unchecked,
+    constellation: constellationOf(pages, pages.length, { moon: { lon: 50, lat: 0 } }, { ink: true }),
     title: title ?? '',
     cover: "A reading of Tokyo test's birth moment, December 30, 1990 in Tokyo, Japan",
     kept: 'Kept December 18, 2026',
@@ -37,6 +39,18 @@ async function print(unchecked = false) {
 }
 
 describe('the printed keepsake', () => {
+  it("draws the reading's constellation, complete and in ink, on its cover, with the title under it", async () => {
+    const { container } = await print();
+    const cover = container.querySelector('.cover svg[role="img"]');
+    expect([cover?.getAttribute('aria-label'), cover?.classList.contains('ink')]).toEqual([
+      "This reading's constellation: Moon",
+      true,
+    ]);
+    // The keepsake is hidden on screen, so its boxes can't be measured here: the constellation takes room in the cover's
+    // flow, never laid over the title, as the site's own `.sky` would lay it.
+    expect(cover?.parentElement ? getComputedStyle(cover.parentElement).position : null).toBe('static');
+  });
+
   it('opens with the title, the birth and the day it was kept, then every page in order', async () => {
     const { container } = await print();
     const text = (selector: string) => [...container.querySelectorAll(selector)].map((n) => n.textContent?.trim());
