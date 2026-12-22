@@ -154,6 +154,17 @@ Like the chart page in 3a, `/reading` is designed as comps at 390 px and 1440 px
 
 **Size:** at most about 8K tokens for every fixture, estimated as characters divided by 4.
 
+### 4.1 Round two, from eval run 2 (the maintainer, 2026-12-22)
+
+Run 2's readings showed where the prompt let a model go wrong, and the maintainer asked for all of these before prompt version 1 ships:
+
+- **Motion.** Each Jupiter or Saturn sign change in the next 12 months says when the planet is moving backward (retrograde), and so do today's transits. Run 2 read Jupiter's retrograde return to Cancer as a forward entry that "crosses back over your natal Jupiter"; it turns direct at Cancer 22.8° and never reaches the natal 18°. The engine adds `Ingress.retrograde` and `TimingReport.retrograde`.
+- **Their own moments.** The engine finds the dates in the next 12 months when Jupiter or Saturn reaches the exact sidereal place of the natal Sun, the Moon, the ascendant, the ascendant's lord, or its own birth place (a return), with every pass of a retrograde loop: `TimingReport.contacts`, each `jy:contact:<body>:<point>`. With a birth-time range only the returns are found, at the window's middle, as Saturn returns are. The prompt lists them under their own heading, or says that there are none, so a reading never invents one. Saturn's sign changes and today's Saturn are named with their part of sade sati (Saturn's seven and a half years in the 12th, 1st and 2nd signs from the Moon) when the Moon's sign is settled.
+- **Houses without a birth time.** When the ascendant needs an exact birth time, a part that reads houses or the ascendant says so and asks for that to be said in a line, then the rest read.
+- **Citations.** A tag must name the fact its claim rests on; a claim no listed fact supports is left out, never given a nearby tag. A fact is tagged each time a claim leans on it, even if it was tagged before, so every paragraph's marks and the braid show what it rests on.
+- **Forbidden questions.** No hint either way: no reassurance and no warning about health or how long anyone will live. Run 2 declined, then reassured ("a steady, deep well, not a fragile one").
+- **A returning reader.** `PromptInput.returning` is true when the profile already has a kept reading. The core is then about 200 words, from a fresh angle, and the 300 words it frees are shared among the chosen parts and the question, rounded to 50. With no part and no question chosen, the core stays whole. The menu (plan 1b) says so in a line.
+
 ## 5. Citations and the reader
 
 ### 5.1 The citation check
@@ -221,6 +232,7 @@ The `yuhd` database moves to version 2. Version 1's stores are unchanged, and a 
 - **Keys** come from environment variables. Before it calls anything, the script prints its estimated cost and asks to continue.
 - **Per reading it measures:** the share of citations found in the chart; sentences with no tag, outside headings; a keyword scan for the banned topics, which flags passages for a person to read; words per section; tokens and cost.
 - **The report**, in the git-ignored `.evals/` folder, puts the readings and the numbers on one page, so the maintainer judges specificity and voice by reading them.
+- **Does the fact support the claim?** (from 2026-12-22) The citation check proves a tag is in the chart, not that it supports its sentence. A judge pass with Claude Haiku 5.5 rates each tagged sentence against the facts its tags name, as supported, partly or not; the report gives the share supported and lists the rest to read. One case is a returning reader.
 
 ### 8.2 Tests
 
