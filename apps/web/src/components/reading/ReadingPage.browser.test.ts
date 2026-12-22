@@ -153,6 +153,28 @@ describe('the reading page', () => {
     await expect.poll(lit).toEqual(['saturn']);
   });
 
+  it('draws a thread from an open mark up to its body on the band, and takes it away when the mark closes', async () => {
+    // #given a kept reading citing Saturn
+    const profile = profileOf(EXACT);
+    const reading = readingOf({
+      profileId: profile.id,
+      createdAt: '2026-12-18T10:00:00.000Z',
+      keptAt: '2026-12-18T10:00:00.000Z',
+      text: '# One page\n\n## The core\n\nYou build slowly and well ⟦jy:saturn:sign:capricorn⟧.',
+      ids: IDS,
+    });
+    await openPage(profile, { readings: [reading] });
+    await expect.poll(() => document.querySelectorAll('.band [data-body].lit').length).toBe(1);
+    const threads = () => document.querySelectorAll('[data-reading-thread]').length;
+    // #when its mark is opened, then closed
+    const mark = page.getByRole('button', { name: /^Jyotish/ });
+    await mark.click();
+    await expect.poll(threads).toBe(1);
+    await mark.click();
+    // #then the thread comes and goes with it
+    await expect.poll(threads).toBe(0);
+  });
+
   it('links a note to the chart, with its placement lit', async () => {
     const profile = profileOf(EXACT);
     await openPage(profile, { readings: [kept(profile, 'For you', '2026-12-10T10:00:00.000Z')] });

@@ -38,6 +38,7 @@ import Menu from './Menu.svelte';
 import PasteBack from './PasteBack.svelte';
 import ReadingBand from './ReadingBand.svelte';
 import ReadingBook from './ReadingBook.svelte';
+import ReadingThreads from './ReadingThreads.svelte';
 
 /**
  * `/reading#<profile-id>` (spec §3): a profile's readings as a book, a new reading's menu and copy path, and paste-back.
@@ -456,6 +457,7 @@ onMount(() => {
 <a class="skip" href="#reading-page">Skip to the page</a>
 <div class="reading-screen">
   <ReadingBand {band} {still} />
+  {#if open}<ReadingThreads homes={band?.homes ?? null} redraw={page} />{/if}
   <header class="head">
     <a class="brand" href="/" aria-label="yuhd, home">
       <svg viewBox={MARK_VIEW_BOX} fill="none" aria-hidden="true">
