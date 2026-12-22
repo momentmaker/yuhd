@@ -241,6 +241,87 @@ describe('the reading page', () => {
     await expect.element(page.getByText('Tokyo, renamed · a new reading')).toBeInTheDocument();
   });
 
+  it('keeps one waiting prompt when the same prompt is copied twice', async () => {
+    const profile = profileOf(EXACT);
+    const { store } = await openPage(profile);
+    await expect.element(copyButton()).toBeEnabled();
+    await copyButton().click();
+    await expect.element(page.getByText(/^Copied\./)).toBeVisible();
+    await copyButton().click();
+    await expect.poll(async () => (await store.readings(profile.id)).length).toBe(1);
+  });
+
+  it('leads with the latest reading when a copied prompt was left a day or more ago', async () => {
+    const profile = profileOf(EXACT);
+    const old = readingOf({
+      profileId: profile.id,
+      state: 'waiting',
+      keptAt: null,
+      text: '',
+      createdAt: '2026-12-16T09:00:00.000Z',
+    });
+    await openPage(profile, { readings: [kept(profile, 'The older one', '2026-11-02T10:00:00.000Z'), old] });
+    await expect.element(page.getByRole('heading', { level: 1, name: 'The older one' })).toBeVisible();
+  });
+
+  it('gives Copy prompt its Ember back once a checked paste is left', async () => {
+    // #given a reading, and a paste checked on the menu, so Keep it is the Ember
+    const profile = profileOf(EXACT);
+    await openPage(profile, { readings: [kept(profile, 'For you', '2026-12-10T10:00:00.000Z')] });
+    await page.getByRole('button', { name: 'A new reading' }).click();
+    await expect.element(copyButton()).toBeEnabled();
+    await page.getByRole('textbox', { name: 'The reading, pasted' }).fill('You begin ⟦hd:type:manifestor⟧.');
+    await page.getByRole('button', { name: 'Check it' }).click();
+    await expect.element(page.getByRole('button', { name: 'Keep it' })).toBeVisible();
+    // #when the visitor opens the reading, then comes back to the menu
+    await page.getByRole('button', { name: /^December 18, 2026/ }).click();
+    await page.getByRole('button', { name: 'A new reading' }).click();
+    // #then Copy prompt is the Ember again
+    await expect.element(copyButton()).toHaveClass('go');
+  });
+
+  it("says plainly that an imported reading's tags couldn't be checked when the engine can't start", async () => {
+    const engine = fakeEngine();
+    engine.failNext(new EngineError('wasm-load-failed', 'blocked'));
+    const profile = profileOf(EXACT, { envelope: null });
+    await openPage(profile, {
+      engine,
+      readings: [{ ...kept(profile, 'From a file', '2026-12-10T10:00:00.000Z'), ids: null }],
+    });
+    await expect
+      .element(page.getByText(/^This device couldn't rebuild the chart this reading was written for/))
+      .toBeVisible();
+    expect(page.getByText(/^Checking this reading's tags/).elements()).toHaveLength(0);
+  });
+
+  it('keeps a reading the browser refused to save for the visit, and clears the error once saving works', async () => {
+    // #given a store that refuses the first save
+    const profile = profileOf(EXACT);
+    const store = await storeWith([profile]);
+    const put = store.putReading;
+    let refusals = 1;
+    store.putReading = async (reading) => {
+      if (refusals-- > 0) throw new DOMException('The disk is full.', 'QuotaExceededError');
+      await put(reading);
+    };
+    await openPage(profile, { store });
+    await expect.element(copyButton()).toBeEnabled();
+    // #when a pasted reading is kept, and another tab then changes something
+    await page
+      .getByRole('textbox', { name: 'The reading, pasted' })
+      .fill('# For you\n\nYou begin ⟦hd:type:manifestor⟧.');
+    await page.getByRole('button', { name: 'Check it' }).click();
+    await page.getByRole('button', { name: 'Keep it' }).click();
+    await expect.element(page.getByRole('alert')).toMatchTextContent(/didn't let the page keep it/);
+    announce({ type: 'profiles-changed' });
+    // #then the reading stays for the visit, and a save that works clears the error
+    await expect.element(page.getByRole('heading', { level: 1, name: 'For you' })).toBeVisible();
+    await page.getByRole('button', { name: 'A new reading' }).click();
+    await copyButton().click();
+    await expect.element(page.getByText(/^Copied\./)).toBeVisible();
+    expect(page.getByRole('alert').elements()).toHaveLength(0);
+  });
+
   it('goes home when another tab forgets everything', async () => {
     const { navigate } = await openPage(profileOf(EXACT));
     await expect.element(menuHeading()).toBeVisible();

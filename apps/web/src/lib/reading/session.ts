@@ -114,3 +114,17 @@ export function readingLine(record: ReadingRecord): { date: string; what: string
   const what = `${VOICES[request.voice].label.toLowerCase()} · ${parts.length > 0 ? parts.join(', ') : 'the core'}`;
   return { date: birthDate(record.promptDate), what, by };
 }
+
+/** The contents' earlier readings, each as `readingLine` gives it, with the time added where two share a date. */
+export function earlierLines(
+  records: readonly ReadingRecord[],
+  timeZone: string,
+): { id: string; date: string; what: string; by: string }[] {
+  const lines = records.map((record) => ({ id: record.id, ...readingLine(record) }));
+  return lines.map((line, i) => {
+    if (!lines.some((other, j) => j !== i && other.date === line.date)) return line;
+    const at = records[i]?.keptAt ?? records[i]?.createdAt ?? '';
+    const time = new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone });
+    return { ...line, date: `${line.date}, ${time}` };
+  });
+}

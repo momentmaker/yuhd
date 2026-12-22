@@ -120,3 +120,18 @@ export function placeNow(id: string, here: ReadonlySet<string>, lit: ReadonlySet
     (system === 'jy' && (field === 'transit' || field === 'contact' || (field === 'dasha' && parts.length > 3)));
   return ofTheYear ? 'past' : 'changed';
 }
+
+/** Where today's chart prompt's line numbers start, so its rows never share a number with a reading's own prompt. */
+const CHART_LINES = 1_000_000;
+
+/**
+ * The facts behind a reading's tags (spec §3.5): as its own prompt gave them, and as today's chart prompt gives them for
+ * any tag its own lacks. The two prompts' lines are numbered apart, so a row of one is never taken for a row of the
+ * other when a mark names each row once.
+ */
+export function readingFacts(own: string | null, chart: string): ReadonlyMap<string, readonly PromptFact[]> {
+  const today = [...promptFacts(chart)].map(
+    ([id, facts]) => [id, facts.map((fact) => ({ ...fact, line: fact.line + CHART_LINES }))] as const,
+  );
+  return new Map([...today, ...promptFacts(own ?? '')]);
+}

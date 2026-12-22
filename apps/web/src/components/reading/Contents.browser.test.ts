@@ -37,7 +37,10 @@ describe("a reading's contents", () => {
   it('keeps earlier readings within reach on a phone, by their dates', async () => {
     await page.viewport(390, 844);
     await open();
-    await expect.element(page.getByRole('button', { name: /^November 2, 2026/ })).toBeVisible();
+    const earlier = page.getByRole('button', { name: /^November 2, 2026/ });
+    await expect.element(earlier).toBeVisible();
+    // Only the date shows, but the button still names what the reading read.
+    await expect.element(earlier).toHaveAccessibleName(/straight talk · the masks/);
   });
 
   it('marks a new reading as the place while the menu is open', async () => {

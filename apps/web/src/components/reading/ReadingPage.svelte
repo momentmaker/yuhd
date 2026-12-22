@@ -12,17 +12,17 @@ import { bookOf, pageTitles } from '../../lib/reading/book';
 import { checkCitations, countCitations, readingIds } from '../../lib/reading/citations';
 import { parseReading } from '../../lib/reading/markdown';
 import { ageOn, CHILD_UNDER, localDate, type ReadingRequest, VOICES } from '../../lib/reading/menu';
-import { type Place, type PromptFact, placeNow, promptFacts } from '../../lib/reading/notes';
+import { type Place, placeNow, readingFacts } from '../../lib/reading/notes';
 import { buildPrompt } from '../../lib/reading/prompt';
 import { rebuildIds } from '../../lib/reading/rebuild';
-import type { ReadingRecord } from '../../lib/reading/record';
+import { newestFirst, type ReadingRecord } from '../../lib/reading/record';
 import {
   answeredRecord,
   type CheckedPaste,
   checkPaste,
+  earlierLines,
   type PromptMade,
   pastedRecord,
-  readingLine,
   waitingRecord,
 } from '../../lib/reading/session';
 import { chapterLine, colophonLine } from '../../lib/reading/then-and-now';
@@ -80,6 +80,10 @@ let {
   timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
 }: Props = $props();
 
+const CHECKING = "Checking this reading's tags on this device…";
+const CANT_CHECK = "This device couldn't rebuild the chart this reading was written for, so its tags weren't checked.";
+/** How long a copied prompt keeps the menu in front: a visitor back within a day has come to paste its reading. */
+const WAITING_LEADS_MS = 86_400_000;
 const KEPT_NOTE =
   "Kept on this device. This browser may clear what this site keeps if you don't visit for a while (Safari does after 7 days), so print the keepsake or export your profile to keep a copy.";
 const STOPPED = 'The chart engine stopped before it worked out your charts. Try again.';
@@ -99,6 +103,8 @@ let visited = $state.raw<ReadonlySet<number>>(new Set([0]));
 let pasted = $state(false);
 let notice = $state<string | null>(null);
 let unchecked = $state.raw<ReadonlySet<string>>(new Set());
+/** Readings this browser refused to save, held for the visit so a re-read of the store doesn't drop them. */
+let held = $state.raw<ReadingRecord[]>([]);
 let book = $state<ReturnType<typeof ReadingBook> | null>(null);
 let forgotten = false;
 
@@ -129,10 +135,7 @@ const chartPrompt = $derived(
 );
 const openIds = $derived(open?.ids ? new Set(open.ids) : null);
 const openBook = $derived(open ? bookOf(parseReading(open.text, openIds ?? new Set())) : null);
-/** The facts behind a reading's tags: as its own prompt gave them, and as the chart gives them now for any it lacks. */
-function factsFor(prompt: string | null): ReadonlyMap<string, readonly PromptFact[]> {
-  return new Map([...promptFacts(chartPrompt), ...promptFacts(prompt ?? '')]);
-}
+const factsFor = (prompt: string | null) => readingFacts(prompt, chartPrompt);
 const openFacts = $derived(open ? factsFor(open.prompt) : new Map());
 const name = $derived(profile ? displayName(profile) : '');
 const keptOn = (record: ReadingRecord): string =>
@@ -153,16 +156,28 @@ function subFor(record: ReadingRecord): string {
 
 function openReading(id: string, note: string | null = null): void {
   openId = id;
+  pasted = false;
   page = 0;
   visited = new Set([0]);
   notice = note;
 }
 
-/** The latest kept reading leads, unless a copied prompt is newer: then the visitor is back to paste its reading. */
+/**
+ * The latest kept reading leads, unless a prompt copied within the day is newer: then the visitor is back to paste its
+ * reading. One left longer doesn't keep the menu in front on every visit.
+ */
 function startView(list: readonly ReadingRecord[]): void {
   const latest = list.find((r) => r.state === 'kept');
-  if (!latest || list[0]?.state === 'waiting') openId = null;
+  const newest = list[0];
+  const back = newest?.state === 'waiting' && now().getTime() - Date.parse(newest.createdAt) < WAITING_LEADS_MS;
+  if (!latest || back) openId = null;
   else openReading(latest.id);
+}
+
+/** The profile's readings as the store holds them, with any this browser refused to save. */
+function withHeld(list: readonly ReadingRecord[]): ReadingRecord[] {
+  const kept = held.filter((h) => h.profileId === profile?.id && !list.some((r) => r.id === h.id));
+  return [...kept, ...list].sort(newestFirst);
 }
 
 async function activeProfile(source: ProfileStore): Promise<Profile | null> {
@@ -187,7 +202,7 @@ async function load(): Promise<void> {
     return;
   }
   profile = found;
-  readings = list;
+  readings = withHeld(list);
   if (!found) {
     status = 'missing';
     return;
@@ -243,7 +258,7 @@ async function rebuildImported(source: ProfileStore, profileId: string): Promise
     }
   }
   unchecked = failed;
-  if (!forgotten) readings = await source.readings(profileId);
+  if (!forgotten) readings = withHeld(await source.readings(profileId));
 }
 
 /** Keeps a record, tells other tabs, and reads the profile's readings back. */
@@ -252,11 +267,14 @@ async function save(record: ReadingRecord): Promise<void> {
   try {
     await store.putReading(record);
     announce({ type: 'profiles-changed' });
-    readings = await store.readings(profile.id);
+    held = held.filter((r) => r.id !== record.id);
+    trouble = '';
+    readings = withHeld(await store.readings(profile.id));
   } catch (error) {
     console.error('yuhd: a reading could not be kept', error);
     trouble = "This browser didn't let the page keep it, so it lasts only until you close this page.";
-    readings = [record, ...readings.filter((r) => r.id !== record.id)];
+    held = [record, ...held.filter((r) => r.id !== record.id)];
+    readings = withHeld(readings.filter((r) => r.id !== record.id));
   }
 }
 
@@ -284,7 +302,8 @@ async function copy(request: ReadingRequest): Promise<{ copied: boolean; prompt:
   } catch {
     copied = false;
   }
-  await save(waitingRecord(from, request, prompt));
+  // Copying the same prompt again keeps the one already waiting for its reading.
+  if (waiting[0]?.prompt !== prompt) await save(waitingRecord(from, request, prompt));
   return { copied, prompt };
 }
 
@@ -311,7 +330,7 @@ async function remove(record: ReadingRecord): Promise<void> {
   try {
     await store.removeReading(record.id);
     announce({ type: 'profiles-changed' });
-    readings = await store.readings(profile.id);
+    readings = withHeld(await store.readings(profile.id));
   } catch (error) {
     console.error('yuhd: a reading could not be deleted', error);
     trouble = "This browser didn't let the page delete it. Try again.";
@@ -349,9 +368,9 @@ const sameProfile = (a: Profile, b: Profile): boolean =>
  */
 async function refresh(): Promise<void> {
   if (!store || !profile) return;
-  const held = profile;
+  const current = profile;
   try {
-    const stored = await store.get(held.id);
+    const stored = await store.get(current.id);
     if (!stored) {
       profile = null;
       readings = [];
@@ -359,11 +378,11 @@ async function refresh(): Promise<void> {
       status = 'missing';
       return;
     }
-    if (!sameProfile(stored, held)) {
+    if (!sameProfile(stored, current)) {
       await load();
       return;
     }
-    const list = await store.readings(held.id);
+    const list = withHeld(await store.readings(current.id));
     readings = list;
     if (openId && !list.some((r) => r.id === openId && r.state === 'kept')) startView(list);
   } catch (error) {
@@ -445,7 +464,10 @@ onMount(() => {
         pages={openBook ? pageTitles(openBook.pages) : []}
         current={page}
         {visited}
-        earlier={kept.filter((r) => r.id !== open?.id).map((r) => ({ id: r.id, ...readingLine(r) }))}
+        earlier={earlierLines(
+          kept.filter((r) => r.id !== open?.id),
+          timeZone,
+        )}
         onMenu={!open}
         onturn={(to) => void book?.turn(to)}
         onopen={(id) => {
@@ -469,7 +491,7 @@ onMount(() => {
               bind:page
               title={openBook.title ?? 'Your reading'}
               sub={subFor(open)}
-              notice={open.ids === null && !unchecked.has(open.id) ? "Checking this reading's tags on this device…" : notice}
+              notice={open.ids === null ? (unchecked.has(open.id) || status === 'failed' ? CANT_CHECK : CHECKING) : notice}
               pages={openBook.pages}
               last={back}
               facts={openFacts}

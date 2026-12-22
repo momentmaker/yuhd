@@ -9,6 +9,7 @@ import {
   checkPaste,
   citationSummary,
   conventionsInUse,
+  earlierLines,
   PASTE_MAX,
   type PromptMade,
   pastedRecord,
@@ -150,5 +151,21 @@ describe('readingLine', () => {
       what: 'a reading pasted here',
       by: 'from a chat',
     });
+  });
+});
+
+describe('earlierLines', () => {
+  it('adds the time to readings kept the same day, so the contents can tell them apart', () => {
+    // #given two readings kept on December 18 and one in November
+    const morning = readingOf({ profileId: PROFILE.id, keptAt: '2026-12-18T09:05:00.000Z' });
+    const evening = readingOf({ profileId: PROFILE.id, keptAt: '2026-12-18T15:42:00.000Z' });
+    const november = readingOf({ profileId: PROFILE.id, promptDate: '2026-11-02', keptAt: '2026-11-02T10:00:00.000Z' });
+    // #when they are listed
+    // #then the two of one day carry their times
+    expect(earlierLines([evening, morning, november], 'UTC').map((line) => line.date)).toEqual([
+      'December 18, 2026, 3:42 PM',
+      'December 18, 2026, 9:05 AM',
+      'November 2, 2026',
+    ]);
   });
 });

@@ -199,8 +199,14 @@ let { pages, current, visited, earlier, onMenu, onturn, onopen, onnew }: Props =
       gap: 2px 18px;
     }
 
+    /* Only the date shows, but the button still names what each reading read, for a screen reader. */
     .earlier span {
-      display: none;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
 </style>

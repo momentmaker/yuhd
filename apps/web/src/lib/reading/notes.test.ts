@@ -5,7 +5,7 @@ import { EXACT, WINDOW } from '../chart/testing.ts';
 import { readingIds } from './citations.ts';
 import exactTimingJson from './fixtures/exact-timing-1y.json';
 import windowTimingJson from './fixtures/window-timing-1y.json';
-import { placeNow, promptFacts, traditionOf, whatThisIs } from './notes.ts';
+import { placeNow, promptFacts, readingFacts, traditionOf, whatThisIs } from './notes.ts';
 
 const snapshot = (name: string): string => readFileSync(new URL(`./__prompts__/${name}.md`, import.meta.url), 'utf8');
 const EXACT_PROMPT = snapshot('exact');
@@ -121,5 +121,26 @@ describe('placeNow', () => {
       'changed',
       'changed',
     ]);
+  });
+});
+
+describe('readingFacts', () => {
+  it("numbers today's chart lines apart from the reading's own, so a row of one is never taken for the other", () => {
+    // #given a reading's prompt and today's, each with one fact on its first line
+    const own = '- Type: Manifestor ⟦hd:type:manifestor⟧';
+    const chart = '- Moon: Taurus 27° ⟦jy:moon:house:9⟧\n- Type: Generator ⟦hd:type:manifestor⟧';
+    // #when the reading's facts are gathered
+    const facts = readingFacts(own, chart);
+    // #then the two first lines are told apart, and the reading's own prompt names a tag both carry
+    expect([
+      facts.get('hd:type:manifestor')?.[0]?.line === facts.get('jy:moon:house:9')?.[0]?.line,
+      facts.get('hd:type:manifestor')?.[0]?.fact,
+    ]).toEqual([false, 'Type: Manifestor']);
+  });
+
+  it("reads a reading pasted with no prompt from today's chart", () => {
+    expect(readingFacts(null, '- Moon: Taurus 27° ⟦jy:moon:house:9⟧').get('jy:moon:house:9')?.[0]?.fact).toBe(
+      'Moon: Taurus 27°',
+    );
   });
 });
