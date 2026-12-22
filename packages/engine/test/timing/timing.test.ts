@@ -3,6 +3,7 @@ import { annualPillar, lichunUnixMs } from '../../src/bazi/annual.ts';
 import { buildChart } from '../../src/envelope/envelope.ts';
 import type { BirthInput, ChartEnvelope } from '../../src/envelope/types.ts';
 import { enumerateIds, isWellFormedId } from '../../src/ids/index.ts';
+import { grahaLongitude } from '../../src/jyotish/jyotish.ts';
 import { timing } from '../../src/timing/timing.ts';
 import { errorFieldOf } from '../helpers/errors.ts';
 import { sharedRuntime } from '../helpers/runtime.ts';
@@ -70,6 +71,71 @@ describe('annual pillar and ingresses', () => {
     expect(jupiter && between(jupiter.atUtc, '2025-05-01', '2025-05-31')).toBe(true);
     expect(saturn?.houseFromLagna).toBe(6);
     expect(saturn?.houseFromMoon).toBe(9);
+  });
+});
+
+describe('motion and contacts: the Tokyo test chart, as of 2026-12-18', () => {
+  const tokyoInput: BirthInput = {
+    time: { known: true, utc: '1990-12-30T13:49:32Z' },
+    lat: 35.68,
+    lon: 139.69,
+    sex: 'female',
+  };
+  const tokyo = buildChart(runtime, tokyoInput);
+  const asOf = '2026-12-18T00:00:00Z';
+  const year = timing(runtime, tokyo, asOf, 1);
+  const twelve = timing(runtime, tokyo, asOf, 12);
+  const jdOf = (iso: string): number => Date.parse(iso) / 86_400_000 + 2_440_587.5;
+
+  it('marks a sign change made moving backward', () => {
+    const jupiter = year.ingresses.find((i) => i.body === 'jupiter' && i.sign === 'cancer');
+    const saturn = year.ingresses.find((i) => i.body === 'saturn' && i.sign === 'aries');
+    expect([jupiter?.retrograde, saturn?.retrograde]).toEqual([true, false]);
+  });
+
+  it('says Jupiter is moving backward on 2026-12-18, two weeks after it turned', () => {
+    expect(year.retrograde.jupiter).toBe(true);
+  });
+
+  it('finds no Jupiter return in 2027: Jupiter turns direct at Cancer 22.8°, short of the natal 18°', () => {
+    expect(year.contacts.filter((c) => c.body === 'jupiter' && c.point === 'jupiter')).toEqual([]);
+  });
+
+  it('finds Jupiter on the natal Sun, Moon, ascendant, its lord and its own place within twelve years', () => {
+    const points = twelve.contacts.filter((c) => c.body === 'jupiter').map((c) => c.point);
+    expect(points).toEqual(expect.arrayContaining(['sun', 'moon', 'lagna', 'mercury', 'jupiter']));
+  });
+
+  it('puts every contact hit inside the horizon, with the body on its natal sidereal point', () => {
+    const end = Date.parse(asOf) + 12 * 365.2425 * 86_400_000;
+    const natal = (point: string): number =>
+      point === 'lagna'
+        ? (tokyo.jyotish.lagna?.lon ?? Number.NaN)
+        : (tokyo.jyotish.grahas.find((g) => g.graha === point)?.lon ?? Number.NaN);
+    expect(twelve.contacts.length).toBeGreaterThan(0);
+    for (const c of twelve.contacts) {
+      for (const hit of c.hitsUtc) {
+        expect(Date.parse(hit) > Date.parse(asOf) && Date.parse(hit) <= end).toBe(true);
+        const at = grahaLongitude(runtime.core, jdOf(hit), c.body, tokyo.conventions.jyotish).lon;
+        const off = Math.abs(((at - natal(c.point) + 540) % 360) - 180);
+        expect(off).toBeLessThan(0.01);
+      }
+    }
+  });
+
+  it('finds only returns for a birth-time range', () => {
+    const range = buildChart(runtime, {
+      ...tokyoInput,
+      time: { known: false, windowStartUtc: '1990-12-30T09:00:00Z', windowEndUtc: '1990-12-30T15:00:00Z' },
+    });
+    const report = timing(runtime, range, asOf, 12);
+    expect(report.contacts.length).toBeGreaterThan(0);
+    expect(report.contacts.filter((c) => c.point !== c.body)).toEqual([]);
+  });
+
+  it('enumerates an ID for every contact', () => {
+    const ids = enumerateIds(twelve);
+    for (const c of twelve.contacts) expect(ids).toContain(`jy:contact:${c.body}:${c.point}`);
   });
 });
 

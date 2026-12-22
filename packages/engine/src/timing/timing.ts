@@ -8,10 +8,10 @@ import { momentFromUtc, validateInput } from '../envelope/input.ts';
 import type { ChartEnvelope } from '../envelope/types.ts';
 import { grahaLongitude } from '../jyotish/jyotish.ts';
 import { signIndex, wholeSignHouse } from '../jyotish/placements.ts';
-import { SIGNS, type Sign } from '../jyotish/tables.ts';
+import { type Graha, SIGNS, type Sign } from '../jyotish/tables.ts';
 import { subPeriods } from '../jyotish/vimshottari.ts';
 import { findAngleCrossings, findValueChanges } from './changes.ts';
-import type { Dated, Ingress, TimingChange, TimingReport, TurningPoint } from './types.ts';
+import type { Contact, Dated, Ingress, TimingChange, TimingReport, TurningPoint } from './types.ts';
 
 export const LIFETIME_YEARS = 120;
 const YEAR_DAYS = 365.2425;
@@ -93,10 +93,12 @@ export function timing(runtime: Runtime, envelope: ChartEnvelope, asOfUtc: strin
 
   const lagnaSign = envelope.jyotish.lagna ? SIGNS.indexOf(envelope.jyotish.lagna.sign) : null;
   const moonSign = envelope.jyotish.grahas.find((g) => g.graha === 'moon')?.sign ?? null;
+  const siderealAt = (body: 'jupiter' | 'saturn', jd: number): { lon: number; speed: number } =>
+    grahaLongitude(core, jd, body, envelope.conventions.jyotish);
   const signAt =
     (body: 'jupiter' | 'saturn') =>
     (jd: number): string =>
-      SIGNS[signIndex(grahaLongitude(core, jd, body, envelope.conventions.jyotish).lon)];
+      SIGNS[signIndex(siderealAt(body, jd).lon)];
   const ingresses: Ingress[] = (['jupiter', 'saturn'] as const).flatMap((body) =>
     findValueChanges(signAt(body), asOf.jdUt, endJd, 1).map(({ jd, value }) => {
       const sign = SIGNS.indexOf(value as Sign);
@@ -104,11 +106,34 @@ export function timing(runtime: Runtime, envelope: ChartEnvelope, asOfUtc: strin
         body,
         sign: value as Sign,
         atUtc: iso(jd),
+        retrograde: siderealAt(body, jd).speed < 0,
         houseFromLagna: lagnaSign === null ? null : wholeSignHouse(sign, lagnaSign),
         houseFromMoon: moonSign === null ? null : wholeSignHouse(sign, SIGNS.indexOf(moonSign)),
       };
     }),
   );
+
+  // A birth-time range moves the Sun, the Moon and the ascendant too far to date a contact; only the returns hold.
+  const lagnaLord = envelope.jyotish.houseLords?.find((h) => h.house === 1)?.lord ?? null;
+  const natalTargets = (body: 'jupiter' | 'saturn'): { point: Contact['point']; lon: number }[] => {
+    const at = (graha: Graha): { point: Graha; lon: number } => ({
+      point: graha,
+      lon: grahaLongitude(core, birth.jdUt, graha, envelope.conventions.jyotish).lon,
+    });
+    const lagna = envelope.jyotish.lagna;
+    if (input.kind !== 'known') return [at(body)];
+    const grahas = new Set<Graha>(['sun', 'moon', ...(lagna && lagnaLord ? [lagnaLord] : []), body]);
+    return [...(lagna ? [{ point: 'lagna' as const, lon: lagna.lon }] : []), ...[...grahas].map(at)];
+  };
+  const contacts: Contact[] = (['jupiter', 'saturn'] as const)
+    .flatMap((body) =>
+      natalTargets(body).map(({ point, lon }): Contact => {
+        const hits = findAngleCrossings((jd) => angularDifference(siderealAt(body, jd).lon, lon), asOf.jdUt, endJd, 2);
+        return { body, point, hitsUtc: hits.map(iso).filter(within) };
+      }),
+    )
+    .filter((c) => c.hitsUtc.length > 0)
+    .sort((a, b) => a.hitsUtc[0].localeCompare(b.hitsUtc[0]));
 
   const lifeEnd = birth.jdUt + LIFETIME_YEARS * YEAR_DAYS;
   const tropical = (body: 'saturn' | 'uranus', jd: number): number => core.position(jd, body, TROPICAL).lon;
@@ -160,8 +185,13 @@ export function timing(runtime: Runtime, envelope: ChartEnvelope, asOfUtc: strin
       annual,
     },
     transits: { jupiter: signAt('jupiter')(asOf.jdUt) as Sign, saturn: signAt('saturn')(asOf.jdUt) as Sign },
+    retrograde: {
+      jupiter: siderealAt('jupiter', asOf.jdUt).speed < 0,
+      saturn: siderealAt('saturn', asOf.jdUt).speed < 0,
+    },
     changes: changes.sort((a, b) => a.atUtc.localeCompare(b.atUtc)),
     ingresses: ingresses.sort((a, b) => a.atUtc.localeCompare(b.atUtc)),
+    contacts,
     turningPoints,
   };
 }

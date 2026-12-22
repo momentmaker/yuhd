@@ -15,5 +15,5 @@ export { enumerateIds } from './ids/index.ts';
 export type { Sensitivity, SensitivityEntry } from './sensitivity/sensitivity.ts';
 export { computeSensitivity, withSensitivity } from './sensitivity/sensitivity.ts';
 export { timing } from './timing/timing.ts';
-export type { TimingReport } from './timing/types.ts';
+export type { Contact, TimingReport } from './timing/types.ts';
 export { createEngine, createEngineWorker, type EngineClient, type Outcome } from './worker/client.ts';

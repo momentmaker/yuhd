@@ -83,6 +83,7 @@ function timingIds(t: TimingReport): string[] {
   ids.push(`bz:annual:${t.current.annual.year}:${t.current.annual.stem}-${t.current.annual.branch}`);
   ids.push(`jy:transit:jupiter:${t.transits.jupiter}`, `jy:transit:saturn:${t.transits.saturn}`);
   for (const i of t.ingresses) ids.push(`jy:transit:${i.body}:${i.sign}`);
+  for (const c of t.contacts) ids.push(`jy:contact:${c.body}:${c.point}`);
   for (const p of t.turningPoints) {
     if (p.kind === 'saturn-return') ids.push(`sky:saturn-return:${p.n}`);
     if (p.kind === 'uranus-opposition') ids.push('sky:uranus-opposition');
