@@ -2,6 +2,8 @@ import '../../styles/global.css';
 import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import type { SkyBody } from '../../lib/chart/links';
+import type { Point } from '../../lib/reading/band';
 import { parseReading } from '../../lib/reading/markdown';
 import type { ReadingRecord } from '../../lib/reading/record';
 import { type CheckedPaste, checkPaste } from '../../lib/reading/session';
@@ -9,6 +11,7 @@ import { readingOf } from '../../lib/reading/testing';
 import PasteBack from './PasteBack.svelte';
 
 const IDS = new Set(['hd:type:manifestor']);
+const MOON_HOME: ReadonlyMap<SkyBody, Point> = new Map([['moon', { x: 300, y: 30 }]]);
 const READING = 'You begin ⟦hd:type:manifestor⟧. Not this ⟦hd:type:generator⟧ ⟦??⟧.';
 const waitingAt = (createdAt: string, ticks: ReadingRecord['request']) =>
   readingOf({ profileId: 'p', state: 'waiting', keptAt: null, text: '', createdAt, request: ticks });
@@ -155,5 +158,45 @@ describe('bringing the reading back', () => {
     await checkIt();
     await page.getByRole('button', { name: 'Paste again' }).click();
     await expect.element(page.getByRole('textbox', { name: 'The reading, pasted' })).toHaveValue('');
+  });
+
+  it("sends a checked reading's tags flying home to their bodies on the band, then clears the sky", async () => {
+    // #given the Moon's place on the band, and motion allowed
+    const moon = new Set(['jy:moon:sign:taurus']);
+    await render(PasteBack, {
+      waiting: [],
+      check: (text: string) => {
+        const result = checkPaste(text, moon);
+        return result.ok ? { ...result, blocks: parseReading(text, moon), facts: new Map() } : result;
+      },
+      place: () => 'link' as const,
+      href: (id: string) => id,
+      onkeep: async () => {},
+      homes: MOON_HOME,
+      still: false,
+    });
+    // #when a reading citing the Moon is checked
+    await paste('You feel things deeply ⟦jy:moon:sign:taurus⟧.');
+    await checkIt();
+    // #then its dust flies, and is gone once it has landed
+    const dust = () => document.querySelectorAll('canvas.stardust').length;
+    await expect.poll(dust).toBe(1);
+    await expect.poll(dust, { timeout: 4000 }).toBe(0);
+  });
+
+  it('keeps still when motion is reduced', async () => {
+    await render(PasteBack, {
+      waiting: [],
+      check: checker(),
+      place: () => 'link' as const,
+      href: (id: string) => id,
+      onkeep: async () => {},
+      homes: MOON_HOME,
+      still: true,
+    });
+    await paste(READING);
+    await checkIt();
+    await expect.element(page.getByRole('status')).toBeVisible();
+    expect(document.querySelectorAll('canvas.stardust').length).toBe(0);
   });
 });

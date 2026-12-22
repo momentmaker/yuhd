@@ -25,7 +25,13 @@ const IDS = readingIds(EXACT, TIMING);
 
 async function openPage(
   profile: Profile,
-  options: { readings?: ReadingRecord[]; engine?: FakeEngine; store?: ProfileStore; hash?: string } = {},
+  options: {
+    readings?: ReadingRecord[];
+    engine?: FakeEngine;
+    store?: ProfileStore;
+    hash?: string;
+    still?: boolean;
+  } = {},
 ) {
   const store = options.store ?? (await storeWith([profile]));
   for (const reading of options.readings ?? []) await store.putReading(reading);
@@ -38,7 +44,7 @@ async function openPage(
     engine,
     engineVersion: EXACT.engine.version,
     now: () => NOW,
-    still: true,
+    still: options.still ?? true,
     hash: () => options.hash ?? `#${profile.id}`,
     afterLoad: async () => {},
     copyText: async (text: string) => {
@@ -303,6 +309,15 @@ describe('the reading page', () => {
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(document.querySelectorAll('.band [data-body]').length).toBe(0);
     expect(document.querySelector('.aside')).toBeNull();
+  });
+
+  it("gathers each page's figure from stardust when the page moves", async () => {
+    // #given a kept reading, on a page that moves
+    const profile = profileOf(EXACT);
+    await openPage(profile, { readings: [kept(profile, 'One page', '2026-12-18T10:00:00.000Z')], still: false });
+    // #then its figure gathers, and is whole once it has
+    await expect.poll(() => document.querySelectorAll('.leaf [data-gather]').length).toBe(1);
+    await expect.poll(() => document.querySelectorAll('.leaf [data-gathered]').length, { timeout: 5000 }).toBe(1);
   });
 
   it('links a note to the chart, with its placement lit', async () => {

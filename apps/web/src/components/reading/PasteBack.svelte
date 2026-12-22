@@ -1,10 +1,14 @@
 <script lang="ts">
-import { untrack } from 'svelte';
+import { tick, untrack } from 'svelte';
+import { bodyOfId, type SkyBody } from '../../lib/chart/links';
+import type { Point } from '../../lib/reading/band';
 import { bookOf } from '../../lib/reading/book';
 import type { Place } from '../../lib/reading/notes';
 import type { ReadingRecord } from '../../lib/reading/record';
 import { type CheckedPaste, citationSummary, readingLine } from '../../lib/reading/session';
+import { FLIGHT_MS, type Mote, moteAt, motesFrom } from '../../lib/reading/stardust';
 import Prose from './Prose.svelte';
+import Stardust from './Stardust.svelte';
 
 /**
  * Bring the reading back (spec §3.4): paste it, choose the prompt it answers when several wait, check it here, then
@@ -20,8 +24,11 @@ type Props = {
   onkeep: (text: string, answering: ReadingRecord | null) => Promise<void>;
   /** Whether a checked reading now waits to be kept. */
   onchecked?: (waiting: boolean) => void;
+  /** Where each body sits on the sky band, for a checked reading's tags to fly home to; none until the sky is placed. */
+  homes?: ReadonlyMap<SkyBody, Point> | null;
+  still?: boolean;
 };
-let { waiting, check, place, href, onkeep, onchecked = () => {} }: Props = $props();
+let { waiting, check, place, href, onkeep, onchecked = () => {}, homes = null, still = false }: Props = $props();
 const uid = $props.id();
 const NONE = 'none';
 
@@ -29,6 +36,8 @@ let text = $state('');
 let chosen = $state<string | null>(null);
 let checked = $state.raw<CheckedPaste | null>(null);
 let keeping = $state(false);
+let checkedBox = $state<HTMLElement | null>(null);
+let flight = $state.raw<Mote[] | null>(null);
 
 /** The newest waiting prompt answers the reading unless the visitor picks another, or none. */
 const answeringId = $derived(chosen ?? waiting[0]?.id ?? NONE);
@@ -48,6 +57,20 @@ $effect(() => {
 function checkIt(): void {
   checked = check(text, answering);
   onchecked(checked.ok);
+  if (checked.ok && homes && !still) void flyHome(homes);
+}
+
+/** Each checked tag flies home as dust: a found one to its bodies on the band, the rest drifting near its mark. */
+async function flyHome(to: ReadonlyMap<SkyBody, Point>): Promise<void> {
+  await tick();
+  const marks = [...(checkedBox?.querySelectorAll('.pt') ?? [])];
+  flight = marks.flatMap((mark, i) => {
+    const box = mark.getBoundingClientRect();
+    const found = mark.getAttribute('data-status') === 'found';
+    const bodies = found ? (mark.getAttribute('data-ids')?.split(' ') ?? []).map(bodyOfId) : [];
+    const ends = [...new Set(bodies)].flatMap((body) => (body ? (to.get(body) ?? []) : []));
+    return motesFrom({ x: box.left + box.width / 2, y: box.top + box.height / 2 }, ends, found, i + 1);
+  });
 }
 
 function changed(): void {
@@ -120,7 +143,7 @@ function again(): void {
   {#if checked && !checked.ok}
     <p class="problem" role="alert">{checked.problem}</p>
   {:else if checked?.ok && summary}
-    <div class="checked">
+    <div class="checked" bind:this={checkedBox}>
       <p class="summary" role="status">
         {summary.total} · <b>{summary.found}</b>{#if summary.missing}{' · '}<em>{summary.missing}</em>{/if}{#if summary.unreadable}{' · '}<em
             >{summary.unreadable}</em
@@ -134,6 +157,11 @@ function again(): void {
     </div>
   {/if}
 </section>
+
+{#if flight}
+  {@const motes = flight}
+  <Stardust frame={(t) => motes.map((mote) => moteAt(mote, t / FLIGHT_MS))} duration={FLIGHT_MS} onend={() => (flight = null)} />
+{/if}
 
 <style>
   .take {

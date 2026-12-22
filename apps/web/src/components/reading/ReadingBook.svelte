@@ -4,7 +4,9 @@ import { fade } from 'svelte/transition';
 import { BAND_HEIGHT } from '../../lib/reading/band';
 import { type BookPage, pageTitles } from '../../lib/reading/book';
 import type { Place, PromptFact } from '../../lib/reading/notes';
+import { type Box, DISSOLVE_MS, type Grain, grainAt, grainsFrom } from '../../lib/reading/stardust';
 import Prose from './Prose.svelte';
+import Stardust from './Stardust.svelte';
 import { swipe } from './swipe';
 
 /**
@@ -45,10 +47,29 @@ let {
 const titles = $derived(pageTitles(pages));
 let heading = $state<HTMLElement | null>(null);
 let leaf = $state<HTMLElement | null>(null);
+let sheet = $state<HTMLElement | null>(null);
+let dust = $state.raw<Grain[] | null>(null);
+let turns = 0;
+
+/** The lines of the page as it is, where the window shows them, for its dust. */
+function linesOf(root: HTMLElement): Box[] {
+  return [...root.querySelectorAll('p, li, h1, h2, h3, blockquote')].flatMap((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return [...range.getClientRects()]
+      .filter((r) => r.width > 0 && r.bottom > 0 && r.top < innerHeight)
+      .map((r) => ({ left: r.left, top: r.top, width: r.width, height: r.height }));
+  });
+}
 
 /** Turns to a page, as a reader would: focus goes to its heading, and its top comes into view under the sky band. */
 export async function turn(to: number): Promise<void> {
   if (to < 0 || to >= titles.length || to === page) return;
+  // The old page dissolves into stardust as the new one comes in (the comps' decision 6); a still page just changes.
+  if (!still && sheet) {
+    turns += 1;
+    dust = grainsFrom(linesOf(sheet), turns);
+  }
   page = to;
   await tick();
   heading?.focus({ preventScroll: true });
@@ -71,7 +92,7 @@ function key(event: KeyboardEvent): void {
 
 <article class="leaf" bind:this={leaf} use:swipe={(direction) => void turn(page + direction)}>
   {#key page}
-    <div class="sheet" in:fade={{ duration: still ? 0 : 420 }}>
+    <div class="sheet" bind:this={sheet} in:fade={{ duration: still ? 0 : 420 }}>
       {@render figure?.(page)}
       {#if page === 0}
         <h1 tabindex="-1" bind:this={heading}>{title}</h1>
@@ -114,6 +135,11 @@ function key(event: KeyboardEvent): void {
     </button>
   </footer>
 </article>
+
+{#if dust}
+  {@const grains = dust}
+  <Stardust frame={(t) => grains.map((grain) => grainAt(grain, t))} duration={DISSOLVE_MS} onend={() => (dust = null)} />
+{/if}
 
 <style>
   .leaf {

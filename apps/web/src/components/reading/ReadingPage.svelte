@@ -14,7 +14,7 @@ import { bandOf, citedBodies, movingBodies } from '../../lib/reading/band';
 import { bookOf, citationsOf, pageTitles } from '../../lib/reading/book';
 import { checkCitations, countCitations, readingIds } from '../../lib/reading/citations';
 import { constellationOf } from '../../lib/reading/constellation';
-import { chartLight, frontispieces } from '../../lib/reading/frontis';
+import { chartLight, type Frontis, frontispieces } from '../../lib/reading/frontis';
 import { parseReading } from '../../lib/reading/markdown';
 import { ageOn, CHILD_UNDER, localDate, type ReadingRequest, VOICES } from '../../lib/reading/menu';
 import { type Place, placeNow, readingFacts } from '../../lib/reading/notes';
@@ -35,6 +35,7 @@ import { yearEvents } from '../../lib/reading/time-figures';
 import { announce, onProfilesChange } from '../../lib/storage/device';
 import { displayName, openProfileStore, type Profile, type ProfileStore } from '../../lib/storage/profiles';
 import EngineFailure from '../chart/EngineFailure.svelte';
+import Gather from '../chart/Gather.svelte';
 import BackMatter from './BackMatter.svelte';
 import Contents from './Contents.svelte';
 import FrontisChannels from './FrontisChannels.svelte';
@@ -103,6 +104,8 @@ const WAITING_LEADS_MS = 86_400_000;
 const KEPT_NOTE =
   "Kept on this device. This browser may clear what this site keeps if you don't visit for a while (Safari does after 7 days), so print the keepsake or export your profile to keep a copy.";
 const STOPPED = 'The chart engine stopped before it worked out your charts. Try again.';
+/** A page's figure gathers faster than the chart page's: a turn should feel like a page, not a wait. */
+const FIGURE_GATHER_MS = 1100;
 
 type Status = 'loading' | 'unreadable' | 'missing' | 'computing' | 'ready' | 'failed';
 let store = $state.raw<ProfileStore | null>(null);
@@ -502,6 +505,13 @@ onMount(() => {
 {#snippet figure(at: number)}
   {@const shown = frontis[at]}
   {#if shown && envelope}
+    <!-- Each page's figure gathers from stardust as the page comes in (the comps' decision 6). -->
+    <Gather {still} seed={at + 1} duration={FIGURE_GATHER_MS}>{@render drawn(shown, at)}</Gather>
+  {/if}
+{/snippet}
+
+{#snippet drawn(shown: Frontis, at: number)}
+  {#if envelope}
     {#if shown.kind === 'charts'}
       <FrontisCharts {envelope} light={chartLight(foundOn(at), envelope)} key={shown.key} />
     {:else if shown.kind === 'channels'}
@@ -615,7 +625,16 @@ onMount(() => {
           {/key}
         {:else}
           <Menu {child} {age} rough={profile ? !profile.input.time.known : false} returning={kept.length > 0} {ready} quiet={pasted} oncopy={copy} />
-          <PasteBack {waiting} check={checkFor} {place} {href} onkeep={keep} onchecked={(waits) => (pasted = waits)} />
+          <PasteBack
+            {waiting}
+            check={checkFor}
+            {place}
+            {href}
+            onkeep={keep}
+            onchecked={(waits) => (pasted = waits)}
+            homes={band?.homes ?? null}
+            {still}
+          />
         {/if}
       </main>
       <!-- No constellation until the birth sky is placed: its caption would count stars it can't draw. -->

@@ -12,7 +12,7 @@ const BOOK = bookOf(
 );
 const last = createRawSnippet(() => ({ render: () => '<p>The back matter.</p>' }));
 
-async function open(notice: string | null = null) {
+async function open(notice: string | null = null, still = true) {
   return await render(ReadingBook, {
     title: 'The one who starts',
     sub: "A gentle reading of Tokyo test's birth moment, kept December 18, 2026.",
@@ -22,7 +22,7 @@ async function open(notice: string | null = null) {
     facts: new Map(),
     place: () => 'link' as const,
     href: (id: string) => id,
-    still: true,
+    still,
   });
 }
 
@@ -60,6 +60,23 @@ describe('a kept reading, as a book', () => {
       before.remove();
       after.remove();
     }
+  });
+
+  it('dissolves the old page into dust as it turns, and keeps still when motion is reduced', async () => {
+    const dust = () => document.querySelectorAll('canvas.stardust').length;
+    // #given a book that moves
+    const moving = await open(null, false);
+    // #when it turns
+    await next().click();
+    // #then dust drifts up from the old page, and is gone in well under a second
+    await expect.poll(dust).toBe(1);
+    await expect.poll(dust, { timeout: 2000 }).toBe(0);
+    moving.unmount();
+    // #and a still book turns with no dust at all
+    await open(null, true);
+    await next().click();
+    await expect.element(page.getByText('Second words.')).toBeVisible();
+    expect(dust()).toBe(0);
   });
 
   it('turns to the next page and back, moving focus to the page heading', async () => {

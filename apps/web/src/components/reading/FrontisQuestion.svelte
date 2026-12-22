@@ -5,7 +5,7 @@ let { text }: Props = $props();
 </script>
 
 <figure class="question">
-  <blockquote>{text}</blockquote>
+  <blockquote data-gather-box>{text}</blockquote>
   <figcaption>you asked, in your own words</figcaption>
 </figure>
 
