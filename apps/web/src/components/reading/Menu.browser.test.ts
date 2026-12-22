@@ -163,4 +163,33 @@ describe('the menu', () => {
       ['jy', 'Moon: Taurus 27°'],
     ]);
   });
+
+  it('keeps a listed line in one run of words beside its mark, Han characters and all, on a phone', async () => {
+    // #given a phone's width, and this chapter's luck pillar, which the prompt names in Han characters
+    const target = document.body.appendChild(document.createElement('div'));
+    target.style.width = '335px';
+    const facts = promptFacts(
+      '## The charts\n\n### Now, as of December 18, 2026\n\n- Luck pillar: 乙酉 yǐ yǒu, September 22, 2018 to September 22, 2028 ⟦bz:luck:yi-you⟧',
+    );
+    await render(Menu, {
+      target,
+      props: {
+        child: false,
+        age: 35,
+        rough: false,
+        returning: false,
+        ready: true,
+        quiet: false,
+        oncopy: vi.fn(),
+        facts,
+      },
+    });
+    // #when this chapter is chosen
+    await tick('This chapter').click();
+    // #then the two characters sit on one line, in the run of the words, not stacked in a column of their own
+    const han = page.getByRole('list', { name: 'What it will read' }).element().querySelector('[lang="zh-Hans"]');
+    const size = han ? Number.parseFloat(getComputedStyle(han).fontSize) : 0;
+    expect(han?.getBoundingClientRect().height ?? 0).toBeLessThan(size * 2);
+    target.remove();
+  });
 });

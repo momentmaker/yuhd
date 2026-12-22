@@ -113,7 +113,7 @@ async function copy(): Promise<void> {
 {#if reads.lines.length > 0}
   <p class="lights">the sky above lights what it will read</p>
   <ul class="reads" aria-label="What it will read">
-    {#each reads.lines as line, i (i)}<li><Mark tradition={line.tradition} size={10} /><HanText text={line.text} /></li>{/each}
+    {#each reads.lines as line, i (i)}<li><Mark tradition={line.tradition} size={10} /><span><HanText text={line.text} /></span></li>{/each}
   </ul>
 {/if}
 
