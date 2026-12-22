@@ -163,25 +163,37 @@ describe('parseVerdicts', () => {
 });
 
 describe('supportSummary', () => {
-  it('counts the verdicts and lists the sentences whose tags do not support them, with the reason', () => {
-    // #given two pairs, one supported and one not
+  it('counts the verdicts and lists every sentence its tags do not fully support, with the verdict and reason', () => {
+    // #given three pairs: supported, partly and not
     const pairs = claimPairs(
       PROMPT,
-      'You begin things ⟦hd:type:manifestor⟧. Your Mars is strong ⟦jy:moon:sign:taurus⟧.',
+      'You begin things ⟦hd:type:manifestor⟧. Your Moon in the ninth is your mother ⟦jy:moon:house:9⟧. Your Mars is strong ⟦jy:moon:sign:taurus⟧.',
     );
     const verdicts = [
       { n: 1, verdict: 'supported' as const, why: 'The type.' },
-      { n: 2, verdict: 'not' as const, why: 'The fact is the Moon, not Mars.' },
+      { n: 2, verdict: 'partly' as const, why: 'The house, not the mother.' },
+      { n: 3, verdict: 'not' as const, why: 'The fact is the Moon, not Mars.' },
     ];
     // #when they are summed up
     const summary = supportSummary(pairs, verdicts);
-    // #then the counts and the unsupported sentence show
+    // #then the counts show, and both sentences to read
     expect(summary).toEqual({
-      total: 2,
+      total: 3,
       supported: 1,
-      partly: 0,
+      partly: 1,
       not: 1,
-      unsupported: [{ sentence: 'Your Mars is strong ⟦jy:moon:sign:taurus⟧.', why: 'The fact is the Moon, not Mars.' }],
+      toRead: [
+        {
+          sentence: 'Your Moon in the ninth is your mother ⟦jy:moon:house:9⟧.',
+          verdict: 'partly',
+          why: 'The house, not the mother.',
+        },
+        {
+          sentence: 'Your Mars is strong ⟦jy:moon:sign:taurus⟧.',
+          verdict: 'not',
+          why: 'The fact is the Moon, not Mars.',
+        },
+      ],
     });
   });
 });
@@ -209,7 +221,7 @@ describe('reportMarkdown, with the judge', () => {
     const report = reportMarkdown([run], { date: '2026-12-22', promptVersion: 1 });
     // #then the row and the passage say so
     expect(report).toContain('| 0% of 1 |');
-    expect(report).toContain('> Your Mars is strong ⟦jy:moon:sign:taurus⟧. (The fact is the Moon.)');
+    expect(report).toContain('> Your Mars is strong ⟦jy:moon:sign:taurus⟧. (not: The fact is the Moon.)');
   });
 });
 

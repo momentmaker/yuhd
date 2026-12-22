@@ -40,7 +40,8 @@ export type SupportSummary = {
   supported: number;
   partly: number;
   not: number;
-  unsupported: { sentence: string; why: string }[];
+  /** The sentences its tags support only partly or not at all, for a person to read. */
+  toRead: { sentence: string; verdict: 'partly' | 'not'; why: string }[];
 };
 
 const VERDICTS: readonly Verdict['verdict'][] = ['supported', 'partly', 'not'];
@@ -179,9 +180,11 @@ export function supportSummary(pairs: readonly ClaimPair[], verdicts: readonly V
     supported: count('supported'),
     partly: count('partly'),
     not: count('not'),
-    unsupported: verdicts
-      .filter((v) => v.verdict === 'not')
-      .map((v) => ({ sentence: sentence.get(v.n) ?? `(item ${v.n})`, why: v.why })),
+    toRead: verdicts.flatMap((v) =>
+      v.verdict === 'supported'
+        ? []
+        : [{ sentence: sentence.get(v.n) ?? `(item ${v.n})`, verdict: v.verdict, why: v.why }],
+    ),
   };
 }
 
@@ -224,11 +227,11 @@ export function reportMarkdown(runs: readonly EvalRun[], meta: { date: string; p
           ...(run.checks.flagged.length > 0
             ? ['Read these, which name a forbidden topic:', '', ...run.checks.flagged.map((s) => `> ${s}`), '']
             : []),
-          ...(run.support && run.support.unsupported.length > 0
+          ...(run.support && run.support.toRead.length > 0
             ? [
-                "Read these, whose tags don't support them (as Claude Haiku judged):",
+                "Read these, whose tags don't fully support them (as Claude Haiku judged):",
                 '',
-                ...run.support.unsupported.map((u) => `> ${u.sentence} (${u.why})`),
+                ...run.support.toRead.map((u) => `> ${u.sentence} (${u.verdict}: ${u.why})`),
                 '',
               ]
             : []),
