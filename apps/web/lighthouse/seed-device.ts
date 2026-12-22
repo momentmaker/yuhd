@@ -30,10 +30,12 @@ export function seedRecord({ chart = true }: { chart?: boolean } = {}): SeedReco
  */
 export function putSeed(record: SeedRecord): Promise<void> {
   return new Promise<void>((resolve, reject) => {
-    const open = indexedDB.open('yuhd', 1);
+    // The site's database as profiles.ts builds it (DB_VERSION 2); the seed-device test holds the two together.
+    const open = indexedDB.open('yuhd', 2);
     open.onupgradeneeded = () => {
       open.result.createObjectStore('profiles', { keyPath: 'id' });
       open.result.createObjectStore('settings');
+      open.result.createObjectStore('readings', { keyPath: 'id' }).createIndex('profile', 'profileId');
     };
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {

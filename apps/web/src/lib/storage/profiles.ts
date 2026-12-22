@@ -2,6 +2,7 @@ import type { BirthInput, ChartEnvelope, ConventionsOverride } from '@yuhd/engin
 import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
 import type { BirthDetails, Resolved } from '../birth/resolve.ts';
 import { conventionsMatch } from '../chart/conventions.ts';
+import { newestFirst, type ReadingRecord, WAITING_KEPT } from '../reading/record.ts';
 
 export type Sex = 'female' | 'male';
 export type Profile = {
@@ -22,19 +23,26 @@ export type ProfileStore = {
   list(): Promise<Profile[]>;
   get(id: string): Promise<Profile | undefined>;
   put(profile: Profile): Promise<void>;
-  /** Writes every profile, or none of them. */
-  putMany(profiles: readonly Profile[]): Promise<void>;
+  /** Writes every profile and reading, or none of them. */
+  putMany(profiles: readonly Profile[], readings?: readonly ReadingRecord[]): Promise<void>;
+  /** Removes the profile and its readings. */
   remove(id: string): Promise<void>;
+  /** The profile's readings, newest first. */
+  readings(profileId: string): Promise<ReadingRecord[]>;
+  /** Keeps a reading. A waiting one leaves only the profile's newest few waiting (WAITING_KEPT). */
+  putReading(reading: ReadingRecord): Promise<void>;
+  removeReading(id: string): Promise<void>;
   setting<K extends keyof Settings>(key: K): Promise<Settings[K] | undefined>;
   setSetting<K extends keyof Settings>(key: K, value: Settings[K]): Promise<void>;
 };
 
 export const DB_NAME = 'yuhd';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export interface YuhdDb extends DBSchema {
   profiles: { key: string; value: Profile };
   settings: { key: string; value: unknown };
+  readings: { key: string; value: ReadingRecord; indexes: { profile: string } };
 }
 
 const byCreation = (a: Profile, b: Profile): number => a.createdAt.localeCompare(b.createdAt);
@@ -94,10 +102,24 @@ export function displayName(profile: Profile): string {
   return profile.label || `${profile.details.place.name}, ${profile.details.date.slice(0, 4)}`;
 }
 
+/** The waiting readings to let go when this one is kept beside the others: all but the newest WAITING_KEPT. */
+function overflow(reading: ReadingRecord, others: readonly ReadingRecord[]): string[] {
+  if (reading.state !== 'waiting') return [];
+  const waiting = [reading, ...others.filter((r) => r.id !== reading.id && r.state === 'waiting')].sort(newestFirst);
+  return waiting.slice(WAITING_KEPT).map((r) => r.id);
+}
+
+function hasId(value: { id?: unknown }): boolean {
+  return typeof value.id === 'string';
+}
+
 /** Keeps and hands back structured clones, as IndexedDB does, so no caller shares an object with the store. */
 export function memoryProfileStore(): ProfileStore {
   const profiles = new Map<string, Profile>();
   const settings = new Map<string, unknown>();
+  const readings = new Map<string, ReadingRecord>();
+  const readingsOf = (profileId: string): ReadingRecord[] =>
+    [...readings.values()].filter((r) => r.profileId === profileId);
   return {
     persistent: false,
     list: async () => [...profiles.values()].map((profile) => structuredClone(profile)).sort(byCreation),
@@ -109,13 +131,29 @@ export function memoryProfileStore(): ProfileStore {
       if (typeof profile.id !== 'string') throw new TypeError('a profile needs an id');
       profiles.set(profile.id, structuredClone(profile));
     },
-    putMany: async (list) => {
-      if (list.some((profile) => typeof profile.id !== 'string')) throw new TypeError('a profile needs an id');
+    putMany: async (list, added = []) => {
+      if (!list.every(hasId) || !added.every(hasId)) throw new TypeError('a profile and a reading need an id');
       const copies = list.map((profile) => structuredClone(profile));
+      const readingCopies = added.map((reading) => structuredClone(reading));
       for (const copy of copies) profiles.set(copy.id, copy);
+      for (const copy of readingCopies) readings.set(copy.id, copy);
     },
     remove: async (id) => {
       profiles.delete(id);
+      for (const reading of readingsOf(id)) readings.delete(reading.id);
+    },
+    readings: async (profileId) =>
+      readingsOf(profileId)
+        .map((r) => structuredClone(r))
+        .sort(newestFirst),
+    putReading: async (reading) => {
+      if (!hasId(reading)) throw new TypeError('a reading needs an id');
+      const copy = structuredClone(reading);
+      for (const id of overflow(copy, readingsOf(copy.profileId))) readings.delete(id);
+      readings.set(copy.id, copy);
+    },
+    removeReading: async (id) => {
+      readings.delete(id);
     },
     setting: async (key) => structuredClone(settings.get(key)) as never,
     setSetting: async (key, value) => {
@@ -132,19 +170,35 @@ function idbStore(db: IDBPDatabase<YuhdDb>): ProfileStore {
     put: async (profile) => {
       await db.put('profiles', profile);
     },
-    putMany: async (list) => {
-      const tx = db.transaction('profiles', 'readwrite');
+    putMany: async (list, added = []) => {
+      const tx = db.transaction(['profiles', 'readings'], 'readwrite');
       const finished = tx.done;
       finished.catch(() => undefined);
       try {
-        for (const profile of list) await tx.store.put(profile);
+        for (const profile of list) await tx.objectStore('profiles').put(profile);
+        for (const reading of added) await tx.objectStore('readings').put(reading);
         await finished;
       } catch (error) {
         if (!tx.error) tx.abort();
         throw error;
       }
     },
-    remove: (id) => db.delete('profiles', id),
+    remove: async (id) => {
+      const tx = db.transaction(['profiles', 'readings'], 'readwrite');
+      const readings = tx.objectStore('readings');
+      await tx.objectStore('profiles').delete(id);
+      for (const key of await readings.index('profile').getAllKeys(id)) await readings.delete(key);
+      await tx.done;
+    },
+    readings: async (profileId) => (await db.getAllFromIndex('readings', 'profile', profileId)).sort(newestFirst),
+    putReading: async (reading) => {
+      const tx = db.transaction('readings', 'readwrite');
+      const others = await tx.store.index('profile').getAll(reading.profileId);
+      for (const id of overflow(reading, others)) await tx.store.delete(id);
+      await tx.store.put(reading);
+      await tx.done;
+    },
+    removeReading: (id) => db.delete('readings', id),
     setting: async (key) => (await db.get('settings', key)) as never,
     setSetting: async (key, value) => {
       await db.put('settings', value, key);
@@ -152,11 +206,19 @@ function idbStore(db: IDBPDatabase<YuhdDb>): ProfileStore {
   };
 }
 
-/** Builds version 1's stores; a later version adds its own step after this one, for databases already at 1. */
-export function upgradeYuhdDb(database: IDBPDatabase<YuhdDb>, oldVersion: number): void {
+/** Builds each version's stores in turn, up to the version opened, so a database gains only what it lacks. */
+export function upgradeYuhdDb(
+  database: IDBPDatabase<YuhdDb>,
+  oldVersion: number,
+  newVersion: number | null = DB_VERSION,
+): void {
+  const target = newVersion ?? DB_VERSION;
   if (oldVersion < 1) {
     database.createObjectStore('profiles', { keyPath: 'id' });
     database.createObjectStore('settings');
+  }
+  if (oldVersion < 2 && target >= 2) {
+    database.createObjectStore('readings', { keyPath: 'id' }).createIndex('profile', 'profileId');
   }
 }
 
@@ -164,7 +226,7 @@ export function upgradeYuhdDb(database: IDBPDatabase<YuhdDb>, oldVersion: number
 export async function openProfileStore(): Promise<ProfileStore> {
   try {
     const db = await openDB<YuhdDb>(DB_NAME, DB_VERSION, {
-      upgrade: (database, oldVersion) => upgradeYuhdDb(database, oldVersion),
+      upgrade: (database, oldVersion, newVersion) => upgradeYuhdDb(database, oldVersion, newVersion),
       blocking() {
         db.close();
       },

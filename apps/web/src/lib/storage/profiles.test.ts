@@ -4,6 +4,7 @@ import { openDB } from 'idb';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BirthDetails, Resolved } from '../birth/resolve.ts';
 import { EXACT, profileOf } from '../chart/testing.ts';
+import { readingOf } from '../reading/testing.ts';
 import {
   DB_NAME,
   displayName,
@@ -155,6 +156,84 @@ describe.each([
     await expect(store.put(unclonable)).rejects.toThrow();
   });
 
+  it("keeps a profile's readings newest first, apart from other profiles' readings", async () => {
+    // #given two profiles' readings, kept out of order
+    const store = await open();
+    const older = readingOf({ profileId: 'a', createdAt: '2026-12-18T01:00:00.000Z' });
+    const newer = readingOf({ profileId: 'a', createdAt: '2026-12-18T02:00:00.000Z' });
+    await store.putReading(older);
+    await store.putReading(newer);
+    await store.putReading(readingOf({ profileId: 'b' }));
+    // #when the first profile's are read
+    const read = await store.readings('a');
+    // #then they come back newest first, and only theirs
+    expect(read.map((r) => r.id)).toEqual([newer.id, older.id]);
+  });
+
+  it('keeps only the newest five waiting prompts of a profile, and every kept reading', async () => {
+    // #given a kept reading and six waiting prompts, made an hour apart
+    const store = await open();
+    const kept = readingOf({ profileId: 'a', createdAt: '2026-12-18T00:00:00.000Z' });
+    await store.putReading(kept);
+    const waiting = [1, 2, 3, 4, 5, 6].map((hour) =>
+      readingOf({
+        profileId: 'a',
+        state: 'waiting',
+        keptAt: null,
+        text: '',
+        createdAt: `2026-12-18T0${hour}:00:00.000Z`,
+      }),
+    );
+    // #when they are kept one by one
+    for (const reading of waiting) await store.putReading(reading);
+    // #then the oldest waiting prompt is gone, and the kept reading stays
+    const ids = (await store.readings('a')).map((r) => r.id);
+    expect(ids).toEqual([
+      ...waiting
+        .slice(1)
+        .reverse()
+        .map((r) => r.id),
+      kept.id,
+    ]);
+  });
+
+  it('removes a reading', async () => {
+    // #given a kept reading
+    const store = await open();
+    const reading = readingOf({ profileId: 'a' });
+    await store.putReading(reading);
+    // #when it is removed
+    await store.removeReading(reading.id);
+    // #then the profile has none
+    expect(await store.readings('a')).toEqual([]);
+  });
+
+  it("removes a profile's readings with the profile, and no one else's", async () => {
+    // #given two profiles, each with a reading
+    const store = await open();
+    const mine = make('Me', '2026-12-18T01:00:00Z');
+    const theirs = make('Them', '2026-12-18T02:00:00Z');
+    await store.putMany([mine, theirs], [readingOf({ profileId: mine.id }), readingOf({ profileId: theirs.id })]);
+    // #when the first profile is removed
+    await store.remove(mine.id);
+    // #then its reading went with it, and the other's stays
+    expect([(await store.readings(mine.id)).length, (await store.readings(theirs.id)).length]).toEqual([0, 1]);
+  });
+
+  it('writes profiles and readings all or nothing', async () => {
+    // #given a profile and a reading without an id
+    const store = await open();
+    const profile = make('Me', '2026-12-18T01:00:00Z');
+    const broken = { ...readingOf({ profileId: profile.id }), id: undefined } as unknown as ReturnType<
+      typeof readingOf
+    >;
+    // #when they are written together
+    const writing = store.putMany([profile], [broken]);
+    // #then the write fails and keeps nothing
+    await expect(writing).rejects.toThrow();
+    expect(await store.list()).toEqual([]);
+  });
+
   it('keeps settings', async () => {
     const store = await open();
     expect(await store.setting('activeProfile')).toBeUndefined();
@@ -166,12 +245,28 @@ describe.each([
 });
 
 describe('the database upgrade', () => {
-  it('leaves the version 1 stores in place when a later version upgrades', async () => {
-    const first = await openDB<YuhdDb>(DB_NAME, 1, { upgrade: (db, oldVersion) => upgradeYuhdDb(db, oldVersion) });
-    first.close();
-    const later = await openDB<YuhdDb>(DB_NAME, 2, { upgrade: (db, oldVersion) => upgradeYuhdDb(db, oldVersion) });
-    expect([...later.objectStoreNames]).toEqual(['profiles', 'settings']);
+  const upgrade = { upgrade: upgradeYuhdDb };
+
+  it('adds the readings store to a version 1 database, keeping its stores', async () => {
+    // #given a database at version 1, as phase 3a left it
+    (await openDB<YuhdDb>(DB_NAME, 1, upgrade)).close();
+    // #when version 2 opens it
+    const later = await openDB<YuhdDb>(DB_NAME, 2, upgrade);
+    // #then it has all three stores
+    expect([...later.objectStoreNames]).toEqual(['profiles', 'readings', 'settings']);
     later.close();
+  });
+
+  it("keeps a version 1 database's profiles through the upgrade", async () => {
+    // #given a profile kept at version 1
+    const first = await openDB<YuhdDb>(DB_NAME, 1, upgrade);
+    const profile = make('Me', '2026-12-18T00:00:00Z');
+    await first.put('profiles', profile);
+    first.close();
+    // #when the store opens at the current version
+    const store = await openProfileStore();
+    // #then the profile is there, with no readings yet
+    expect([await store.get(profile.id), await store.readings(profile.id)]).toEqual([profile, []]);
   });
 });
 
