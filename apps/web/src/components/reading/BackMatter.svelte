@@ -35,7 +35,7 @@ async function ask(): Promise<void> {
 }
 </script>
 
-<div class="back">
+<div class="back-matter">
   {#if chapter}<p class="chapter">{chapter}</p>{/if}
   <p class="colophon">{colophon}</p>
   <div class="actions">
@@ -62,7 +62,8 @@ async function ask(): Promise<void> {
 </div>
 
 <style>
-  .back {
+  /* Never `.back`: the site's global `.back` underlines the home page's back button. */
+  .back-matter {
     max-width: 62ch;
   }
 

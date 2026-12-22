@@ -26,6 +26,17 @@ describe("a reading's last page", () => {
     expect(calls.print).toHaveBeenCalledTimes(1);
   });
 
+  it('sets its lines as plain words, never underlined as if they were links', async () => {
+    // #given the site's own `.back` rule, which underlines the home page's back button
+    await open();
+    const chapter = page.getByText(/^Its chapter still holds/).element();
+    // #then nothing around the chapter's line underlines it
+    const underlined = (node: Element | null): boolean =>
+      node !== null &&
+      (getComputedStyle(node).textDecorationLine.includes('underline') || underlined(node.parentElement));
+    expect(underlined(chapter)).toBe(false);
+  });
+
   it("copies the text, and says so plainly when the browser won't", async () => {
     await open({ copyText: async () => false });
     await page.getByRole('button', { name: 'Copy the text' }).click();
