@@ -309,6 +309,7 @@ function forgettable(source: ProfileStore): ProfileStore {
     readings: async (id) => (forgotten ? [] : source.readings(id)),
     putReading: (reading) => (forgotten ? skipped() : source.putReading(reading)),
     removeReading: (id) => (forgotten ? skipped() : source.removeReading(id)),
+    setReadingIds: async (id, ids) => (forgotten ? false : source.setReadingIds(id, ids)),
     setting: async (key) => (forgotten ? undefined : source.setting(key)),
     setSetting: (key, value) => (forgotten ? skipped() : source.setSetting(key, value)),
   };

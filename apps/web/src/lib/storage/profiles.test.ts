@@ -197,6 +197,29 @@ describe.each([
     ]);
   });
 
+  it("sets an imported reading's IDs once they are rebuilt", async () => {
+    // #given a reading imported with no IDs
+    const store = await open();
+    const reading = readingOf({ profileId: 'a', ids: null });
+    await store.putReading(reading);
+    // #when its rebuilt IDs arrive
+    const set = await store.setReadingIds(reading.id, ['hd:type:manifestor']);
+    // #then they are kept on it
+    expect([set, (await store.readings('a'))[0]?.ids]).toEqual([true, ['hd:type:manifestor']]);
+  });
+
+  it('leaves a reading deleted while its IDs were being rebuilt deleted', async () => {
+    // #given an imported reading, deleted before its rebuilt IDs arrive
+    const store = await open();
+    const reading = readingOf({ profileId: 'a', ids: null });
+    await store.putReading(reading);
+    await store.removeReading(reading.id);
+    // #when they arrive
+    const set = await store.setReadingIds(reading.id, ['hd:type:manifestor']);
+    // #then nothing comes back
+    expect([set, await store.readings('a')]).toEqual([false, []]);
+  });
+
   it('removes a reading', async () => {
     // #given a kept reading
     const store = await open();

@@ -32,6 +32,11 @@ export type ProfileStore = {
   /** Keeps a reading. A waiting one leaves only the profile's newest few waiting (WAITING_KEPT). */
   putReading(reading: ReadingRecord): Promise<void>;
   removeReading(id: string): Promise<void>;
+  /**
+   * Sets an imported reading's rebuilt IDs in one step, only while it is still kept and has none, so a reading deleted
+   * while they were worked out stays deleted. False when there was nothing to set.
+   */
+  setReadingIds(id: string, ids: readonly string[]): Promise<boolean>;
   setting<K extends keyof Settings>(key: K): Promise<Settings[K] | undefined>;
   setSetting<K extends keyof Settings>(key: K, value: Settings[K]): Promise<void>;
 };
@@ -155,6 +160,12 @@ export function memoryProfileStore(): ProfileStore {
     removeReading: async (id) => {
       readings.delete(id);
     },
+    setReadingIds: async (id, ids) => {
+      const kept = readings.get(id);
+      if (!kept || kept.ids !== null) return false;
+      readings.set(id, { ...kept, ids: [...ids] });
+      return true;
+    },
     setting: async (key) => structuredClone(settings.get(key)) as never,
     setSetting: async (key, value) => {
       settings.set(key, structuredClone(value));
@@ -199,6 +210,14 @@ function idbStore(db: IDBPDatabase<YuhdDb>): ProfileStore {
       await tx.done;
     },
     removeReading: (id) => db.delete('readings', id),
+    setReadingIds: async (id, ids) => {
+      const tx = db.transaction('readings', 'readwrite');
+      const kept = await tx.store.get(id);
+      const set = kept !== undefined && kept.ids === null;
+      if (kept && set) await tx.store.put({ ...kept, ids: [...ids] });
+      await tx.done;
+      return set;
+    },
     setting: async (key) => (await db.get('settings', key)) as never,
     setSetting: async (key, value) => {
       await db.put('settings', value, key);

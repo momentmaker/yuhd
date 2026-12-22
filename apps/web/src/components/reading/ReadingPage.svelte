@@ -235,8 +235,8 @@ async function rebuildImported(source: ProfileStore, profileId: string): Promise
   for (const reading of readings.filter((r) => r.state === 'kept' && r.ids === null)) {
     try {
       const ids = await rebuildIds(engine, reading);
-      if (ids && !forgotten) await source.putReading({ ...reading, ids });
-      else failed.add(reading.id);
+      // Set on the record as it is now: one deleted meanwhile, here or in another tab, stays deleted.
+      if (!ids || forgotten || !(await source.setReadingIds(reading.id, ids))) failed.add(reading.id);
     } catch (error) {
       console.warn('yuhd: an imported reading could not be checked', error);
       failed.add(reading.id);
