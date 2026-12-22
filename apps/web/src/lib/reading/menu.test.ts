@@ -109,6 +109,8 @@ describe('requestProblem', () => {
 
   it('refuses a question over 500 characters, counted without the spaces around it', () => {
     expect(requestProblem(request({ question: `  ${'a'.repeat(500)}  ` }))).toBeNull();
-    expect(requestProblem(request({ question: 'a'.repeat(501) }))).toBe('Keep your question under 500 characters.');
+    expect(requestProblem(request({ question: 'a'.repeat(501) }))).toBe(
+      'Keep your question to 500 characters or fewer.',
+    );
   });
 });

@@ -232,7 +232,8 @@ export function requestProblem(request: ReadingRequest): string | null {
   if (request.ticks.length > MAX_TICKS) return `Choose at most ${MAX_TICKS}.`;
   if (new Set(request.ticks).size !== request.ticks.length) return 'Each one can be chosen once.';
   if (request.ticks.some((id) => !allowed.has(id))) return "That choice isn't on this menu.";
-  if (request.question.trim().length > QUESTION_MAX) return `Keep your question under ${QUESTION_MAX} characters.`;
+  if (request.question.trim().length > QUESTION_MAX)
+    return `Keep your question to ${QUESTION_MAX} characters or fewer.`;
   if (!Object.hasOwn(VOICES, request.voice)) return 'Choose a voice.';
   return null;
 }
