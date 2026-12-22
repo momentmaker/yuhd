@@ -1,0 +1,17 @@
+---
+import ReadingPage from '../components/reading/ReadingPage.svelte';
+import SiteFooter from '../components/SiteFooter.astro';
+import Base from '../layouts/Base.astro';
+---
+
+<Base
+  title="Your reading · yuhd"
+  description="A reading of your birth moment through Human Design, Jyotish and BaZi, made in the chat app you choose and checked in this browser."
+  path="/reading"
+  noindex
+>
+  <div class="island">
+    <ReadingPage client:only="svelte" />
+  </div>
+  <SiteFooter />
+</Base>

@@ -1,0 +1,221 @@
+import '../../styles/global.css';
+import { EngineError } from '@yuhd/engine/worker';
+import { describe, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import {
+  EXACT,
+  EXACT_DETAILS,
+  type FakeEngine,
+  fakeEngine,
+  NOW,
+  profileOf,
+  storeWith,
+  TIMING,
+  WINDOW,
+} from '../../lib/chart/testing';
+import { readingIds } from '../../lib/reading/citations';
+import type { ReadingRecord } from '../../lib/reading/record';
+import { readingOf } from '../../lib/reading/testing';
+import { announce } from '../../lib/storage/device';
+import type { Profile, ProfileStore } from '../../lib/storage/profiles';
+import ReadingPage from './ReadingPage.svelte';
+
+const IDS = readingIds(EXACT, TIMING);
+
+async function openPage(
+  profile: Profile,
+  options: { readings?: ReadingRecord[]; engine?: FakeEngine; store?: ProfileStore; hash?: string } = {},
+) {
+  const store = options.store ?? (await storeWith([profile]));
+  for (const reading of options.readings ?? []) await store.putReading(reading);
+  const engine = options.engine ?? fakeEngine();
+  const copied: string[] = [];
+  const printPage = vi.fn();
+  const navigate = vi.fn();
+  await render(ReadingPage, {
+    openStore: async () => store,
+    engine,
+    engineVersion: EXACT.engine.version,
+    now: () => NOW,
+    still: true,
+    hash: () => options.hash ?? `#${profile.id}`,
+    afterLoad: async () => {},
+    copyText: async (text: string) => {
+      copied.push(text);
+    },
+    printPage,
+    navigate,
+    timeZone: 'UTC',
+  });
+  return { store, engine, copied, printPage, navigate };
+}
+
+const kept = (profile: Profile, title: string, createdAt: string) =>
+  readingOf({
+    profileId: profile.id,
+    createdAt,
+    keptAt: createdAt,
+    text: `# ${title}\n\n## The core\n\nYou begin things ⟦hd:type:manifestor⟧.`,
+    ids: IDS,
+  });
+const menuHeading = () => page.getByRole('heading', { level: 1, name: 'A new reading' });
+const copyButton = () => page.getByRole('button', { name: 'Copy prompt' });
+
+describe('the reading page', () => {
+  it('opens on the menu for a profile with no reading, and keeps a copied prompt waiting for its reading', async () => {
+    // #given a profile with no reading
+    const profile = profileOf(EXACT);
+    const { store, copied } = await openPage(profile);
+    await expect.element(menuHeading()).toBeVisible();
+    // #when a question is chosen and the prompt copied, once the charts are worked out
+    await page.getByRole('button', { name: /^Your gifts/ }).click();
+    await expect.element(copyButton()).toBeEnabled();
+    await copyButton().click();
+    // #then the prompt is on the clipboard and waits on the device for its reading
+    await expect.element(page.getByText(/^Copied\. Paste it into a chat/)).toBeVisible();
+    const [waiting] = await store.readings(profile.id);
+    expect([
+      copied[0]?.startsWith('# A reading of one birth moment'),
+      waiting?.state,
+      waiting?.request?.ticks,
+      waiting?.prompt,
+    ]).toEqual([true, 'waiting', ['gifts'], copied[0]]);
+  });
+
+  it('opens on the latest kept reading, and opens an earlier one from the contents', async () => {
+    const profile = profileOf(EXACT);
+    await openPage(profile, {
+      readings: [
+        kept(profile, 'The older one', '2026-11-02T10:00:00.000Z'),
+        kept(profile, 'The newer one', '2026-12-10T10:00:00.000Z'),
+      ],
+    });
+    await expect.element(page.getByRole('heading', { level: 1, name: 'The newer one' })).toBeVisible();
+    await page.getByRole('button', { name: /^December 18, 2026/ }).click();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'The older one' })).toBeVisible();
+  });
+
+  it('opens on the menu when a copied prompt is newer than the latest reading: the visitor is back to paste it', async () => {
+    const profile = profileOf(EXACT);
+    const waiting = readingOf({
+      profileId: profile.id,
+      state: 'waiting',
+      keptAt: null,
+      text: '',
+      createdAt: '2026-12-18T09:00:00.000Z',
+    });
+    await openPage(profile, { readings: [kept(profile, 'The older one', '2026-11-02T10:00:00.000Z'), waiting] });
+    await expect.element(menuHeading()).toBeVisible();
+  });
+
+  it('keeps a pasted reading as the answer to its prompt, then opens it with a note about keeping a copy', async () => {
+    // #given a prompt waiting for its reading
+    const profile = profileOf(EXACT);
+    const waiting = readingOf({
+      profileId: profile.id,
+      state: 'waiting',
+      keptAt: null,
+      text: '',
+      ids: IDS,
+      createdAt: '2026-12-18T09:00:00.000Z',
+    });
+    const { store } = await openPage(profile, { readings: [waiting] });
+    // #when its reading is pasted, checked and kept
+    await page
+      .getByRole('textbox', { name: 'The reading, pasted' })
+      .fill('# For you\n\n## The core\n\nYou begin ⟦hd:type:manifestor⟧.');
+    await page.getByRole('button', { name: 'Check it' }).click();
+    await page.getByRole('button', { name: 'Keep it' }).click();
+    // #then it opens as a book, says how to keep a copy, and is the waiting prompt's record, kept
+    await expect.element(page.getByRole('heading', { level: 1, name: 'For you' })).toBeVisible();
+    await expect.element(page.getByText(/^Kept on this device\./)).toBeVisible();
+    const [record] = await store.readings(profile.id);
+    expect([record?.id, record?.state]).toEqual([waiting.id, 'kept']);
+  });
+
+  it('links a note to the chart, with its placement lit', async () => {
+    const profile = profileOf(EXACT);
+    await openPage(profile, { readings: [kept(profile, 'For you', '2026-12-10T10:00:00.000Z')] });
+    await expect.element(page.getByRole('heading', { level: 1, name: 'For you' })).toBeVisible();
+    // The reading's own prompt names no facts, so the note reads them from the chart as it is now.
+    await page.getByRole('button', { name: /^Human Design: Type: Manifestor/ }).click();
+    await expect
+      .element(page.getByRole('link', { name: 'See it on the chart' }))
+      .toHaveAttribute('href', `/chart#${profile.id}/hd:type:manifestor`);
+  });
+
+  it('speaks to a parent when the profile is a child', async () => {
+    await openPage(profileOf(EXACT, { details: { ...EXACT_DETAILS, date: '2017-03-01' } }));
+    await expect.element(page.getByText(/understanding your child, who is 9\./)).toBeVisible();
+  });
+
+  it('says a rough birth time leaves out what depends on it', async () => {
+    await openPage(profileOf(WINDOW));
+    await expect.element(page.getByText(/^Your birth time is known only roughly/)).toBeVisible();
+  });
+
+  it('deletes a reading after asking, then opens the menu', async () => {
+    // #given one kept reading
+    const profile = profileOf(EXACT);
+    const { store } = await openPage(profile, { readings: [kept(profile, 'For you', '2026-12-10T10:00:00.000Z')] });
+    // #when it is deleted from its last page
+    await page.getByRole('button', { name: 'Then and now' }).click();
+    await page.getByRole('button', { name: 'Delete this reading' }).click();
+    await page.getByRole('button', { name: 'Yes, delete this reading' }).click();
+    // #then it is gone, and the menu leads
+    await expect.element(menuHeading()).toBeVisible();
+    expect(await store.readings(profile.id)).toEqual([]);
+  });
+
+  it('prints the keepsake from the last page', async () => {
+    const profile = profileOf(EXACT);
+    const { printPage } = await openPage(profile, { readings: [kept(profile, 'For you', '2026-12-10T10:00:00.000Z')] });
+    await page.getByRole('button', { name: 'Then and now' }).click();
+    await page.getByRole('button', { name: 'Print the keepsake' }).click();
+    expect(printPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when there is no profile to read', async () => {
+    const profile = profileOf(EXACT);
+    await openPage(profile, { hash: '#00000000-0000-4000-8000-0000000000ff' });
+    await expect.element(page.getByRole('heading', { name: "There's no profile here to read." })).toBeVisible();
+  });
+
+  it("rebuilds an imported reading's IDs on this device", async () => {
+    // #given a reading imported from a file, with no IDs yet
+    const profile = profileOf(EXACT);
+    const imported = { ...kept(profile, 'From a file', '2026-12-10T10:00:00.000Z'), ids: null };
+    const { store } = await openPage(profile, { readings: [imported] });
+    // #when the page opens
+    // #then its IDs are rebuilt and kept
+    await expect.poll(async () => (await store.readings(profile.id))[0]?.ids?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it('lists a reading another tab keeps', async () => {
+    const profile = profileOf(EXACT);
+    const { store } = await openPage(profile);
+    await expect.element(menuHeading()).toBeVisible();
+    await store.putReading(kept(profile, 'From the other tab', '2026-12-10T10:00:00.000Z'));
+    announce({ type: 'profiles-changed' });
+    await expect.element(page.getByRole('button', { name: /^December 18, 2026/ })).toBeVisible();
+  });
+
+  it('goes home when another tab forgets everything', async () => {
+    const { navigate } = await openPage(profileOf(EXACT));
+    await expect.element(menuHeading()).toBeVisible();
+    announce({ type: 'forgotten' });
+    await expect.poll(() => navigate.mock.calls).toEqual([['/#forgotten']]);
+  });
+
+  it("says when the charts can't be worked out, and tries again", async () => {
+    // #given an engine that fails to start once
+    const engine = fakeEngine();
+    engine.failNext(new EngineError('wasm-load-failed', 'blocked'));
+    await openPage(profileOf(EXACT, { envelope: null }), { engine });
+    // #then the page says so, and a retry works the charts out
+    await expect.element(page.getByText(/couldn't start the chart engine/)).toBeVisible();
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect.element(copyButton()).toBeEnabled();
+  });
+});

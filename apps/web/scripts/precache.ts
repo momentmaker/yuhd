@@ -2,6 +2,7 @@ const PAGES: Readonly<Record<string, string>> = {
   'index.html': '/',
   'profiles.html': '/profiles',
   'chart.html': '/chart',
+  'reading.html': '/reading',
   '404.html': '/404',
 };
 

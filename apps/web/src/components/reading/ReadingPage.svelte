@@ -1,0 +1,582 @@
+<script lang="ts">
+import type { ChartEnvelope, TimingReport } from '@yuhd/engine';
+import { ENGINE_VERSION } from '@yuhd/engine/version';
+import { onMount } from 'svelte';
+import { chartTarget, litHref } from '../../lib/chart/chart-link';
+import { openChart, timingNow } from '../../lib/chart/chart-session';
+import { birthDate } from '../../lib/chart/header-text';
+import { engineFailureMessage } from '../../lib/engine/engine-messages';
+import { type EngineHandle, engineHandle } from '../../lib/engine/engine-store';
+import { MARK_PATHS, MARK_SUN, MARK_VIEW_BOX } from '../../lib/mark';
+import { bookOf, pageTitles } from '../../lib/reading/book';
+import { checkCitations, countCitations, readingIds } from '../../lib/reading/citations';
+import { parseReading } from '../../lib/reading/markdown';
+import { ageOn, CHILD_UNDER, localDate, type ReadingRequest, VOICES } from '../../lib/reading/menu';
+import { type Place, type PromptFact, placeNow, promptFacts } from '../../lib/reading/notes';
+import { buildPrompt } from '../../lib/reading/prompt';
+import { rebuildIds } from '../../lib/reading/rebuild';
+import type { ReadingRecord } from '../../lib/reading/record';
+import {
+  answeredRecord,
+  type CheckedPaste,
+  checkPaste,
+  type PromptMade,
+  pastedRecord,
+  readingLine,
+  waitingRecord,
+} from '../../lib/reading/session';
+import { chapterLine, colophonLine } from '../../lib/reading/then-and-now';
+import { announce, onProfilesChange } from '../../lib/storage/device';
+import { displayName, openProfileStore, type Profile, type ProfileStore } from '../../lib/storage/profiles';
+import EngineFailure from '../chart/EngineFailure.svelte';
+import BackMatter from './BackMatter.svelte';
+import Contents from './Contents.svelte';
+import Keepsake from './Keepsake.svelte';
+import Menu from './Menu.svelte';
+import PasteBack from './PasteBack.svelte';
+import ReadingBook from './ReadingBook.svelte';
+
+/**
+ * `/reading#<profile-id>` (spec §3): a profile's readings as a book, a new reading's menu and copy path, and paste-back.
+ * The latest kept reading leads; before there is one, or when a copied prompt still waits for its reading, the menu
+ * does. Everything is kept on the device; nothing is sent anywhere.
+ */
+type Props = {
+  openStore?: () => Promise<ProfileStore>;
+  engine?: EngineHandle;
+  engineVersion?: string;
+  now?: () => Date;
+  still?: boolean;
+  hash?: () => string;
+  afterLoad?: () => Promise<void>;
+  copyText?: (text: string) => Promise<void>;
+  printPage?: () => void;
+  navigate?: (url: string) => void;
+  /** The visitor's time zone: the prompt's dates and today are theirs. */
+  timeZone?: string;
+};
+
+/** The engine's downloads start after the page has loaded, so they never compete with its first paint. */
+function whenLoaded(): Promise<void> {
+  if (document.readyState === 'complete') return Promise.resolve();
+  return new Promise((resolve) => addEventListener('load', () => resolve(), { once: true }));
+}
+
+function prefersStill(): boolean {
+  return new URLSearchParams(location.search).has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+let {
+  openStore = openProfileStore,
+  engine = engineHandle(),
+  engineVersion = ENGINE_VERSION,
+  now = () => new Date(),
+  still = prefersStill(),
+  hash = () => location.hash,
+  afterLoad = whenLoaded,
+  copyText = (text: string) => navigator.clipboard.writeText(text),
+  printPage = () => print(),
+  navigate = (url: string) => location.assign(url),
+  timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
+}: Props = $props();
+
+const KEPT_NOTE =
+  "Kept on this device. This browser may clear what this site keeps if you don't visit for a while (Safari does after 7 days), so print the keepsake or export your profile to keep a copy.";
+const STOPPED = 'The chart engine stopped before it worked out your charts. Try again.';
+
+type Status = 'loading' | 'unreadable' | 'missing' | 'computing' | 'ready' | 'failed';
+let store = $state.raw<ProfileStore | null>(null);
+let profile = $state.raw<Profile | null>(null);
+let envelope = $state.raw<ChartEnvelope | null>(null);
+let timing = $state.raw<TimingReport | null>(null);
+let status = $state<Status>('loading');
+let failure = $state('');
+let trouble = $state('');
+let readings = $state.raw<ReadingRecord[]>([]);
+let openId = $state<string | null>(null);
+let page = $state(0);
+let visited = $state.raw<ReadonlySet<number>>(new Set([0]));
+let pasted = $state(false);
+let notice = $state<string | null>(null);
+let unchecked = $state.raw<ReadonlySet<string>>(new Set());
+let book = $state<ReturnType<typeof ReadingBook> | null>(null);
+let forgotten = false;
+
+const today = $derived(localDate(now(), timeZone));
+const age = $derived(profile ? ageOn(profile.details.date, today) : 0);
+const child = $derived(age < CHILD_UNDER);
+const ready = $derived(status === 'ready' && envelope !== null && timing !== null);
+const here = $derived<ReadonlySet<string>>(envelope && timing ? new Set(readingIds(envelope, timing)) : new Set());
+const kept = $derived(readings.filter((r) => r.state === 'kept'));
+const waiting = $derived(readings.filter((r) => r.state === 'waiting'));
+const open = $derived(kept.find((r) => r.id === openId) ?? null);
+/** The chart's facts as a prompt states them, for a reading pasted with no prompt of its own. */
+const chartPrompt = $derived(
+  envelope && timing && profile
+    ? buildPrompt({
+        envelope,
+        timing,
+        request: { ticks: [], voice: 'gentle', question: '', child },
+        age,
+        today,
+        timeZone,
+        conventions: profile.conventions,
+        returning: false,
+      })
+    : '',
+);
+const openIds = $derived(open?.ids ? new Set(open.ids) : null);
+const openBook = $derived(open ? bookOf(parseReading(open.text, openIds ?? new Set())) : null);
+/** The facts behind a reading's tags: as its own prompt gave them, and as the chart gives them now for any it lacks. */
+function factsFor(prompt: string | null): ReadonlyMap<string, readonly PromptFact[]> {
+  return new Map([...promptFacts(chartPrompt), ...promptFacts(prompt ?? '')]);
+}
+const openFacts = $derived(open ? factsFor(open.prompt) : new Map());
+const name = $derived(profile ? displayName(profile) : '');
+const keptOn = (record: ReadingRecord): string =>
+  birthDate(localDate(new Date(record.keptAt ?? record.createdAt), timeZone));
+
+function place(id: string): Place {
+  return ready ? placeNow(id, here) : 'link';
+}
+
+function href(id: string): string {
+  return litHref(profile?.id ?? '', id);
+}
+
+function subFor(record: ReadingRecord): string {
+  const voice = record.request ? `${VOICES[record.request.voice].label.toLowerCase()} ` : '';
+  return `A ${voice}reading of ${name}'s birth moment, kept ${keptOn(record)}.`;
+}
+
+function openReading(id: string, note: string | null = null): void {
+  openId = id;
+  page = 0;
+  visited = new Set([0]);
+  notice = note;
+}
+
+/** The latest kept reading leads, unless a copied prompt is newer: then the visitor is back to paste its reading. */
+function startView(list: readonly ReadingRecord[]): void {
+  const latest = list.find((r) => r.state === 'kept');
+  if (!latest || list[0]?.state === 'waiting') openId = null;
+  else openReading(latest.id);
+}
+
+async function activeProfile(source: ProfileStore): Promise<Profile | null> {
+  const id = await source.setting('activeProfile');
+  return id ? ((await source.get(id)) ?? null) : null;
+}
+
+async function load(): Promise<void> {
+  status = 'loading';
+  let source: ProfileStore;
+  let found: Profile | null;
+  let list: ReadingRecord[] = [];
+  try {
+    source = store ?? (await openStore());
+    store = source;
+    const target = chartTarget(hash());
+    found = target.kind === 'profile' ? ((await source.get(target.id)) ?? null) : await activeProfile(source);
+    if (found) list = await source.readings(found.id);
+  } catch (error) {
+    console.error('yuhd: the profiles on this device could not be read', error);
+    status = 'unreadable';
+    return;
+  }
+  profile = found;
+  readings = list;
+  if (!found) {
+    status = 'missing';
+    return;
+  }
+  startView(list);
+  await compute(found, source);
+}
+
+async function compute(found: Profile, source: ProfileStore): Promise<void> {
+  status = 'computing';
+  failure = '';
+  try {
+    await afterLoad();
+    const opened = await openChart(found, { engine, store: source, engineVersion });
+    if (!opened) {
+      failure = STOPPED;
+      status = 'failed';
+      return;
+    }
+    const year = await timingNow(engine, opened.profile.envelope, now());
+    if (!year) {
+      failure = STOPPED;
+      status = 'failed';
+      return;
+    }
+    profile = opened.profile;
+    envelope = opened.profile.envelope;
+    timing = year;
+    status = 'ready';
+    void rebuildImported(source, found.id);
+  } catch (error) {
+    failure = engineFailureMessage(error);
+    status = 'failed';
+  }
+}
+
+function retry(): void {
+  engine.reset();
+  if (profile && store) void compute(profile, store);
+}
+
+/** Readings imported from a file come with no IDs: rebuild each from its own chart and moment (spec §6.2). */
+async function rebuildImported(source: ProfileStore, profileId: string): Promise<void> {
+  const failed = new Set(unchecked);
+  for (const reading of readings.filter((r) => r.state === 'kept' && r.ids === null)) {
+    try {
+      const ids = await rebuildIds(engine, reading);
+      if (ids && !forgotten) await source.putReading({ ...reading, ids });
+      else failed.add(reading.id);
+    } catch (error) {
+      console.warn('yuhd: an imported reading could not be checked', error);
+      failed.add(reading.id);
+    }
+  }
+  unchecked = failed;
+  if (!forgotten) readings = await source.readings(profileId);
+}
+
+/** Keeps a record, tells other tabs, and reads the profile's readings back. */
+async function save(record: ReadingRecord): Promise<void> {
+  if (forgotten || !store || !profile) return;
+  try {
+    await store.putReading(record);
+    announce({ type: 'profiles-changed' });
+    readings = await store.readings(profile.id);
+  } catch (error) {
+    console.error('yuhd: a reading could not be kept', error);
+    trouble = "This browser didn't let the page keep it, so it lasts only until you close this page.";
+    readings = [record, ...readings.filter((r) => r.id !== record.id)];
+  }
+}
+
+function made(): PromptMade | null {
+  if (!profile || !envelope || !timing) return null;
+  return { profile, envelope, timing, ids: [...here], today, now: now() };
+}
+
+async function copy(request: ReadingRequest): Promise<{ copied: boolean; prompt: string }> {
+  const from = made();
+  if (!from || !profile) return { copied: false, prompt: '' };
+  const prompt = buildPrompt({
+    envelope: from.envelope,
+    timing: from.timing,
+    request,
+    age,
+    today,
+    timeZone,
+    conventions: profile.conventions,
+    returning: kept.length > 0,
+  });
+  let copied = true;
+  try {
+    await copyText(prompt);
+  } catch {
+    copied = false;
+  }
+  await save(waitingRecord(from, request, prompt));
+  return { copied, prompt };
+}
+
+function checkFor(text: string, answering: ReadingRecord | null): CheckedPaste {
+  const ids = answering?.ids ? new Set(answering.ids) : ready ? here : null;
+  if (!ids) return { ok: false, problem: 'Working out your charts first. Try again in a moment.' };
+  const result = checkPaste(text, ids);
+  if (!result.ok) return result;
+  return { ...result, blocks: parseReading(text, ids), facts: factsFor(answering?.prompt ?? null) };
+}
+
+/** Keeps a checked paste: as the answer to its prompt, or against today's charts when it answers none. */
+async function keep(text: string, answering: ReadingRecord | null): Promise<void> {
+  const from = made();
+  const record = answering ? answeredRecord(answering, text, now()) : from ? pastedRecord(text, from) : null;
+  if (!record) return;
+  await save(record);
+  openReading(record.id, KEPT_NOTE);
+}
+
+async function remove(record: ReadingRecord): Promise<void> {
+  if (forgotten || !store || !profile) return;
+  try {
+    await store.removeReading(record.id);
+    announce({ type: 'profiles-changed' });
+    readings = await store.readings(profile.id);
+  } catch (error) {
+    console.error('yuhd: a reading could not be deleted', error);
+    trouble = "This browser didn't let the page delete it. Try again.";
+    return;
+  }
+  startView(readings);
+}
+
+async function copyOpen(): Promise<boolean> {
+  if (!open) return false;
+  try {
+    await copyText(open.text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Another tab kept or deleted a reading, or changed a profile: read this profile's readings again. */
+async function refresh(): Promise<void> {
+  if (!store || !profile) return;
+  const list = await store.readings(profile.id);
+  readings = list;
+  if (openId && !list.some((r) => r.id === openId && r.state === 'kept')) startView(list);
+}
+
+$effect(() => {
+  const at = page;
+  if (!visited.has(at)) visited = new Set([...visited, at]);
+});
+
+onMount(() => {
+  const stop = onProfilesChange((change) => {
+    if (forgotten) return;
+    if (change.type === 'profiles-changed') {
+      void refresh();
+      return;
+    }
+    // Forgetting everything is a promise: this tab goes home, and never writes a reading it held back.
+    forgotten = true;
+    navigate('/#forgotten');
+  });
+  void load();
+  return stop;
+});
+</script>
+
+{#snippet back()}
+  {#if open}
+    <BackMatter
+      chapter={envelope ? chapterLine(envelope, open.asOfUtc, now().toISOString(), timeZone) : null}
+      colophon={colophonLine(open, open.ids ? countCitations(checkCitations(open.text, new Set(open.ids))) : null)}
+      prompt={open.prompt}
+      onprint={printPage}
+      copyText={copyOpen}
+      ondelete={() => remove(open)}
+    />
+  {/if}
+{/snippet}
+
+<a class="skip" href="#reading-page">Skip to the page</a>
+<div class="reading-screen">
+  <header class="head">
+    <a class="brand" href="/" aria-label="yuhd, home">
+      <svg viewBox={MARK_VIEW_BOX} fill="none" aria-hidden="true">
+        <g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+          <path d={MARK_PATHS.loop}></path>
+          <path d={MARK_PATHS.meridian}></path>
+        </g>
+        <circle cx={MARK_SUN.cx} cy={MARK_SUN.cy} r="6.5" fill="var(--ember)"></circle>
+      </svg>yuhd
+    </a>
+    <p class="running">{name}{name ? ' · ' : ''}{open ? (openBook?.title ?? 'Your reading') : 'a new reading'}</p>
+    <nav aria-label="Site">
+      {#if profile}<a class="quiet" href={`/chart#${profile.id}`}>Your chart</a>{/if}
+      <a class="quiet" href="/profiles">Your profiles</a>
+    </nav>
+  </header>
+
+  {#if status === 'loading'}
+    <p class="working" role="status">Opening your readings…</p>
+  {:else if status === 'unreadable' || status === 'missing'}
+    <main class="missing" id="reading-page">
+      <h1>{status === 'missing' ? "There's no profile here to read." : "This browser didn't let the page read your profiles."}</h1>
+      <p>
+        {#if status === 'missing'}
+          Enter your birth details on <a class="quiet" href="/">the home page</a>, or open one from
+          <a class="quiet" href="/profiles">your profiles</a>.
+        {:else}
+          Try again in a regular window, or allow this site to keep data.
+        {/if}
+      </p>
+    </main>
+  {:else}
+    <div class="book">
+      <Contents
+        pages={openBook ? pageTitles(openBook.pages) : []}
+        current={page}
+        {visited}
+        earlier={kept.filter((r) => r.id !== open?.id).map((r) => ({ id: r.id, ...readingLine(r) }))}
+        onMenu={!open}
+        onturn={(to) => void book?.turn(to)}
+        onopen={(id) => openReading(id)}
+        onnew={() => (openId = null)}
+      />
+      <main class="page" id="reading-page" tabindex="-1">
+        {#if status === 'failed'}
+          <EngineFailure title="Your charts couldn't be worked out." message={failure} keeps={store?.persistent ?? true} onretry={retry} />
+        {/if}
+        {#if trouble}<p class="trouble" role="alert">{trouble}</p>{/if}
+        {#if open && openBook}
+          {#key open.id}
+            <ReadingBook
+              bind:this={book}
+              bind:page
+              title={openBook.title ?? 'Your reading'}
+              sub={subFor(open)}
+              notice={open.ids === null && !unchecked.has(open.id) ? "Checking this reading's tags on this device…" : notice}
+              pages={openBook.pages}
+              last={back}
+              facts={openFacts}
+              {place}
+              {href}
+              unchecked={open.ids === null}
+              {still}
+            />
+          {/key}
+        {:else}
+          <Menu {child} {age} rough={profile ? !profile.input.time.known : false} returning={kept.length > 0} {ready} quiet={pasted} oncopy={copy} />
+          <PasteBack {waiting} check={checkFor} {place} {href} onkeep={keep} onchecked={(waits) => (pasted = waits)} />
+        {/if}
+      </main>
+    </div>
+  {/if}
+</div>
+
+{#if open && openBook && profile}
+  <Keepsake
+    title={openBook.title ?? 'Your reading'}
+    cover={`A reading of ${name}'s birth moment, ${birthDate(profile.details.date)} in ${profile.details.place.label}`}
+    kept={`Kept ${keptOn(open)}`}
+    pages={openBook.pages}
+    facts={openFacts}
+    colophon={colophonLine(open, open.ids ? countCitations(checkCitations(open.text, new Set(open.ids))) : null)}
+  />
+{/if}
+
+<style>
+  .skip {
+    position: absolute;
+    left: -9999px;
+  }
+
+  .skip:focus {
+    top: 24px;
+    left: var(--gutter);
+    z-index: 9;
+    color: var(--ink);
+  }
+
+  .head {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    gap: 24px;
+    align-items: baseline;
+    padding: 30px var(--gutter) 0;
+  }
+
+  .brand {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 24px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .brand svg {
+    width: 24px;
+    height: 28px;
+  }
+
+  .running {
+    flex: 1;
+    margin: 0;
+    font-size: 16px;
+    font-style: italic;
+    text-align: center;
+    color: var(--ink-3);
+  }
+
+  nav {
+    display: flex;
+    gap: 26px;
+    font-size: 17px;
+    color: var(--ink-2);
+  }
+
+  .quiet {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--ink-4);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+  }
+
+  .quiet:hover {
+    text-decoration-color: var(--arc);
+  }
+
+  .working,
+  .missing {
+    padding: 96px var(--gutter);
+  }
+
+  .working {
+    font-style: italic;
+    color: var(--ink-3);
+  }
+
+  .missing h1 {
+    margin: 0 0 16px;
+    font-size: clamp(32px, 3.4vw, 48px);
+    font-weight: 300;
+  }
+
+  .missing p {
+    max-width: 56ch;
+    color: var(--ink-2);
+  }
+
+  .book {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 660px);
+    column-gap: 92px;
+    justify-content: center;
+    padding: 64px var(--gutter) 96px;
+  }
+
+  .page {
+    min-width: 0;
+    outline: none;
+  }
+
+  .trouble {
+    margin: 0 0 24px;
+    font-style: italic;
+    color: var(--error);
+  }
+
+  @media (max-width: 859.98px) {
+    .running {
+      display: none;
+    }
+
+    .head {
+      justify-content: space-between;
+    }
+
+    nav {
+      gap: 18px;
+      font-size: 16px;
+    }
+
+    .book {
+      display: block;
+      padding: 28px var(--gutter) 72px;
+    }
+  }
+</style>
