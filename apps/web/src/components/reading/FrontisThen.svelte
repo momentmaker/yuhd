@@ -32,24 +32,28 @@ const rings = $derived([
     caption: narrow ? 'the day it was written' : 'the sky the day it was written',
   },
 ]);
+/** A sky still being worked out, or one that couldn't be, draws no ring: an empty ring would say nothing true. */
+const shown = $derived(rings.filter((ring) => ring.sky !== null));
 </script>
 
-<figure class="then" aria-hidden="true" bind:clientWidth={width}>
-  <svg {width} height="172" viewBox={`0 0 ${width} 172`}>
-    {#each rings as ring (ring.key)}
-      <g data-ring={ring.key}>
-        <circle class="ring" cx={ring.x} cy="76" {r}></circle>
-        {#each skyRing(ring.sky, lit, { x: ring.x, y: 76, r }, ring) as body (body.body)}
-          <circle class="body" class:lit={body.lit} cx={body.x} cy={body.y} r={body.lit ? 3.6 : 2}></circle>
-          {#if body.name}
-            <text class="name" x={body.name.x} y={body.name.y} text-anchor={body.name.anchor}>{body.name.text}</text>
-          {/if}
-        {/each}
-        <text class="caption" x={ring.x} y="168">{ring.caption}</text>
-      </g>
-    {/each}
-  </svg>
-</figure>
+{#if shown.length > 0}
+  <figure class="then" aria-hidden="true" bind:clientWidth={width}>
+    <svg {width} height="172" viewBox={`0 0 ${width} 172`}>
+      {#each shown as ring (ring.key)}
+        <g data-ring={ring.key}>
+          <circle class="ring" cx={ring.x} cy="76" {r}></circle>
+          {#each skyRing(ring.sky, lit, { x: ring.x, y: 76, r }, ring) as body (body.body)}
+            <circle class="body" class:lit={body.lit} cx={body.x} cy={body.y} r={body.lit ? 3.6 : 2}></circle>
+            {#if body.name}
+              <text class="name" x={body.name.x} y={body.name.y} text-anchor={body.name.anchor}>{body.name.text}</text>
+            {/if}
+          {/each}
+          <text class="caption" x={ring.x} y="168">{ring.caption}</text>
+        </g>
+      {/each}
+    </svg>
+  </figure>
+{/if}
 
 <style>
   .then {

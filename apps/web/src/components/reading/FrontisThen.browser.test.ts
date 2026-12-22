@@ -15,8 +15,13 @@ describe('then and now', () => {
     expect([...container.querySelectorAll('text.name')].map((t) => t.textContent)).toEqual(['Jupiter', 'Jupiter']);
   });
 
-  it("leaves the second ring empty until that day's sky has been worked out", async () => {
-    const { container } = await render(FrontisThen, { birth: BIRTH, day: null, lit: ['jupiter'] });
-    expect([bodies(container, 'birth'), bodies(container, 'day')]).toEqual([2, 0]);
+  it("draws the birth's ring alone until that day's sky has been worked out, and nothing with no sky at all", async () => {
+    const waiting = await render(FrontisThen, { birth: BIRTH, day: null, lit: ['jupiter'] });
+    expect([bodies(waiting.container, 'birth'), waiting.container.querySelector('[data-ring="day"]')]).toEqual([
+      2,
+      null,
+    ]);
+    const none = await render(FrontisThen, { birth: null, day: null, lit: ['jupiter'] });
+    expect(none.container.querySelector('figure')).toBeNull();
   });
 });

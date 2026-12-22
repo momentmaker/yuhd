@@ -363,6 +363,44 @@ describe('the reading page', () => {
     }
   });
 
+  it("asks again for the sky of the reading's day when its page is opened again after the engine failed", async () => {
+    // #given an engine that can't place the reading day's sky the first time it is asked
+    const engine = fakeEngine();
+    const run = engine.run.bind(engine);
+    let fail = true;
+    engine.run = (job) =>
+      run((client) =>
+        job({
+          ...client,
+          positions: async (utc, bodies, zodiac) => {
+            if (fail && utc.startsWith('2026-12-18')) {
+              fail = false;
+              throw new EngineError('wasm-load-failed', 'not this time');
+            }
+            return client.positions(utc, bodies, zodiac);
+          },
+        }),
+      );
+    const profile = profileOf(EXACT);
+    const reading = readingOf({
+      profileId: profile.id,
+      createdAt: '2026-12-18T10:00:00.000Z',
+      keptAt: '2026-12-18T10:00:00.000Z',
+      text: '# One page\n\n## The core\n\nJupiter moves on ⟦jy:transit:jupiter:cancer⟧.',
+      ids: IDS,
+    });
+    await openPage(profile, { readings: [reading], engine });
+    const day = () => document.querySelectorAll('[data-ring="day"] circle.body').length;
+    // #when then and now is opened, then left, then opened again
+    await page.getByRole('button', { name: 'On to Then and now' }).click();
+    await expect.poll(() => document.querySelectorAll('[data-ring="birth"]').length).toBe(1);
+    await expect.poll(() => fail).toBe(false);
+    await page.getByRole('button', { name: 'Back to The core' }).click();
+    await page.getByRole('button', { name: 'On to Then and now' }).click();
+    // #then the second sky is asked for again, and drawn
+    await expect.poll(day).toBeGreaterThan(0);
+  });
+
   it('links a note to the chart, with its placement lit', async () => {
     const profile = profileOf(EXACT);
     await openPage(profile, { readings: [kept(profile, 'For you', '2026-12-10T10:00:00.000Z')] });

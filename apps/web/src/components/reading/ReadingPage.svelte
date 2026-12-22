@@ -329,8 +329,11 @@ async function showDay(chart: ChartEnvelope, utc: string): Promise<void> {
   try {
     const placed = await inTurn(() => positionsAt(engine, chart, utc));
     if (placed && envelope === chart) daySky = { utc, positions: placed };
+    // An answer the engine didn't give is asked for again the next time the page opens.
+    else if (!placed) dayAsked = null;
   } catch (error) {
     console.warn("yuhd: the sky on the reading's day could not be placed", error);
+    dayAsked = null;
   }
 }
 
