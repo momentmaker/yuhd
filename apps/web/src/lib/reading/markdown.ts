@@ -1,4 +1,4 @@
-import { extractCitations } from '@yuhd/engine/ids';
+import { type Citation, extractCitations } from '@yuhd/engine/ids';
 import { type CitationStatus, citationStatus } from './citations.ts';
 
 export type Inline =
@@ -16,7 +16,8 @@ export type Block =
 type Special =
   | { kind: 'citation'; end: number; raw: string; id: string }
   | { kind: 'code'; end: number; text: string }
-  | { kind: 'link'; end: number; textStart: number; textEnd: number };
+  /** A link's words, or a code span holding tags: read inline, their marks and any address dropped. */
+  | { kind: 'inner'; end: number; textStart: number; textEnd: number };
 type Marker = '*' | '_';
 type Open = { paragraph: string[]; quote: string[]; list: { ordered: boolean; items: string[] } | null };
 
@@ -47,24 +48,56 @@ function isRule(line: string): boolean {
   return marks.length >= 3 && (first === '-' || first === '*' || first === '_') && [...marks].every((c) => c === first);
 }
 
-/** Where citations, code spans and links begin, each with where it ends: they are read whole. */
-function specials(source: string): Map<number, Special> {
+/** The first citation ending after `at`: citations never overlap, so their ends are as sorted as their starts. */
+function firstEndingAfter(cites: readonly Citation[], at: number): number {
+  let lo = 0;
+  let hi = cites.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((cites[mid]?.end ?? 0) > at) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+
+/** How many tags the span [start, end) holds, when every tag it touches lies within [from, to); else null. */
+function tagsWithin(cites: readonly Citation[], start: number, end: number, from: number, to: number): number | null {
+  let count = 0;
+  for (let k = firstEndingAfter(cites, start); k < cites.length; k++) {
+    const c = cites[k];
+    if (!c || c.start >= end) break;
+    if (c.start < from || c.end > to) return null;
+    count++;
+  }
+  return count;
+}
+
+/**
+ * Where citations, code spans and links begin, each with where it ends: they are read whole. A tag outranks both:
+ * a code span holding whole tags is read for them, and a code span or link a tag crosses, or whose address holds one,
+ * stays text, so every tag the citation check counts is drawn.
+ */
+function specials(source: string, cites: readonly Citation[]): Map<number, Special> {
   const at = new Map<number, Special>();
-  for (const c of extractCitations(source)) at.set(c.start, { kind: 'citation', end: c.end, raw: c.raw, id: c.id });
+  for (const c of cites) at.set(c.start, { kind: 'citation', end: c.end, raw: c.raw, id: c.id });
   for (const m of source.matchAll(/`([^`\n]*)`/g)) {
-    if (!at.has(m.index)) at.set(m.index, { kind: 'code', end: m.index + m[0].length, text: m[1] ?? '' });
+    const end = m.index + m[0].length;
+    const held = tagsWithin(cites, m.index, end, m.index + 1, end - 1);
+    if (held === null || at.has(m.index)) continue;
+    at.set(
+      m.index,
+      held === 0
+        ? { kind: 'code', end, text: m[1] ?? '' }
+        : { kind: 'inner', end, textStart: m.index + 1, textEnd: end - 1 },
+    );
   }
   // No [ inside the words and one level of brackets in the address, so a run of [ or ( is read in one pass.
   for (const m of source.matchAll(/\[([^[\]\n]*)\]\((?:[^()\n]|\([^()\n]*\))*\)/g)) {
+    const end = m.index + m[0].length;
     const textStart = m.index + 1;
-    if (!at.has(m.index)) {
-      at.set(m.index, {
-        kind: 'link',
-        end: m.index + m[0].length,
-        textStart,
-        textEnd: textStart + (m[1] ?? '').length,
-      });
-    }
+    const textEnd = textStart + (m[1] ?? '').length;
+    if (tagsWithin(cites, m.index, end, textStart, textEnd) === null || at.has(m.index)) continue;
+    at.set(m.index, { kind: 'inner', end, textStart, textEnd });
   }
   return at;
 }
@@ -76,11 +109,11 @@ function runAt(source: string, i: number, mark: Marker): 0 | 1 | 2 {
   return source[i + 2] === mark ? 0 : 2;
 }
 
-/** Every place a single or double mark could close emphasis: after a non-space, and for _ not inside a word. */
-function closers(source: string, mark: Marker, length: 1 | 2): number[] {
+/** Every place a single or double mark could close emphasis: after a non-space, for _ not inside a word, never inside a tag. */
+function closers(source: string, mark: Marker, length: 1 | 2, inTag: Uint8Array): number[] {
   const found: number[] = [];
   for (let j = 1; j < source.length; j++) {
-    if (runAt(source, j, mark) !== length) continue;
+    if (inTag[j] === 1 || runAt(source, j, mark) !== length) continue;
     if (SPACE.test(source[j - 1] ?? ' ')) continue;
     if (mark === '_' && WORD.test(source[j + length] ?? ' ')) continue;
     found.push(j);
@@ -102,13 +135,19 @@ function firstAfter(sorted: readonly number[], after: number): number {
 
 function parseInline(source: string, ids: ReadonlySet<string>, depth: number): Inline[] {
   const out: Inline[] = [];
-  const at = specials(source);
+  const cites = extractCitations(source);
+  const at = specials(source, cites);
   const lists = new Map<string, number[]>();
+  let inTag: Uint8Array | null = null;
   const closerList = (mark: Marker, length: 1 | 2): number[] => {
     const key = `${mark}${length}`;
     let list = lists.get(key);
     if (!list) {
-      list = closers(source, mark, length);
+      if (!inTag) {
+        inTag = new Uint8Array(source.length);
+        for (const c of cites) inTag.fill(1, c.start + 1, c.end);
+      }
+      list = closers(source, mark, length, inTag);
       lists.set(key, list);
     }
     return list;
@@ -132,7 +171,7 @@ function parseInline(source: string, ids: ReadonlySet<string>, depth: number): I
       i = special.end;
       continue;
     }
-    if (special?.kind === 'link' && depth < MAX_DEPTH) {
+    if (special?.kind === 'inner' && depth < MAX_DEPTH) {
       // A link keeps its words and drops its address: nothing in a reading is made clickable.
       flush();
       out.push(...parseInline(source.slice(special.textStart, special.textEnd), ids, depth + 1));

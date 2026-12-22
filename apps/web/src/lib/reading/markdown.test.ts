@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { checkCitations } from './citations.ts';
 import { type Block, type Inline, parseReading } from './markdown.ts';
 
 const IDS = new Set(['hd:type:manifestor', 'jy:moon:sign:taurus']);
@@ -11,6 +12,16 @@ function words(inlines: readonly Inline[]): string {
       node.kind === 'text' ? node.text : node.kind === 'citation' ? `[${node.id}]` : words(node.children),
     )
     .join('');
+}
+/** Every citation in the tree, in reading order. */
+function citations(blocks: readonly Block[]): string[] {
+  const walk = (inlines: readonly Inline[]): string[] =>
+    inlines.flatMap((node) =>
+      node.kind === 'citation' ? [node.raw] : node.kind === 'text' ? [] : walk(node.children),
+    );
+  return blocks.flatMap((block) =>
+    block.kind === 'list' ? block.items.flatMap(walk) : block.kind === 'rule' ? [] : walk(block.children),
+  );
 }
 
 describe('parseReading: blocks', () => {
@@ -108,6 +119,33 @@ describe('parseReading: inline', () => {
     ]);
   });
 
+  it.each([
+    ['in a code span', 'You inform first `⟦hd:type:manifestor⟧`.'],
+    ["in a link's address", 'See [the chart](⟦hd:type:manifestor⟧) there.'],
+    ["in a link's words", 'See [the chart ⟦hd:type:manifestor⟧](https://example.com).'],
+    ['with an emphasis mark inside it', '*a ⟦x*y⟧ b* and ⟦hd:type:manifestor⟧'],
+    ['crossed by a code span', 'Here `⟦a` b⟧ ends.'],
+    ['in nested emphasis', '**bold ⟦hd:type:manifestor⟧** and _it ⟦??⟧_'],
+  ])('draws every tag the citation check counts, %s', (_name, text) => {
+    // #given a reading whose tag sits among other marks
+    // #when it is read
+    // #then the tree holds the same tags, in order, as the check counts
+    expect(citations(read(text))).toEqual(checkCitations(text, IDS).map((c) => c.raw));
+  });
+
+  it('drops the backticks around a code span that holds a tag', () => {
+    expect(read('You inform first `⟦hd:type:manifestor⟧`.')).toEqual([
+      {
+        kind: 'paragraph',
+        children: [
+          t('You inform first '),
+          { kind: 'citation', id: 'hd:type:manifestor', raw: 'hd:type:manifestor', status: 'found' },
+          t('.'),
+        ],
+      },
+    ]);
+  });
+
   it('keeps raw HTML as text', () => {
     const [block] = read('<script>alert(1)</script> <img src=x onerror=alert(1)>');
     expect(block).toEqual({
@@ -124,6 +162,8 @@ describe('parseReading: hostile input', () => {
     ['unclosed citations', '⟦'.repeat(200_000)],
     ['a long run of hashes', `# ${'#'.repeat(200_000)}`],
     ['deep emphasis', `${'**_'.repeat(30_000)}x${'_**'.repeat(30_000)}`],
+    ['code spans around tags', '`⟦x⟧` '.repeat(30_000)],
+    ['emphasis marks inside tags', '*⟦a*b⟧ '.repeat(25_000)],
   ])('reads 200 KB of %s quickly', (_name, text) => {
     const started = performance.now();
     const blocks = read(text);
