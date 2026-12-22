@@ -134,3 +134,76 @@ test("turning from the foot of a long page brings the next page's top into view"
   await expect.poll(top).toBeGreaterThanOrEqual(64);
   expect(await top()).toBeLessThan(200);
 });
+
+/** A kept reading of the seeded Tokyo chart whose pages cite bodies, as the core and the gifts its prompt asked for. */
+async function seedSky(page: Page): Promise<void> {
+  await seedProfile(page);
+  await seedReading(
+    page,
+    readingOf({
+      profileId: SEED_ID,
+      text: [
+        '# For you',
+        '## The core',
+        'You begin things ⟦hd:type:manifestor⟧, and you feel them deeply ⟦jy:moon:sign:taurus⟧.',
+        '## Your gifts',
+        'You build slowly and well ⟦jy:saturn:sign:capricorn⟧, and you show the way ⟦hd:channel:1-8⟧.',
+      ].join('\n\n'),
+      ids: ['hd:type:manifestor', 'jy:moon:sign:taurus', 'jy:saturn:sign:capricorn', 'hd:channel:1-8'],
+      request: { ticks: ['gifts'], voice: 'gentle', question: '', child: false },
+    }),
+  );
+}
+
+test("a kept reading lights its page's bodies, opens with its key, and threads an open mark up to the sky", async ({
+  page,
+}) => {
+  // #given a kept reading whose first page cites the Moon
+  await seedSky(page);
+  await page.goto(`/reading#${SEED_ID}`);
+  // #then the sky band lights the Moon, and the three charts open the page, each named with its mark
+  await expect(page.locator('.band [data-body="moon"].lit')).toHaveCount(1, ENGINE);
+  await expect(page.locator('.leaf figcaption [data-tradition]')).toHaveCount(3);
+  // #when the Moon's mark is opened
+  await page.getByRole('button', { name: /^Jyotish/ }).click();
+  // #then a thread runs from it up to the Moon
+  await expect(page.locator('[data-reading-thread]')).toHaveCount(1);
+});
+
+test('with reduced motion, pages turn with no stardust', async ({ page }) => {
+  // #given a reader who asks for less motion
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await seedSky(page);
+  await page.goto(`/reading#${SEED_ID}`);
+  await expect(page.locator('.band [data-body].lit')).toHaveCount(1, ENGINE);
+  // #when the page is turned
+  await page.getByRole('button', { name: 'On to Your gifts' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Your gifts' })).toBeFocused();
+  // #then no dust is drawn, and the figure stands whole at once
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await expect(page.getByText('channel 1–8')).toBeVisible();
+});
+
+test('the menu lists what the chosen questions will read, and the sky lights it', async ({ page }) => {
+  // #given the seeded profile with no reading
+  await seedProfile(page);
+  await page.goto(`/reading#${SEED_ID}`);
+  await expect(page.getByRole('button', { name: 'Copy prompt' })).toBeEnabled(ENGINE);
+  // #when the gifts are chosen
+  await page.getByRole('button', { name: /^Your gifts/ }).click();
+  // #then their lines are listed and their bodies lit: the exalted Moon and Jupiter, and Saturn in its own sign
+  await expect(page.getByRole('list', { name: 'What it will read' })).toBeVisible();
+  await expect(page.locator('.band [data-body].lit')).toHaveCount(3);
+});
+
+test("the keepsake prints the reading's constellation on its cover", async ({ page }) => {
+  await seedSky(page);
+  await page.goto(`/reading#${SEED_ID}`);
+  await expect(page.locator('.band [data-body].lit')).toHaveCount(1, ENGINE);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.keepsake .cover svg[role="img"]')).toHaveAttribute(
+    'aria-label',
+    "This reading's constellation: Moon and Saturn",
+  );
+  await expect(page.locator('.keepsake .cover svg[role="img"]')).toBeVisible();
+});
