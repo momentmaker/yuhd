@@ -236,4 +236,12 @@ describe('judgePrompt', () => {
       '1. Sentence: You begin things ⟦hd:type:manifestor⟧.\n   Facts: Type: Manifestor (Strategy: to inform before acting) Holds if the birth time is right.',
     );
   });
+
+  it('asks for its reasons in American English', () => {
+    // #given one pair
+    const pairs = claimPairs(PROMPT, 'You begin things ⟦hd:type:manifestor⟧.');
+    // #when the judge's prompt is written
+    // #then it asks for American spelling
+    expect(judgePrompt(pairs)).toContain('Write in American English.');
+  });
 });

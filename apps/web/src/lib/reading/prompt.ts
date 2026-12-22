@@ -366,6 +366,8 @@ export function buildPrompt(input: PromptInput): string {
     '',
     VOICES[request.voice].prompt,
     '',
+    'Write in American English: color, center, favorable.',
+    '',
     '## Citations',
     '',
     `End every claim that rests on the charts with a tag naming the fact behind it. The tags are written beside the facts in the charts below, brackets and all, for example ⟦${example ?? 'hd:type:generator'}⟧. Copy them exactly, and use only tags that appear below. A claim may carry more than one tag. Put each tag right after the words it supports, before the sentence's final punctuation, like this: "…the claim it supports ⟦${example ?? 'hd:type:generator'}⟧." Never begin a sentence or a line with a tag, and never put one in a heading.`,

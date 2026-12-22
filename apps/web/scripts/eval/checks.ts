@@ -153,7 +153,7 @@ export function judgePrompt(pairs: readonly ClaimPair[]): string {
     '- "partly": the facts support part of the claim, and the sentence also claims something about the chart they don\'t give.',
     '- "not": the claim is about something the facts don\'t give (another planet, house, element, amount or date), or the facts only sit near it.',
     '',
-    'Give every item its number, its verdict and, in "why", one short sentence of at most 20 words.',
+    'Give every item its number, its verdict and, in "why", one short sentence of at most 20 words. Write in American English.',
     '',
     ...pairs.map((pair) => `${pair.n}. Sentence: ${pair.sentence}\n   Facts: ${pair.facts.join('; ')}`),
   ].join('\n');

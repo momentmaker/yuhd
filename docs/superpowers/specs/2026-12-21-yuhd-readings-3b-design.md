@@ -164,6 +164,7 @@ Run 2's readings showed where the prompt let a model go wrong, and the maintaine
 - **Citations.** A tag must name the fact its claim rests on; a claim no listed fact supports is left out, never given a nearby tag. A fact is tagged each time a claim leans on it, even if it was tagged before, so every paragraph's marks and the braid show what it rests on.
 - **Forbidden questions.** No hint either way: no reassurance and no warning about health or how long anyone will live. Run 2 declined, then reassured ("a steady, deep well, not a fragile one").
 - **A returning reader.** `PromptInput.returning` is true when the profile already has a kept reading. The core is then about 200 words, from a fresh angle, and the 300 words it frees are shared among the chosen parts and the question, rounded to 50. With no part and no question chosen, the core stays whole. The menu (plan 1b) says so in a line.
+- **American English.** Every prompt asks for it, the reading's and the eval judge's (the maintainer, after run 3: one Opus reading wrote "centres", "colours" and "favourable").
 
 ## 5. Citations and the reader
 

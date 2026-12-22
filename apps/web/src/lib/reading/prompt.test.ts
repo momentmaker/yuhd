@@ -200,6 +200,15 @@ describe('round two wording (spec §4.1)', () => {
     expect(prompt).toContain('Tag a fact each time a claim leans on it');
   });
 
+  it.each(Object.keys(CASES))('asks for American English in the %s prompt, after its voice', (name) => {
+    // #given a case's prompt
+    const lines = buildPrompt(CASES[name] ?? input()).split('\n');
+    // #when the Voice section is read
+    const voice = lines.slice(lines.indexOf('## Voice'), lines.indexOf('## Citations'));
+    // #then it asks for American spelling
+    expect(voice).toContain('Write in American English: color, center, favorable.');
+  });
+
   it('forbids hinting at an answer to a forbidden question', () => {
     expect(buildPrompt(input())).toContain("Don't hint at an answer either way");
   });
