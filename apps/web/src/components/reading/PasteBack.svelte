@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from 'svelte';
 import { bookOf } from '../../lib/reading/book';
 import type { Place } from '../../lib/reading/notes';
 import type { ReadingRecord } from '../../lib/reading/record';
@@ -37,6 +38,12 @@ const preview = $derived(checked?.ok ? (bookOf(checked.blocks).pages[0]?.blocks 
 
 const copiedAt = (record: ReadingRecord): string =>
   new Date(record.createdAt).toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' });
+
+// A newer prompt copied after a check changes the prompt the paste answers: the check no longer holds.
+$effect(() => {
+  void answeringId;
+  untrack(changed);
+});
 
 function checkIt(): void {
   checked = check(text, answering);

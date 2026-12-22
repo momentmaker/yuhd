@@ -124,6 +124,31 @@ describe('bringing the reading back', () => {
     expect(page.getByRole('button', { name: 'Keep it' }).elements()).toHaveLength(0);
   });
 
+  it('drops a check once a newer prompt is copied, so a kept reading answers the prompt it was checked against', async () => {
+    // #given a paste checked against the one waiting prompt
+    const first = waitingAt('2026-12-18T09:00:00.000Z', {
+      ticks: ['gifts'],
+      voice: 'gentle',
+      question: '',
+      child: false,
+    });
+    const { rerender, calls } = await open([first]);
+    await paste(READING);
+    await checkIt();
+    await expect.element(page.getByRole('button', { name: 'Keep it' })).toBeVisible();
+    // #when another prompt is copied, and waits too
+    const second = waitingAt('2026-12-18T10:00:00.000Z', {
+      ticks: ['love'],
+      voice: 'gentle',
+      question: '',
+      child: false,
+    });
+    await rerender({ waiting: [second, first] });
+    // #then the check is gone until the paste is checked again against the prompt now chosen
+    expect(page.getByRole('button', { name: 'Keep it' }).elements()).toHaveLength(0);
+    expect(calls.checked).toHaveBeenLastCalledWith(false);
+  });
+
   it('pastes again from a clean box', async () => {
     await open();
     await paste(READING);
