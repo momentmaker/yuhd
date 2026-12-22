@@ -170,6 +170,19 @@ describe("the sky in motion, and the chart's own moments (spec §4.1)", () => {
     );
   });
 
+  it("names the chart's own Saturn return as the sidereal one, and the sky's as the same return", () => {
+    // #given a year in which Saturn comes back to its own birth place
+    const timing: TimingReport = {
+      ...EXACT_TIMING,
+      contacts: [{ body: 'saturn', point: 'saturn', hitsUtc: ['2027-05-02T00:00:00Z'] }],
+    };
+    // #when the prompt is written
+    // #then the line says which zodiac it is measured in, and that the sky's Saturn return is the same one
+    expect(line(buildPrompt(input({ timing })), '- May 2, 2027:')).toBe(
+      '- May 2, 2027: Saturn returns to its own birth place in the sidereal zodiac (Capricorn 1°), the Jyotish Saturn return ⟦jy:contact:saturn:saturn⟧ The Saturn return among the turning points is the same return measured in the tropical zodiac, so their dates differ a little: write of them as one.',
+    );
+  });
+
   it('says so when Jupiter and Saturn reach none of them, so nothing is invented', () => {
     expect(exact).toContain(
       '- None: neither Jupiter nor Saturn reaches the Sun, the Moon, the ascendant, its lord or its own birth place in these 12 months.',

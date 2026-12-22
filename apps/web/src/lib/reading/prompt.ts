@@ -242,14 +242,20 @@ function ownMoments(input: PromptInput): string[] {
     const when = listed(c.hitsUtc.map((hit) => longDate(hit, timeZone)));
     const body = GRAHA_NAMES[c.body];
     let what: string;
-    if (c.point === c.body) what = `${body} returns to its own birth place${natal(c.point)}, a ${body} return`;
+    let note = '';
+    if (c.point === 'saturn' && c.body === 'saturn') {
+      // The sky's Saturn return (turning points) is tropical, this one sidereal: one return, dates apart by weeks.
+      what = `Saturn returns to its own birth place in the sidereal zodiac${natal(c.point)}, the Jyotish Saturn return`;
+      note =
+        ' The Saturn return among the turning points is the same return measured in the tropical zodiac, so their dates differ a little: write of them as one.';
+    } else if (c.point === c.body) what = `${body} returns to its own birth place${natal(c.point)}, a ${body} return`;
     else if (c.point === 'lagna')
       what = `${body} reaches the degree of the ascendant${lagna ? ` (${SIGN_NAMES[lagna.sign]} ${Math.floor(lagna.lon % 30)}°)` : ''}`;
     else {
       const ruler = c.point === lord ? ", the ascendant's lord" : '';
       what = `${body} reaches the birth place of ${c.point === 'sun' || c.point === 'moon' ? 'the ' : ''}${GRAHA_NAMES[c.point]}${ruler}${natal(c.point)}`;
     }
-    return `- ${when}: ${what} ${tags([`jy:contact:${c.body}:${c.point}`])}`;
+    return `- ${when}: ${what} ${tags([`jy:contact:${c.body}:${c.point}`])}${note}`;
   });
   const none = windowed
     ? 'None: neither Jupiter nor Saturn returns to its own birth place in these 12 months.'
