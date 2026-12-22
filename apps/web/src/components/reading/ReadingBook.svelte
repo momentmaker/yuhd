@@ -143,8 +143,6 @@ function key(event: KeyboardEvent): void {
 
 <style>
   .leaf {
-    /* A turned page's top comes into view below the sky band, which is fixed across the top of the window. */
-    scroll-margin-top: 88px;
     min-height: 560px;
     outline: none;
     /* A sideways drag turns the page: left to the browser, it would claim the drag and the swipe would never end. */

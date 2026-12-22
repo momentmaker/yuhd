@@ -30,6 +30,12 @@ let { band, still }: Props = $props();
 </div>
 
 <style>
+  /* The band covers the top of the window: whatever is scrolled into view (a link's target, a focused control, a
+     turned page) stops below it. */
+  :global(html) {
+    scroll-padding-top: 88px;
+  }
+
   .band {
     position: fixed;
     z-index: 4;

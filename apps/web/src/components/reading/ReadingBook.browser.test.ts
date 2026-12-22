@@ -5,6 +5,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { bookOf } from '../../lib/reading/book';
 import { parseReading } from '../../lib/reading/markdown';
+import ReadingBand from './ReadingBand.svelte';
 import ReadingBook from './ReadingBook.svelte';
 
 const BOOK = bookOf(
@@ -40,13 +41,14 @@ describe('a kept reading, as a book', () => {
   });
 
   it("brings a turned page's top into view under the sky band, never behind it", async () => {
-    // #given a book scrolled so its top sits under the 64px band across the top of the window
+    // #given a book under the sky band, scrolled so its top sits under the band's 64px
     const before = document.createElement('div');
     const after = document.createElement('div');
     before.style.height = '3000px';
     after.style.height = '3000px';
     document.body.append(before);
     try {
+      await render(ReadingBand, { band: null, still: true });
       const { container } = await open();
       document.body.append(after);
       const leaf = container.querySelector('.leaf') as HTMLElement;

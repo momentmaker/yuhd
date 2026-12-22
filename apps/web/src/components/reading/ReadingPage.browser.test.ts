@@ -346,6 +346,23 @@ describe('the reading page', () => {
     release();
   });
 
+  it('brings what the skip link or a focus reaches into view below the sky band, never under it', async () => {
+    // #given the menu, with room to scroll
+    await openPage(profileOf(EXACT));
+    await expect.element(menuHeading()).toBeVisible();
+    const room = document.body.appendChild(document.createElement('div'));
+    room.style.height = '3000px';
+    try {
+      scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+      // #when the skip link's target is brought into view, as following it does
+      document.getElementById('reading-page')?.scrollIntoView({ behavior: 'instant' });
+      // #then its top sits below the 64px band
+      expect(document.getElementById('reading-page')?.getBoundingClientRect().top).toBeGreaterThanOrEqual(64);
+    } finally {
+      room.remove();
+    }
+  });
+
   it('links a note to the chart, with its placement lit', async () => {
     const profile = profileOf(EXACT);
     await openPage(profile, { readings: [kept(profile, 'For you', '2026-12-10T10:00:00.000Z')] });
