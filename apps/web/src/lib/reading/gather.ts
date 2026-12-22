@@ -13,7 +13,11 @@ export type Mark = {
   /** The first tag as it was written, for a tag yuhd can't use. */
   raw: string;
 };
-export type Gathered = { kind: 'text'; text: string } | { kind: 'strong' | 'em'; children: Gathered[] } | Mark;
+export type Gathered =
+  | { kind: 'text'; text: string }
+  | { kind: 'strong'; children: Gathered[] }
+  | { kind: 'em'; children: Gathered[] }
+  | Mark;
 
 /**
  * A reading's inline nodes with each run of tags gathered (spec §3.5, the comps' decision 3). Found tags of one
