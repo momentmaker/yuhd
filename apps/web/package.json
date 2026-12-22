@@ -11,6 +11,7 @@
     "test": "vitest run --project node --project browser && vitest run --project speed",
     "e2e": "playwright test",
     "lighthouse": "node scripts/lighthouse.ts",
+    "eval:readings": "node scripts/eval-readings.ts",
     "deploy": "wrangler deploy"
   },
   "dependencies": {
@@ -24,6 +25,7 @@
     "svelte": "5.61.1"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "1.24.0",
     "@astrojs/check": "0.9.12",
     "@axe-core/playwright": "4.14.1",
     "@lhci/cli": "0.18.0",

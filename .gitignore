@@ -11,5 +11,6 @@ tools/places/.cache/
 apps/web/.lighthouseci/
 apps/web/.lighthouseci-home/
 apps/web/.lighthouseci-seeded/
+apps/web/.evals/
 apps/web/test-results/
 apps/web/playwright-report/
