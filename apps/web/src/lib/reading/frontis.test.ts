@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EXACT } from '../chart/testing.ts';
+import { EXACT, WINDOW } from '../chart/testing.ts';
 import { bookOf } from './book.ts';
 import { chartLight, frontispieces } from './frontis.ts';
 import { parseReading } from './markdown.ts';
@@ -55,6 +55,20 @@ describe('frontispieces', () => {
       'key',
       'charts',
       'then',
+    ]);
+  });
+
+  it("keeps this chapter's figure for an unknown birth time's luck pillars, and draws the charts when there is neither", () => {
+    // #given an unknown birth time, whose dashas the engine can't fix, with and without luck pillars
+    const pages = pagesOf(['The core', 'This chapter']);
+    const none = { ...WINDOW, bazi: { ...WINDOW.bazi, luck: null } };
+    // #then the chapter figure stays while there are luck pillars, and gives way to the three charts without them
+    expect([
+      kinds(frontispieces(pages, asked(['chapter']), WINDOW)),
+      kinds(frontispieces(pages, asked(['chapter']), none)),
+    ]).toEqual([
+      ['key', 'chapter', 'then'],
+      ['key', 'charts', 'then'],
     ]);
   });
 

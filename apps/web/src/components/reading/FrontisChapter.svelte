@@ -12,11 +12,15 @@ let { envelope, asOfUtc }: Props = $props();
 let width = $state(660);
 const chapter = $derived(chapterOf(envelope, asOfUtc, width));
 const lucky = $derived(chapter.lucks.length > 0);
+const dashas = $derived(chapter.mahas.length > 0);
+/** The luck pillars take the first row when an unknown birth time leaves no dashas. */
+const luckY = $derived(dashas ? 116 : 58);
+const caption = $derived(dashas && lucky ? 'maha dashas, then luck pillars' : dashas ? 'maha dashas' : 'luck pillars');
 </script>
 
 <figure class="chapter" aria-hidden="true" bind:clientWidth={width}>
   <svg {width} height="168" viewBox={`0 0 ${width} 168`}>
-    <line class="line" x1="24" y1="58" x2={width - 24} y2="58"></line>
+    {#if dashas}<line class="line" x1="24" y1="58" x2={width - 24} y2="58"></line>{/if}
     {#each chapter.mahas as maha (maha.from)}
       <line class="tick" x1={maha.from} y1="54" x2={maha.from} y2="62"></line>
       {#if maha.lit}<line class="span" x1={maha.from} y1="58" x2={maha.to} y2="58"></line>{/if}
@@ -25,19 +29,19 @@ const lucky = $derived(chapter.lucks.length > 0);
       {/if}
     {/each}
     {#if lucky}
-      <line class="line" x1={chapter.lucks[0]?.x ?? 24} y1="116" x2={width - 24} y2="116"></line>
+      <line class="line" x1={chapter.lucks[0]?.x ?? 24} y1={luckY} x2={width - 24} y2={luckY}></line>
       {#each chapter.lucks as luck (luck.x)}
-        <line class="tick" x1={luck.x} y1="112" x2={luck.x} y2="120"></line>
-        {#if luck.lit}<line class="span" x1={luck.x} y1="116" x2={luck.to} y2="116"></line>{/if}
-        <text class="han" class:lit={luck.lit} x={luck.x + 6} y="142" lang="zh-Hans">{luck.han}</text>
+        <line class="tick" x1={luck.x} y1={luckY - 4} x2={luck.x} y2={luckY + 4}></line>
+        {#if luck.lit}<line class="span" x1={luck.x} y1={luckY} x2={luck.to} y2={luckY}></line>{/if}
+        <text class="han" class:lit={luck.lit} x={luck.x + 6} y={luckY + 26} lang="zh-Hans">{luck.han}</text>
       {/each}
     {/if}
-    <line class="here" x1={chapter.here} y1="22" x2={chapter.here} y2={lucky ? 126 : 68}></line>
-    <circle class="dot" cx={chapter.here} cy="58" r="3.4"></circle>
-    {#if lucky}<circle class="dot" cx={chapter.here} cy="116" r="3.4"></circle>{/if}
+    <line class="here" x1={chapter.here} y1="22" x2={chapter.here} y2={dashas && lucky ? 126 : 68}></line>
+    {#if dashas}<circle class="dot" cx={chapter.here} cy="58" r="3.4"></circle>{/if}
+    {#if lucky}<circle class="dot" cx={chapter.here} cy={luckY} r="3.4"></circle>{/if}
     <text class="name lit" x={chapter.here} y="14">you are here</text>
   </svg>
-  <figcaption>{lucky ? 'maha dashas, then luck pillars' : 'maha dashas'}</figcaption>
+  <figcaption>{caption}</figcaption>
 </figure>
 
 <style>

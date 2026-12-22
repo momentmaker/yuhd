@@ -29,8 +29,15 @@ export type Frontis =
 type Part = 'core' | TickId | 'question';
 
 function figureFor(part: Part | undefined, request: ReadingRequest | null, envelope: ChartEnvelope): Frontis {
+  // A figure with nothing to draw gives way to the three charts: no defined channel, or no dashas and no luck pillars.
   if (part === 'gifts' && (envelope.humanDesign.channels ?? []).length > 0) return { kind: 'channels' };
-  if (part === 'chapter' || part === 'year') return { kind: part };
+  if (
+    part === 'chapter' &&
+    ((envelope.jyotish.dashas ?? []).length > 0 || (envelope.bazi.luck?.pillars ?? []).length > 0)
+  ) {
+    return { kind: 'chapter' };
+  }
+  if (part === 'year') return { kind: 'year' };
   if (part === 'question' && request) return { kind: 'question', text: request.question.trim() };
   return { kind: 'charts', key: false };
 }
