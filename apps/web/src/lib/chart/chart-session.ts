@@ -105,11 +105,11 @@ export async function timingNow(
 }
 
 export async function skyPositions(engine: EngineHandle, envelope: ChartEnvelope): Promise<EclipticPositions | null> {
-  return positionsAt(engine, envelope, skyMoment(envelope.input).toISOString());
+  return skyAt(engine, envelope, skyMoment(envelope.input).toISOString());
 }
 
 /** The sky's bodies at any moment, with the node Human Design uses: a reading's "Then and now" asks for its own day. */
-export async function positionsAt(
+export async function skyAt(
   engine: EngineHandle,
   envelope: ChartEnvelope,
   utc: string,

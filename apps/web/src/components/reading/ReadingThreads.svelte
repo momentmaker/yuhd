@@ -59,8 +59,11 @@ function measure(): Drawn | null {
 
 function draw(): void {
   frame = 0;
-  view = { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight };
+  const { clientWidth: width, clientHeight: height } = document.documentElement;
+  // Only a resize changes the view: a scroll with no mark open writes nothing, so it costs nothing.
+  if (width !== view.width || height !== view.height) view = { width, height };
   const drawn = measure();
+  if (!drawn && threads.length === 0) return;
   threads = drawn?.threads ?? [];
   start = drawn?.start ?? null;
   holes = drawn?.holes ?? [];

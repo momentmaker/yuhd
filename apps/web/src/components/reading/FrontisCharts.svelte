@@ -156,12 +156,9 @@ const grahasIn = $derived(
   .channel {
     fill: none;
     stroke: var(--ink-4);
+    stroke-opacity: 0.5;
     stroke-width: 1.4px;
     vector-effect: non-scaling-stroke;
-  }
-
-  .channel {
-    stroke-opacity: 0.5;
   }
 
   .channel.defined {

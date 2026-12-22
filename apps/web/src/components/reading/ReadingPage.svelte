@@ -4,7 +4,7 @@ import { ENGINE_VERSION } from '@yuhd/engine/version';
 import { onMount, tick, untrack } from 'svelte';
 import type { EclipticPositions } from '../../lib/chart/birth-sky';
 import { chartLights, chartTarget, litHref } from '../../lib/chart/chart-link';
-import { openChart, positionsAt, skyPositions, timingNow } from '../../lib/chart/chart-session';
+import { openChart, skyAt, skyPositions, timingNow } from '../../lib/chart/chart-session';
 import { birthDate } from '../../lib/chart/header-text';
 import { PHONE_MAX_WIDTH } from '../../lib/chart/sky-view';
 import { engineFailureMessage } from '../../lib/engine/engine-messages';
@@ -194,13 +194,13 @@ const starsLine = $derived(
       : `Its constellation: ${constellation.seen} of ${constellation.all} star${constellation.all === 1 ? '' : 's'} so far`,
 );
 const frontis = $derived(openBook && envelope ? frontispieces(openBook.pages, open?.request ?? null, envelope) : []);
-/** The found tags of a page, for the parts of its figure they light. */
 /** The year a reading was written for, as its prompt gave it; a reading pasted with no prompt, today's year. */
 const year = $derived(
   open?.prompt
     ? { events: yearEvents(open.prompt), asOfUtc: open.asOfUtc }
     : { events: yearEvents(chartPrompt), asOfUtc: timing?.asOfUtc ?? open?.asOfUtc ?? '' },
 );
+/** The found tags of a page, for the parts of its figure they light. */
 const foundOn = (at: number): string[] =>
   citationsOf(openBook?.pages[at]?.blocks ?? []).flatMap((c) => (c.status === 'found' ? [c.id] : []));
 const name = $derived(profile ? displayName(profile) : '');
@@ -290,15 +290,15 @@ async function compute(found: Profile, source: ProfileStore): Promise<void> {
       status = 'failed';
       return;
     }
-    const year = await timingNow(engine, opened.profile.envelope, now());
-    if (!year) {
+    const report = await timingNow(engine, opened.profile.envelope, now());
+    if (!report) {
       failure = STOPPED;
       status = 'failed';
       return;
     }
     profile = opened.profile;
     envelope = opened.profile.envelope;
-    timing = year;
+    timing = report;
     status = 'ready';
     void showSky(opened.profile.envelope);
     void rebuildImported(source, found.id);
@@ -327,7 +327,7 @@ async function showSky(chart: ChartEnvelope): Promise<void> {
 /** "Then and now" waits for its day's sky; without it the second ring stays empty. */
 async function showDay(chart: ChartEnvelope, utc: string): Promise<void> {
   try {
-    const placed = await inTurn(() => positionsAt(engine, chart, utc));
+    const placed = await inTurn(() => skyAt(engine, chart, utc));
     if (placed && envelope === chart) daySky = { utc, positions: placed };
     // An answer the engine didn't give is asked for again the next time the page opens.
     else if (!placed) dayAsked = null;
