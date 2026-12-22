@@ -4,7 +4,7 @@ import { ENGINE_VERSION } from '@yuhd/engine/version';
 import { onMount, tick } from 'svelte';
 import type { EclipticPositions } from '../../lib/chart/birth-sky';
 import { chartLights, chartTarget, litHref } from '../../lib/chart/chart-link';
-import { openChart, skyPositions, timingNow } from '../../lib/chart/chart-session';
+import { openChart, positionsAt, skyPositions, timingNow } from '../../lib/chart/chart-session';
 import { birthDate } from '../../lib/chart/header-text';
 import { engineFailureMessage } from '../../lib/engine/engine-messages';
 import { type EngineHandle, engineHandle } from '../../lib/engine/engine-store';
@@ -39,6 +39,7 @@ import FrontisChannels from './FrontisChannels.svelte';
 import FrontisChapter from './FrontisChapter.svelte';
 import FrontisCharts from './FrontisCharts.svelte';
 import FrontisQuestion from './FrontisQuestion.svelte';
+import FrontisThen from './FrontisThen.svelte';
 import FrontisYear from './FrontisYear.svelte';
 import Keepsake from './Keepsake.svelte';
 import Menu from './Menu.svelte';
@@ -106,6 +107,11 @@ let envelope = $state.raw<ChartEnvelope | null>(null);
 let timing = $state.raw<TimingReport | null>(null);
 /** The birth sky's bodies on the Sun's path, for the band; the page works without them. */
 let positions = $state.raw<EclipticPositions | null>(null);
+/** The sky the day the open reading was written, for "Then and now": asked for when that page opens. */
+let daySky = $state.raw<{ utc: string; positions: EclipticPositions } | null>(null);
+let dayAsked: string | null = null;
+/** The engine answers only the newest request of a kind, so the band's sky and a reading's day each wait their turn. */
+let skyTurn: Promise<unknown> = Promise.resolve();
 let view = $state(0);
 let status = $state<Status>('loading');
 let failure = $state('');
@@ -273,15 +279,39 @@ async function compute(found: Profile, source: ProfileStore): Promise<void> {
   }
 }
 
+function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  const turn = skyTurn.then(job, job);
+  skyTurn = turn.catch(() => undefined);
+  return turn;
+}
+
 /** The band waits for the birth sky; without it the band stays dark and the page reads on. */
 async function showSky(chart: ChartEnvelope): Promise<void> {
   try {
-    const placed = await skyPositions(engine, chart);
+    const placed = await inTurn(() => skyPositions(engine, chart));
     if (placed && envelope === chart) positions = placed;
   } catch (error) {
     console.warn('yuhd: the birth sky could not be placed on the band', error);
   }
 }
+
+/** "Then and now" waits for its day's sky; without it the second ring stays empty. */
+async function showDay(chart: ChartEnvelope, utc: string): Promise<void> {
+  try {
+    const placed = await inTurn(() => positionsAt(engine, chart, utc));
+    if (placed && envelope === chart) daySky = { utc, positions: placed };
+  } catch (error) {
+    console.warn("yuhd: the sky on the reading's day could not be placed", error);
+  }
+}
+
+$effect(() => {
+  const utc = open?.asOfUtc;
+  const chart = envelope;
+  if (!utc || !chart || !openBook || page < openBook.pages.length || dayAsked === utc) return;
+  dayAsked = utc;
+  void showDay(chart, utc);
+});
 
 function retry(): void {
   engine.reset();
@@ -469,6 +499,8 @@ onMount(() => {
       <FrontisYear events={year.events} asOfUtc={year.asOfUtc} cited={new Set(foundOn(at))} />
     {:else if shown.kind === 'question'}
       <FrontisQuestion text={shown.text} />
+    {:else if shown.kind === 'then'}
+      <FrontisThen birth={positions} day={daySky?.utc === open?.asOfUtc ? (daySky?.positions ?? null) : null} {lit} />
     {/if}
   {/if}
 {/snippet}

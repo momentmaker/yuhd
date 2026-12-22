@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EXACT } from '../chart/testing.ts';
-import { chapterOf, yearArc, yearEvents } from './time-figures.ts';
+import { chapterOf, skyRing, yearArc, yearEvents } from './time-figures.ts';
 
 const PROMPT = [
   '## The charts',
@@ -120,5 +120,36 @@ describe('chapterOf', () => {
     const xs = [...chapter.mahas.flatMap((m) => [m.from, m.to]), ...chapter.lucks.map((l) => l.x), chapter.here];
     expect(Math.min(...xs)).toBeGreaterThanOrEqual(24);
     expect(Math.max(...xs)).toBeLessThanOrEqual(636);
+  });
+});
+
+describe('skyRing', () => {
+  const SKY = {
+    sun: { lon: 278, lat: 0 },
+    moon: { lon: 50, lat: 0 },
+    jupiter: { lon: 112, lat: 0 },
+    'north-node': { lon: 300, lat: 0 },
+    'south-node': { lon: 120, lat: 0 },
+    earth: { lon: 98, lat: 0 },
+  };
+
+  it('places the bodies around a ring by longitude, the moving ones lit and named', () => {
+    // #given Jupiter and the north node moving since the birth
+    const ring = skyRing(SKY, ['jupiter', 'north-node'], { x: 100, y: 76, r: 62 });
+    // #then every body but Earth and the south node, the points opposite, sits on the ring
+    expect(ring.map((b) => b.body)).toEqual(['sun', 'moon', 'jupiter', 'north-node']);
+    expect(ring.every((b) => Math.abs(Math.hypot(b.x - 100, b.y - 76) - 62) < 0.1)).toBe(true);
+    expect(ring.filter((b) => b.name).map((b) => b.name?.text)).toEqual(['Jupiter', 'North Node']);
+  });
+
+  it('names a lit body outside the ring, on its own side', () => {
+    const ring = skyRing(SKY, ['jupiter', 'north-node'], { x: 100, y: 76, r: 62 });
+    const name = (body: string) => ring.find((b) => b.body === body)?.name;
+    // #then Jupiter, on the right of the ring, is named to its right; the north node, on the left, to its left
+    expect([name('jupiter')?.anchor, name('north-node')?.anchor]).toEqual(['start', 'end']);
+  });
+
+  it('is empty while its sky is still being worked out', () => {
+    expect(skyRing(null, ['jupiter'], { x: 100, y: 76, r: 62 })).toEqual([]);
   });
 });

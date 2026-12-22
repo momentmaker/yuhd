@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { type Body, loadRuntime } from '@yuhd/engine';
 
-/** The bodies the chart page asks for, both lunar nodes, at the chart fixtures' sky moments. */
+/** The bodies the chart page asks for, both lunar nodes, at the fixtures' sky moments. */
 const BODIES: readonly Body[] = [
   'sun',
   'moon',
@@ -16,7 +16,12 @@ const BODIES: readonly Body[] = [
   'true-node',
   'mean-node',
 ];
-const MOMENTS = { exact: '1990-12-30T13:49:32Z', window: '1990-12-30T03:00:00Z' } as const;
+/** The two charts' birth skies, and the sky on the day the reading fixtures were written ("Then and now"). */
+const MOMENTS = {
+  exact: '1990-12-30T13:49:32Z',
+  window: '1990-12-30T03:00:00Z',
+  reading: '2026-12-18T00:00:00Z',
+} as const;
 
 const runtime = await loadRuntime();
 

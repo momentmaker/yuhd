@@ -2,7 +2,7 @@ import type { ChartEnvelope } from '@yuhd/engine';
 import { ENGINE_VERSION } from '@yuhd/engine/version';
 import { EngineError } from '@yuhd/engine/worker';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { changeConventions, openChart, skyPositions, timingNow } from './chart-session.ts';
+import { changeConventions, openChart, positionsAt, skyPositions, timingNow } from './chart-session.ts';
 import { EXACT, EXACT_ID, fakeEngine, NOW, profileOf, storeWith, TIMING, WINDOW } from './testing.ts';
 
 const OLDER: ChartEnvelope = { ...EXACT, engine: { ...EXACT.engine, version: '0.0.9' } };
@@ -284,6 +284,12 @@ describe('now and the sky', () => {
     });
     expect(engine.calls.positions[1]?.at(-1)).toBe('mean-node');
     expect(mean?.['north-node']).toBeDefined();
+  });
+
+  it('asks for the sky at any other moment, as a reading\'s "Then and now" does', async () => {
+    const engine = fakeEngine();
+    const sky = await positionsAt(engine, EXACT, '2026-12-18T00:00:00Z');
+    expect(sky?.jupiter?.lon).toBeCloseTo(146.98, 1);
   });
 
   it('runs against fixtures from this engine version (after an engine bump, rerun scripts/chart-fixtures.ts and scripts/position-fixtures.ts)', () => {

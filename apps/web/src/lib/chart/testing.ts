@@ -13,7 +13,7 @@ export const EXACT = exactJson as unknown as ChartEnvelope;
 export const WINDOW = windowJson as unknown as ChartEnvelope;
 export const TIMING = timingJson as unknown as TimingReport;
 
-type PositionFixture = Record<'exact' | 'window', { utc: string; positions: Record<string, Position> }>;
+type PositionFixture = Record<'exact' | 'window' | 'reading', { utc: string; positions: Record<string, Position> }>;
 const POSITIONS = positionsJson as unknown as PositionFixture;
 
 export const TOKYO: BirthDetails['place'] = {
@@ -32,9 +32,9 @@ export const EXACT_DETAILS: BirthDetails = {
 };
 export const WINDOW_DETAILS: BirthDetails = { place: TOKYO, date: '1990-12-30', time: { kind: 'unknown' }, fold: null };
 
-/** What the engine answers for these bodies at one of the fixtures' two sky moments. */
+/** What the engine answers for these bodies at one of the fixtures' sky moments. */
 export function positionsAt(utc: string, request: readonly Body[]): Position[] {
-  const fixture = [POSITIONS.exact, POSITIONS.window].find((moment) => Date.parse(moment.utc) === Date.parse(utc));
+  const fixture = Object.values(POSITIONS).find((moment) => Date.parse(moment.utc) === Date.parse(utc));
   if (!fixture) throw new Error(`the positions fixture has no moment ${utc}`);
   return request.map((body) => {
     const position = fixture.positions[body];

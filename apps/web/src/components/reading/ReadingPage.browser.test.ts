@@ -217,6 +217,28 @@ describe('the reading page', () => {
     await expect.element(page.getByText('Why do I keep starting over?')).toBeVisible();
   });
 
+  it('sets the sky at birth beside the sky the day the reading was written on its last page, and asks for it only there', async () => {
+    // #given a kept reading citing Jupiter's transit
+    const profile = profileOf(EXACT);
+    const reading = readingOf({
+      profileId: profile.id,
+      createdAt: '2026-12-18T10:00:00.000Z',
+      keptAt: '2026-12-18T10:00:00.000Z',
+      text: '# One page\n\n## The core\n\nJupiter moves on ⟦jy:transit:jupiter:cancer⟧.',
+      ids: IDS,
+    });
+    const { engine } = await openPage(profile, { readings: [reading] });
+    await expect.poll(() => document.querySelectorAll('.band [data-body]').length).toBeGreaterThan(0);
+    const asked = engine.calls.positions.length;
+    // #when the last page is turned to
+    await page.getByRole('button', { name: 'On to Then and now' }).click();
+    // #then the engine is asked once more, and both skies are drawn, Jupiter named in each
+    const day = () => document.querySelectorAll('[data-ring="day"] circle.body').length;
+    await expect.poll(day).toBeGreaterThan(0);
+    expect(engine.calls.positions.length).toBe(asked + 1);
+    expect([...document.querySelectorAll('.then text.name')].map((t) => t.textContent)).toEqual(['Jupiter', 'Jupiter']);
+  });
+
   it('links a note to the chart, with its placement lit', async () => {
     const profile = profileOf(EXACT);
     await openPage(profile, { readings: [kept(profile, 'For you', '2026-12-10T10:00:00.000Z')] });

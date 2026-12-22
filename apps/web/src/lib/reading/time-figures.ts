@@ -1,6 +1,7 @@
 import type { ChartEnvelope } from '@yuhd/engine';
-import { skyMoment } from '../chart/birth-sky.ts';
-import { BRANCHES, GRAHA_NAMES, isKey, SIGN_NAMES, STEMS } from '../chart/names.ts';
+import { type EclipticPositions, skyMoment } from '../chart/birth-sky.ts';
+import { SKY_BODIES, type SkyBody } from '../chart/links.ts';
+import { BRANCHES, GRAHA_NAMES, HD_BODY_NAMES, isKey, SIGN_NAMES, STEMS } from '../chart/names.ts';
 
 /** One dated turn of the year a reading was written for, as its prompt gave it, named short by its tag. */
 export type YearEvent = { date: string; id: string; label: string };
@@ -165,4 +166,44 @@ export function chapterOf(envelope: ChartEnvelope, asOfUtc: string, width: numbe
     ];
   });
   return { mahas, lucks, here: xAt(now) };
+}
+
+export type RingBody = {
+  body: SkyBody;
+  x: number;
+  y: number;
+  lit: boolean;
+  name: { x: number; y: number; anchor: 'start' | 'end'; text: string } | null;
+};
+/** Earth and the south node are the points opposite the Sun and the north node: a ring of the sky leaves them out. */
+const RING_BODIES = SKY_BODIES.filter((body) => body !== 'earth' && body !== 'south-node');
+
+/**
+ * One sky of "Then and now" (the comps' decision 2): its bodies around a ring by longitude, the ones whose moments the
+ * reading cites lit and named outside the ring, on their own side. Empty while the sky is still being worked out.
+ */
+export function skyRing(
+  positions: EclipticPositions | null,
+  lit: readonly SkyBody[],
+  ring: { x: number; y: number; r: number },
+): RingBody[] {
+  if (!positions) return [];
+  return RING_BODIES.flatMap((body): RingBody[] => {
+    const at = positions[body];
+    if (!at) return [];
+    const t = ((at.lon - 90) * Math.PI) / 180;
+    const x = round(ring.x + ring.r * Math.cos(t));
+    const y = round(ring.y - ring.r * Math.sin(t));
+    const right = x > ring.x;
+    const on = lit.includes(body);
+    const name = on
+      ? {
+          x: right ? x + 9 : x - 9,
+          y: y + 4,
+          anchor: right ? ('start' as const) : ('end' as const),
+          text: HD_BODY_NAMES[body],
+        }
+      : null;
+    return [{ body, x, y, lit: on, name }];
+  });
 }

@@ -105,9 +105,16 @@ export async function timingNow(
 }
 
 export async function skyPositions(engine: EngineHandle, envelope: ChartEnvelope): Promise<EclipticPositions | null> {
+  return positionsAt(engine, envelope, skyMoment(envelope.input).toISOString());
+}
+
+/** The sky's bodies at any moment, with the node Human Design uses: a reading's "Then and now" asks for its own day. */
+export async function positionsAt(
+  engine: EngineHandle,
+  envelope: ChartEnvelope,
+  utc: string,
+): Promise<EclipticPositions | null> {
   const request = skyRequest(envelope.conventions.humanDesign.node);
-  const outcome = await engine.run((client) =>
-    client.positions(skyMoment(envelope.input).toISOString(), request, { kind: 'tropical' }),
-  );
+  const outcome = await engine.run((client) => client.positions(utc, request, { kind: 'tropical' }));
   return outcome.status === 'ok' ? eclipticPositions(request, outcome.value) : null;
 }
