@@ -16,9 +16,10 @@ import { checkCitations, countCitations, readingIds } from '../../lib/reading/ci
 import { constellationOf } from '../../lib/reading/constellation';
 import { chartLight, type Frontis, frontispieces } from '../../lib/reading/frontis';
 import { parseReading } from '../../lib/reading/markdown';
-import { ageOn, CHILD_UNDER, localDate, type ReadingRequest, VOICES } from '../../lib/reading/menu';
-import { type Place, placeNow, readingFacts } from '../../lib/reading/notes';
+import { ageOn, CHILD_UNDER, localDate, type ReadingRequest, type TickId, VOICES } from '../../lib/reading/menu';
+import { type Place, placeNow, promptFacts, readingFacts } from '../../lib/reading/notes';
 import { buildPrompt } from '../../lib/reading/prompt';
+import { whatItReads } from '../../lib/reading/reads';
 import { rebuildIds } from '../../lib/reading/rebuild';
 import { newestFirst, type ReadingRecord } from '../../lib/reading/record';
 import {
@@ -120,6 +121,8 @@ let dayAsked: string | null = null;
 /** The engine answers only the newest request of a kind, so the band's sky and a reading's day each wait their turn. */
 let skyTurn: Promise<unknown> = Promise.resolve();
 let view = $state(0);
+/** The questions chosen on the menu, for the band to light what they will read. */
+let menuTicks = $state<TickId[]>([]);
 let status = $state<Status>('loading');
 let failure = $state('');
 let trouble = $state('');
@@ -164,13 +167,15 @@ const openIds = $derived(open?.ids ? new Set(open.ids) : null);
 const openBook = $derived(open ? bookOf(parseReading(open.text, openIds ?? new Set())) : null);
 const factsFor = (prompt: string | null) => readingFacts(prompt, chartPrompt);
 const openFacts = $derived(open ? factsFor(open.prompt) : new Map());
-/** The page's bodies; "Then and now" lights those whose moments the reading cites. */
+/** Today's chart as the prompt words it, for what the menu's questions will read. */
+const chartFacts = $derived(promptFacts(chartPrompt));
+/** The page's bodies; "Then and now" lights those whose moments the reading cites; the menu, what its choices read. */
 const lit = $derived(
   openBook
     ? page < openBook.pages.length
       ? citedBodies(openBook.pages[page]?.blocks ?? [])
       : movingBodies(openBook.pages)
-    : [],
+    : whatItReads(menuTicks, chartFacts).bodies,
 );
 const band = $derived(positions && view > 0 ? bandOf(positions, lit, view) : null);
 /** The constellation beside the page, grown to the page being read (the comps' decision 5). */
@@ -624,7 +629,17 @@ onMount(() => {
             />
           {/key}
         {:else}
-          <Menu {child} {age} rough={profile ? !profile.input.time.known : false} returning={kept.length > 0} {ready} quiet={pasted} oncopy={copy} />
+          <Menu
+            {child}
+            {age}
+            rough={profile ? !profile.input.time.known : false}
+            returning={kept.length > 0}
+            {ready}
+            quiet={pasted}
+            oncopy={copy}
+            facts={chartFacts}
+            bind:ticks={menuTicks}
+          />
           <PasteBack
             {waiting}
             check={checkFor}

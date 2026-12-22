@@ -320,6 +320,20 @@ describe('the reading page', () => {
     await expect.poll(() => document.querySelectorAll('.leaf [data-gathered]').length, { timeout: 5000 }).toBe(1);
   });
 
+  it('lights on the sky band what the chosen questions will read, and lists it', async () => {
+    // #given the menu, for a profile with no reading
+    await openPage(profileOf(EXACT));
+    await expect.element(menuHeading()).toBeVisible();
+    const lit = () =>
+      [...document.querySelectorAll('.band [data-body].lit')].map((d) => d.getAttribute('data-body')).sort();
+    // #when the gifts are chosen, once the charts are worked out
+    await expect.element(copyButton()).toBeEnabled();
+    await page.getByRole('button', { name: /^Your gifts/ }).click();
+    // #then the band lights the exalted Moon and Jupiter and Saturn in its own sign, and the menu lists the lines
+    await expect.poll(lit).toEqual(['jupiter', 'moon', 'saturn']);
+    await expect.element(page.getByRole('list', { name: 'What it will read' })).toBeVisible();
+  });
+
   it('links a note to the chart, with its placement lit', async () => {
     const profile = profileOf(EXACT);
     await openPage(profile, { readings: [kept(profile, 'For you', '2026-12-10T10:00:00.000Z')] });

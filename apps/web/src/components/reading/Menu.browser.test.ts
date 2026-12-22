@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { ReadingRequest } from '../../lib/reading/menu';
+import { promptFacts } from '../../lib/reading/notes';
 import Menu from './Menu.svelte';
 
 type Over = Partial<{
@@ -132,5 +133,34 @@ describe('the menu', () => {
     await userEvent.keyboard('{ArrowRight}');
     await page.getByRole('button', { name: 'Copy prompt' }).click();
     expect(oncopy.mock.calls[0]?.[0].voice).toBe('straight');
+  });
+
+  it('lists what the chosen questions will read, each line led by its tradition’s mark, and nothing until one is chosen', async () => {
+    // #given today's chart, as the prompt words two of its lines
+    const facts = promptFacts(
+      '## The charts\n\n### Human Design\n\n- Channel 1–8 ⟦hd:channel:1-8⟧\n\n### Jyotish\n\n- Moon: Taurus 27° ⟦jy:moon:dignity:exalted⟧',
+    );
+    await render(Menu, {
+      child: false,
+      age: 35,
+      rough: false,
+      returning: false,
+      ready: true,
+      quiet: false,
+      oncopy: vi.fn(),
+      facts,
+    });
+    const reads = () => page.getByRole('list', { name: 'What it will read' });
+    expect(reads().elements()).toHaveLength(0);
+    // #when the gifts are chosen
+    await tick('Your gifts').click();
+    // #then both lines are listed, each led by its mark
+    const items = [...reads().element().querySelectorAll('li')];
+    expect(
+      items.map((li) => [li.querySelector('[data-tradition]')?.getAttribute('data-tradition'), li.textContent?.trim()]),
+    ).toEqual([
+      ['hd', 'Channel 1–8'],
+      ['jy', 'Moon: Taurus 27°'],
+    ]);
   });
 });

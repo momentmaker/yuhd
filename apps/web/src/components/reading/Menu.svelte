@@ -9,6 +9,10 @@ import {
   VOICES,
   type Voice,
 } from '../../lib/reading/menu';
+import type { PromptFact } from '../../lib/reading/notes';
+import { whatItReads } from '../../lib/reading/reads';
+import HanText from '../chart/HanText.svelte';
+import Mark from './Mark.svelte';
 
 /** Where "Take it to a chat" sends the visitor: each opens in a new tab, and the visitor pastes the prompt there. */
 const CHAT_APPS = [
@@ -33,11 +37,14 @@ type Props = {
   quiet: boolean;
   /** Makes the prompt for the request and copies it; `copied` is false when the browser refused the clipboard. */
   oncopy: (request: ReadingRequest) => Promise<{ copied: boolean; prompt: string }>;
+  /** Today's chart as the prompt words it, for what the chosen questions will read. */
+  facts?: ReadonlyMap<string, readonly PromptFact[]>;
+  /** The chosen questions, bound so the page's sky band can light what they read. */
+  ticks?: TickId[];
 };
-let { child, age, rough, returning, ready, quiet, oncopy }: Props = $props();
+let { child, age, rough, returning, ready, quiet, oncopy, facts = new Map(), ticks = $bindable([]) }: Props = $props();
 const uid = $props.id();
 
-let ticks = $state<TickId[]>([]);
 let voice = $state<Voice>('gentle');
 let question = $state('');
 let status = $state('');
@@ -45,6 +52,7 @@ let byHand = $state<string | null>(null);
 let manual = $state<HTMLTextAreaElement | null>(null);
 
 const menu = $derived(ticksFor(child));
+const reads = $derived(whatItReads(ticks, facts));
 const full = $derived(ticks.length >= MAX_TICKS);
 const limit = $derived(
   ticks.length === 0
@@ -102,6 +110,12 @@ async function copy(): Promise<void> {
   {/each}
 </ul>
 <p class="limit" aria-live="polite">{limit}</p>
+{#if reads.lines.length > 0}
+  <p class="lights">the sky above lights what it will read</p>
+  <ul class="reads" aria-label="What it will read">
+    {#each reads.lines as line, i (i)}<li><Mark tradition={line.tradition} size={10} /><HanText text={line.text} /></li>{/each}
+  </ul>
+{/if}
 
 <label class="field">
   <span class="label">One question of your own</span>
@@ -263,6 +277,30 @@ async function copy(): Promise<void> {
     font-size: 15px;
     font-style: italic;
     color: var(--ink-3);
+  }
+
+  .lights {
+    margin: -14px 0 8px;
+    font: 520 13px/1.3 var(--face-caps);
+    letter-spacing: 0.12em;
+    color: var(--ink-3);
+    text-transform: lowercase;
+  }
+
+  .reads {
+    margin: 0 0 34px;
+    padding: 0;
+    list-style: none;
+    --mark-fill: var(--arc-soft);
+  }
+
+  .reads li {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 3px 0;
+    font-size: 16px;
+    color: var(--ink-2);
   }
 
   .field {
