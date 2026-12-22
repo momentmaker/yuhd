@@ -22,6 +22,7 @@ import {
   WINDOW,
 } from '../../lib/chart/testing';
 import { PART_CLEARANCE } from '../../lib/chart/text-holes';
+import { readingOf } from '../../lib/reading/testing';
 import { announce } from '../../lib/storage/device';
 import type { Profile, ProfileStore } from '../../lib/storage/profiles';
 import ChartPage from './ChartPage.svelte';
@@ -318,6 +319,45 @@ describe('the chart page', () => {
     await vi.waitFor(() =>
       expect(download).toHaveBeenCalledWith('yuhd-2026-12-18.yuhd', expect.stringContaining('"label": "Tokyo test"')),
     );
+  });
+
+  it('exports the chart with its kept readings', async () => {
+    // #given a chart with a kept reading, in a window that offers it as a file
+    const download = vi.fn();
+    const profile = profileOf(EXACT);
+    const store = await storeWith([profile], { persistent: false });
+    await store.putReading(readingOf({ profileId: profile.id, text: 'Kept words ⟦hd:type:manifestor⟧.' }));
+    await openPage(profile, { store, download });
+    // #when it is exported
+    await page.getByRole('button', { name: 'Export' }).click();
+    // #then the file carries the reading under the chart's profile
+    await vi.waitFor(() => expect(download).toHaveBeenCalledTimes(1));
+    const [, text] = download.mock.calls[0] as [string, string];
+    expect(JSON.parse(text).profiles[0].readings.map((r: { text: string }) => r.text)).toEqual([
+      'Kept words ⟦hd:type:manifestor⟧.',
+    ]);
+  });
+
+  it("exports the chart alone, and says so, when the browser won't read its readings", async () => {
+    // #given a chart whose readings can't be read
+    const download = vi.fn();
+    const profile = profileOf(EXACT);
+    const store = await storeWith([profile], { persistent: false });
+    store.readings = async () => {
+      throw new DOMException('The store is gone.', 'InvalidStateError');
+    };
+    await openPage(profile, { store, download });
+    // #when it is exported
+    await page.getByRole('button', { name: 'Export' }).click();
+    // #then the chart still goes, and the page says what's missing
+    await expect
+      .element(
+        page.getByText(
+          "This browser didn't let the page read your readings, so the file holds your chart without them.",
+        ),
+      )
+      .toBeVisible();
+    expect(download).toHaveBeenCalledWith('yuhd-2026-12-18.yuhd', expect.stringContaining('"readings": []'));
   });
 
   it('says the chart engine stopped, and offers to try again, when it is reset under the chart’s work', async () => {

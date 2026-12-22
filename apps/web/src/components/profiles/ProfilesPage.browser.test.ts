@@ -172,6 +172,27 @@ describe('the profiles page', () => {
     ]);
   });
 
+  it("exports the profiles alone, and says so, when the browser won't read their readings", async () => {
+    // #given profiles whose readings can't be read
+    const download = vi.fn();
+    const store = await storeWith(['A']);
+    store.readings = async () => {
+      throw new DOMException('The store is gone.', 'InvalidStateError');
+    };
+    render(ProfilesPage, { ...base(store), download });
+    // #when everything is exported
+    await page.getByRole('button', { name: 'Export all' }).click();
+    // #then the profiles still go, and the page says what's missing
+    await expect
+      .element(
+        page.getByText(
+          "This browser didn't let the page read your readings, so the file holds your profiles without them.",
+        ),
+      )
+      .toBeVisible();
+    expect(download).toHaveBeenCalledWith('yuhd-2026-12-18.yuhd', expect.stringContaining('"readings": []'));
+  });
+
   it('imports a file and reports a damaged one plainly', async () => {
     const store = await storeWith([]);
     render(ProfilesPage, base(store));
