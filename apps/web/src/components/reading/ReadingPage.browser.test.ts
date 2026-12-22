@@ -334,6 +334,18 @@ describe('the reading page', () => {
     await expect.element(page.getByRole('list', { name: 'What it will read' })).toBeVisible();
   });
 
+  it("draws a kept reading's figure from the stored chart at once, before the engine has answered", async () => {
+    // #given a kept reading, and an engine that hasn't answered yet
+    const engine = fakeEngine();
+    const release = engine.hold();
+    const profile = profileOf(EXACT);
+    await openPage(profile, { readings: [kept(profile, 'One page', '2026-12-18T10:00:00.000Z')], engine });
+    // #then the page opens with its figure in place, so nothing moves when the engine answers
+    await expect.element(page.getByRole('heading', { level: 1, name: 'One page' })).toBeVisible();
+    expect(document.querySelectorAll('.leaf figcaption [data-tradition]').length).toBe(3);
+    release();
+  });
+
   it('links a note to the chart, with its placement lit', async () => {
     const profile = profileOf(EXACT);
     await openPage(profile, { readings: [kept(profile, 'For you', '2026-12-10T10:00:00.000Z')] });

@@ -34,7 +34,13 @@ import {
 import { chapterLine, colophonLine } from '../../lib/reading/then-and-now';
 import { yearEvents } from '../../lib/reading/time-figures';
 import { announce, onProfilesChange } from '../../lib/storage/device';
-import { displayName, openProfileStore, type Profile, type ProfileStore } from '../../lib/storage/profiles';
+import {
+  displayName,
+  needsRecompute,
+  openProfileStore,
+  type Profile,
+  type ProfileStore,
+} from '../../lib/storage/profiles';
 import EngineFailure from '../chart/EngineFailure.svelte';
 import Gather from '../chart/Gather.svelte';
 import BackMatter from './BackMatter.svelte';
@@ -267,6 +273,8 @@ async function load(): Promise<void> {
     status = 'missing';
     return;
   }
+  // A chart this engine kept is drawn at once, so a reading's figure is in place before the engine answers.
+  if (found.envelope && !needsRecompute(found, engineVersion)) envelope = found.envelope;
   startView(list);
   await compute(found, source);
 }
