@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import { EXACT } from '../chart/testing.ts';
+import { chapterOf, yearArc, yearEvents } from './time-figures.ts';
+
+const PROMPT = [
+  '## The charts',
+  '',
+  '### The next 12 months',
+  '',
+  '- January 24, 2027: Jupiter enters Cancer, the 11th house from the ascendant ⟦jy:transit:jupiter:cancer⟧',
+  '- January 28, 2027: the pratyantar dasha of Sun begins (Jupiter – Mars – Sun) ⟦jy:dasha:jupiter:mars:sun⟧',
+  '- February 4, 2027: the year pillar turns to 丁未 dīng wèi ⟦bz:annual:2027:ding-wei⟧',
+  '- March 14, 2027: the antar dasha of Rahu begins (Jupiter – Rahu) ⟦jy:dasha:jupiter:rahu⟧',
+  '- September 22, 2027: the luck pillar 乙酉 yǐ yǒu begins ⟦bz:luck:yi-you⟧',
+  '- a line with no date',
+  '',
+  '### Turning points in the sky',
+  '',
+  '- May 1, 2027: something else ⟦jy:transit:saturn:aries⟧',
+].join('\n');
+
+describe('yearEvents', () => {
+  it("reads the year's dated turns from the prompt the reading answered, each named by its tag", () => {
+    expect(yearEvents(PROMPT)).toEqual([
+      { date: '2027-01-24', id: 'jy:transit:jupiter:cancer', label: 'Jupiter into Cancer' },
+      { date: '2027-01-28', id: 'jy:dasha:jupiter:mars:sun', label: 'Sun begins' },
+      { date: '2027-02-04', id: 'bz:annual:2027:ding-wei', label: '丁未' },
+      { date: '2027-03-14', id: 'jy:dasha:jupiter:rahu', label: 'Rahu begins' },
+      { date: '2027-09-22', id: 'bz:luck:yi-you', label: '乙酉' },
+    ]);
+  });
+
+  it('finds nothing in a prompt with no year section', () => {
+    expect(yearEvents('## The charts\n\nNothing dated.')).toEqual([]);
+  });
+});
+
+describe('yearArc', () => {
+  const events = yearEvents(PROMPT);
+  const cited = new Set(['jy:transit:jupiter:cancer', 'jy:dasha:jupiter:rahu']);
+
+  it('places the turns along the arc by date, the cited ones lit, a pratyantar only when cited', () => {
+    // #given the year from December 18, 2026, 660 pixels wide
+    const arc = yearArc(events, '2026-12-18T00:00:00Z', 660, cited);
+    // #then the uncited pratyantar is left out, the rest run west to east, and the cited two are lit
+    expect(arc.turns.map((t) => [t.label, t.lit])).toEqual([
+      ['Jupiter into Cancer', true],
+      ['丁未', false],
+      ['Rahu begins', true],
+      ['乙酉', false],
+    ]);
+    expect(arc.turns.map((t) => t.x)).toEqual([...arc.turns.map((t) => t.x)].sort((a, b) => a - b));
+  });
+
+  it('names every turn on a wide page, taking turns above and below the arc, and another side when one is taken', () => {
+    // #given Rahu's name, whose turn above would run into Jupiter's
+    const arc = yearArc(events, '2026-12-18T00:00:00Z', 660, cited);
+    // #then it goes below instead, and the next name goes back above
+    expect(arc.turns.map((t) => t.name?.above)).toEqual([true, false, false, true]);
+  });
+
+  it('never lets two names overlap on one side, and leaves off a name with no room on either', () => {
+    // #given five cited turns a few days apart on a narrow page
+    const crowded = ['2027-03-01', '2027-03-03', '2027-03-05', '2027-03-07', '2027-03-09'].map((date, i) => ({
+      date,
+      id: `jy:transit:jupiter:sign-${i}`,
+      label: 'Jupiter into Cancer',
+    }));
+    const arc = yearArc(crowded, '2026-12-18T00:00:00Z', 340, new Set(crowded.map((e) => e.id)));
+    // #then one sits above, one below, and the rest are dots only
+    expect(arc.turns.map((t) => t.name?.above)).toEqual([true, false, undefined, undefined, undefined]);
+  });
+
+  it('names only the cited turns on a narrow page', () => {
+    const arc = yearArc(events, '2026-12-18T00:00:00Z', 340, cited);
+    expect(arc.turns.filter((t) => t.name).map((t) => t.label)).toEqual(['Jupiter into Cancer', 'Rahu begins']);
+  });
+
+  it("marks the year's months under it: every other month wide, every fourth narrow", () => {
+    expect(yearArc(events, '2026-12-18T00:00:00Z', 660, cited).months.map((m) => m.name)).toEqual([
+      'dec',
+      'feb',
+      'apr',
+      'jun',
+      'aug',
+      'oct',
+      'dec',
+    ]);
+    expect(yearArc(events, '2026-12-18T00:00:00Z', 340, cited).months.map((m) => m.name)).toEqual([
+      'dec',
+      'apr',
+      'aug',
+      'dec',
+    ]);
+  });
+});
+
+describe('chapterOf', () => {
+  const chapter = chapterOf(EXACT, '2026-12-18T00:00:00Z', 660);
+
+  it('lights the maha dasha and the luck pillar the reading was written in', () => {
+    expect([
+      chapter.mahas.filter((m) => m.lit).map((m) => m.name),
+      chapter.lucks.filter((l) => l.lit).map((l) => l.han),
+    ]).toEqual([['Jupiter'], ['乙酉']]);
+  });
+
+  it('puts "you are here" inside the lit dasha', () => {
+    const lit = chapter.mahas.find((m) => m.lit);
+    expect(chapter.here).toBeGreaterThan(lit?.from ?? Number.POSITIVE_INFINITY);
+    expect(chapter.here).toBeLessThan(lit?.to ?? 0);
+  });
+
+  it('draws only the dashas for a chart with no luck pillars, as one whose sex was not given', () => {
+    const noLuck = chapterOf({ ...EXACT, bazi: { ...EXACT.bazi, luck: null } }, '2026-12-18T00:00:00Z', 660);
+    expect([noLuck.lucks, noLuck.mahas.some((m) => m.lit)]).toEqual([[], true]);
+  });
+
+  it('keeps its sixty years inside the page', () => {
+    const xs = [...chapter.mahas.flatMap((m) => [m.from, m.to]), ...chapter.lucks.map((l) => l.x), chapter.here];
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(24);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(636);
+  });
+});

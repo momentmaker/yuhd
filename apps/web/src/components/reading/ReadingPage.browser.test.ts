@@ -195,6 +195,28 @@ describe('the reading page', () => {
     await expect.element(page.getByText('channel 1–8')).toBeInTheDocument();
   });
 
+  it('opens the chapter page with its dashas and luck pillars, and the question page with the question asked', async () => {
+    // #given a kept reading of the core, this chapter and a question of their own
+    const profile = profileOf(EXACT);
+    const reading = readingOf({
+      profileId: profile.id,
+      createdAt: '2026-12-18T10:00:00.000Z',
+      keptAt: '2026-12-18T10:00:00.000Z',
+      request: { ticks: ['chapter'], voice: 'gentle', question: 'Why do I keep starting over?', child: false },
+      text: '# Three pages\n\n## The core\n\nYou begin.\n\n## This chapter\n\nJupiter ⟦jy:dasha:jupiter⟧.\n\n## The question\n\nBecause.',
+      ids: IDS,
+    });
+    await openPage(profile, { readings: [reading] });
+    // #when the chapter page is turned to
+    await page.getByRole('button', { name: 'On to This chapter' }).click();
+    // #then it shows where the reading stands
+    await expect.element(page.getByText('you are here')).toBeInTheDocument();
+    // #when the question page is turned to
+    await page.getByRole('button', { name: 'On to The question' }).click();
+    // #then it opens with the question
+    await expect.element(page.getByText('Why do I keep starting over?')).toBeVisible();
+  });
+
   it('links a note to the chart, with its placement lit', async () => {
     const profile = profileOf(EXACT);
     await openPage(profile, { readings: [kept(profile, 'For you', '2026-12-10T10:00:00.000Z')] });

@@ -29,13 +29,17 @@ import {
   waitingRecord,
 } from '../../lib/reading/session';
 import { chapterLine, colophonLine } from '../../lib/reading/then-and-now';
+import { yearEvents } from '../../lib/reading/time-figures';
 import { announce, onProfilesChange } from '../../lib/storage/device';
 import { displayName, openProfileStore, type Profile, type ProfileStore } from '../../lib/storage/profiles';
 import EngineFailure from '../chart/EngineFailure.svelte';
 import BackMatter from './BackMatter.svelte';
 import Contents from './Contents.svelte';
 import FrontisChannels from './FrontisChannels.svelte';
+import FrontisChapter from './FrontisChapter.svelte';
 import FrontisCharts from './FrontisCharts.svelte';
+import FrontisQuestion from './FrontisQuestion.svelte';
+import FrontisYear from './FrontisYear.svelte';
 import Keepsake from './Keepsake.svelte';
 import Menu from './Menu.svelte';
 import PasteBack from './PasteBack.svelte';
@@ -158,6 +162,12 @@ const lit = $derived(
 const band = $derived(positions && view > 0 ? bandOf(positions, lit, view) : null);
 const frontis = $derived(openBook && envelope ? frontispieces(openBook.pages, open?.request ?? null, envelope) : []);
 /** The found tags of a page, for the parts of its figure they light. */
+/** The year a reading was written for, as its prompt gave it; a reading pasted with no prompt, today's year. */
+const year = $derived(
+  open?.prompt
+    ? { events: yearEvents(open.prompt), asOfUtc: open.asOfUtc }
+    : { events: yearEvents(chartPrompt), asOfUtc: timing?.asOfUtc ?? open?.asOfUtc ?? '' },
+);
 const foundOn = (at: number): string[] =>
   citationsOf(openBook?.pages[at]?.blocks ?? []).flatMap((c) => (c.status === 'found' ? [c.id] : []));
 const name = $derived(profile ? displayName(profile) : '');
@@ -453,6 +463,12 @@ onMount(() => {
       <FrontisCharts {envelope} light={chartLight(foundOn(at), envelope)} key={shown.key} />
     {:else if shown.kind === 'channels'}
       <FrontisChannels {envelope} />
+    {:else if shown.kind === 'chapter' && open}
+      <FrontisChapter {envelope} asOfUtc={open.asOfUtc} />
+    {:else if shown.kind === 'year'}
+      <FrontisYear events={year.events} asOfUtc={year.asOfUtc} cited={new Set(foundOn(at))} />
+    {:else if shown.kind === 'question'}
+      <FrontisQuestion text={shown.text} />
     {/if}
   {/if}
 {/snippet}
