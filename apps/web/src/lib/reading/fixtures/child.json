@@ -1,0 +1,1302 @@
+{
+  "schema": 1,
+  "engine": {
+    "version": "0.1.1",
+    "commit": "unbuilt",
+    "swiss": {
+      "version": "2.10.04",
+      "wasmSha256": "bb8ab7976d813f3719175f1207361e507c10fe75e11ac4281ba3c31871c73017",
+      "ephemeris": [
+        {
+          "file": "sepl_18.se1",
+          "header": "Created for Astrodienst in Switzerland 2026/11/21 13:52:42, based on JPL Ephemeris DE441.",
+          "sha256": "9f057b316b1890a7f9340d0bf92db96edbab4939dbcc54762b62f6a70a059eb0"
+        },
+        {
+          "file": "semo_18.se1",
+          "header": "Created for Astrodienst in Switzerland 2026/05/26, based on JPL Ephemeris DE441.       ",
+          "sha256": "1ca07bd67c24374d77226180c20a4f9996cba013697894810518e7eb582ca4f7"
+        }
+      ]
+    }
+  },
+  "computedAt": "2026-12-22T03:26:50.989Z",
+  "input": {
+    "time": {
+      "known": true,
+      "utc": "2017-05-14T07:30:00Z"
+    },
+    "lat": 38.72,
+    "lon": -9.14,
+    "sex": "male"
+  },
+  "conventions": {
+    "jyotish": {
+      "ayanamsa": "lahiri",
+      "node": "mean",
+      "dashaYearDays": 365.256364
+    },
+    "humanDesign": {
+      "node": "true"
+    },
+    "bazi": {
+      "dayRollover": "23:00",
+      "luckStart": "default"
+    },
+    "fixed": {
+      "pre1972": "ut1",
+      "houses": "whole-sign",
+      "vargas": "parashara",
+      "designArcDeg": 88,
+      "baziClocks": "utc8-terms+true-solar",
+      "baziBalance": "yuhd-simple-1",
+      "unknownTimeKeepShare": 0.9
+    }
+  },
+  "warnings": [],
+  "jyotish": {
+    "ayanamsaDeg": 24.096850094272323,
+    "lagna": {
+      "lon": 62.11893265808992,
+      "sign": "gemini",
+      "nakshatra": "mrigashira",
+      "pada": 3,
+      "d9": "libra",
+      "d10": "gemini"
+    },
+    "grahas": [
+      {
+        "graha": "sun",
+        "lon": 29.600319584813004,
+        "sign": "aries",
+        "degree": 29.600319584813004,
+        "nakshatra": "krittika",
+        "pada": 1,
+        "house": 11,
+        "d9": "sagittarius",
+        "vargottama": false,
+        "d10": "capricorn",
+        "dignity": "exalted",
+        "retrograde": false
+      },
+      {
+        "graha": "moon",
+        "lon": 246.83119701459796,
+        "sign": "sagittarius",
+        "degree": 6.8311970145979615,
+        "nakshatra": "mula",
+        "pada": 3,
+        "house": 7,
+        "d9": "gemini",
+        "vargottama": false,
+        "d10": "aquarius",
+        "dignity": "neutral",
+        "retrograde": false
+      },
+      {
+        "graha": "mars",
+        "lon": 51.56538115014605,
+        "sign": "taurus",
+        "degree": 21.565381150146052,
+        "nakshatra": "rohini",
+        "pada": 4,
+        "house": 12,
+        "d9": "cancer",
+        "vargottama": false,
+        "d10": "leo",
+        "dignity": "neutral",
+        "retrograde": false
+      },
+      {
+        "graha": "mercury",
+        "lon": 4.393081886819079,
+        "sign": "aries",
+        "degree": 4.393081886819079,
+        "nakshatra": "ashwini",
+        "pada": 2,
+        "house": 11,
+        "d9": "taurus",
+        "vargottama": false,
+        "d10": "taurus",
+        "dignity": "neutral",
+        "retrograde": false
+      },
+      {
+        "graha": "jupiter",
+        "lon": 170.14184174023745,
+        "sign": "virgo",
+        "degree": 20.141841740237453,
+        "nakshatra": "hasta",
+        "pada": 4,
+        "house": 4,
+        "d9": "cancer",
+        "vargottama": false,
+        "d10": "scorpio",
+        "dignity": "enemy",
+        "retrograde": true
+      },
+      {
+        "graha": "venus",
+        "lon": 345.59265178672416,
+        "sign": "pisces",
+        "degree": 15.592651786724161,
+        "nakshatra": "uttara-bhadrapada",
+        "pada": 4,
+        "house": 10,
+        "d9": "scorpio",
+        "vargottama": false,
+        "d10": "aries",
+        "dignity": "exalted",
+        "retrograde": false
+      },
+      {
+        "graha": "saturn",
+        "lon": 242.57701649821368,
+        "sign": "sagittarius",
+        "degree": 2.5770164982136805,
+        "nakshatra": "mula",
+        "pada": 1,
+        "house": 7,
+        "d9": "aries",
+        "vargottama": false,
+        "d10": "sagittarius",
+        "dignity": "neutral",
+        "retrograde": true
+      },
+      {
+        "graha": "rahu",
+        "lon": 125.06908342407375,
+        "sign": "leo",
+        "degree": 5.069083424073753,
+        "nakshatra": "magha",
+        "pada": 2,
+        "house": 3,
+        "d9": "taurus",
+        "vargottama": false,
+        "d10": "virgo",
+        "dignity": null,
+        "retrograde": true
+      },
+      {
+        "graha": "ketu",
+        "lon": 305.06908342407377,
+        "sign": "aquarius",
+        "degree": 5.069083424073767,
+        "nakshatra": "dhanishta",
+        "pada": 4,
+        "house": 9,
+        "d9": "scorpio",
+        "vargottama": false,
+        "d10": "pisces",
+        "dignity": null,
+        "retrograde": true
+      }
+    ],
+    "houseLords": [
+      {
+        "house": 1,
+        "lord": "mercury"
+      },
+      {
+        "house": 2,
+        "lord": "moon"
+      },
+      {
+        "house": 3,
+        "lord": "sun"
+      },
+      {
+        "house": 4,
+        "lord": "mercury"
+      },
+      {
+        "house": 5,
+        "lord": "venus"
+      },
+      {
+        "house": 6,
+        "lord": "mars"
+      },
+      {
+        "house": 7,
+        "lord": "jupiter"
+      },
+      {
+        "house": 8,
+        "lord": "saturn"
+      },
+      {
+        "house": 9,
+        "lord": "saturn"
+      },
+      {
+        "house": 10,
+        "lord": "jupiter"
+      },
+      {
+        "house": 11,
+        "lord": "mars"
+      },
+      {
+        "house": 12,
+        "lord": "venus"
+      }
+    ],
+    "dashas": [
+      {
+        "lord": "ketu",
+        "startUtc": "2013-10-12T08:45:32.005Z",
+        "endUtc": "2020-10-12T03:49:40.952Z",
+        "startRange": null,
+        "antars": [
+          {
+            "lord": "ketu",
+            "startUtc": "2013-10-12T08:45:32.005Z",
+            "endUtc": "2014-03-10T12:16:16.527Z",
+            "startRange": null
+          },
+          {
+            "lord": "venus",
+            "startUtc": "2014-03-10T12:16:16.527Z",
+            "endUtc": "2015-05-10T15:26:58.018Z",
+            "startRange": null
+          },
+          {
+            "lord": "sun",
+            "startUtc": "2015-05-10T15:26:58.018Z",
+            "endUtc": "2015-09-15T11:36:10.465Z",
+            "startRange": null
+          },
+          {
+            "lord": "moon",
+            "startUtc": "2015-09-15T11:36:10.465Z",
+            "endUtc": "2016-04-15T13:11:31.211Z",
+            "startRange": null
+          },
+          {
+            "lord": "mars",
+            "startUtc": "2016-04-15T13:11:31.211Z",
+            "endUtc": "2016-09-11T16:42:15.733Z",
+            "startRange": null
+          },
+          {
+            "lord": "rahu",
+            "startUtc": "2016-09-11T16:42:15.733Z",
+            "endUtc": "2017-09-30T05:09:53.075Z",
+            "startRange": null
+          },
+          {
+            "lord": "jupiter",
+            "startUtc": "2017-09-30T05:09:53.075Z",
+            "endUtc": "2018-09-06T02:54:26.268Z",
+            "startRange": null
+          },
+          {
+            "lord": "saturn",
+            "startUtc": "2018-09-06T02:54:26.268Z",
+            "endUtc": "2019-10-15T22:43:35.684Z",
+            "startRange": null
+          },
+          {
+            "lord": "mercury",
+            "startUtc": "2019-10-15T22:43:35.684Z",
+            "endUtc": "2020-10-12T03:49:40.952Z",
+            "startRange": null
+          }
+        ]
+      },
+      {
+        "lord": "venus",
+        "startUtc": "2020-10-12T03:49:40.952Z",
+        "endUtc": "2040-10-12T06:52:57.944Z",
+        "startRange": null,
+        "antars": [
+          {
+            "lord": "venus",
+            "startUtc": "2020-10-12T03:49:40.952Z",
+            "endUtc": "2024-02-11T16:20:13.784Z",
+            "startRange": null
+          },
+          {
+            "lord": "sun",
+            "startUtc": "2024-02-11T16:20:13.784Z",
+            "endUtc": "2025-02-10T22:29:23.633Z",
+            "startRange": null
+          },
+          {
+            "lord": "moon",
+            "startUtc": "2025-02-10T22:29:23.633Z",
+            "endUtc": "2026-10-12T16:44:40.049Z",
+            "startRange": null
+          },
+          {
+            "lord": "mars",
+            "startUtc": "2026-10-12T16:44:40.049Z",
+            "endUtc": "2027-12-12T19:55:21.541Z",
+            "startRange": null
+          },
+          {
+            "lord": "rahu",
+            "startUtc": "2027-12-12T19:55:21.541Z",
+            "endUtc": "2030-12-12T14:22:51.089Z",
+            "startRange": null
+          },
+          {
+            "lord": "jupiter",
+            "startUtc": "2030-12-12T14:22:51.089Z",
+            "endUtc": "2033-08-12T14:47:17.355Z",
+            "startRange": null
+          },
+          {
+            "lord": "saturn",
+            "startUtc": "2033-08-12T14:47:17.355Z",
+            "endUtc": "2036-10-12T06:16:18.545Z",
+            "startRange": null
+          },
+          {
+            "lord": "mercury",
+            "startUtc": "2036-10-12T06:16:18.545Z",
+            "endUtc": "2039-08-13T03:42:16.453Z",
+            "startRange": null
+          },
+          {
+            "lord": "ketu",
+            "startUtc": "2039-08-13T03:42:16.453Z",
+            "endUtc": "2040-10-12T06:52:57.944Z",
+            "startRange": null
+          }
+        ]
+      },
+      {
+        "lord": "sun",
+        "startUtc": "2040-10-12T06:52:57.944Z",
+        "endUtc": "2046-10-12T19:47:57.041Z",
+        "startRange": null,
+        "antars": [
+          {
+            "lord": "sun",
+            "startUtc": "2040-10-12T06:52:57.944Z",
+            "endUtc": "2041-01-29T20:43:42.899Z",
+            "startRange": null
+          },
+          {
+            "lord": "moon",
+            "startUtc": "2041-01-29T20:43:42.899Z",
+            "endUtc": "2041-07-31T11:48:17.824Z",
+            "startRange": null
+          },
+          {
+            "lord": "mars",
+            "startUtc": "2041-07-31T11:48:17.824Z",
+            "endUtc": "2041-12-06T07:57:30.271Z",
+            "startRange": null
+          },
+          {
+            "lord": "rahu",
+            "startUtc": "2041-12-06T07:57:30.271Z",
+            "endUtc": "2042-10-31T01:29:45.136Z",
+            "startRange": null
+          },
+          {
+            "lord": "jupiter",
+            "startUtc": "2042-10-31T01:29:45.136Z",
+            "endUtc": "2043-08-19T06:25:05.015Z",
+            "startRange": null
+          },
+          {
+            "lord": "saturn",
+            "startUtc": "2043-08-19T06:25:05.015Z",
+            "endUtc": "2044-07-31T06:15:47.372Z",
+            "startRange": null
+          },
+          {
+            "lord": "mercury",
+            "startUtc": "2044-07-31T06:15:47.372Z",
+            "endUtc": "2045-06-06T17:29:34.744Z",
+            "startRange": null
+          },
+          {
+            "lord": "ketu",
+            "startUtc": "2045-06-06T17:29:34.744Z",
+            "endUtc": "2045-10-12T13:38:47.192Z",
+            "startRange": null
+          },
+          {
+            "lord": "venus",
+            "startUtc": "2045-10-12T13:38:47.192Z",
+            "endUtc": "2046-10-12T19:47:57.041Z",
+            "startRange": null
+          }
+        ]
+      },
+      {
+        "lord": "moon",
+        "startUtc": "2046-10-12T19:47:57.041Z",
+        "endUtc": "2056-10-12T09:19:35.537Z",
+        "startRange": null,
+        "antars": [
+          {
+            "lord": "moon",
+            "startUtc": "2046-10-12T19:47:57.041Z",
+            "endUtc": "2047-08-13T04:55:35.249Z",
+            "startRange": null
+          },
+          {
+            "lord": "mars",
+            "startUtc": "2047-08-13T04:55:35.249Z",
+            "endUtc": "2048-03-13T06:30:55.995Z",
+            "startRange": null
+          },
+          {
+            "lord": "rahu",
+            "startUtc": "2048-03-13T06:30:55.995Z",
+            "endUtc": "2049-09-12T03:44:40.769Z",
+            "startRange": null
+          },
+          {
+            "lord": "jupiter",
+            "startUtc": "2049-09-12T03:44:40.769Z",
+            "endUtc": "2051-01-12T03:56:53.902Z",
+            "startRange": null
+          },
+          {
+            "lord": "saturn",
+            "startUtc": "2051-01-12T03:56:53.902Z",
+            "endUtc": "2052-08-12T11:41:24.498Z",
+            "startRange": null
+          },
+          {
+            "lord": "mercury",
+            "startUtc": "2052-08-12T11:41:24.498Z",
+            "endUtc": "2054-01-11T22:24:23.451Z",
+            "startRange": null
+          },
+          {
+            "lord": "ketu",
+            "startUtc": "2054-01-11T22:24:23.451Z",
+            "endUtc": "2054-08-12T23:59:44.197Z",
+            "startRange": null
+          },
+          {
+            "lord": "venus",
+            "startUtc": "2054-08-12T23:59:44.197Z",
+            "endUtc": "2056-04-12T18:15:00.613Z",
+            "startRange": null
+          },
+          {
+            "lord": "sun",
+            "startUtc": "2056-04-12T18:15:00.613Z",
+            "endUtc": "2056-10-12T09:19:35.537Z",
+            "startRange": null
+          }
+        ]
+      },
+      {
+        "lord": "mars",
+        "startUtc": "2056-10-12T09:19:35.537Z",
+        "endUtc": "2063-10-13T04:23:44.485Z",
+        "startRange": null,
+        "antars": [
+          {
+            "lord": "mars",
+            "startUtc": "2056-10-12T09:19:35.537Z",
+            "endUtc": "2057-03-10T12:50:20.059Z",
+            "startRange": null
+          },
+          {
+            "lord": "rahu",
+            "startUtc": "2057-03-10T12:50:20.059Z",
+            "endUtc": "2058-03-29T01:17:57.401Z",
+            "startRange": null
+          },
+          {
+            "lord": "jupiter",
+            "startUtc": "2058-03-29T01:17:57.401Z",
+            "endUtc": "2059-03-04T23:02:30.594Z",
+            "startRange": null
+          },
+          {
+            "lord": "saturn",
+            "startUtc": "2059-03-04T23:02:30.594Z",
+            "endUtc": "2060-04-12T18:51:40.011Z",
+            "startRange": null
+          },
+          {
+            "lord": "mercury",
+            "startUtc": "2060-04-12T18:51:40.011Z",
+            "endUtc": "2061-04-09T23:57:45.279Z",
+            "startRange": null
+          },
+          {
+            "lord": "ketu",
+            "startUtc": "2061-04-09T23:57:45.279Z",
+            "endUtc": "2061-09-06T03:28:29.801Z",
+            "startRange": null
+          },
+          {
+            "lord": "venus",
+            "startUtc": "2061-09-06T03:28:29.801Z",
+            "endUtc": "2062-11-06T06:39:11.292Z",
+            "startRange": null
+          },
+          {
+            "lord": "sun",
+            "startUtc": "2062-11-06T06:39:11.292Z",
+            "endUtc": "2063-03-14T02:48:23.739Z",
+            "startRange": null
+          },
+          {
+            "lord": "moon",
+            "startUtc": "2063-03-14T02:48:23.739Z",
+            "endUtc": "2063-10-13T04:23:44.485Z",
+            "startRange": null
+          }
+        ]
+      },
+      {
+        "lord": "rahu",
+        "startUtc": "2063-10-13T04:23:44.485Z",
+        "endUtc": "2081-10-12T19:08:41.777Z",
+        "startRange": null,
+        "antars": [
+          {
+            "lord": "rahu",
+            "startUtc": "2063-10-13T04:23:44.485Z",
+            "endUtc": "2066-06-25T09:00:29.079Z",
+            "startRange": null
+          },
+          {
+            "lord": "jupiter",
+            "startUtc": "2066-06-25T09:00:29.079Z",
+            "endUtc": "2068-11-17T23:46:28.718Z",
+            "startRange": null
+          },
+          {
+            "lord": "saturn",
+            "startUtc": "2068-11-17T23:46:28.718Z",
+            "endUtc": "2071-09-24T23:18:35.789Z",
+            "startRange": null
+          },
+          {
+            "lord": "mercury",
+            "startUtc": "2071-09-24T23:18:35.789Z",
+            "endUtc": "2074-04-13T08:59:57.905Z",
+            "startRange": null
+          },
+          {
+            "lord": "ketu",
+            "startUtc": "2074-04-13T08:59:57.905Z",
+            "endUtc": "2075-05-01T21:27:35.248Z",
+            "startRange": null
+          },
+          {
+            "lord": "venus",
+            "startUtc": "2075-05-01T21:27:35.248Z",
+            "endUtc": "2078-05-01T15:55:04.796Z",
+            "startRange": null
+          },
+          {
+            "lord": "sun",
+            "startUtc": "2078-05-01T15:55:04.796Z",
+            "endUtc": "2079-03-26T09:27:19.661Z",
+            "startRange": null
+          },
+          {
+            "lord": "moon",
+            "startUtc": "2079-03-26T09:27:19.661Z",
+            "endUtc": "2080-09-24T06:41:04.435Z",
+            "startRange": null
+          },
+          {
+            "lord": "mars",
+            "startUtc": "2080-09-24T06:41:04.435Z",
+            "endUtc": "2081-10-12T19:08:41.777Z",
+            "startRange": null
+          }
+        ]
+      },
+      {
+        "lord": "jupiter",
+        "startUtc": "2081-10-12T19:08:41.777Z",
+        "endUtc": "2097-10-12T21:35:19.371Z",
+        "startRange": null,
+        "antars": [
+          {
+            "lord": "jupiter",
+            "startUtc": "2081-10-12T19:08:41.777Z",
+            "endUtc": "2083-12-01T00:16:14.790Z",
+            "startRange": null
+          },
+          {
+            "lord": "saturn",
+            "startUtc": "2083-12-01T00:16:14.790Z",
+            "endUtc": "2086-06-13T07:51:27.742Z",
+            "startRange": null
+          },
+          {
+            "lord": "mercury",
+            "startUtc": "2086-06-13T07:51:27.742Z",
+            "endUtc": "2088-09-18T05:48:14.068Z",
+            "startRange": null
+          },
+          {
+            "lord": "ketu",
+            "startUtc": "2088-09-18T05:48:14.068Z",
+            "endUtc": "2089-08-25T03:32:47.261Z",
+            "startRange": null
+          },
+          {
+            "lord": "venus",
+            "startUtc": "2089-08-25T03:32:47.261Z",
+            "endUtc": "2092-04-25T03:57:13.527Z",
+            "startRange": null
+          },
+          {
+            "lord": "sun",
+            "startUtc": "2092-04-25T03:57:13.527Z",
+            "endUtc": "2093-02-11T08:52:33.406Z",
+            "startRange": null
+          },
+          {
+            "lord": "moon",
+            "startUtc": "2093-02-11T08:52:33.406Z",
+            "endUtc": "2094-06-13T09:04:46.539Z",
+            "startRange": null
+          },
+          {
+            "lord": "mars",
+            "startUtc": "2094-06-13T09:04:46.539Z",
+            "endUtc": "2095-05-20T06:49:19.732Z",
+            "startRange": null
+          },
+          {
+            "lord": "rahu",
+            "startUtc": "2095-05-20T06:49:19.732Z",
+            "endUtc": "2097-10-12T21:35:19.371Z",
+            "startRange": null
+          }
+        ]
+      },
+      {
+        "lord": "saturn",
+        "startUtc": "2097-10-12T21:35:19.371Z",
+        "endUtc": "2116-10-13T18:29:26.513Z",
+        "startRange": null,
+        "antars": [
+          {
+            "lord": "saturn",
+            "startUtc": "2097-10-12T21:35:19.371Z",
+            "endUtc": "2100-10-16T17:05:53.502Z",
+            "startRange": null
+          },
+          {
+            "lord": "mercury",
+            "startUtc": "2100-10-16T17:05:53.502Z",
+            "endUtc": "2103-06-26T20:39:33.514Z",
+            "startRange": null
+          },
+          {
+            "lord": "ketu",
+            "startUtc": "2103-06-26T20:39:33.514Z",
+            "endUtc": "2104-08-04T16:28:42.930Z",
+            "startRange": null
+          },
+          {
+            "lord": "venus",
+            "startUtc": "2104-08-04T16:28:42.930Z",
+            "endUtc": "2107-10-05T07:57:44.121Z",
+            "startRange": null
+          },
+          {
+            "lord": "sun",
+            "startUtc": "2107-10-05T07:57:44.121Z",
+            "endUtc": "2108-09-16T07:48:26.478Z",
+            "startRange": null
+          },
+          {
+            "lord": "moon",
+            "startUtc": "2108-09-16T07:48:26.478Z",
+            "endUtc": "2110-04-17T15:32:57.073Z",
+            "startRange": null
+          },
+          {
+            "lord": "mars",
+            "startUtc": "2110-04-17T15:32:57.073Z",
+            "endUtc": "2111-05-27T11:22:06.490Z",
+            "startRange": null
+          },
+          {
+            "lord": "rahu",
+            "startUtc": "2111-05-27T11:22:06.490Z",
+            "endUtc": "2114-04-02T10:54:13.561Z",
+            "startRange": null
+          },
+          {
+            "lord": "jupiter",
+            "startUtc": "2114-04-02T10:54:13.561Z",
+            "endUtc": "2116-10-13T18:29:26.513Z",
+            "startRange": null
+          }
+        ]
+      },
+      {
+        "lord": "mercury",
+        "startUtc": "2116-10-13T18:29:26.513Z",
+        "endUtc": "2133-10-14T03:05:13.957Z",
+        "startRange": null,
+        "antars": [
+          {
+            "lord": "mercury",
+            "startUtc": "2116-10-13T18:29:26.513Z",
+            "endUtc": "2119-03-12T10:18:30.735Z",
+            "startRange": null
+          },
+          {
+            "lord": "ketu",
+            "startUtc": "2119-03-12T10:18:30.735Z",
+            "endUtc": "2120-03-08T15:24:36.002Z",
+            "startRange": null
+          },
+          {
+            "lord": "venus",
+            "startUtc": "2120-03-08T15:24:36.002Z",
+            "endUtc": "2123-01-07T12:50:33.909Z",
+            "startRange": null
+          },
+          {
+            "lord": "sun",
+            "startUtc": "2123-01-07T12:50:33.909Z",
+            "endUtc": "2123-11-14T00:04:21.282Z",
+            "startRange": null
+          },
+          {
+            "lord": "moon",
+            "startUtc": "2123-11-14T00:04:21.282Z",
+            "endUtc": "2125-04-14T10:47:20.235Z",
+            "startRange": null
+          },
+          {
+            "lord": "mars",
+            "startUtc": "2125-04-14T10:47:20.235Z",
+            "endUtc": "2126-04-11T15:53:25.503Z",
+            "startRange": null
+          },
+          {
+            "lord": "rahu",
+            "startUtc": "2126-04-11T15:53:25.503Z",
+            "endUtc": "2128-10-29T01:34:47.619Z",
+            "startRange": null
+          },
+          {
+            "lord": "jupiter",
+            "startUtc": "2128-10-29T01:34:47.619Z",
+            "endUtc": "2131-02-03T23:31:33.945Z",
+            "startRange": null
+          },
+          {
+            "lord": "saturn",
+            "startUtc": "2131-02-03T23:31:33.945Z",
+            "endUtc": "2133-10-14T03:05:13.957Z",
+            "startRange": null
+          }
+        ]
+      }
+    ]
+  },
+  "humanDesign": {
+    "designUtc": "2017-02-14T05:12:59.430Z",
+    "activations": [
+      {
+        "side": "personality",
+        "body": "sun",
+        "lon": 53.69716967908533,
+        "gate": 23,
+        "line": 6
+      },
+      {
+        "side": "personality",
+        "body": "earth",
+        "lon": 233.69716967908533,
+        "gate": 43,
+        "line": 6
+      },
+      {
+        "side": "personality",
+        "body": "moon",
+        "lon": 270.9280471088703,
+        "gate": 10,
+        "line": 3
+      },
+      {
+        "side": "personality",
+        "body": "north-node",
+        "lon": 149.0351371628059,
+        "gate": 29,
+        "line": 5
+      },
+      {
+        "side": "personality",
+        "body": "south-node",
+        "lon": 329.0351371628059,
+        "gate": 30,
+        "line": 5
+      },
+      {
+        "side": "personality",
+        "body": "mercury",
+        "lon": 28.489931981091395,
+        "gate": 3,
+        "line": 3
+      },
+      {
+        "side": "personality",
+        "body": "venus",
+        "lon": 9.689501880996477,
+        "gate": 21,
+        "line": 1
+      },
+      {
+        "side": "personality",
+        "body": "mars",
+        "lon": 75.66223124441836,
+        "gate": 35,
+        "line": 5
+      },
+      {
+        "side": "personality",
+        "body": "jupiter",
+        "lon": 194.23869183450978,
+        "gate": 48,
+        "line": 6
+      },
+      {
+        "side": "personality",
+        "body": "saturn",
+        "lon": 266.673866592486,
+        "gate": 11,
+        "line": 5
+      },
+      {
+        "side": "personality",
+        "body": "uranus",
+        "lon": 26.133137295280516,
+        "gate": 42,
+        "line": 6
+      },
+      {
+        "side": "personality",
+        "body": "neptune",
+        "lon": 343.96803459695303,
+        "gate": 63,
+        "line": 3
+      },
+      {
+        "side": "personality",
+        "body": "pluto",
+        "lon": 289.262053905944,
+        "gate": 54,
+        "line": 5
+      },
+      {
+        "side": "design",
+        "body": "sun",
+        "lon": 325.69716967926297,
+        "gate": 30,
+        "line": 2
+      },
+      {
+        "side": "design",
+        "body": "earth",
+        "lon": 145.69716967926297,
+        "gate": 29,
+        "line": 2
+      },
+      {
+        "side": "design",
+        "body": "moon",
+        "lon": 184.5019211473019,
+        "gate": 18,
+        "line": 1
+      },
+      {
+        "side": "design",
+        "body": "north-node",
+        "lon": 153.35610411767271,
+        "gate": 59,
+        "line": 4
+      },
+      {
+        "side": "design",
+        "body": "south-node",
+        "lon": 333.3561041176727,
+        "gate": 55,
+        "line": 4
+      },
+      {
+        "side": "design",
+        "body": "mercury",
+        "lon": 310.4268041695634,
+        "gate": 19,
+        "line": 3
+      },
+      {
+        "side": "design",
+        "body": "venus",
+        "lon": 7.325532097416744,
+        "gate": 17,
+        "line": 4
+      },
+      {
+        "side": "design",
+        "body": "mars",
+        "lon": 12.612247821538261,
+        "gate": 21,
+        "line": 4
+      },
+      {
+        "side": "design",
+        "body": "jupiter",
+        "lon": 203.0410816914129,
+        "gate": 32,
+        "line": 3
+      },
+      {
+        "side": "design",
+        "body": "saturn",
+        "lon": 265.72634603977866,
+        "gate": 11,
+        "line": 4
+      },
+      {
+        "side": "design",
+        "body": "uranus",
+        "lon": 21.47463665796258,
+        "gate": 42,
+        "line": 1
+      },
+      {
+        "side": "design",
+        "body": "neptune",
+        "lon": 341.1095715333168,
+        "gate": 37,
+        "line": 6
+      },
+      {
+        "side": "design",
+        "body": "pluto",
+        "lon": 288.38847315476585,
+        "gate": 54,
+        "line": 4
+      }
+    ],
+    "type": "projector",
+    "authority": "splenic",
+    "profile": {
+      "personality": 6,
+      "design": 2
+    },
+    "definition": "split",
+    "centers": [
+      {
+        "center": "head",
+        "state": "open"
+      },
+      {
+        "center": "ajna",
+        "state": "defined"
+      },
+      {
+        "center": "throat",
+        "state": "defined"
+      },
+      {
+        "center": "g",
+        "state": "open"
+      },
+      {
+        "center": "heart",
+        "state": "open"
+      },
+      {
+        "center": "sacral",
+        "state": "open"
+      },
+      {
+        "center": "spleen",
+        "state": "defined"
+      },
+      {
+        "center": "solar-plexus",
+        "state": "open"
+      },
+      {
+        "center": "root",
+        "state": "defined"
+      }
+    ],
+    "channels": [[23, 43], [32, 54]],
+    "cross": {
+      "angle": "lax",
+      "gates": [23, 43, 30, 29],
+      "name": "Dedication"
+    }
+  },
+  "bazi": {
+    "clocks": {
+      "termClockUtc8": "2017-05-14T15:30:00",
+      "trueSolar": "2017-05-14T06:57:06"
+    },
+    "pillars": {
+      "year": {
+        "stem": "ding",
+        "branch": "you",
+        "element": "fire",
+        "polarity": "yin",
+        "branchElement": "metal",
+        "tenGod": "qi-sha",
+        "hidden": [
+          {
+            "stem": "xin",
+            "element": "metal",
+            "tenGod": "bi-jian"
+          }
+        ]
+      },
+      "month": {
+        "stem": "yi",
+        "branch": "si",
+        "element": "wood",
+        "polarity": "yin",
+        "branchElement": "fire",
+        "tenGod": "pian-cai",
+        "hidden": [
+          {
+            "stem": "bing",
+            "element": "fire",
+            "tenGod": "zheng-guan"
+          },
+          {
+            "stem": "geng",
+            "element": "metal",
+            "tenGod": "jie-cai"
+          },
+          {
+            "stem": "wu",
+            "element": "earth",
+            "tenGod": "zheng-yin"
+          }
+        ]
+      },
+      "day": {
+        "stem": "xin",
+        "branch": "chou",
+        "element": "metal",
+        "polarity": "yin",
+        "branchElement": "earth",
+        "tenGod": null,
+        "hidden": [
+          {
+            "stem": "ji",
+            "element": "earth",
+            "tenGod": "pian-yin"
+          },
+          {
+            "stem": "gui",
+            "element": "water",
+            "tenGod": "shi-shen"
+          },
+          {
+            "stem": "xin",
+            "element": "metal",
+            "tenGod": "bi-jian"
+          }
+        ]
+      },
+      "hour": {
+        "stem": "xin",
+        "branch": "mao",
+        "element": "metal",
+        "polarity": "yin",
+        "branchElement": "wood",
+        "tenGod": "bi-jian",
+        "hidden": [
+          {
+            "stem": "yi",
+            "element": "wood",
+            "tenGod": "pian-cai"
+          }
+        ]
+      }
+    },
+    "dayMaster": {
+      "stem": "xin",
+      "element": "metal",
+      "polarity": "yin"
+    },
+    "clashes": [["year", "hour"]],
+    "balance": {
+      "method": "yuhd-simple-1",
+      "weights": {
+        "wood": 2,
+        "fire": 2.2,
+        "earth": 0.8,
+        "metal": 3.7,
+        "water": 0.3
+      },
+      "total": 9,
+      "strongest": ["metal"],
+      "weakest": ["water"],
+      "missing": [],
+      "supportShare": 0.5,
+      "strength": "balanced",
+      "favorable": "water"
+    },
+    "luck": {
+      "direction": "backward",
+      "startAge": {
+        "years": 2,
+        "months": 11,
+        "days": 29
+      },
+      "startUtc": "2020-05-14T05:26:00.000Z",
+      "pillars": [
+        {
+          "stem": "jia",
+          "branch": "chen",
+          "startUtc": "2020-05-14T05:26:00.000Z",
+          "endUtc": "2030-05-14T05:26:00.000Z",
+          "startRange": null
+        },
+        {
+          "stem": "gui",
+          "branch": "mao",
+          "startUtc": "2030-05-14T05:26:00.000Z",
+          "endUtc": "2040-05-14T05:26:00.000Z",
+          "startRange": null
+        },
+        {
+          "stem": "ren",
+          "branch": "yin",
+          "startUtc": "2040-05-14T05:26:00.000Z",
+          "endUtc": "2050-05-14T05:26:00.000Z",
+          "startRange": null
+        },
+        {
+          "stem": "xin",
+          "branch": "chou",
+          "startUtc": "2050-05-14T05:26:00.000Z",
+          "endUtc": "2060-05-14T05:26:00.000Z",
+          "startRange": null
+        },
+        {
+          "stem": "geng",
+          "branch": "zi",
+          "startUtc": "2060-05-14T05:26:00.000Z",
+          "endUtc": "2070-05-14T05:26:00.000Z",
+          "startRange": null
+        },
+        {
+          "stem": "ji",
+          "branch": "hai",
+          "startUtc": "2070-05-14T05:26:00.000Z",
+          "endUtc": "2080-05-14T05:26:00.000Z",
+          "startRange": null
+        },
+        {
+          "stem": "wu",
+          "branch": "xu",
+          "startUtc": "2080-05-14T05:26:00.000Z",
+          "endUtc": "2090-05-14T05:26:00.000Z",
+          "startRange": null
+        },
+        {
+          "stem": "ding",
+          "branch": "you",
+          "startUtc": "2090-05-14T05:26:00.000Z",
+          "endUtc": "2100-05-14T05:26:00.000Z",
+          "startRange": null
+        },
+        {
+          "stem": "bing",
+          "branch": "shen",
+          "startUtc": "2100-05-14T05:26:00.000Z",
+          "endUtc": "2110-05-14T05:26:00.000Z",
+          "startRange": null
+        },
+        {
+          "stem": "yi",
+          "branch": "wei",
+          "startUtc": "2110-05-14T05:26:00.000Z",
+          "endUtc": "2120-05-14T05:26:00.000Z",
+          "startRange": null
+        }
+      ]
+    }
+  },
+  "sensitivity": {
+    "hd-type": {
+      "value": "projector",
+      "holdsBeforeSeconds": 4481,
+      "holdsAfterSeconds": null,
+      "before": "generator",
+      "after": null
+    },
+    "hd-authority": {
+      "value": "splenic",
+      "holdsBeforeSeconds": 4481,
+      "holdsAfterSeconds": null,
+      "before": "sacral",
+      "after": null
+    },
+    "hd-profile": {
+      "value": "6-2",
+      "holdsBeforeSeconds": 12063,
+      "holdsAfterSeconds": null,
+      "before": "5-2",
+      "after": null
+    },
+    "ascendant-sign": {
+      "value": "gemini",
+      "holdsBeforeSeconds": 533,
+      "holdsAfterSeconds": 7704,
+      "before": "taurus",
+      "after": "cancer"
+    },
+    "moon-nakshatra": {
+      "value": "mula",
+      "holdsBeforeSeconds": null,
+      "holdsAfterSeconds": null,
+      "before": null,
+      "after": null
+    },
+    "bz-hour": {
+      "value": "xin-mao",
+      "holdsBeforeSeconds": 7026,
+      "holdsAfterSeconds": 173,
+      "before": "geng-yin",
+      "after": "ren-chen"
+    },
+    "bz-day": {
+      "value": "xin-chou",
+      "holdsBeforeSeconds": 28626,
+      "holdsAfterSeconds": null,
+      "before": "geng-zi",
+      "after": null
+    },
+    "bz-month": {
+      "value": "yi-si",
+      "holdsBeforeSeconds": null,
+      "holdsAfterSeconds": null,
+      "before": null,
+      "after": null
+    },
+    "bz-year": {
+      "value": "ding-you",
+      "holdsBeforeSeconds": null,
+      "holdsAfterSeconds": null,
+      "before": null,
+      "after": null
+    }
+  },
+  "windowVariation": null
+}

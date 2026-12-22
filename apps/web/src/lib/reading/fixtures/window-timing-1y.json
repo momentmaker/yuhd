@@ -1,0 +1,158 @@
+{
+  "kind": "timing",
+  "asOfUtc": "2026-12-18T00:00:00Z",
+  "horizonYears": 1,
+  "ageYears": 35,
+  "current": {
+    "dasha": null,
+    "luck": {
+      "stem": "yi",
+      "branch": "you",
+      "startUtc": "2018-07-28T22:40:00.000Z",
+      "endUtc": "2028-07-28T22:40:00.000Z"
+    },
+    "annual": {
+      "year": 2026,
+      "stem": "bing",
+      "branch": "wu",
+      "startUtc": "2026-02-03T20:02:08.000Z",
+      "endUtc": "2027-02-04T01:46:18.000Z"
+    }
+  },
+  "transits": {
+    "jupiter": "leo",
+    "saturn": "pisces"
+  },
+  "changes": [
+    {
+      "kind": "annual",
+      "year": 2027,
+      "stem": "ding",
+      "branch": "wei",
+      "atUtc": "2027-02-04T01:46:18.000Z"
+    }
+  ],
+  "ingresses": [
+    {
+      "body": "jupiter",
+      "sign": "cancer",
+      "atUtc": "2027-01-24T20:01:28.550Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 3
+    },
+    {
+      "body": "saturn",
+      "sign": "aries",
+      "atUtc": "2027-06-02T23:58:13.872Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 12
+    },
+    {
+      "body": "jupiter",
+      "sign": "leo",
+      "atUtc": "2027-06-25T23:49:12.686Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 4
+    },
+    {
+      "body": "saturn",
+      "sign": "pisces",
+      "atUtc": "2027-10-20T01:42:08.394Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 11
+    },
+    {
+      "body": "jupiter",
+      "sign": "virgo",
+      "atUtc": "2027-11-26T13:14:54.946Z",
+      "houseFromLagna": null,
+      "houseFromMoon": 5
+    }
+  ],
+  "turningPoints": [
+    {
+      "kind": "luck",
+      "stem": "ding",
+      "branch": "hai",
+      "atUtc": "1998-07-28T22:40:00.000Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "bing",
+      "branch": "xu",
+      "atUtc": "2008-07-28T22:40:00.000Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "yi",
+      "branch": "you",
+      "atUtc": "2018-07-28T22:40:00.000Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "jia",
+      "branch": "shen",
+      "atUtc": "2028-07-28T22:40:00.000Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "gui",
+      "branch": "wei",
+      "atUtc": "2038-07-28T22:40:00.000Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "ren",
+      "branch": "wu",
+      "atUtc": "2048-07-28T22:40:00.000Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "xin",
+      "branch": "si",
+      "atUtc": "2058-07-28T22:40:00.000Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "geng",
+      "branch": "chen",
+      "atUtc": "2068-07-28T22:40:00.000Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "ji",
+      "branch": "mao",
+      "atUtc": "2078-07-28T22:40:00.000Z"
+    },
+    {
+      "kind": "luck",
+      "stem": "wu",
+      "branch": "yin",
+      "atUtc": "2088-07-28T22:40:00.000Z"
+    },
+    {
+      "kind": "saturn-return",
+      "n": 1,
+      "hitsUtc": ["2020-02-04T12:10:58.000Z", "2020-09-17T16:49:15.351Z", "2020-10-10T16:01:59.395Z"]
+    },
+    {
+      "kind": "saturn-return",
+      "n": 2,
+      "hitsUtc": ["2049-03-17T11:09:04.841Z", "2049-06-27T05:46:02.321Z", "2049-12-12T19:43:16.922Z"]
+    },
+    {
+      "kind": "saturn-return",
+      "n": 3,
+      "hitsUtc": ["2079-01-18T22:30:49.083Z"]
+    },
+    {
+      "kind": "saturn-return",
+      "n": 4,
+      "hitsUtc": ["2108-02-25T13:04:37.104Z", "2108-07-27T22:23:22.324Z", "2108-11-23T19:35:26.432Z"]
+    },
+    {
+      "kind": "uranus-opposition",
+      "hitsUtc": ["2034-08-30T02:45:55.096Z", "2034-12-03T15:16:29.429Z", "2035-06-13T12:47:28.315Z"]
+    }
+  ]
+}
