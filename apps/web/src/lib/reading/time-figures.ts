@@ -20,8 +20,8 @@ const MONTHS = [
   'November',
   'December',
 ];
-/** A line of the prompt's "The next 12 months": its local date, then what turns, ending in its tag. */
-const EVENT = /^- ([A-Z][a-z]+) (\d{1,2}), (\d{4}): .*⟦([^⟧]+)⟧\s*$/;
+/** A year line's date, the words before its first colon: "January 24, 2027". */
+const DATE = /^([A-Z][a-z]+) (\d{1,2}), (\d{4})$/;
 const pad = (n: number): string => String(n).padStart(2, '0');
 
 function pillarHan(pillar: string): string | null {
@@ -44,6 +44,19 @@ function labelOf(id: string): string | null {
   return null;
 }
 
+/**
+ * A line of the prompt's "The next 12 months", `- Month D, YYYY: what turns ⟦id⟧`, split by plain string search: an
+ * imported file's prompt may hold any line, and a regular expression over the whole of a long one can take seconds.
+ */
+function splitEvent(line: string): { date: string; id: string } {
+  const text = line.trimEnd();
+  const colon = text.indexOf(': ');
+  const open = text.lastIndexOf('⟦');
+  if (!text.startsWith('- ') || colon < 0 || open < colon || !text.endsWith('⟧')) return { date: '', id: '' };
+  const id = text.slice(open + 1, -1);
+  return { date: text.slice(2, colon), id: id.includes('⟧') ? '' : id };
+}
+
 /** The year's dated turns as the prompt gave them (`prompt.ts`'s "The next 12 months"); none without that section. */
 export function yearEvents(prompt: string): YearEvent[] {
   const lines = prompt.split('\n');
@@ -52,7 +65,8 @@ export function yearEvents(prompt: string): YearEvent[] {
   const events: YearEvent[] = [];
   for (const line of lines.slice(start + 1)) {
     if (line.startsWith('#')) break;
-    const [, month = '', day = '', year = '', id = ''] = EVENT.exec(line) ?? [];
+    const { date, id } = splitEvent(line);
+    const [, month = '', day = '', year = ''] = DATE.exec(date) ?? [];
     const label = labelOf(id);
     if (!label || !MONTHS.includes(month)) continue;
     events.push({ date: `${year}-${pad(MONTHS.indexOf(month) + 1)}-${pad(Number(day))}`, id, label });

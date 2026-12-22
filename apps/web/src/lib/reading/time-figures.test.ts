@@ -30,6 +30,16 @@ describe('yearEvents', () => {
     ]);
   });
 
+  it('reads a crafted line in an imported file at once, finding nothing in it', () => {
+    // #given a year section whose one line is 40,000 characters of tags that never close
+    const crafted = `### The next 12 months\n\n- January 24, 2027: ${'⟦a'.repeat(20_000)}`;
+    // #when it is read
+    const started = performance.now();
+    const events = yearEvents(crafted);
+    // #then it takes no time to speak of, and finds no turn
+    expect([events, performance.now() - started < 100]).toEqual([[], true]);
+  });
+
   it('finds nothing in a prompt with no year section', () => {
     expect(yearEvents('## The charts\n\nNothing dated.')).toEqual([]);
   });
