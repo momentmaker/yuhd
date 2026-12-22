@@ -191,15 +191,27 @@ function isConventions(v: unknown): boolean {
 }
 
 const isText = (v: unknown, max = MAX_TEXT): v is string => isString(v) && v.length <= max;
-const isLocalDate = (v: unknown): boolean => isString(v) && /^\d{4}-\d{2}-\d{2}$/.test(v) && isDate(v);
+/** A calendar date that exists: 2026-02-31 does not, though Date.parse rolls it into March. */
+const isLocalDate = (v: unknown): boolean =>
+  isString(v) &&
+  /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+  isDate(v) &&
+  new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
+/** An instant as yuhd writes one, a date and a time: "1" parses as a date too, but no device wrote it. */
+const isInstant = (v: unknown): v is string => isString(v) && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v) && isDate(v);
+/** Another device's clock may run ahead of this one: a reading made up to a week "later" still imports. */
+const CLOCK_SLACK_MS = 7 * 86_400_000;
 
 function isBirthInput(v: unknown): v is BirthInput {
   if (!isObject(v) || !isObject(v['time'])) return false;
   const t = v['time'];
   const time =
     t['known'] === true
-      ? isDate(t['utc'])
-      : t['known'] === false && isDate(t['windowStartUtc']) && isDate(t['windowEndUtc']);
+      ? isInstant(t['utc'])
+      : t['known'] === false &&
+        isInstant(t['windowStartUtc']) &&
+        isInstant(t['windowEndUtc']) &&
+        Date.parse(t['windowEndUtc']) >= Date.parse(t['windowStartUtc']);
   return (
     time &&
     isNumber(v['lat']) &&
@@ -224,24 +236,32 @@ function isSource(v: unknown): v is ReadingSource {
 }
 
 function isTurn(v: unknown): v is ThreadTurn {
-  return isObject(v) && (v['role'] === 'visitor' || v['role'] === 'reader') && isText(v['text']) && isDate(v['at']);
+  return isObject(v) && (v['role'] === 'visitor' || v['role'] === 'reader') && isText(v['text']) && isInstant(v['at']);
 }
 
-function isExportedReading(v: unknown): v is ExportedReading {
+/** When the birth began: its instant, or the start of its range. */
+const birthStartMs = (input: BirthInput): number =>
+  Date.parse(input.time.known ? input.time.utc : input.time.windowStartUtc);
+
+/** A kept reading as yuhd writes one, with dates that exist and a timing taken between the birth and now. */
+function isExportedReading(v: unknown, nowMs: number): v is ExportedReading {
   return (
     isObject(v) &&
-    isDate(v['createdAt']) &&
-    isDate(v['keptAt']) &&
+    isInstant(v['createdAt']) &&
+    isInstant(v['keptAt']) &&
     (v['request'] === null || isRequest(v['request'])) &&
     isLocalDate(v['promptDate']) &&
-    isDate(v['asOfUtc']) &&
+    isBirthInput(v['input']) &&
+    isInstant(v['asOfUtc']) &&
+    Date.parse(v['asOfUtc']) >= birthStartMs(v['input']) &&
+    Date.parse(v['asOfUtc']) <= nowMs + CLOCK_SLACK_MS &&
     (v['promptVersion'] === null || (Number.isInteger(v['promptVersion']) && Number(v['promptVersion']) >= 1)) &&
     isText(v['engineVersion'], 40) &&
-    isBirthInput(v['input']) &&
     isConventions(v['conventions']) &&
     (v['prompt'] === null || isText(v['prompt'])) &&
     isSource(v['source']) &&
     isText(v['text']) &&
+    v['text'].trim() !== '' &&
     Array.isArray(v['thread']) &&
     v['thread'].every(isTurn) &&
     typeof v['stoppedEarly'] === 'boolean'
@@ -249,10 +269,10 @@ function isExportedReading(v: unknown): v is ExportedReading {
 }
 
 /** A file's readings for one profile: none before version 2; null when any is damaged. */
-function readingsIn(item: Record<string, unknown>, version: number): ExportedReading[] | null {
+function readingsIn(item: Record<string, unknown>, version: number, nowMs: number): ExportedReading[] | null {
   if (version < 2) return [];
   const list = item['readings'];
-  return Array.isArray(list) && list.every(isExportedReading) ? list : null;
+  return Array.isArray(list) && list.every((reading) => isExportedReading(reading, nowMs)) ? list : null;
 }
 
 function isExported(v: unknown): v is ExportedProfile {
@@ -293,7 +313,7 @@ export function parseYuhdFile(
   const version = Number(file['version']);
   const profiles: ImportReady[] = [];
   for (const [i, item] of list.entries()) {
-    const readings = isExported(item) ? readingsIn(item, version) : null;
+    const readings = isExported(item) ? readingsIn(item, version, nowMs) : null;
     if (!isExported(item) || !readings) {
       return { ok: false, reason: `Profile ${i + 1} in this file is damaged, so nothing was imported.` };
     }

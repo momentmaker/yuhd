@@ -156,6 +156,22 @@ describe('parseYuhdFile', () => {
     ['a reading too long to paste', { text: 'x'.repeat(200_001) }],
     ['an unknown path', { source: { path: 'mail' } }],
     ['a birth with no place', { input: { time: { known: true, utc: '1990-12-30T13:49:00Z' }, sex: null } }],
+    ['a date that never was', { promptDate: '2026-02-31' }],
+    ['a reading taken before the birth', { asOfUtc: '1980-01-01T00:00:00.000Z' }],
+    ['a reading taken far in the future', { asOfUtc: '9999-01-01T00:00:00.000Z' }],
+    [
+      'a birth range that ends before it starts',
+      {
+        input: {
+          time: { known: false, windowStartUtc: '1990-12-30T15:00:00Z', windowEndUtc: '1990-12-30T13:00:00Z' },
+          lat: 35.6895,
+          lon: 139.6917,
+          sex: 'female',
+        },
+      },
+    ],
+    ['a moment that is no timestamp', { createdAt: '1' }],
+    ['no words, though kept', { text: '  ' }],
   ])('rejects the whole file when a reading has %s', (_name, damage) => {
     // #given a file whose one reading is damaged
     const file = JSON.parse(exportProfiles([profile], NOW, [readingOf({ profileId: profile.id })]));
