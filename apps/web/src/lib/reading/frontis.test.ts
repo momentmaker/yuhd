@@ -72,12 +72,17 @@ describe('frontispieces', () => {
     ]);
   });
 
-  it('gives sections beyond the ones the prompt asked for the three charts', () => {
-    expect(kinds(frontispieces(pagesOf(['The core', 'Your gifts', 'A word more']), asked(['gifts']), EXACT))).toEqual([
-      'key',
-      'channels',
-      'charts',
-      'then',
+  it("gives every page but the key the three charts when the sections don't match the prompt's parts", () => {
+    // #given a model that split the core in two, and one that added a section at the end
+    const split = pagesOf(['The core', 'More of the core', 'Your gifts', 'The question']);
+    const added = pagesOf(['The core', 'Your gifts', 'A word more']);
+    // #then no question's figure lands on another's page: the order no longer says which section answers what
+    expect([
+      kinds(frontispieces(split, asked(['gifts'], 'Why?'), EXACT)),
+      kinds(frontispieces(added, asked(['gifts']), EXACT)),
+    ]).toEqual([
+      ['key', 'charts', 'charts', 'charts', 'then'],
+      ['key', 'charts', 'charts', 'then'],
     ]);
   });
 });

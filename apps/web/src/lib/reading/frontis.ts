@@ -44,8 +44,10 @@ function figureFor(part: Part | undefined, request: ReadingRequest | null, envel
 
 /**
  * One figure for each page and one for "Then and now". The sections answer the prompt's parts in its order (`prompt.ts`
- * asks for them so), so the nth titled page is the nth part. Words before the first section open the book with the
- * key; a section the prompt didn't ask for, or a reading pasted with no prompt, gets the three charts.
+ * asks for them so), so when there are as many titled sections as parts, the nth titled page is the nth part. Words
+ * before the first section open the book with the key, which is never shown twice. When the sections don't match the
+ * parts (a model that split one or added one), or a reading was pasted with no prompt, every other page gets the three
+ * charts: no question's figure lands on another's page.
  */
 export function frontispieces(
   pages: readonly BookPage[],
@@ -55,9 +57,11 @@ export function frontispieces(
   const parts: Part[] = request
     ? ['core', ...request.ticks, ...(request.question.trim() ? ['question' as const] : [])]
     : [];
+  // Order says which section answers what only when there are as many titled sections as the prompt asked for.
+  const matched = request !== null && pages.filter((page) => page.title !== null).length === parts.length;
   let titled = 0;
   const nextPart = (): Part | undefined => {
-    const part = request ? parts[titled] : titled === 0 ? 'core' : undefined;
+    const part = matched ? parts[titled] : titled === 0 ? 'core' : undefined;
     titled += 1;
     return part;
   };
