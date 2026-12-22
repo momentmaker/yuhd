@@ -8,7 +8,7 @@ test('the home page names its canonical URL', async ({ page }, info) => {
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://yuhd.com/');
 });
 
-for (const path of ['/profiles', '/chart', '/gone', '/no-such-page', '/engine-check']) {
+for (const path of ['/profiles', '/chart', '/reading', '/gone', '/no-such-page', '/engine-check']) {
   test(`${path} is kept out of search and names no canonical URL`, async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop-chromium', SAME_EVERYWHERE);
     await page.goto(path);

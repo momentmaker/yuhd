@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { ROUGH_ID, SEED_ID, seedProfile, seedRoughProfile, UNCHARTED_SEED_ID } from './helpers';
+import { readingOf } from '../src/lib/reading/testing';
+import { ROUGH_ID, SEED_ID, seedProfile, seedReading, seedRoughProfile, UNCHARTED_SEED_ID } from './helpers';
 
 async function seriousProblems(page: Page): Promise<string[]> {
   const results = await new AxeBuilder({ page }).analyze();
@@ -73,5 +74,28 @@ test('no serious accessibility problems on /chart with the conventions open', as
   await expect(page.getByText('Maha dasha', { exact: true })).toBeVisible({ timeout: 60_000 });
   await page.getByText('Conventions', { exact: true }).click();
   await expect(page.getByText('Julian year (365.25 days)')).toBeVisible();
+  expect(await seriousProblems(page)).toEqual([]);
+});
+
+test('no serious accessibility problems on /reading, on its menu and on a reading with a note open', async ({
+  page,
+}) => {
+  await seedProfile(page);
+  await seedReading(
+    page,
+    readingOf({
+      profileId: SEED_ID,
+      text: '# For you\n\n## The core\n\nYou begin ⟦hd:type:manifestor⟧.',
+      ids: ['hd:type:manifestor'],
+      prompt: null,
+      request: null,
+    }),
+  );
+  await page.goto(`/reading#${SEED_ID}`);
+  await page.getByRole('button', { name: /^Human Design: Type: Manifestor/ }).click();
+  await expect(page.getByRole('note')).toBeVisible();
+  expect(await seriousProblems(page)).toEqual([]);
+  await page.getByRole('button', { name: 'A new reading' }).click();
+  await expect(page.getByRole('button', { name: 'Copy prompt' })).toBeEnabled({ timeout: 60_000 });
   expect(await seriousProblems(page)).toEqual([]);
 });

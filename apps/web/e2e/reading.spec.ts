@@ -1,0 +1,102 @@
+import { expect, type Page, test } from '@playwright/test';
+import { readingOf } from '../src/lib/reading/testing';
+import {
+  cspTest,
+  enterBirth,
+  ROUGH_ID,
+  SEED_ID,
+  savedOnDevice,
+  seedProfile,
+  seedReading,
+  seedRoughProfile,
+} from './helpers';
+
+const ENGINE = { timeout: 60_000 };
+const READING = [
+  '# For you',
+  '## The core',
+  'You begin things ⟦hd:type:manifestor⟧. Not this ⟦hd:type:generator⟧, nor this ⟦??⟧.',
+].join('\n\n');
+
+/** A kept reading of the seeded Tokyo test chart, checked against the one ID it cites. */
+async function seedKept(page: Page): Promise<void> {
+  await seedProfile(page);
+  await seedReading(
+    page,
+    readingOf({ profileId: SEED_ID, text: READING, ids: ['hd:type:manifestor'], prompt: null, request: null }),
+  );
+}
+
+test('copy a prompt, paste the reading back with its tags checked, and keep it', async ({ page, context }, info) => {
+  if (info.project.name !== 'phone-webkit') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // #given the seeded profile with no reading
+  await seedProfile(page);
+  await page.goto(`/reading#${SEED_ID}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'A new reading' })).toBeVisible();
+  // #when a prompt is copied, once the charts are worked out
+  await page.getByRole('button', { name: /^Your gifts/ }).click();
+  await expect(page.getByRole('button', { name: 'Copy prompt' })).toBeEnabled(ENGINE);
+  await page.getByRole('button', { name: 'Copy prompt' }).click();
+  // #then it is on the clipboard, or offered to copy by hand where the browser keeps the clipboard closed
+  await expect(page.getByText(/^Copied\.|^This browser didn't let the page copy\./)).toBeVisible();
+  // #when the reading comes back with a found tag, one not in the chart and one that is no ID
+  await page.getByRole('textbox', { name: 'The reading, pasted' }).fill(READING);
+  await page.getByRole('button', { name: 'Check it' }).click();
+  // #then the summary counts each, and keeping it opens it as a book that stays after a reload
+  await expect(page.getByText('3 citations · 1 in your chart · 1 not found · 1 not readable')).toBeVisible();
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'For you' })).toBeVisible();
+  await expect(page.getByText('not in your chart', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'For you' })).toBeVisible();
+});
+
+test("a note's link opens the chart with its placement lit", async ({ page }) => {
+  await seedKept(page);
+  await page.goto(`/reading#${SEED_ID}`);
+  await page.getByRole('button', { name: /^Human Design: Type: Manifestor/ }).click();
+  await page.getByRole('link', { name: 'See it on the chart' }).click();
+  await expect(page).toHaveURL(new RegExp(`/chart#${SEED_ID}/hd:type:manifestor$`));
+  await expect(page.locator('[data-cited]')).toHaveAttribute('data-fact', 'hd.type', ENGINE);
+  await expect(page.locator('[data-cited]')).toBeInViewport();
+});
+
+test("a child's reading is written for a parent", async ({ page }) => {
+  // #given a birth eight years ago, entered on the home page
+  const born = new Date(Date.now() - 8 * 365.25 * 86_400_000).toISOString().slice(0, 10);
+  await enterBirth(page, { date: born, time: '09:00', place: 'kyoto', pick: /^Kyoto/, sex: 'female' });
+  await page.getByRole('button', { name: 'Looks right' }).click();
+  await expect(page.getByText('Kept on this device.')).toBeVisible();
+  const { activeProfile } = await savedOnDevice(page);
+  // #when its reading page opens
+  await page.goto(`/reading#${activeProfile}`);
+  // #then the menu speaks to a parent, with the child's questions
+  await expect(page.getByText(/understanding your child, who is \d+\./)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^How they learn/ })).toBeVisible();
+});
+
+test('a rough birth time is named on the menu', async ({ page }) => {
+  await seedRoughProfile(page);
+  await page.goto(`/reading#${ROUGH_ID}`);
+  await expect(page.getByText(/^Your birth time is known only roughly/)).toBeVisible();
+});
+
+test('the keepsake is all that prints', async ({ page }) => {
+  await seedKept(page);
+  await page.goto(`/reading#${SEED_ID}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'For you' })).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.keepsake')).toBeVisible();
+  await expect(page.locator('.keepsake h2').last()).toHaveText('What it rests on');
+  await expect(page.locator('.reading-screen')).toBeHidden();
+});
+
+cspTest('the reading page draws under the real headers with no CSP violation', async ({ page, cspViolations }) => {
+  await seedKept(page);
+  await page.goto(`/reading#${SEED_ID}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'For you' })).toBeVisible();
+  await page.getByRole('button', { name: /^Human Design: Type: Manifestor/ }).click();
+  await page.getByRole('button', { name: 'A new reading' }).click();
+  await expect(page.getByRole('button', { name: 'Copy prompt' })).toBeEnabled(ENGINE);
+  expect(cspViolations).toEqual([]);
+});

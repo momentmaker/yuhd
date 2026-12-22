@@ -76,6 +76,27 @@ export async function seedRoughProfile(page: Page): Promise<void> {
   await page.evaluate(putSeed, roughRecord());
 }
 
+/** Keeps a reading on the device beside the seeded profiles, as /reading keeps one (IndexedDB version 2). */
+export async function seedReading(page: Page, reading: Record<string, unknown>): Promise<void> {
+  await page.evaluate(
+    (record) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('yuhd', 2);
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const transaction = open.result.transaction('readings', 'readwrite');
+          transaction.objectStore('readings').put(record);
+          transaction.oncomplete = () => {
+            open.result.close();
+            resolve();
+          };
+          transaction.onerror = () => reject(transaction.error);
+        };
+      }),
+    reading,
+  );
+}
+
 /** Where a test's policies send their violation reports; the watch catches them before they leave the browser. */
 const CSP_REPORT = '/__csp-report';
 
