@@ -1,0 +1,134 @@
+import '../../styles/global.css';
+import { describe, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import { parseReading } from '../../lib/reading/markdown';
+import type { ReadingRecord } from '../../lib/reading/record';
+import { type CheckedPaste, checkPaste } from '../../lib/reading/session';
+import { readingOf } from '../../lib/reading/testing';
+import PasteBack from './PasteBack.svelte';
+
+const IDS = new Set(['hd:type:manifestor']);
+const READING = 'You begin ⟦hd:type:manifestor⟧. Not this ⟦hd:type:generator⟧ ⟦??⟧.';
+const waitingAt = (createdAt: string, ticks: ReadingRecord['request']) =>
+  readingOf({ profileId: 'p', state: 'waiting', keptAt: null, text: '', createdAt, request: ticks });
+
+function checker(): (text: string, answering: ReadingRecord | null) => CheckedPaste {
+  return (text) => {
+    const result = checkPaste(text, IDS);
+    return result.ok ? { ...result, blocks: parseReading(text, IDS), facts: new Map() } : result;
+  };
+}
+
+async function open(waiting: ReadingRecord[] = []) {
+  const calls = { check: vi.fn(checker()), keep: vi.fn(async () => {}), checked: vi.fn() };
+  const rendered = await render(PasteBack, {
+    waiting,
+    check: calls.check,
+    place: () => 'link' as const,
+    href: (id: string) => id,
+    onkeep: calls.keep,
+    onchecked: calls.checked,
+  });
+  return { ...rendered, calls };
+}
+
+const paste = (text: string) => page.getByRole('textbox', { name: 'The reading, pasted' }).fill(text);
+const checkIt = () => page.getByRole('button', { name: 'Check it' }).click();
+
+describe('bringing the reading back', () => {
+  it("checks a paste against today's chart when no prompt waits, and says what it found", async () => {
+    // #given no waiting prompt
+    const { calls } = await open();
+    // #when a reading is pasted and checked
+    await paste(READING);
+    await checkIt();
+    // #then it is checked against the chart as it is now, and the summary counts each kind of tag
+    expect(calls.check).toHaveBeenCalledWith(READING, null);
+    await expect
+      .element(page.getByRole('status'))
+      .toMatchTextContent('3 citations · 1 in your chart · 1 not found · 1 not readable');
+    await expect.element(page.getByText('not in your chart', { exact: true })).toBeVisible();
+    expect(calls.checked).toHaveBeenLastCalledWith(true);
+  });
+
+  it('answers the one waiting prompt without asking', async () => {
+    const prompt = waitingAt('2026-12-18T09:00:00.000Z', {
+      ticks: ['gifts'],
+      voice: 'gentle',
+      question: '',
+      child: false,
+    });
+    const { calls } = await open([prompt]);
+    expect(page.getByRole('group', { name: 'Which prompt does it answer?' }).elements()).toHaveLength(0);
+    await paste(READING);
+    await checkIt();
+    expect(calls.check).toHaveBeenCalledWith(READING, prompt);
+  });
+
+  it('asks which prompt it answers when several wait, newest first, or none of them', async () => {
+    // #given two waiting prompts, newest first
+    const newer = waitingAt('2026-12-18T09:00:00.000Z', {
+      ticks: ['gifts'],
+      voice: 'gentle',
+      question: '',
+      child: false,
+    });
+    const older = waitingAt('2026-12-17T09:00:00.000Z', {
+      ticks: ['love'],
+      voice: 'poetic',
+      question: '',
+      child: false,
+    });
+    const { calls } = await open([newer, older]);
+    // #then the newest is chosen first
+    await expect.element(page.getByRole('radio', { name: /^gentle · your gifts/ })).toBeChecked();
+    // #when none of them is chosen, the paste is checked against the chart as it is now
+    await page.getByRole('radio', { name: 'None of these' }).click();
+    await paste(READING);
+    await checkIt();
+    expect(calls.check).toHaveBeenLastCalledWith(READING, null);
+  });
+
+  it('asks for words when nothing was pasted, and refuses one far too long', async () => {
+    await open();
+    await checkIt();
+    await expect.element(page.getByRole('alert')).toMatchTextContent('Paste the reading first.');
+    await paste('x'.repeat(200_001));
+    await checkIt();
+    await expect.element(page.getByRole('alert')).toMatchTextContent(/longer than any reading yuhd keeps/);
+  });
+
+  it('keeps the checked reading, as the answer to its prompt', async () => {
+    const prompt = waitingAt('2026-12-18T09:00:00.000Z', {
+      ticks: ['gifts'],
+      voice: 'gentle',
+      question: '',
+      child: false,
+    });
+    const { calls } = await open([prompt]);
+    await paste(READING);
+    await checkIt();
+    await page.getByRole('button', { name: 'Keep it' }).click();
+    expect(calls.keep).toHaveBeenCalledWith(READING, prompt);
+    await expect.element(page.getByRole('textbox', { name: 'The reading, pasted' })).toHaveValue('');
+    expect(calls.checked).toHaveBeenLastCalledWith(false);
+  });
+
+  it('drops a check once the paste changes, until it is checked again', async () => {
+    await open();
+    await paste(READING);
+    await checkIt();
+    await expect.element(page.getByRole('button', { name: 'Keep it' })).toBeVisible();
+    await paste(`${READING} More.`);
+    expect(page.getByRole('button', { name: 'Keep it' }).elements()).toHaveLength(0);
+  });
+
+  it('pastes again from a clean box', async () => {
+    await open();
+    await paste(READING);
+    await checkIt();
+    await page.getByRole('button', { name: 'Paste again' }).click();
+    await expect.element(page.getByRole('textbox', { name: 'The reading, pasted' })).toHaveValue('');
+  });
+});
