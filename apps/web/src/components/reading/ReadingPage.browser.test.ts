@@ -218,6 +218,29 @@ describe('the reading page', () => {
     await expect.element(page.getByRole('button', { name: /^December 18, 2026/ })).toBeVisible();
   });
 
+  it('says there is no profile here once another tab deletes it, and keeps nothing for it', async () => {
+    // #given the menu open for a profile
+    const profile = profileOf(EXACT);
+    const { store } = await openPage(profile);
+    await expect.element(copyButton()).toBeEnabled();
+    // #when another tab deletes the profile
+    await store.remove(profile.id);
+    announce({ type: 'profiles-changed' });
+    // #then this tab says so, and offers nothing to copy for it
+    await expect.element(page.getByRole('heading', { name: "There's no profile here to read." })).toBeVisible();
+    expect(copyButton().elements()).toHaveLength(0);
+  });
+
+  it('follows a profile another tab changes', async () => {
+    const profile = profileOf(EXACT);
+    const { store } = await openPage(profile);
+    // The running head is hidden on a phone, so the test asks only that it says so.
+    await expect.element(page.getByText('Tokyo test · a new reading')).toBeInTheDocument();
+    await store.put({ ...profile, label: 'Tokyo, renamed', updatedAt: '2026-12-18T13:00:00.000Z' });
+    announce({ type: 'profiles-changed' });
+    await expect.element(page.getByText('Tokyo, renamed · a new reading')).toBeInTheDocument();
+  });
+
   it('goes home when another tab forgets everything', async () => {
     const { navigate } = await openPage(profileOf(EXACT));
     await expect.element(menuHeading()).toBeVisible();

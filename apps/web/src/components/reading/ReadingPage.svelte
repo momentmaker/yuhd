@@ -329,12 +329,39 @@ async function copyOpen(): Promise<boolean> {
   }
 }
 
-/** Another tab kept or deleted a reading, or changed a profile: read this profile's readings again. */
+/** What another tab can change that this page reads from: the profile's name, birth and conventions. */
+const sameProfile = (a: Profile, b: Profile): boolean =>
+  a.label === b.label &&
+  JSON.stringify(a.details) === JSON.stringify(b.details) &&
+  JSON.stringify(a.conventions) === JSON.stringify(b.conventions);
+
+/**
+ * Another tab kept or deleted a reading, or changed or deleted a profile. A deleted profile leaves nothing here to read
+ * or keep; a changed one is opened again, so a new prompt is made from its birth as it is now.
+ */
 async function refresh(): Promise<void> {
   if (!store || !profile) return;
-  const list = await store.readings(profile.id);
-  readings = list;
-  if (openId && !list.some((r) => r.id === openId && r.state === 'kept')) startView(list);
+  const held = profile;
+  try {
+    const stored = await store.get(held.id);
+    if (!stored) {
+      profile = null;
+      readings = [];
+      openId = null;
+      status = 'missing';
+      return;
+    }
+    if (!sameProfile(stored, held)) {
+      await load();
+      return;
+    }
+    const list = await store.readings(held.id);
+    readings = list;
+    if (openId && !list.some((r) => r.id === openId && r.state === 'kept')) startView(list);
+  } catch (error) {
+    console.error('yuhd: the profiles on this device could not be read again', error);
+    trouble = "This browser didn't let the page read your profiles again. Reload the page to see the latest.";
+  }
 }
 
 $effect(() => {
