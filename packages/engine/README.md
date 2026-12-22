@@ -66,11 +66,13 @@ if (chart.status === 'ok') render(chart.value);
 
 ### `@yuhd/engine`
 
-The engine itself, for code that runs it in-process (tests, scripts, the worker): `loadRuntime`, `buildChart`, `computeSensitivity`, `withSensitivity`, `timing`, `enumerateIds`, `createEngine`, `createEngineWorker` and `EngineError`, with the types `Runtime`, `Body`, `Position`, `Zodiac`, `BirthInput`, `ChartEnvelope`, `Conventions`, `ConventionsOverride`, `Warning`, `WarningCode`, `Sensitivity`, `SensitivityEntry`, `TimingReport`, `EngineClient`, `Outcome` and `EngineErrorCode`.
+The engine itself, for code that runs it in-process (tests, scripts, the worker): `loadRuntime`, `buildChart`, `computeSensitivity`, `withSensitivity`, `timing`, `enumerateIds`, `createEngine`, `createEngineWorker` and `EngineError`, with the types `Runtime`, `Body`, `Position`, `Zodiac`, `BirthInput`, `ChartEnvelope`, `Conventions`, `ConventionsOverride`, `Warning`, `WarningCode`, `Sensitivity`, `SensitivityEntry`, `TimingReport`, `Contact`, `EngineClient`, `Outcome` and `EngineErrorCode`.
 
 ## Notes for writing readings
 
 - **Check citations against both ID sets.** A reading draws on the chart and on the timing report, so accept the union of `enumerateIds(envelope)` and `enumerateIds(timingReport)`.
 - **A null `bazi.luck` with sex given has no warning.** For an unknown birth time, luck pillars need a kept month pillar; when a solar term inside the window leaves the month unkept, `luck` is `null` and the only trace is `windowVariation['bz.month']`. The `luck-pillars-omitted` warning means only that sex was not given.
 - **For an unknown birth time, quote luck pillars by `startRange`.** Each pillar's `startRange` gives the earliest and latest start across the window. `startAge` has no range: it is the start age at one representative instant, so do not quote it as exact.
+- **Two Saturn returns, one event.** `sky:saturn-return:<n>` is tropical and `jy:contact:saturn:saturn` sidereal, so their dates can be weeks or months apart. Say they are one return.
+- **Contacts for an unknown birth time are returns only.** The Sun, the Moon, the lagna and its lord need an exact birth time; `contacts` holds only Jupiter or Saturn on its own natal place.
 - **Timing gives no Moshier warning.** The chart envelope warns when the birth needs the Moshier ephemeris, but a timing report has no warnings: transits, returns and oppositions after 2399-12-30 UT come from Moshier (within about 2 arcseconds) without saying so.

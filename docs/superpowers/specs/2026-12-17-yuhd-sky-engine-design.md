@@ -372,9 +372,10 @@ segment = 1*( %x61-7A / DIGIT / "-" / "." )      ; lowercase ASCII
 | Annual pillar | `bz:annual:<year>:<stem>-<branch>` | `bz:annual:2027:ding-wei` |
 | Life events | `sky:saturn-return:<n>`, `sky:uranus-opposition` | `sky:saturn-return:2` |
 | Transits | `jy:transit:<jupiter\|saturn>:<sign>` | `jy:transit:saturn:pisces` |
+| Own moments | `jy:contact:<jupiter\|saturn>:<graha\|lagna>` | `jy:contact:saturn:moon` |
 
 - Dasha and luck IDs are unique within a lifetime: each lord runs once in 120 years, and the luck sequence is consecutive in the 60-cycle.
-- Pratyantar, annual-pillar and `sky`/transit IDs exist only in a `timing` result.
+- Pratyantar, annual-pillar, `sky`, transit and contact IDs exist only in a `timing` result.
 
 ## 11. Timing
 
@@ -386,7 +387,9 @@ The runtime comes first, as everywhere else in the engine: the worker owns it an
 
 - **Current periods:** maha, antar and pratyantar dasha; luck pillar; annual pillar. Each comes with its dates.
 - **Changes within the horizon:** dasha boundaries, the next annual pillar (at 立春), and luck-pillar changes.
-- **Jupiter and Saturn sidereal sign ingresses** within the horizon, each with its whole-sign house from the lagna (if known) and from the Moon.
+- **Jupiter and Saturn sidereal sign ingresses** within the horizon, each with its whole-sign house from the lagna (if known) and from the Moon, and `retrograde` when the planet enters moving backward.
+- **Retrograde now:** whether Jupiter and Saturn are moving backward at `asOfUtc`.
+- **Contacts** (added for phase 3b, readings spec §4.1): the dates within the horizon when Jupiter or Saturn reaches the exact sidereal place of the natal Sun, Moon, lagna, the lagna's lord, or its own natal place (a return). For an unknown birth time, only the return. Retrograde passes give several hits. Saturn on its own place is the sidereal return, so it can fall weeks or months from the tropical `sky:saturn-return` of the same cycle.
 - **Lifetime turning points:**
   - every maha and luck-pillar change;
   - Saturn returns and the Uranus opposition, as exact dates. These are tropical, matching where the concepts come from. Retrograde passes give several hits; all are reported. They are searched over 120 years from birth (the window midpoint for an unknown time) and dated from birth, so the same hit reads the same whatever `asOfUtc` is.
