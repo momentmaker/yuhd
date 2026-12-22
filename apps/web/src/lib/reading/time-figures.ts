@@ -143,13 +143,12 @@ export function yearArc(
       }
       return { label: e.label, lit, x, y: round(yAt(x)), name };
     });
+  // Each month's name stands at its first day: every other month on a wide page, every fourth on a narrow one.
   const step = narrow ? 4 : 2;
-  const count = 12 / step + 1;
-  const first = new Date(t0).getUTCMonth();
-  const months = Array.from({ length: count }, (_, i) => ({
-    name: MONTH_NAMES[(first + i * step) % 12] ?? '',
-    x: round(PAD + (i * span) / (count - 1)),
-  }));
+  const from = new Date(t0);
+  const months = Array.from({ length: 12 }, (_, i) => Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1 + i, 1))
+    .filter((t, i) => i % step === 0 && t < t1)
+    .map((t) => ({ name: MONTH_NAMES[new Date(t).getUTCMonth()] ?? '', x: round(xAt(t)) }));
   return { path: `M${points.join(' L')}`, turns, months };
 }
 

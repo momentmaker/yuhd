@@ -101,22 +101,29 @@ describe('yearArc', () => {
     expect(arc.turns.filter((t) => t.name).map((t) => t.label)).toEqual(['Jupiter into Cancer', 'Rahu begins']);
   });
 
-  it("marks the year's months under it: every other month wide, every fourth narrow", () => {
+  it("marks the year's months under it at their first days: every other month wide, every fourth narrow", () => {
     expect(yearArc(events, '2026-12-18T00:00:00Z', 660, cited).months.map((m) => m.name)).toEqual([
-      'dec',
-      'feb',
-      'apr',
-      'jun',
-      'aug',
-      'oct',
-      'dec',
+      'jan',
+      'mar',
+      'may',
+      'jul',
+      'sep',
+      'nov',
     ]);
     expect(yearArc(events, '2026-12-18T00:00:00Z', 340, cited).months.map((m) => m.name)).toEqual([
-      'dec',
-      'apr',
-      'aug',
-      'dec',
+      'jan',
+      'may',
+      'sep',
     ]);
+  });
+
+  it("puts each month's name at the first of its month, wherever in a month the reading was written", () => {
+    // #given a reading written on January 31
+    const arc = yearArc([], '2027-01-31T00:00:00Z', 660, new Set());
+    // #then April's name stands at April 1, not a sixth of the year along
+    const april = arc.months.find((m) => m.name === 'apr');
+    const first = 24 + ((Date.UTC(2027, 3, 1) - Date.UTC(2027, 0, 31)) / (365 * 86_400_000)) * 612;
+    expect(Math.abs((april?.x ?? 0) - first)).toBeLessThan(0.2);
   });
 });
 
