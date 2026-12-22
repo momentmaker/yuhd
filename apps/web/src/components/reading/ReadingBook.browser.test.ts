@@ -81,6 +81,29 @@ describe('a kept reading, as a book', () => {
     expect(dust()).toBe(0);
   });
 
+  it("draws a page's figure above its heading, but reads it after, so focus on the heading never skips it", async () => {
+    // #given a book whose pages open with a figure, such as the question asked
+    const figure = createRawSnippet(() => ({
+      render: () => '<figure data-test-figure><blockquote>Why?</blockquote></figure>',
+    }));
+    const { container } = await render(ReadingBook, {
+      title: 'The one who starts',
+      sub: 'A gentle reading.',
+      pages: BOOK.pages,
+      last,
+      figure,
+      facts: new Map(),
+      place: () => 'link' as const,
+      href: (id: string) => id,
+      still: true,
+    });
+    const heading = container.querySelector('h1') as Element;
+    const drawn = container.querySelector('[data-test-figure]') as Element;
+    // #then it comes after the heading in reading order, and stands above it on the page
+    expect(heading.compareDocumentPosition(drawn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(drawn.getBoundingClientRect().top).toBeLessThan(heading.getBoundingClientRect().top);
+  });
+
   it('turns to the next page and back, moving focus to the page heading', async () => {
     // #given the first page
     await open();

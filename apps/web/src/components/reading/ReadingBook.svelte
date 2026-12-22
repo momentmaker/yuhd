@@ -93,7 +93,6 @@ function key(event: KeyboardEvent): void {
 <article class="leaf" bind:this={leaf} use:swipe={(direction) => void turn(page + direction)}>
   {#key page}
     <div class="sheet" bind:this={sheet} in:fade={{ duration: still ? 0 : 420 }}>
-      {@render figure?.(page)}
       {#if page === 0}
         <h1 tabindex="-1" bind:this={heading}>{title}</h1>
         <p class="sub">{sub}</p>
@@ -102,6 +101,8 @@ function key(event: KeyboardEvent): void {
       {:else}
         <h2 tabindex="-1" bind:this={heading}>{titles[page]}</h2>
       {/if}
+      <!-- The figure is read after the heading focus lands on, and drawn above it (`order`). -->
+      <div class="figure">{@render figure?.(page)}</div>
       {#if page < pages.length}
         <Prose blocks={pages[page]?.blocks ?? []} {facts} {place} {href} {unchecked} />
       {:else}
@@ -147,6 +148,15 @@ function key(event: KeyboardEvent): void {
     outline: none;
     /* A sideways drag turns the page: left to the browser, it would claim the drag and the swipe would never end. */
     touch-action: pan-y pinch-zoom;
+  }
+
+  .sheet {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .figure {
+    order: -1;
   }
 
   h1,
