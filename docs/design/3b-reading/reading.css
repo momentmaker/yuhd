@@ -1,0 +1,217 @@
+:root {
+  --night: #03050b;
+  --ground: #050507;
+  --ink: #f1ead9;
+  --ink-2: rgb(241 234 217 / 0.78);
+  --ink-3: rgb(241 234 217 / 0.58);
+  --hairline: rgb(241 234 217 / 0.3);
+  --arc: #ffe2b4;
+  --arc-soft: rgb(255 226 180 / 0.72);
+  --cool: #cdd8ff;
+  --ember: #f2a65a;
+  --ember-hover: #f5b06a;
+  --ember-ink: #20140a;
+  --error: #ffc9a0;
+  --gutter: clamp(20px, 4.4vw, 64px);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --halo: 0 0 28px var(--night), 0 0 64px var(--night);
+}
+
+* { box-sizing: border-box; }
+html { background: var(--night); color-scheme: dark; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--night) 0%, var(--ground) 100%);
+  color: var(--ink);
+  font: 380 19px/1.5 'Ysabeau', Optima, Candara, sans-serif;
+  font-feature-settings: 'lnum', 'tnum';
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: rgb(255 226 180 / 0.28); color: var(--ink); }
+:focus-visible { outline: 1px solid var(--arc); outline-offset: 4px; border-radius: 2px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.han { font-family: 'Noto Serif SC', 'Songti SC', serif; font-weight: 500; }
+.label-caps { font: 600 15px/1.3 'Ysabeau SC', 'Ysabeau', sans-serif; letter-spacing: 0.16em; text-transform: lowercase; color: var(--ink-2); margin: 0; }
+.meta-caps { font: 520 13px/1.3 'Ysabeau SC', 'Ysabeau', sans-serif; letter-spacing: 0.12em; text-transform: lowercase; color: var(--ink-3); }
+.quiet { color: inherit; text-decoration: underline; text-decoration-color: var(--hairline); text-decoration-thickness: 1px; text-underline-offset: 0.22em; transition: text-decoration-color 0.25s var(--ease); }
+.quiet:hover { text-decoration-color: var(--arc); }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: var(--gutter); top: 72px; z-index: 9; color: var(--ink); }
+
+/* The sky band: the Sun's path with every body of the birth sky, lit for this page. */
+.band { position: fixed; inset: 0 0 auto; height: 64px; z-index: 4; overflow: hidden; background: linear-gradient(180deg, var(--night) 82%, transparent); }
+.band-sky { position: absolute; left: 0; top: 0; height: 64px; transition: transform 1.6s var(--ease); }
+
+.head { position: relative; z-index: 3; display: flex; align-items: baseline; gap: 24px; padding: 86px var(--gutter) 0; }
+.brand { font: 600 15px 'Ysabeau SC'; letter-spacing: 0.16em; text-transform: lowercase; color: var(--ink); text-decoration: none; }
+.brand i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ember); margin-left: 6px; vertical-align: 2px; }
+.running { flex: 1; margin: 0; text-align: center; font-style: italic; font-size: 16px; color: var(--ink-3); }
+.head nav { display: flex; gap: 26px; font-size: 17px; color: var(--ink-2); }
+
+/* The book: contents, gutter, page, constellation. */
+.book { display: grid; grid-template-columns: 220px 64px minmax(0, 660px) 220px; column-gap: 28px; justify-content: center; padding: 64px var(--gutter) 96px; position: relative; }
+.contents { padding-top: 12px; }
+.new { display: inline-flex; align-items: center; gap: 10px; font-size: 17px; color: var(--ink-2); margin-bottom: 28px; }
+.sections { list-style: none; margin: 0 0 40px; padding: 0; }
+.sections button { display: block; width: 100%; text-align: left; padding: 8px 0 8px 18px; position: relative; font-size: 18px; color: var(--ink-3); transition: color 0.3s var(--ease); }
+.sections button:hover { color: var(--ink-2); }
+.sections button[aria-current='page'] { color: var(--ink); }
+.sections button[aria-current='page']::before { content: ''; position: absolute; left: 0; top: 50%; width: 5px; height: 5px; margin-top: -2px; border-radius: 50%; background: var(--arc); box-shadow: 0 0 10px rgb(255 226 180 / 0.7); }
+.sections button.read:not([aria-current='page'])::before { content: ''; position: absolute; left: 1px; top: 50%; width: 3px; height: 3px; margin-top: -1px; border-radius: 50%; background: var(--arc-soft); }
+.earlier-title { margin-bottom: 8px; }
+.earlier { list-style: none; margin: 0; padding: 0; }
+.earlier li { padding: 6px 0; font-size: 16px; color: var(--ink-3); }
+.earlier li span { display: block; font-style: italic; font-size: 14px; }
+
+.gutter { width: 64px; height: 100%; min-height: 600px; overflow: visible; }
+
+.page { position: relative; outline: none; min-width: 0; }
+.leaf { min-height: 560px; transition: opacity 0.5s var(--ease), filter 0.5s var(--ease); }
+.leaf.leaving { opacity: 0; filter: blur(6px); }
+.leaf.arriving { opacity: 0; }
+.frontis { display: block; max-width: 100%; height: auto; margin-bottom: 30px; overflow: visible; }
+.leaf h1, .leaf h2 { font-weight: 300; letter-spacing: -0.012em; line-height: 1.04; margin: 0; text-wrap: balance; }
+.leaf h1 { font-size: clamp(40px, 4.2vw, 58px); margin-bottom: 10px; }
+.leaf h2 { font-size: clamp(30px, 3vw, 42px); margin-bottom: 24px; }
+.sub { font-style: italic; font-size: 18px; color: var(--ink-2); margin: 0 0 40px; max-width: 56ch; }
+.prose p { font-size: clamp(18px, 1.4vw, 21px); line-height: 1.58; color: rgb(241 234 217 / 0.88); margin: 0 0 22px; max-width: 62ch; }
+.prose blockquote { margin: 0 0 22px; font-style: italic; color: var(--ink-2); }
+
+/* A tradition's mark: a bodygraph center (Human Design), the North Indian diamond (Jyotish), a pillar (BaZi), a round point (the sky). */
+.mk { overflow: visible; }
+.mk .halo { fill: none; }
+.mk .shape { fill: var(--arc-soft); }
+
+/* A point of light: the claim's mark, a button named for its facts. */
+.pt { display: inline-block; position: relative; width: 18px; height: 14px; margin: 0 -3px 0 -1px; vertical-align: middle; border-radius: 50%; }
+.pt::after { content: ''; position: absolute; inset: -12px -6px; }
+.pt .mk { position: absolute; left: 2px; top: 0; }
+.pt .halo { fill: rgb(255 226 180 / 0.07); transition: fill 0.3s var(--ease); }
+.pt .shape { transition: fill 0.3s var(--ease), filter 0.3s var(--ease); }
+.pt:hover .halo, .pt[aria-expanded='true'] .halo { fill: rgb(255 226 180 / 0.18); }
+.pt:hover .shape, .pt[aria-expanded='true'] .shape { fill: var(--arc); filter: drop-shadow(0 0 3px rgb(255 226 180 / 0.75)); }
+.pt.not-in-chart .halo, .pt.malformed .halo { fill: none; }
+.pt.not-in-chart .shape, .pt.malformed .shape, .fact-note.missing .mk .shape { fill: none; stroke: var(--error); stroke-width: 1; }
+.flag { font-style: italic; font-size: 15px; color: var(--error); margin-left: 4px; }
+
+/* The fact under its sentence: a tinted wash, never a box. */
+.fact-note { margin: -8px 0 26px; padding: 12px 18px 14px; max-width: 62ch; background: linear-gradient(90deg, rgb(255 226 180 / 0.06), rgb(255 226 180 / 0) 80%); animation: note-in 0.45s var(--ease); }
+.fact-note .detail { color: var(--ink); font-size: 17px; margin: 2px 0 4px; }
+.fact-note .meta-caps { display: block; margin-bottom: 4px; }
+.fact-note .sys .mk { width: 12px; height: 12px; vertical-align: -1px; margin-right: 8px; }
+.fact-note b ~ b { margin-top: 8px; }
+.fact-note b { display: block; font-weight: 420; font-size: 19px; color: var(--arc); }
+.fact-note p { margin: 4px 0 6px; font-size: 16px; line-height: 1.5; color: var(--ink-2); max-width: none; }
+.fact-note.missing b { color: var(--error); }
+@keyframes note-in { from { opacity: 0; transform: translateY(-4px); } }
+
+.folio[hidden] { display: none; }
+.folio { display: flex; align-items: center; justify-content: space-between; margin-top: 48px; padding-top: 16px; border-top: 1px solid rgb(241 234 217 / 0.1); max-width: 62ch; }
+.turn { display: inline-flex; align-items: center; gap: 10px; font-size: 18px; color: var(--ink-2); padding: 8px 0; transition: color 0.25s var(--ease); }
+.turn:hover { color: var(--ink); }
+.turn[hidden] { visibility: hidden; display: inline-flex; }
+
+.aside { padding-top: 12px; }
+.constellation { width: 100%; height: auto; overflow: visible; }
+.caption { margin: 8px 0 0; font-style: italic; font-size: 15px; color: var(--ink-3); text-align: center; }
+
+.threads { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; z-index: 2; overflow: visible; }
+.dust { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+
+/* The menu: choose, take it to a chat, bring it back. */
+.choose { margin: 0 0 12px; }
+.ticks { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 28px; }
+.tick { display: block; width: 100%; text-align: left; padding: 10px 0 10px 18px; position: relative; border-top: 1px solid rgb(241 234 217 / 0.08); }
+.tick b { display: block; font-weight: 400; font-size: 18px; color: var(--ink); }
+.tick span { display: block; font-style: italic; font-size: 15px; line-height: 1.4; color: var(--ink-3); }
+.tick::before { content: ''; position: absolute; left: 0; top: 19px; width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--hairline); }
+.tick[aria-pressed='true'] b { color: var(--arc); }
+.tick[aria-pressed='true']::before { background: var(--arc); border-color: var(--arc); box-shadow: 0 0 10px rgb(255 226 180 / 0.6); }
+.tick[aria-disabled='true'] { opacity: 0.45; cursor: default; }
+.limit { min-height: 22px; font-style: italic; font-size: 15px; color: var(--ink-3); margin: 0 0 18px; }
+.reads { margin: 0 0 34px; padding: 0; list-style: none; }
+.reads li { font-size: 16px; color: var(--ink-2); padding: 3px 0 3px 18px; position: relative; }
+.reads li .mk { position: absolute; left: 0; top: 50%; width: 10px; height: 10px; margin-top: -4px; }
+.field { display: block; margin: 0 0 30px; }
+.field .label-caps { display: block; margin-bottom: 6px; }
+.line-input { width: 100%; max-width: 62ch; background: transparent; border: 0; border-bottom: 1px solid var(--ink-3); color: var(--ink); font: italic 420 21px/1.6 'Ysabeau', sans-serif; padding: 4px 0; caret-color: var(--arc); outline: none; transition: border-color 0.25s var(--ease); }
+.line-input::placeholder { color: var(--ink-3); }
+.line-input:focus { border-color: var(--arc); }
+.voices { display: flex; gap: 26px; margin: 6px 0 0; }
+.voice { font-size: 19px; color: var(--ink-3); padding: 4px 0; border-bottom: 1px solid transparent; }
+.voice[aria-checked='true'] { color: var(--ink); border-bottom-color: var(--arc); }
+.note { font-style: italic; font-size: 16px; color: var(--ink-2); margin: -12px 0 30px; max-width: 58ch; }
+.take { margin: 44px 0 0; padding-top: 22px; border-top: 1px solid rgb(241 234 217 / 0.1); }
+.take .data-note { font-style: italic; font-size: 16px; color: var(--ink-3); margin: 6px 0 20px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; }
+.go { display: inline-flex; align-items: center; gap: 12px; background: var(--ember); color: var(--ember-ink); font-size: 22px; font-weight: 520; padding: 10px 24px 12px; border-radius: 999px; box-shadow: 0 8px 24px -10px rgb(242 166 90 / 0.6); transition: transform 0.25s var(--ease), background 0.25s var(--ease), box-shadow 0.25s var(--ease); }
+.go:hover { background: var(--ember-hover); transform: translateY(-1px); box-shadow: 0 10px 28px -10px rgb(242 166 90 / 0.75); }
+.go:active { transform: translateY(1px); }
+.chats { display: flex; gap: 22px; font-size: 17px; color: var(--ink-2); }
+.chats a { display: inline-flex; align-items: center; gap: 6px; }
+.copied { min-height: 24px; font-style: italic; font-size: 16px; color: var(--arc-soft); margin: 14px 0 0; }
+.paste { width: 100%; max-width: 62ch; min-height: 132px; resize: vertical; background: transparent; border: 0; border-bottom: 1px solid var(--ink-3); color: var(--ink-2); font: 380 16px/1.55 'Ysabeau', sans-serif; padding: 8px 0; caret-color: var(--arc); outline: none; }
+.paste:focus { border-color: var(--arc); }
+.summary { font: 520 14px 'Ysabeau SC', sans-serif; letter-spacing: 0.12em; text-transform: lowercase; color: var(--ink-2); margin: 18px 0 18px; }
+.summary b { color: var(--arc); font-weight: 600; }
+.summary em { color: var(--error); font-style: normal; }
+.checked { margin-top: 26px; }
+
+@media (max-width: 1099px) {
+  .book { grid-template-columns: 200px 48px minmax(0, 1fr); }
+  .aside { grid-column: 3; margin-top: 32px; max-width: 280px; }
+}
+
+@media (max-width: 859px) {
+  .head { padding-top: 78px; }
+  .running { display: none; }
+  .book { display: block; padding: 28px var(--gutter) 72px 34px; }
+  .contents { padding: 0 0 18px; margin-bottom: 26px; border-bottom: 1px solid rgb(241 234 217 / 0.1); }
+  .contents .new { margin-bottom: 12px; }
+  .sections { display: flex; gap: 2px 14px; flex-wrap: wrap; margin: 0; }
+  .sections button { padding: 4px 0 4px 12px; font-size: 16px; width: auto; }
+  .earlier-title, .earlier { display: none; }
+  .gutter { position: absolute; left: 6px; top: 0; width: 22px; min-height: 0; }
+  .ticks { grid-template-columns: 1fr; }
+  .aside { max-width: 240px; margin: 40px auto 0; }
+  .go { font-size: 19px; padding: 9px 20px 10px; }
+  .chats { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .band-sky, .leaf, .fact-note { transition: none; animation: none; }
+}
+
+/* The keepsake: ink on white, the cover's constellation, notes for every point of light. */
+.keepsake { display: none; }
+@media print {
+  @page { margin: 22mm 20mm; }
+  html, body { background: #fff; color: #1b1b1f; }
+  .band, .head, .book, .threads, .dust, .skip { display: none !important; }
+  .keepsake { display: block; color: #1b1b1f; font: 380 11.5pt/1.55 'Ysabeau', sans-serif; }
+}
+body.printing { background: #e7e5e0; }
+body.printing .band, body.printing .head, body.printing .book, body.printing .threads, body.printing .dust { display: none; }
+body.printing .keepsake { display: block; width: 794px; margin: 32px auto; padding: 72px 76px; background: #fff; color: #1b1b1f; box-shadow: 0 18px 48px -24px rgb(0 0 0 / 0.45); font: 380 15.5px/1.6 'Ysabeau', sans-serif; }
+.k-cover { text-align: center; padding: 40px 0 90px; break-after: page; }
+.k-cover svg { width: 260px; height: auto; display: block; margin: 0 auto 36px; overflow: visible; }
+.k-cover h1 { font-weight: 300; font-size: 40px; line-height: 1.05; margin: 0 0 12px; letter-spacing: -0.01em; }
+.k-cover p { margin: 0; font-style: italic; color: #4a4740; }
+.k-section { break-inside: avoid-page; margin: 0 0 26px; }
+.k-section h2 { font: 600 11pt 'Ysabeau SC', sans-serif; letter-spacing: 0.16em; text-transform: lowercase; margin: 28px 0 10px; color: #4a4740; }
+.k-section p { margin: 0 0 12px; }
+.k-section sup { font-size: 0.66em; color: #8a6a3a; margin-left: 1px; white-space: nowrap; }
+.keepsake .mk .shape { fill: #8a6a3a; }
+.keepsake .miss .mk .shape { fill: none; stroke: #9a4a1c; stroke-width: 1.2; }
+.k-section sup .mk { width: 7px; height: 7px; margin-right: 1px; vertical-align: 0; }
+.k-notes li .mk { width: 9px; height: 9px; margin-right: 6px; vertical-align: 0; }
+.k-notes { break-before: page; }
+.k-notes h2 { font: 600 11pt 'Ysabeau SC', sans-serif; letter-spacing: 0.16em; text-transform: lowercase; color: #4a4740; margin: 0 0 12px; }
+.k-notes ol { margin: 0; padding-left: 22px; font-size: 0.92em; color: #2e2c28; }
+.k-notes li { margin: 0 0 4px; }
+.k-notes .miss { color: #9a4a1c; font-style: italic; }
+.k-colophon { margin-top: 30px; padding-top: 12px; border-top: 1px solid #d8d4cb; font-style: italic; font-size: 0.9em; color: #5d5a52; }
+
+.asked { margin: 0; font: italic 300 clamp(30px, 3.4vw, 46px)/1.15 'Ysabeau', sans-serif; color: var(--ink); }
+.prose .colophon { font-style: italic; font-size: 16px; line-height: 1.55; color: var(--ink-3); }
