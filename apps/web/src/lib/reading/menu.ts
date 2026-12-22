@@ -179,7 +179,7 @@ export const VOICES: Readonly<Record<Voice, { label: string; prompt: string }>> 
   gentle: {
     label: 'Gentle',
     prompt:
-      'Warm and unhurried. Name hard things kindly and without flinching, and close each section with something the reader can hold onto.',
+      'Warm and unhurried. Name hard things kindly and without flinching. End each section on a sentence the reader can carry with them, in fresh words each time, with no label in front of it.',
   },
   straight: {
     label: 'Straight talk',

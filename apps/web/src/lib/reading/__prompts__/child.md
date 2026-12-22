@@ -25,7 +25,7 @@ Lyrical and full of images, with every image resting on a cited fact. Keep each 
 
 ## Citations
 
-End every claim that rests on the charts with a tag naming the fact behind it. The tags are written beside the facts in the charts below, brackets and all, for example ⟦hd:type:projector⟧. Copy them exactly, and use only tags that appear below. A claim may carry more than one tag. Put tags at the end of the sentence, before its final punctuation, and never in a heading.
+End every claim that rests on the charts with a tag naming the fact behind it. The tags are written beside the facts in the charts below, brackets and all, for example ⟦hd:type:projector⟧. Copy them exactly, and use only tags that appear below. A claim may carry more than one tag. Put each tag right after the words it supports, before the sentence's final punctuation, like this: "…the claim it supports ⟦hd:type:projector⟧." Never begin a sentence or a line with a tag, and never put one in a heading.
 
 ## Rules
 
