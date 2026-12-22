@@ -224,9 +224,6 @@ Sidereal, with whole-sign houses counted from the ascendant.
 ### Turning points in the sky
 
 - Saturn return 1: December 26, 2046 (ahead) ⟦sky:saturn-return:1⟧
-- Saturn return 2: February 3, 2076, June 15, 2076, November 2, 2076 (ahead) ⟦sky:saturn-return:2⟧
-- Saturn return 3: December 10, 2105 (ahead) ⟦sky:saturn-return:3⟧
-- Saturn return 4: January 15, 2135, July 19, 2135, October 10, 2135 (ahead) ⟦sky:saturn-return:4⟧
 - Uranus opposition: November 12, 2057, May 3, 2058, August 28, 2058 (ahead) ⟦sky:uranus-opposition⟧
 
 ### Conventions

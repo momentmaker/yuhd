@@ -281,11 +281,17 @@ function turningPoints(input: PromptInput): string[] {
   const windowed = !envelope.input.time.known;
   const year = (iso: string): string => new Date(iso).toLocaleDateString('en-US', { year: 'numeric', timeZone });
   const lines: string[] = [];
+  let saturnAhead = false;
   for (const point of timing.turningPoints) {
     if (point.kind !== 'saturn-return' && point.kind !== 'uranus-opposition') continue;
     const first = point.hitsUtc[0];
     const last = point.hitsUtc.at(-1);
     if (!first || !last) continue;
+    // Past returns and the next one only: one out at 2108 would sit oddly beside never saying how long anyone lives.
+    if (point.kind === 'saturn-return' && Date.parse(first) > asOf) {
+      if (saturnAhead) continue;
+      saturnAhead = true;
+    }
     const when = windowed
       ? year(first) === year(last)
         ? year(first)

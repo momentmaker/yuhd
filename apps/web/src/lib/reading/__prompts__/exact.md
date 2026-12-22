@@ -230,8 +230,6 @@ Sidereal, with whole-sign houses counted from the ascendant.
 
 - Saturn return 1: February 4, 2020, September 15, 2020, October 13, 2020 (behind) ⟦sky:saturn-return:1⟧
 - Saturn return 2: March 18, 2049, June 26, 2049, December 13, 2049 (ahead) ⟦sky:saturn-return:2⟧
-- Saturn return 3: January 19, 2079 (ahead) ⟦sky:saturn-return:3⟧
-- Saturn return 4: February 26, 2108, July 27, 2108, November 24, 2108 (ahead) ⟦sky:saturn-return:4⟧
 - Uranus opposition: August 30, 2034, December 2, 2034, June 13, 2035 (ahead) ⟦sky:uranus-opposition⟧
 
 ### Conventions

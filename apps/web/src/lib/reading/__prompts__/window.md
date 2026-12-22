@@ -185,8 +185,6 @@ Sidereal, with whole-sign houses counted from the ascendant.
 
 - Saturn return 1: 2020 (behind) ⟦sky:saturn-return:1⟧
 - Saturn return 2: 2049 (ahead) ⟦sky:saturn-return:2⟧
-- Saturn return 3: 2079 (ahead) ⟦sky:saturn-return:3⟧
-- Saturn return 4: 2108 (ahead) ⟦sky:saturn-return:4⟧
 - Uranus opposition: 2034–2035 (ahead) ⟦sky:uranus-opposition⟧
 
 ### Conventions

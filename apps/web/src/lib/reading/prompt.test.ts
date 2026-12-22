@@ -203,6 +203,19 @@ describe("the sky in motion, and the chart's own moments (spec §4.1)", () => {
     );
   });
 
+  it('lists the Saturn returns behind, and only the next one ahead', () => {
+    // #given the Tokyo chart at 35, its first return behind and three ahead out to 2108
+    const lines = buildPrompt(input())
+      .split('\n')
+      .filter((l) => l.startsWith('- Saturn return'));
+    // #when its turning points are read
+    // #then the second return is the last listed
+    expect(lines.map((l) => l.slice(0, '- Saturn return 1'.length))).toEqual([
+      '- Saturn return 1',
+      '- Saturn return 2',
+    ]);
+  });
+
   it('says only the returns can be dated for a window', () => {
     const prompt = buildPrompt(input({ envelope: WINDOW, timing: WINDOW_TIMING }));
     expect(prompt).toContain(
