@@ -217,7 +217,7 @@ The `yuhd` database moves to version 2. Version 1's stores are unchanged, and a 
 `pnpm --filter @yuhd/web eval:readings`, run by the maintainer, never in CI.
 
 - **Fixtures:** about 6 charts, all made-up births or people who have died. Together they cover an exact time, a rough time, an unknown time, a child, all three voices and a spread of ticks.
-- **Models:** Opus 5.5 and Sonnet 5.5 through the maintainer's Anthropic key, and a GPT and a Gemini model through OpenRouter, standing in for the copy path's chat apps.
+- **Models:** Opus 5.5 and Sonnet 5.5 through the maintainer's Anthropic credentials. A GPT and a Gemini model, through OpenRouter, join when the maintainer has an OpenRouter key; until then the copy path's other chat apps are not measured (the maintainer, 2026-12-21).
 - **Keys** come from environment variables. Before it calls anything, the script prints its estimated cost and asks to continue.
 - **Per reading it measures:** the share of citations found in the chart; sentences with no tag, outside headings; a keyword scan for the banned topics, which flags passages for a person to read; words per section; tokens and cost.
 - **The report**, in the git-ignored `.evals/` folder, puts the readings and the numbers on one page, so the maintainer judges specificity and voice by reading them.
@@ -276,5 +276,5 @@ Each part merges to `main` and goes live when it is done.
 
 1. Does OpenRouter's OAuth sign-in accept a pre-filled spending cap? Confirmed against their docs when Part 2's plan is written; if not, the pre-fill is dropped.
 2. Do all 8 hosted presets still allow browser calls? Last checked 2026-12-17; checked again when Part 2's plan is written.
-3. Which GPT and Gemini models the eval uses: chosen from OpenRouter's list at Part 1 step 3.
+3. Which GPT and Gemini models the eval uses, once there is an OpenRouter key: chosen from OpenRouter's list then. Until then the evals measure Claude only (decided 2026-12-21).
 4. The exact form of the lit-placement fragment on `/chart`: chosen in Part 1's plan, so that it cannot be confused with the chart-link payload `/chart` already reads.
