@@ -222,6 +222,17 @@ function merged(nodes: readonly Inline[]): Inline[] {
   return out;
 }
 
+/** A table's row as its cells, empty for the rule under its header, null for any other line. */
+function tableRow(line: string): string[] | null {
+  const row = line.trim();
+  if (row.length < 2 || !row.startsWith('|') || !row.endsWith('|')) return null;
+  const cells = row
+    .slice(1, -1)
+    .split('|')
+    .map((cell) => cell.trim());
+  return cells.every((cell) => /^:?-{2,}:?$/.test(cell)) ? [] : cells.filter((cell) => cell !== '');
+}
+
 const FENCE_OPEN = /^ {0,3}```[\w-]*[ \t]*$/;
 const FENCE_CLOSE = /^ {0,3}```[ \t]*$/;
 
@@ -281,6 +292,14 @@ export function parseReading(text: string, ids: ReadonlySet<string>): Block[] {
     if (isRule(line)) {
       flush();
       blocks.push({ kind: 'rule' });
+      continue;
+    }
+    // A table's rows become a list, each row's cells in one line: drawing tables is left to a later part.
+    const cells = tableRow(line);
+    if (cells) {
+      if (open.list?.ordered !== false) flush();
+      open.list ??= { ordered: false, start: 1, items: [], gap: false };
+      if (cells.length > 0) open.list.items.push(cells.join(' · '));
       continue;
     }
     const quoted = QUOTE.exec(line);

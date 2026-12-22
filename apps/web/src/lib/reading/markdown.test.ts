@@ -106,6 +106,26 @@ describe('parseReading: blocks', () => {
     ]);
   });
 
+  it("reads a table's rows as a list, each row's cells in one line, so no word is lost", () => {
+    // #given a table a chat app wrote, with a tag in a cell
+    const text = '| Tradition | Says |\n| --- | :---: |\n| Human Design | Manifestor ⟦hd:type:manifestor⟧ |';
+    // #when it is read
+    // #then the header and each row are items, the rule under the header is gone, and the tag is drawn
+    expect(read(text)).toEqual([
+      {
+        kind: 'list',
+        ordered: false,
+        items: [
+          [t('Tradition · Says')],
+          [
+            t('Human Design · Manifestor '),
+            { kind: 'citation', id: 'hd:type:manifestor', raw: 'hd:type:manifestor', status: 'found' },
+          ],
+        ],
+      },
+    ]);
+  });
+
   it('gives nothing for nothing', () => {
     expect(read('')).toEqual([]);
     expect(read('\n  \n')).toEqual([]);
@@ -210,6 +230,7 @@ describe('parseReading: hostile input', () => {
     ['deep emphasis', `${'**_'.repeat(30_000)}x${'_**'.repeat(30_000)}`],
     ['code spans around tags', '`⟦x⟧` '.repeat(30_000)],
     ['emphasis marks inside tags', '*⟦a*b⟧ '.repeat(25_000)],
+    ['one long table row', `|${' a |'.repeat(50_000)}`],
   ])('reads 200 KB of %s quickly', (_name, text) => {
     const started = performance.now();
     const blocks = read(text);
