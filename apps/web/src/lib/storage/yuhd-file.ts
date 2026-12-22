@@ -1,26 +1,64 @@
+import type { BirthInput } from '@yuhd/engine';
 import { type BirthDetails, type Resolved, resolveBirth, type TimeMode } from '../birth/resolve.ts';
+import { isTickId, isVoice, type ReadingRequest, requestProblem } from '../reading/menu.ts';
+import type { ReadingRecord, ReadingSource, ThreadTurn } from '../reading/record.ts';
 import { newProfile, type Profile, type ProfileStore } from './profiles.ts';
 
-export const YUHD_VERSION = 1;
+/** Version 2 carries each profile's kept readings (spec §6.2); version 1 files still import. */
+export const YUHD_VERSION = 2;
+/** The longest reading, prompt or follow-up a file may carry: the paste box's own limit (spec §3.4). */
+const MAX_TEXT = 200_000;
 const MAX_CHARS = 5_000_000;
 const NOT_YUHD = "This isn't a yuhd file.";
 
 export type ExportedProfile = Pick<Profile, 'label' | 'createdAt' | 'updatedAt' | 'details' | 'sex' | 'conventions'>;
-export type ImportReady = { exported: ExportedProfile; resolved: Extract<Resolved, { status: 'ok' }> };
+/** A kept reading in a file: no ids (a device gives its own) and no ID set (rebuilt, never trusted). */
+export type ExportedReading = Omit<ReadingRecord, 'id' | 'profileId' | 'state' | 'ids'>;
+export type ImportReady = {
+  exported: ExportedProfile;
+  resolved: Extract<Resolved, { status: 'ok' }>;
+  readings: ExportedReading[];
+};
 export type ImportDecision = 'keep-both' | 'replace';
 
-export function exportProfiles(profiles: readonly Profile[], now: Date = new Date()): string {
+/** Only a reading's own fields, named one by one: nothing else on the record, or in a file, is carried over. */
+function exportedReading(r: ExportedReading): ExportedReading {
+  return {
+    createdAt: r.createdAt,
+    keptAt: r.keptAt,
+    request: r.request,
+    promptDate: r.promptDate,
+    asOfUtc: r.asOfUtc,
+    promptVersion: r.promptVersion,
+    engineVersion: r.engineVersion,
+    input: r.input,
+    conventions: r.conventions,
+    prompt: r.prompt,
+    source: r.source,
+    text: r.text,
+    thread: r.thread,
+    stoppedEarly: r.stoppedEarly,
+  };
+}
+
+/** The profiles and, under each, its kept readings; waiting prompts stay on the device. */
+export function exportProfiles(
+  profiles: readonly Profile[],
+  now: Date = new Date(),
+  readings: readonly ReadingRecord[] = [],
+): string {
   const file = {
     format: 'yuhd',
     version: YUHD_VERSION,
     exportedAt: now.toISOString(),
-    profiles: profiles.map(({ label, createdAt, updatedAt, details, sex, conventions }) => ({
+    profiles: profiles.map(({ id, label, createdAt, updatedAt, details, sex, conventions }) => ({
       label,
       createdAt,
       updatedAt,
       details,
       sex,
       conventions,
+      readings: readings.filter((r) => r.profileId === id && r.state === 'kept').map(exportedReading),
     })),
   };
   return `${JSON.stringify(file, null, 2)}\n`;
@@ -97,6 +135,71 @@ function isConventions(v: unknown): boolean {
   );
 }
 
+const isText = (v: unknown, max = MAX_TEXT): v is string => isString(v) && v.length <= max;
+const isLocalDate = (v: unknown): boolean => isString(v) && /^\d{4}-\d{2}-\d{2}$/.test(v) && isDate(v);
+
+function isBirthInput(v: unknown): v is BirthInput {
+  if (!isObject(v) || !isObject(v['time'])) return false;
+  const t = v['time'];
+  const time =
+    t['known'] === true
+      ? isDate(t['utc'])
+      : t['known'] === false && isDate(t['windowStartUtc']) && isDate(t['windowEndUtc']);
+  return (
+    time &&
+    isNumber(v['lat']) &&
+    Math.abs(v['lat']) <= 90 &&
+    isNumber(v['lon']) &&
+    Math.abs(v['lon']) <= 180 &&
+    (v['sex'] === null || v['sex'] === 'female' || v['sex'] === 'male')
+  );
+}
+
+function isRequest(v: unknown): v is ReadingRequest {
+  if (!isObject(v)) return false;
+  const { ticks, voice, question, child } = v;
+  if (!Array.isArray(ticks) || !ticks.every(isTickId) || !isVoice(voice) || !isString(question)) return false;
+  return typeof child === 'boolean' && requestProblem({ ticks, voice, question, child }) === null;
+}
+
+function isSource(v: unknown): v is ReadingSource {
+  if (!isObject(v)) return false;
+  if (v['path'] === 'copy') return true;
+  return (v['path'] === 'own-key' || v['path'] === 'free') && isText(v['provider'], 200) && isText(v['model'], 200);
+}
+
+function isTurn(v: unknown): v is ThreadTurn {
+  return isObject(v) && (v['role'] === 'visitor' || v['role'] === 'reader') && isText(v['text']) && isDate(v['at']);
+}
+
+function isExportedReading(v: unknown): v is ExportedReading {
+  return (
+    isObject(v) &&
+    isDate(v['createdAt']) &&
+    isDate(v['keptAt']) &&
+    (v['request'] === null || isRequest(v['request'])) &&
+    isLocalDate(v['promptDate']) &&
+    isDate(v['asOfUtc']) &&
+    (v['promptVersion'] === null || (Number.isInteger(v['promptVersion']) && Number(v['promptVersion']) >= 1)) &&
+    isText(v['engineVersion'], 40) &&
+    isBirthInput(v['input']) &&
+    isConventions(v['conventions']) &&
+    (v['prompt'] === null || isText(v['prompt'])) &&
+    isSource(v['source']) &&
+    isText(v['text']) &&
+    Array.isArray(v['thread']) &&
+    v['thread'].every(isTurn) &&
+    typeof v['stoppedEarly'] === 'boolean'
+  );
+}
+
+/** A file's readings for one profile: none before version 2; null when any is damaged. */
+function readingsIn(item: Record<string, unknown>, version: number): ExportedReading[] | null {
+  if (version < 2) return [];
+  const list = item['readings'];
+  return Array.isArray(list) && list.every(isExportedReading) ? list : null;
+}
+
 function isExported(v: unknown): v is ExportedProfile {
   return (
     isObject(v) &&
@@ -132,9 +235,11 @@ export function parseYuhdFile(
   }
   const list = file['profiles'];
   if (!Array.isArray(list) || list.length === 0) return { ok: false, reason: 'This file has no profiles in it.' };
+  const version = Number(file['version']);
   const profiles: ImportReady[] = [];
   for (const [i, item] of list.entries()) {
-    if (!isExported(item)) {
+    const readings = isExported(item) ? readingsIn(item, version) : null;
+    if (!isExported(item) || !readings) {
       return { ok: false, reason: `Profile ${i + 1} in this file is damaged, so nothing was imported.` };
     }
     const resolved = resolveBirth(item.details, nowMs);
@@ -144,7 +249,7 @@ export function parseYuhdFile(
         reason: `Profile ${i + 1} in this file has a birth time that can't be read, so nothing was imported.`,
       };
     }
-    profiles.push({ exported: item, resolved });
+    profiles.push({ exported: item, resolved, readings });
   }
   return { ok: true, profiles };
 }
@@ -165,18 +270,27 @@ export async function importProfiles(
 ): Promise<{ added: number; replaced: number }> {
   const existing = await store.list();
   const writes: Profile[] = [];
+  const readingWrites: ReadingRecord[] = [];
   let replaced = 0;
-  for (const { exported, resolved } of ready) {
+  for (const { exported, resolved, readings } of ready) {
     const match = findMatch(existing, exported);
     const decision = match ? await decide(match, exported) : 'keep-both';
     const made = newProfile({ details: exported.details, resolved, sex: exported.sex, label: exported.label, now });
-    if (match && decision === 'replace') {
-      writes.push({ ...made, id: match.id, createdAt: match.createdAt, conventions: exported.conventions });
+    const replacing = match && decision === 'replace' ? match : null;
+    if (replacing) {
+      writes.push({ ...made, id: replacing.id, createdAt: replacing.createdAt, conventions: exported.conventions });
       replaced++;
     } else {
       writes.push({ ...made, createdAt: exported.createdAt, conventions: exported.conventions });
     }
+    const profileId = replacing?.id ?? made.id;
+    // Replacing a profile with its own export brings back no second copy of a reading it already has.
+    const kept = replacing ? await store.readings(replacing.id) : [];
+    for (const reading of readings) {
+      if (kept.some((k) => k.createdAt === reading.createdAt && k.text === reading.text)) continue;
+      readingWrites.push({ ...exportedReading(reading), id: crypto.randomUUID(), profileId, state: 'kept', ids: null });
+    }
   }
-  await store.putMany(writes);
+  await store.putMany(writes, readingWrites);
   return { added: writes.length - replaced, replaced };
 }

@@ -25,6 +25,7 @@ import { clampPan, guardRise, PHONE_QUERY, type Point, skyLayout } from '../../l
 import { type Area, nodesMeeting, sameAreas, textHoles, wordArea } from '../../lib/chart/text-holes';
 import { engineFailureMessage } from '../../lib/engine/engine-messages';
 import { type EngineHandle, engineHandle } from '../../lib/engine/engine-store';
+import type { ReadingRecord } from '../../lib/reading/record';
 import { onProfilesChange } from '../../lib/storage/device';
 import {
   chartFits,
@@ -589,8 +590,18 @@ async function setStyle(next: ChartStyle): Promise<void> {
   }
 }
 
-function exportProfile(): void {
-  if (profile) download(exportFileName(now()), exportProfiles([profile], now()));
+/** The chart's profile as a file, with its kept readings; if they can't be read, the profile alone. */
+async function exportProfile(): Promise<void> {
+  const current = profile;
+  if (!current) return;
+  let readings: ReadingRecord[] = [];
+  try {
+    readings = (await chartStore?.readings(current.id)) ?? [];
+  } catch (error) {
+    notice = "This browser didn't let the page read your readings, so the file holds your chart without them.";
+    console.warn('yuhd: the readings could not be read for an export', error);
+  }
+  download(exportFileName(now()), exportProfiles([current], now(), readings));
 }
 
 async function openConventions(): Promise<void> {
@@ -730,7 +741,7 @@ onMount(() => {
           {keeps}
           fromLink={deviceKeeps && !keeps}
           daylight={sky.daylight}
-          onexport={exportProfile}
+          onexport={() => void exportProfile()}
           onconventions={openConventions}
           bind:element={who}
         />

@@ -75,7 +75,7 @@ test("a window that can't keep anything still shows the chart, and offers it as 
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export' }).click();
   const file = JSON.parse(readFileSync(await (await downloading).path(), 'utf8'));
-  expect(file).toMatchObject({ format: 'yuhd', version: 1, profiles: [{ details: { date: '1990-12-30' } }] });
+  expect(file).toMatchObject({ format: 'yuhd', version: 2, profiles: [{ details: { date: '1990-12-30' } }] });
 });
 
 test('a rough birth time dates its periods by the range their starts fall in, and guesses none', async ({ page }) => {

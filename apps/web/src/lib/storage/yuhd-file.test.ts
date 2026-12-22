@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BirthDetails, Resolved } from '../birth/resolve.ts';
+import { readingOf } from '../reading/testing.ts';
 import { memoryProfileStore, newProfile } from './profiles.ts';
 import { exportFileName, exportProfiles, importProfiles, parseYuhdFile } from './yuhd-file.ts';
 
@@ -30,7 +31,7 @@ describe('export', () => {
     const file = JSON.parse(exportProfiles([{ ...profile, envelope: { schema: 1 } as never }], NOW));
     expect(file).toEqual({
       format: 'yuhd',
-      version: 1,
+      version: 2,
       exportedAt: '2026-12-18T00:00:00.000Z',
       profiles: [
         {
@@ -40,10 +41,23 @@ describe('export', () => {
           details: DETAILS,
           sex: 'male',
           conventions: {},
+          readings: [],
         },
       ],
     });
     expect(exportFileName(NOW)).toBe('yuhd-2026-12-18.yuhd');
+  });
+
+  it("carries each profile's kept readings under it, without ids or ID sets, and leaves waiting prompts home", () => {
+    // #given a kept reading and a waiting prompt of the profile, and a reading of another profile
+    const kept = readingOf({ profileId: profile.id });
+    const waiting = readingOf({ profileId: profile.id, state: 'waiting', keptAt: null, text: '' });
+    const other = readingOf({ profileId: 'someone-else' });
+    // #when the profile is exported
+    const [exported] = JSON.parse(exportProfiles([profile], NOW, [kept, waiting, other])).profiles;
+    // #then only the kept reading goes, as its own fields
+    const { id: _id, profileId: _profileId, state: _state, ids: _ids, ...fields } = kept;
+    expect(exported.readings).toEqual([fields]);
   });
 });
 
@@ -60,7 +74,7 @@ describe('parseYuhdFile', () => {
     ['not json', "This isn't a yuhd file."],
     [JSON.stringify({ format: 'other', version: 1, profiles: [] }), "This isn't a yuhd file."],
     [
-      JSON.stringify({ format: 'yuhd', version: 2, profiles: [] }),
+      JSON.stringify({ format: 'yuhd', version: 3, profiles: [] }),
       'This file was made by a newer yuhd. Reload the page to get the latest version, then try again.',
     ],
     [JSON.stringify({ format: 'yuhd', version: 1, profiles: [] }), 'This file has no profiles in it.'],
@@ -92,6 +106,44 @@ describe('parseYuhdFile', () => {
     });
   });
 
+  it('reads back the readings export wrote', () => {
+    // #given a file with a kept reading
+    const reading = readingOf({ profileId: profile.id });
+    const text = exportProfiles([profile], NOW, [reading]);
+    // #when it is read
+    const parsed = parseYuhdFile(text, NOW.getTime());
+    // #then the reading comes back with its text
+    expect(parsed.ok && parsed.profiles[0]?.readings.map((r) => r.text)).toEqual([reading.text]);
+  });
+
+  it('reads a version 1 file as profiles with no readings', () => {
+    // #given a file written before readings
+    const file = { ...JSON.parse(exportProfiles([profile], NOW)), version: 1 };
+    delete file.profiles[0].readings;
+    // #when it is read
+    const parsed = parseYuhdFile(JSON.stringify(file), NOW.getTime());
+    // #then its profile comes with no readings
+    expect(parsed.ok && parsed.profiles[0]?.readings).toEqual([]);
+  });
+
+  it.each([
+    [
+      'four ticks',
+      { request: { ticks: ['gifts', 'shadow', 'masks', 'lineage'], voice: 'gentle', question: '', child: false } },
+    ],
+    ['a reading too long to paste', { text: 'x'.repeat(200_001) }],
+    ['an unknown path', { source: { path: 'mail' } }],
+    ['a birth with no place', { input: { time: { known: true, utc: '1990-12-30T13:49:00Z' }, sex: null } }],
+  ])('rejects the whole file when a reading has %s', (_name, damage) => {
+    // #given a file whose one reading is damaged
+    const file = JSON.parse(exportProfiles([profile], NOW, [readingOf({ profileId: profile.id })]));
+    Object.assign(file.profiles[0].readings[0], damage);
+    // #when it is read
+    const parsed = parseYuhdFile(JSON.stringify(file), NOW.getTime());
+    // #then nothing in it is imported
+    expect(parsed).toEqual({ ok: false, reason: 'Profile 1 in this file is damaged, so nothing was imported.' });
+  });
+
   it('rejects an unknown time zone', () => {
     const file = JSON.parse(exportProfiles([profile], NOW));
     file.profiles[0].details.place.timeZone = 'Mars/Olympus_Mons';
@@ -112,6 +164,48 @@ describe('importProfiles', () => {
     expect(imported?.id).not.toBe(profile.id);
     expect(imported?.envelope).toBeNull();
     expect(imported?.input.time).toEqual({ known: true, utc: '1990-12-30T13:49:00Z' });
+  });
+
+  it('gives imported readings fresh ids under the new profile, kept, with their ID set to rebuild', async () => {
+    // #given a file with one kept reading
+    const store = memoryProfileStore();
+    const reading = readingOf({ profileId: profile.id });
+    const parsed = parseYuhdFile(exportProfiles([profile], NOW, [reading]), NOW.getTime());
+    if (!parsed.ok) throw new Error(parsed.reason);
+    // #when it is imported
+    await importProfiles(store, parsed.profiles, () => 'keep-both', NOW);
+    // #then the reading belongs to the new profile, with a new id and no ID set yet
+    const [imported] = await store.list();
+    const [kept] = await store.readings(imported?.id ?? '');
+    expect([kept?.id === reading.id, kept?.state, kept?.ids, kept?.text]).toEqual([false, 'kept', null, reading.text]);
+  });
+
+  it('carries over only the fields a reading has', async () => {
+    // #given a file whose reading has a field yuhd never wrote
+    const store = memoryProfileStore();
+    const file = JSON.parse(exportProfiles([profile], NOW, [readingOf({ profileId: profile.id })]));
+    file.profiles[0].readings[0].apiKey = 'sk-secret';
+    const parsed = parseYuhdFile(JSON.stringify(file), NOW.getTime());
+    if (!parsed.ok) throw new Error(parsed.reason);
+    // #when it is imported
+    await importProfiles(store, parsed.profiles, () => 'keep-both', NOW);
+    // #then the stray field is not kept
+    const [imported] = await store.list();
+    const [kept] = await store.readings(imported?.id ?? '');
+    expect(kept && 'apiKey' in kept).toBe(false);
+  });
+
+  it('brings back no second copy of a reading when a profile is replaced by its own export', async () => {
+    // #given a profile with a reading, and its export
+    const store = memoryProfileStore();
+    const reading = readingOf({ profileId: profile.id });
+    await store.putMany([profile], [reading]);
+    const parsed = parseYuhdFile(exportProfiles([profile], NOW, [reading]), NOW.getTime());
+    if (!parsed.ok) throw new Error(parsed.reason);
+    // #when the export replaces the profile
+    await importProfiles(store, parsed.profiles, () => 'replace', NOW);
+    // #then the profile still has the one reading
+    expect((await store.readings(profile.id)).map((r) => r.id)).toEqual([reading.id]);
   });
 
   it('replaces a matching profile in place when asked', async () => {

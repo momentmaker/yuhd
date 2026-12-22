@@ -18,7 +18,7 @@ test('profiles: rename, export, delete, import, forget everything', async ({ pag
   const download = await downloadPromise;
   const path = await download.path();
   const file = JSON.parse(readFileSync(path, 'utf8'));
-  expect(file).toMatchObject({ format: 'yuhd', version: 1, profiles: [{ label: 'Kyoto test' }] });
+  expect(file).toMatchObject({ format: 'yuhd', version: 2, profiles: [{ label: 'Kyoto test' }] });
 
   await page.getByRole('button', { name: 'Delete Kyoto test' }).click();
   await page.getByRole('button', { name: 'Yes, delete Kyoto test' }).click();

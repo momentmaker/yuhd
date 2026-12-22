@@ -2,6 +2,7 @@
 import { onMount } from 'svelte';
 import { confirmationSentence } from '../../lib/birth/confirm';
 import { resolveBirth } from '../../lib/birth/resolve';
+import type { ReadingRecord } from '../../lib/reading/record';
 import {
   announce,
   forgetEverything,
@@ -116,8 +117,17 @@ async function remove(profile: Profile): Promise<void> {
   await load();
 }
 
-function exportAll(list: readonly Profile[]): void {
-  download(exportFileName(now()), exportProfiles(list, now()));
+/** The profiles as one file, each with its kept readings; if the readings can't be read, the profiles alone. */
+async function exportAll(list: readonly Profile[]): Promise<void> {
+  let readings: ReadingRecord[] = [];
+  try {
+    const source = store;
+    if (source) readings = (await Promise.all(list.map((profile) => source.readings(profile.id)))).flat();
+  } catch (error) {
+    notice = "This browser didn't let the page read your readings, so the file holds your profiles without them.";
+    console.warn('yuhd: the readings could not be read for an export', error);
+  }
+  download(exportFileName(now()), exportProfiles(list, now(), readings));
 }
 
 async function onImport(event: Event): Promise<void> {
@@ -205,7 +215,7 @@ async function forgetAll(): Promise<void> {
             <p class="actions">
               <a href={`/chart#${profile.id}`}>Open charts<span class="visually-hidden">{' '}for {displayName(profile)}</span></a>
               <a href={`/#edit-${profile.id}`}>Edit birth details</a>
-              <button type="button" onclick={() => exportAll([profile])}>Export</button>
+              <button type="button" onclick={() => void exportAll([profile])}>Export</button>
               {#if deleting === profile.id}
                 <button type="button" onclick={() => remove(profile)}>Yes, delete {displayName(profile)}</button>
                 <button type="button" onclick={() => (deleting = null)}>Keep it</button>
@@ -220,7 +230,7 @@ async function forgetAll(): Promise<void> {
 
     <div class="tools">
       {#if profiles.length > 0 && !unreadable}
-        <button type="button" onclick={() => exportAll(profiles)}>Export all</button>
+        <button type="button" onclick={() => void exportAll(profiles)}>Export all</button>
       {/if}
       <label class="import">
         <span>Import a .yuhd file</span>

@@ -315,7 +315,9 @@ describe('the chart page', () => {
     await openPage(profileOf(EXACT), { store, download });
     await expect.element(page.getByText("This window can't keep your chart. Export it to keep a copy.")).toBeVisible();
     await page.getByRole('button', { name: 'Export' }).click();
-    expect(download).toHaveBeenCalledWith('yuhd-2026-12-18.yuhd', expect.stringContaining('"label": "Tokyo test"'));
+    await vi.waitFor(() =>
+      expect(download).toHaveBeenCalledWith('yuhd-2026-12-18.yuhd', expect.stringContaining('"label": "Tokyo test"')),
+    );
   });
 
   it('says the chart engine stopped, and offers to try again, when it is reset under the chart’s work', async () => {

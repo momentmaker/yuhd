@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { BirthDetails, Resolved } from '../../lib/birth/resolve';
 import { EXACT } from '../../lib/chart/testing';
+import { readingOf } from '../../lib/reading/testing';
 import { memoryProfileStore, newProfile, type ProfileStore } from '../../lib/storage/profiles';
 import ProfilesPage from './ProfilesPage.svelte';
 
@@ -148,10 +149,27 @@ describe('the profiles page', () => {
     const download = vi.fn();
     render(ProfilesPage, { ...base(await storeWith(['A', 'B'])), download });
     await page.getByRole('button', { name: 'Export all' }).click();
-    expect(download).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(download).toHaveBeenCalledTimes(1));
     const [name, text] = download.mock.calls[0] as [string, string];
     expect(name).toBe('yuhd-2026-12-18.yuhd');
     expect(JSON.parse(text).profiles).toHaveLength(2);
+  });
+
+  it('exports each profile with its kept readings', async () => {
+    // #given a profile with a kept reading
+    const download = vi.fn();
+    const store = await storeWith(['A']);
+    const [profile] = await store.list();
+    await store.putReading(readingOf({ profileId: profile?.id ?? '', text: 'Kept words ⟦hd:type:manifestor⟧.' }));
+    render(ProfilesPage, { ...base(store), download });
+    // #when everything is exported
+    await page.getByRole('button', { name: 'Export all' }).click();
+    // #then the file carries the reading under its profile
+    await vi.waitFor(() => expect(download).toHaveBeenCalledTimes(1));
+    const [, text] = download.mock.calls[0] as [string, string];
+    expect(JSON.parse(text).profiles[0].readings.map((r: { text: string }) => r.text)).toEqual([
+      'Kept words ⟦hd:type:manifestor⟧.',
+    ]);
   });
 
   it('imports a file and reports a damaged one plainly', async () => {
