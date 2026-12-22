@@ -23,7 +23,7 @@
 3. The reading lives on its own page, `/reading`.
 4. Reading evals are a script the maintainer runs by hand (§8.1).
 5. Chart images come only in the copy path's download.
-6. The reading code is a package, `packages/reading`, which phase 4's free reading service imports too, so the free path sends the same bytes.
+6. The reading code lives in `apps/web/src/lib/reading/`. The prompt builder draws on the chart page's own fact and now-strip view models, so a reading and the page use the same words and IDs. Phase 4's free reading service runs in the site's own Worker (`apps/web/worker`) and imports the same module, so the free path sends the same bytes. (Chosen 2026-12-21 over a separate `packages/reading`, which would have meant moving 3a's chart text modules into it.)
 7. At most 3 ticks on every path.
 
 ### 1.2 Changes to the overview spec
@@ -48,13 +48,13 @@ PRODUCT.md and the overview are updated to match when Part 1's plan starts.
 
 ### 2.2 Code layout
 
-- **`packages/reading`:** plain TypeScript with no DOM and no UI. It depends only on `@yuhd/engine/ids` and the engine's types, so it loads no WASM.
+- **`apps/web/src/lib/reading/`:** plain TypeScript with no DOM, unit-tested in Vitest's node project. It imports values only from `@yuhd/engine/ids` and the chart view models in `lib/chart/` (`facts.ts`, `now.ts`, `names.ts`), and only types from `@yuhd/engine`, so it loads no WASM.
   - the menu: ticks, voices, child-mode swaps, the limits;
   - `buildPrompt` and `PROMPT_VERSION` (§4);
   - the citation check (§5.1);
   - the Markdown reader (§5.2);
-  - the eval script and its fixtures (§8.1).
-- **`apps/web/src/lib/reading/`:** the storage of readings, the `.zip` writer, the chart images, and in Part 2 the adapters, presets and keys.
+  - the storage of readings, the `.zip` writer, and in Part 2 the adapters, presets and keys.
+- **`apps/web/scripts/`:** the eval script and its fixtures (§8.1), run with Node like the chart fixtures script.
 - **`apps/web/src/components/reading/`:** the page's Svelte components. They draw the Markdown reader's tree and never insert HTML.
 
 ### 2.3 Data flow
@@ -214,7 +214,7 @@ The `yuhd` database moves to version 2. Version 1's stores are unchanged, and a 
 
 ### 8.1 The eval script
 
-`pnpm --filter @yuhd/reading eval`, run by the maintainer, never in CI.
+`pnpm --filter @yuhd/web eval:readings`, run by the maintainer, never in CI.
 
 - **Fixtures:** about 6 charts, all made-up births or people who have died. Together they cover an exact time, a rough time, an unknown time, a child, all three voices and a spread of ticks.
 - **Models:** Opus 5.5 and Sonnet 5.5 through the maintainer's Anthropic key, and a GPT and a Gemini model through OpenRouter, standing in for the copy path's chat apps.
@@ -224,14 +224,14 @@ The `yuhd` database moves to version 2. Version 1's stores are unchanged, and a 
 
 ### 8.2 Tests
 
-- **`packages/reading` (Vitest):**
+- **`lib/reading` (Vitest, node):**
   - prompt snapshots for an exact time, a window, a child, each voice and 3 ticks;
   - the size budget (§4);
   - every ID printed in the data is one the engine lists for that chart;
   - the menu's limits and child-mode swaps;
   - the citation check;
   - the Markdown reader, including hostile input: script tags, raw HTML, links, very long text.
-- **`apps/web` (Vitest):** storage version 2 and its migration from version 1; `.yuhd` version 2 round trips, rebuilt ID sets, version 1 files; the `.zip` writer. In Part 2: the stream parser and both adapters.
+- **Storage and files (Vitest):** storage version 2 and its migration from version 1; `.yuhd` version 2 round trips, rebuilt ID sets, version 1 files; the `.zip` writer. In Part 2: the stream parser and both adapters.
 - **Components (Vitest browser mode):** the menu, paste-back and its summary, the cards, flagged tags.
 - **End to end (Playwright, phone and desktop):**
   - copy, and the download's contents;
@@ -246,7 +246,7 @@ The `yuhd` database moves to version 2. Version 1's stores are unchanged, and a 
 ### 8.3 Budgets
 
 - Lighthouse runs `/reading` with a seeded profile and a kept reading: performance at least 90 on the reference phone and accessibility at least 95. On CI it is held instead to paint and layout budgets, like `/chart`, set at Part 1's finish from its first measured runs.
-- `packages/reading` adds no runtime dependency beyond the engine's ID entry.
+- The reading code adds no runtime dependency, and `/reading` never imports a value from `@yuhd/engine`'s index.
 
 ## 9. Build order
 
@@ -255,7 +255,7 @@ Each part merges to `main` and goes live when it is done.
 **Part 1**
 
 1. **Design:** comps for `/reading` (§3.7), approved by the maintainer.
-2. **The prompt:** `packages/reading` with the menu and `buildPrompt`, and their tests.
+2. **The prompt:** `lib/reading` with the menu and `buildPrompt`, and their tests.
 3. **Evals:** the eval script and its first runs. The prompt is tuned with the maintainer until they approve sample readings. Nothing after this step starts until then.
 4. **Citations and the reader:** the citation check and the Markdown reader.
 5. **Storage:** IndexedDB version 2 and `.yuhd` version 2.
