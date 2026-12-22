@@ -48,7 +48,35 @@ describe('parseReading: blocks', () => {
   it('reads bulleted and numbered lists, with indented lines continuing an item', () => {
     expect(read('- a\n  more\n* b\n\n1. c\n2) d')).toEqual([
       { kind: 'list', ordered: false, items: [[t('a more')], [t('b')]] },
-      { kind: 'list', ordered: true, items: [[t('c')], [t('d')]] },
+      { kind: 'list', ordered: true, start: 1, items: [[t('c')], [t('d')]] },
+    ]);
+  });
+
+  it("keeps an ordered list's first number", () => {
+    expect(read('3. Three\n4. Four')).toEqual([
+      { kind: 'list', ordered: true, start: 3, items: [[t('Three')], [t('Four')]] },
+    ]);
+  });
+
+  it('keeps one list across the blank lines between its items, as chat apps write them', () => {
+    // #given a numbered and a bulleted list with a blank line between items, then a paragraph
+    const text = '1. One\n\n2. Two\n\n3. Three\n\n- a\n\n- b\n\nAfter.';
+    // #when it is read
+    // #then each list is one list, and the paragraph after stands apart
+    expect(read(text)).toEqual([
+      { kind: 'list', ordered: true, start: 1, items: [[t('One')], [t('Two')], [t('Three')]] },
+      { kind: 'list', ordered: false, items: [[t('a')], [t('b')]] },
+      { kind: 'paragraph', children: [t('After.')] },
+    ]);
+  });
+
+  it('keeps a number that starts a line inside a paragraph as words of the paragraph', () => {
+    // #given a sentence wrapped just before a year
+    // #when it is read
+    // #then the year stays in the paragraph, since only a list starting at 1 may break into one
+    expect(read('It began in\n2027. Saturn then moves.\nThen\n1. a list')).toEqual([
+      { kind: 'paragraph', children: [t('It began in 2027. Saturn then moves. Then')] },
+      { kind: 'list', ordered: true, start: 1, items: [[t('a list')]] },
     ]);
   });
 

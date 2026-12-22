@@ -9,7 +9,8 @@ export type Inline =
 export type Block =
   | { kind: 'heading'; level: 1 | 2 | 3; children: Inline[] }
   | { kind: 'paragraph'; children: Inline[] }
-  | { kind: 'list'; ordered: boolean; items: Inline[][] }
+  | { kind: 'list'; ordered: false; items: Inline[][] }
+  | { kind: 'list'; ordered: true; start: number; items: Inline[][] }
   | { kind: 'quote'; children: Inline[] }
   | { kind: 'rule' };
 
@@ -19,10 +20,12 @@ type Special =
   /** A link's words, or a code span holding tags: read inline, their marks and any address dropped. */
   | { kind: 'inner'; end: number; textStart: number; textEnd: number };
 type Marker = '*' | '_';
-type Open = { paragraph: string[]; quote: string[]; list: { ordered: boolean; items: string[] } | null };
+/** A list being gathered; `gap` when a blank line followed its last item, so only another item continues it. */
+type OpenList = { ordered: boolean; start: number; items: string[]; gap: boolean };
+type Open = { paragraph: string[]; quote: string[]; list: OpenList | null };
 
 const BULLET = /^[ \t]*[-*+][ \t]+(.*)$/;
-const NUMBERED = /^[ \t]*\d{1,9}[.)][ \t]+(.*)$/;
+const NUMBERED = /^[ \t]*(\d{1,9})[.)][ \t]+(.*)$/;
 const QUOTE = /^[ \t]*>[ \t]?(.*)$/;
 const WORD = /[\p{L}\p{N}]/u;
 const SPACE = /\s/;
@@ -229,7 +232,14 @@ export function parseReading(text: string, ids: ReadonlySet<string>): Block[] {
   const flush = (): void => {
     if (open.paragraph.length > 0) blocks.push({ kind: 'paragraph', children: inline(open.paragraph.join('\n')) });
     if (open.quote.length > 0) blocks.push({ kind: 'quote', children: inline(open.quote.join('\n')) });
-    if (open.list) blocks.push({ kind: 'list', ordered: open.list.ordered, items: open.list.items.map(inline) });
+    if (open.list) {
+      const items = open.list.items.map(inline);
+      blocks.push(
+        open.list.ordered
+          ? { kind: 'list', ordered: true, start: open.list.start, items }
+          : { kind: 'list', ordered: false, items },
+      );
+    }
     open.paragraph = [];
     open.quote = [];
     open.list = null;
@@ -237,7 +247,8 @@ export function parseReading(text: string, ids: ReadonlySet<string>): Block[] {
   for (const raw of text.replace(/\r\n?/g, '\n').split('\n')) {
     const line = raw.trimEnd();
     if (line.trim() === '') {
-      flush();
+      if (open.list) open.list.gap = true;
+      else flush();
       continue;
     }
     const heading = headingOf(line);
@@ -258,16 +269,18 @@ export function parseReading(text: string, ids: ReadonlySet<string>): Block[] {
       continue;
     }
     const bullet = BULLET.exec(line);
+    // As in CommonMark, only a list starting at 1 breaks into a paragraph: "in\n2027. Saturn" stays words.
     const numbered = bullet ? null : NUMBERED.exec(line);
-    const item = bullet ?? numbered;
-    if (item) {
-      const ordered = numbered !== null;
+    const listed = numbered && (open.paragraph.length === 0 || Number(numbered[1]) === 1) ? numbered : null;
+    if (bullet || listed) {
+      const ordered = listed !== null;
       if (open.list?.ordered !== ordered) flush();
-      open.list ??= { ordered, items: [] };
-      open.list.items.push(item[1] ?? '');
+      open.list ??= { ordered, start: Number(listed?.[1] ?? 1), items: [], gap: false };
+      open.list.items.push((bullet ? bullet[1] : listed?.[2]) ?? '');
+      open.list.gap = false;
       continue;
     }
-    if (open.list && /^[ \t]/.test(raw)) {
+    if (open.list && !open.list.gap && /^[ \t]/.test(raw)) {
       open.list.items[open.list.items.length - 1] += `\n${line.trim()}`;
       continue;
     }
