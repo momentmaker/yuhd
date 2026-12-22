@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { EXACT } from '../chart/testing.ts';
 import { chapterOf, skyRing, yearArc, yearEvents } from './time-figures.ts';
@@ -19,7 +20,25 @@ const PROMPT = [
   '- May 1, 2027: something else ⟦jy:transit:saturn:aries⟧',
 ].join('\n');
 
+const snapshot = (name: string): string => readFileSync(new URL(`./__prompts__/${name}.md`, import.meta.url), 'utf8');
+
 describe('yearEvents', () => {
+  it('reads every dated turn of the year from the prompt as buildPrompt writes it', () => {
+    // #given the three prompt snapshots: an exact time, a window, a child
+    for (const name of ['exact', 'window', 'child']) {
+      const prompt = snapshot(name);
+      const section = prompt.split('### The next 12 months')[1]?.split('\n### ')[0] ?? '';
+      const lines = section.split('\n').filter((line) => line.startsWith('- '));
+      // #then each of the section's lines is a turn with its date and its short name
+      const events = yearEvents(prompt);
+      expect({ name, turns: events.length, named: events.every((e) => e.label !== '') }).toEqual({
+        name,
+        turns: lines.length,
+        named: true,
+      });
+    }
+  });
+
   it("reads the year's dated turns from the prompt the reading answered, each named by its tag", () => {
     expect(yearEvents(PROMPT)).toEqual([
       { date: '2027-01-24', id: 'jy:transit:jupiter:cancer', label: 'Jupiter into Cancer' },

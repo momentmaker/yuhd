@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import type { ChartEnvelope, TimingReport } from '@yuhd/engine';
 import { describe, expect, it } from 'vitest';
 import exactJson from '../chart/fixtures/exact.json';
 import exactTimingJson from './fixtures/exact-timing-1y.json';
+import { ticksFor } from './menu.ts';
 import { promptFacts } from './notes.ts';
 import { buildPrompt } from './prompt.ts';
 import { whatItReads } from './reads.ts';
@@ -59,5 +61,20 @@ describe('whatItReads', () => {
 
   it('reads nothing when nothing is chosen', () => {
     expect(whatItReads([], FACTS)).toEqual({ lines: [], bodies: [] });
+  });
+
+  it('lists lines for every one of the sixteen questions, on the prompts as buildPrompt writes them', () => {
+    // #given the adult and the child prompt snapshots
+    const snapshot = (name: string) =>
+      promptFacts(readFileSync(new URL(`./__prompts__/${name}.md`, import.meta.url), 'utf8'));
+    const cases = [
+      ...ticksFor(false).map((tick) => ({ tick: tick.id, facts: snapshot('exact') })),
+      ...ticksFor(true).map((tick) => ({ tick: tick.id, facts: snapshot('child') })),
+    ];
+    // #then no question, adult or child, reads nothing
+    expect(cases.filter(({ tick, facts }) => whatItReads([tick], facts).lines.length === 0).map((c) => c.tick)).toEqual(
+      [],
+    );
+    expect(new Set(cases.map((c) => c.tick)).size).toBe(16);
   });
 });
