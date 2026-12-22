@@ -87,10 +87,21 @@ describe('whatThisIs', () => {
 });
 
 describe('placeNow', () => {
-  const here = new Set(['jy:moon:house:9', 'jy:transit:saturn:pisces']);
+  const here = new Set(['jy:moon:house:9', 'jy:transit:saturn:pisces', 'jy:house:1:lord:mercury']);
+  const lit = new Set(['jy:moon:house:9']);
 
-  it('links a placement the chart still has, and says when the chart now reads one differently', () => {
-    expect([placeNow('jy:moon:house:9', here), placeNow('jy:moon:house:10', here)]).toEqual(['link', 'changed']);
+  it('links a placement the chart page can light, and says when the chart now reads one differently', () => {
+    expect([placeNow('jy:moon:house:9', here, lit), placeNow('jy:moon:house:10', here, lit)]).toEqual([
+      'link',
+      'changed',
+    ]);
+  });
+
+  it('offers no link for a placement the chart still has but draws no row for, and no warning either', () => {
+    expect([placeNow('jy:house:1:lord:mercury', here, lit), placeNow('jy:transit:saturn:pisces', here, lit)]).toEqual([
+      'here',
+      'here',
+    ]);
   });
 
   it('calls a moment of the sky that has passed past, not changed', () => {
@@ -101,11 +112,14 @@ describe('placeNow', () => {
         'bz:annual:2026:bing-wu',
         'sky:saturn-return:1',
         'jy:dasha:jupiter:mars',
-      ].map((id) => placeNow(id, here)),
+      ].map((id) => placeNow(id, here, lit)),
     ).toEqual(['past', 'past', 'past', 'past', 'past']);
   });
 
   it('calls a maha dasha or a luck pillar the chart no longer has changed: they belong to the chart, not the year', () => {
-    expect([placeNow('jy:dasha:venus', here), placeNow('bz:luck:jia-shen', here)]).toEqual(['changed', 'changed']);
+    expect([placeNow('jy:dasha:venus', here, lit), placeNow('bz:luck:jia-shen', here, lit)]).toEqual([
+      'changed',
+      'changed',
+    ]);
   });
 });

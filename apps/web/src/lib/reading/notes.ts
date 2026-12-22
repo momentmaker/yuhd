@@ -97,16 +97,21 @@ export function whatThisIs(id: string): string | null {
   return kind ? WHAT_THIS_IS[kind] : null;
 }
 
-/** Where a found tag's placement stands today: still in the chart, read differently since, or a passed moment of the sky. */
-export type Place = 'link' | 'changed' | 'past';
+/**
+ * Where a found tag's placement stands today: lit on the chart page, in the chart with no row there to light, read
+ * differently since, or a passed moment of the sky.
+ */
+export type Place = 'link' | 'here' | 'changed' | 'past';
 
 /**
- * Where a cited placement stands in the chart as it is now (spec §3.5), given today's IDs. A transit, a contact, a year
- * pillar, a turning point and an antar or pratyantar dasha were the sky of their time, so a missing one is past; any
- * other missing placement means the chart now reads it differently, as after a convention change.
+ * Where a cited placement stands in the chart as it is now (spec §3.5), given today's IDs and the ones the chart page
+ * can light: only those get a link, so "See it on the chart" never opens a chart with nothing lit. A transit, a contact,
+ * a year pillar, a turning point and an antar or pratyantar dasha were the sky of their time, so a missing one is past;
+ * any other missing placement means the chart now reads it differently, as after a convention change.
  */
-export function placeNow(id: string, here: ReadonlySet<string>): Place {
-  if (here.has(id)) return 'link';
+export function placeNow(id: string, here: ReadonlySet<string>, lit: ReadonlySet<string>): Place {
+  if (lit.has(id)) return 'link';
+  if (here.has(id)) return 'here';
   const parts = id.split(':');
   const [system, field] = parts;
   const ofTheYear =

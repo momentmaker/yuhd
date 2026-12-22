@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { resolveBirth } from '../birth/resolve.ts';
 import { newProfile, type Profile } from '../storage/profiles.ts';
-import { chartHref, chartTarget, litHref, profileFromPayload } from './chart-link.ts';
-import { EXACT_DETAILS } from './testing.ts';
+import { chartHref, chartLights, chartTarget, litHref, profileFromPayload } from './chart-link.ts';
+import { EXACT, EXACT_DETAILS, TIMING } from './testing.ts';
 
 const NOW = new Date('2026-12-18T12:00:00Z');
 const ID = '00000000-0000-4000-8000-00000000000a';
@@ -75,5 +75,22 @@ describe('links to a chart', () => {
         NOW,
       ),
     ).toBeNull();
+  });
+});
+
+describe('chartLights', () => {
+  it('names the IDs the chart page can light: those its fact rows and its lines of right now carry', () => {
+    // #given the Tokyo test chart and its year
+    const lights = chartLights(EXACT, TIMING);
+    // #when a few IDs are asked about
+    const asked = [
+      'hd:type:manifestor',
+      'jy:moon:house:9',
+      'jy:dasha:jupiter',
+      'jy:house:1:lord:mercury',
+      'jy:transit:saturn:pisces',
+    ];
+    // #then a row's and a line's are lit, and a house lord's and a transit's, which have no row, are not
+    expect(asked.map((id) => lights.has(id))).toEqual([true, true, true, false, false]);
   });
 });

@@ -145,6 +145,23 @@ describe('the reading page', () => {
       .toHaveAttribute('href', `/chart#${profile.id}/hd:type:manifestor`);
   });
 
+  it('offers no chart link for a placement the chart draws no row for', async () => {
+    // #given a reading citing the ascendant's lord, which the chart page has no row to light
+    const profile = profileOf(EXACT);
+    const reading = {
+      ...kept(profile, 'For you', '2026-12-10T10:00:00.000Z'),
+      text: '# For you\n\n## The core\n\nYour Mercury leads ⟦jy:house:1:lord:mercury⟧.',
+    };
+    await openPage(profile, { readings: [reading] });
+    // #when its note opens, once the charts are worked out
+    await expect.element(page.getByRole('heading', { level: 1, name: 'For you' })).toBeVisible();
+    await page.getByRole('button', { name: /^Jyotish: / }).click();
+    await expect.element(page.getByRole('note')).toBeVisible();
+    // #then it names the fact and offers no link to a chart with nothing lit
+    await expect.poll(() => page.getByRole('note').element().textContent ?? '').toMatch(/Mercury/);
+    expect(page.getByRole('link', { name: 'See it on the chart' }).elements()).toHaveLength(0);
+  });
+
   it('speaks to a parent when the profile is a child', async () => {
     await openPage(profileOf(EXACT, { details: { ...EXACT_DETAILS, date: '2017-03-01' } }));
     await expect.element(page.getByText(/understanding your child, who is 9\./)).toBeVisible();

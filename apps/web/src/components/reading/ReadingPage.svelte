@@ -2,7 +2,7 @@
 import type { ChartEnvelope, TimingReport } from '@yuhd/engine';
 import { ENGINE_VERSION } from '@yuhd/engine/version';
 import { onMount } from 'svelte';
-import { chartTarget, litHref } from '../../lib/chart/chart-link';
+import { chartLights, chartTarget, litHref } from '../../lib/chart/chart-link';
 import { openChart, timingNow } from '../../lib/chart/chart-session';
 import { birthDate } from '../../lib/chart/header-text';
 import { engineFailureMessage } from '../../lib/engine/engine-messages';
@@ -107,6 +107,8 @@ const age = $derived(profile ? ageOn(profile.details.date, today) : 0);
 const child = $derived(age < CHILD_UNDER);
 const ready = $derived(status === 'ready' && envelope !== null && timing !== null);
 const here = $derived<ReadonlySet<string>>(envelope && timing ? new Set(readingIds(envelope, timing)) : new Set());
+/** The IDs the chart page can light, so a note links only to a chart with its placement lit. */
+const lights = $derived<ReadonlySet<string>>(envelope && timing ? chartLights(envelope, timing) : new Set());
 const kept = $derived(readings.filter((r) => r.state === 'kept'));
 const waiting = $derived(readings.filter((r) => r.state === 'waiting'));
 const open = $derived(kept.find((r) => r.id === openId) ?? null);
@@ -137,7 +139,7 @@ const keptOn = (record: ReadingRecord): string =>
   birthDate(localDate(new Date(record.keptAt ?? record.createdAt), timeZone));
 
 function place(id: string): Place {
-  return ready ? placeNow(id, here) : 'link';
+  return ready ? placeNow(id, here, lights) : 'here';
 }
 
 function href(id: string): string {

@@ -1,6 +1,9 @@
+import type { ChartEnvelope, TimingReport } from '@yuhd/engine';
 import { isWellFormedId, normalizeId } from '@yuhd/engine/ids';
 import { newProfile, type Profile } from '../storage/profiles.ts';
 import { exportProfiles, parseYuhdFile } from '../storage/yuhd-file.ts';
+import { chartFacts } from './facts.ts';
+import { nowStrip } from './now.ts';
 
 /** A kept profile's chart, with the citation ID of a placement to light (spec §3.5) or null. */
 export type ChartTarget =
@@ -26,6 +29,15 @@ export function chartHref(profile: Profile, persistent: boolean, now: Date = new
  */
 export function litHref(profileId: string, citation: string): string {
   return `/chart#${profileId}/${citation}`;
+}
+
+/** The citation IDs the chart page can light (spec §3.5): those its fact rows and its lines of right now carry. */
+export function chartLights(envelope: ChartEnvelope, timing: TimingReport): ReadonlySet<string> {
+  const strip = nowStrip(timing, envelope);
+  return new Set([
+    ...chartFacts(envelope).flatMap((group) => group.facts.flatMap((fact) => fact.ids)),
+    ...[...strip.now, ...strip.ahead].flatMap((line) => line.ids),
+  ]);
 }
 
 export function chartTarget(hash: string): ChartTarget {
