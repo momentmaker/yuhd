@@ -12,7 +12,7 @@ import { checkReading, type EvalRun, readingFile, reportMarkdown } from './eval/
 /**
  * The reading evals (spec §8.1), run by hand, never in CI:
  *
- *   ant auth login   # or set ANTHROPIC_API_KEY
+ *   ant auth login   # or set ANTHROPIC_API_KEY, here or in the repo's git-ignored .env
  *   OPENROUTER_API_KEY=... pnpm --filter @yuhd/web eval:readings [--yes] [--only=<case>] [--openrouter=<id>,<id>]
  *
  * It prints the estimated cost and asks before calling anything; the report goes to the git-ignored .evals/.

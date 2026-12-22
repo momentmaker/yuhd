@@ -11,7 +11,7 @@
     "test": "vitest run --project node --project browser && vitest run --project speed",
     "e2e": "playwright test",
     "lighthouse": "node scripts/lighthouse.ts",
-    "eval:readings": "node scripts/eval-readings.ts",
+    "eval:readings": "node --env-file-if-exists=../../.env scripts/eval-readings.ts",
     "deploy": "wrangler deploy"
   },
   "dependencies": {
