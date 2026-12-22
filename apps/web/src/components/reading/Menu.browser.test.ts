@@ -1,0 +1,136 @@
+import '../../styles/global.css';
+import { describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import type { ReadingRequest } from '../../lib/reading/menu';
+import Menu from './Menu.svelte';
+
+type Over = Partial<{
+  child: boolean;
+  rough: boolean;
+  returning: boolean;
+  ready: boolean;
+  quiet: boolean;
+  copied: boolean;
+}>;
+
+async function open(over: Over = {}) {
+  const oncopy = vi.fn(async (_request: ReadingRequest) => ({ copied: over.copied ?? true, prompt: '# The prompt' }));
+  const rendered = await render(Menu, {
+    child: over.child ?? false,
+    age: over.child ? 9 : 35,
+    rough: over.rough ?? false,
+    returning: over.returning ?? false,
+    ready: over.ready ?? true,
+    quiet: over.quiet ?? false,
+    oncopy,
+  });
+  return { ...rendered, oncopy };
+}
+
+const tick = (name: string) => page.getByRole('button', { name: new RegExp(`^${name}`) });
+
+describe('the menu', () => {
+  it('opens with the core line and the thirteen questions, none chosen', async () => {
+    const { container } = await open();
+    await expect.element(page.getByText(/^Every reading begins with who you are/)).toBeVisible();
+    expect(container.querySelectorAll('.tick')).toHaveLength(13);
+    expect(container.querySelectorAll('.tick[aria-pressed="true"]')).toHaveLength(0);
+  });
+
+  it('takes up to three, then holds the rest until one is unchosen', async () => {
+    // #given the menu
+    const { container } = await open();
+    // #when three are chosen and a fourth is tried
+    await tick('Your gifts').click();
+    await tick('This chapter').click();
+    await tick('The year ahead').click();
+    // A held choice is marked aria-disabled, which Playwright won't click; a tap still lands on it.
+    await tick('Purpose').click({ force: true });
+    // #then the fourth is not chosen, the rest are held, and the limit says why
+    expect(container.querySelectorAll('.tick[aria-pressed="true"]')).toHaveLength(3);
+    await expect.element(tick('Purpose')).toHaveAttribute('aria-disabled', 'true');
+    await expect.element(page.getByText("That's three. Unchoose one to pick another.")).toBeVisible();
+    // #when one is unchosen, the fourth can be chosen
+    await tick('This chapter').click();
+    await tick('Purpose').click();
+    await expect.element(tick('Purpose')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it("speaks to a parent about a child, with the child's questions", async () => {
+    await open({ child: true });
+    await expect.element(page.getByText(/^Written for a parent: understanding your child, who is 9\./)).toBeVisible();
+    await expect.element(tick('How they learn')).toBeVisible();
+    expect(tick('How you love').elements()).toHaveLength(0);
+  });
+
+  it('says a rough birth time leaves out what depends on it', async () => {
+    await open({ rough: true });
+    await expect.element(page.getByText(/^Your birth time is known only roughly/)).toBeVisible();
+  });
+
+  it('tells a returning reader the core will be short, once they choose something', async () => {
+    await open({ returning: true });
+    const note = page.getByText(/^This chart has been read here before/);
+    expect(note.elements()).toHaveLength(0);
+    await tick('Your gifts').click();
+    await expect.element(note).toBeVisible();
+  });
+
+  it('copies the prompt for what was chosen, and says what to do next', async () => {
+    // #given two questions, a question of the visitor's own and the straight voice
+    const { oncopy } = await open();
+    await tick('Your gifts').click();
+    await tick('How you decide').click();
+    await page.getByRole('textbox', { name: 'One question of your own' }).fill('  Why do I keep starting over?  ');
+    await page.getByText('Straight talk', { exact: true }).click();
+    // #when the prompt is copied
+    await page.getByRole('button', { name: 'Copy prompt' }).click();
+    // #then the request goes as chosen, and the page says to paste it into a chat
+    expect(oncopy).toHaveBeenCalledWith({
+      ticks: ['gifts', 'decide'],
+      voice: 'straight',
+      question: 'Why do I keep starting over?',
+      child: false,
+    });
+    await expect.element(page.getByRole('status')).toMatchTextContent('Copied. Paste it into a chat');
+  });
+
+  it("offers the prompt to copy by hand when the browser won't copy it", async () => {
+    await open({ copied: false });
+    await page.getByRole('button', { name: 'Copy prompt' }).click();
+    await expect
+      .element(page.getByRole('textbox', { name: 'The prompt, to copy by hand' }))
+      .toHaveValue('# The prompt');
+  });
+
+  it('waits for the charts before it can copy', async () => {
+    await open({ ready: false });
+    await expect.element(page.getByRole('button', { name: 'Copy prompt' })).toBeDisabled();
+    await expect.element(page.getByRole('status')).toMatchTextContent('Working out your charts first…');
+  });
+
+  it('makes Copy prompt the Ember, and quiet once a pasted reading waits to be kept', async () => {
+    const { container, rerender } = await open();
+    expect(container.querySelector('button.go')?.textContent).toMatch(/Copy prompt/);
+    await rerender({ quiet: true });
+    expect(container.querySelector('button.go')).toBeNull();
+  });
+
+  it('opens each chat app in a new tab', async () => {
+    await open();
+    const claude = page.getByRole('link', { name: /^Claude/ });
+    await expect.element(claude).toHaveAttribute('href', 'https://claude.ai/new');
+    await expect.element(claude).toHaveAttribute('target', '_blank');
+    await expect.element(claude).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('chooses a voice with the arrow keys, as radio buttons do', async () => {
+    const { oncopy } = await open();
+    // The radio is hidden behind its label's words, so focus goes to it as a Tab would take it there.
+    (page.getByRole('radio', { name: 'Gentle' }).element() as HTMLInputElement).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await page.getByRole('button', { name: 'Copy prompt' }).click();
+    expect(oncopy.mock.calls[0]?.[0].voice).toBe('straight');
+  });
+});
