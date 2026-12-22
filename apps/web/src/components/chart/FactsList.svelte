@@ -3,25 +3,30 @@ import { type Fold, splitFacts } from '../../lib/chart/fact-folds';
 import type { FactGroup } from '../../lib/chart/facts';
 import FactRow from './FactRow.svelte';
 
-type Props = { group: FactGroup; folds: readonly Fold[]; lit: ReadonlySet<string> };
-let { group, folds, lit }: Props = $props();
+/** `cited`: the rows a reading's note links to; a fold holding one opens. */
+type Props = { group: FactGroup; folds: readonly Fold[]; lit: ReadonlySet<string>; cited?: ReadonlySet<string> };
+let { group, folds, lit, cited = new Set() }: Props = $props();
 
 const split = $derived(splitFacts(group.facts, folds));
 </script>
 
 <div class="facts" data-system={group.system}>
   <dl class="main">
-    {#each split.main as fact (fact.key)}<FactRow {fact} lit={lit.has(fact.key)} />{/each}
+    {#each split.main as fact (fact.key)}
+      <FactRow {fact} lit={lit.has(fact.key) || cited.has(fact.key)} cited={cited.has(fact.key)} />
+    {/each}
   </dl>
   {#each split.folded as fold (fold.title)}
-    <details class="facts-fold">
+    <details class="facts-fold" open={fold.facts.some((fact) => cited.has(fact.key))}>
       <summary>
         <span class="fold-title" data-thread-part>{fold.title}</span>
         <span class="toggle show" aria-hidden="true" data-thread-part>show</span>
         <span class="toggle hide" aria-hidden="true" data-thread-part>hide</span>
       </summary>
       <dl>
-        {#each fold.facts as fact (fact.key)}<FactRow {fact} lit={lit.has(fact.key)} />{/each}
+        {#each fold.facts as fact (fact.key)}
+          <FactRow {fact} lit={lit.has(fact.key) || cited.has(fact.key)} cited={cited.has(fact.key)} />
+        {/each}
       </dl>
     </details>
   {/each}

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { chartFacts } from './facts.ts';
 import exactJson from './fixtures/exact.json';
 import windowJson from './fixtures/window.json';
-import { bodyLinks, bodyOfGraha, SKY_BODIES } from './links.ts';
+import { bodyLinks, bodyOfGraha, bodyOfId, SKY_BODIES } from './links.ts';
 
 const exact = exactJson as unknown as ChartEnvelope;
 const window = windowJson as unknown as ChartEnvelope;
@@ -84,5 +84,33 @@ describe('the body list', () => {
     expect(bodyOfGraha('rahu')).toBe('north-node');
     expect(bodyOfGraha('ketu')).toBe('south-node');
     expect(bodyOfGraha('venus')).toBe('venus');
+  });
+});
+
+describe('bodyOfId', () => {
+  it("names the body a citation is about: a graha, an activation, a dasha's lord, a transit's or a contact's planet", () => {
+    expect(
+      [
+        'jy:moon:house:9',
+        'jy:rahu:house:5',
+        'hd:design:saturn:54.4',
+        'hd:personality:north-node:47.2',
+        'jy:dasha:jupiter:mars',
+        'jy:transit:saturn:aries',
+        'jy:contact:jupiter:mercury',
+      ].map(bodyOfId),
+    ).toEqual(['moon', 'north-node', 'saturn', 'north-node', 'mars', 'saturn', 'jupiter']);
+  });
+
+  it('names no body for a fact that is not about one', () => {
+    expect(
+      [
+        'hd:type:manifestor',
+        'jy:lagna:sign:virgo',
+        'bz:pillar:day:geng-wu',
+        'jy:house:10:lord:mercury',
+        'sky:saturn-return:1',
+      ].map(bodyOfId),
+    ).toEqual([null, null, null, null, null]);
   });
 });

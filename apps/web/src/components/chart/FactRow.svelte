@@ -4,8 +4,9 @@ import type { Fact } from '../../lib/chart/facts';
 import { meaningFor } from '../../lib/chart/meanings';
 import HanText from './HanText.svelte';
 
-type Props = { fact: Fact; lit: boolean };
-let { fact, lit }: Props = $props();
+/** `cited`: the row a reading's note links to (spec §3.5), the one the page brings into view. */
+type Props = { fact: Fact; lit: boolean; cited?: boolean };
+let { fact, lit, cited = false }: Props = $props();
 
 const uid = $props.id();
 const labelId = `${uid}-label`;
@@ -19,7 +20,13 @@ const described = $derived(
 const what = $derived(WHAT_THIS_IS[fact.kind]);
 </script>
 
-<div class="fact" class:on={lit} class:design={fact.key.startsWith('hd.design.')} data-fact={fact.key}>
+<div
+  class="fact"
+  class:on={lit}
+  class:design={fact.key.startsWith('hd.design.')}
+  data-fact={fact.key}
+  data-cited={cited ? '' : undefined}
+>
   <dt id={labelId} data-thread-part>{fact.label}</dt>
   <dd>
     {#if fact.value !== null}

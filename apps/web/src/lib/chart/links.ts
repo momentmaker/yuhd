@@ -39,6 +39,22 @@ export const GRAHA_OF: Readonly<Partial<Record<SkyBody, Graha>>> = {
   'south-node': 'ketu',
 };
 
+/**
+ * The body a citation ID is about, for the chart page to select (spec §3.5): a graha's placement, a Human Design
+ * activation, a dasha's lord, a transit's or a contact's planet. Null for anything else.
+ */
+export function bodyOfId(id: string): SkyBody | null {
+  const parts = id.split(':');
+  const [system, field = '', third = ''] = parts;
+  const ofGraha = (name: string): SkyBody | null => SKY_BODIES.find((b) => GRAHA_OF[b] === name) ?? null;
+  if (system === 'hd' && (field === 'personality' || field === 'design')) {
+    return SKY_BODIES.find((b) => b === third) ?? null;
+  }
+  if (system !== 'jy' || field === 'house' || field === 'lagna') return null;
+  if (field === 'dasha') return ofGraha(parts.at(-1) ?? '');
+  return ofGraha(field === 'transit' || field === 'contact' ? third : field);
+}
+
 export function bodyOfGraha(graha: Graha): SkyBody {
   const body = SKY_BODIES.find((b) => GRAHA_OF[b] === graha);
   if (!body) throw new Error(`No sky body for the graha ${graha}`);

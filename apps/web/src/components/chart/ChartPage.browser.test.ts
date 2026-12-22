@@ -38,6 +38,7 @@ async function openPage(
     engineVersion?: string;
     download?: (name: string, text: string) => void;
     afterLoad?: () => Promise<void>;
+    hash?: () => string;
   } = {},
 ) {
   const store = options.store ?? (await storeWith([profile]));
@@ -48,7 +49,7 @@ async function openPage(
     engineVersion: options.engineVersion ?? VERSION,
     now: () => NOW,
     still: true,
-    hash: () => `#${profile.id}`,
+    hash: options.hash ?? (() => `#${profile.id}`),
     afterLoad: options.afterLoad ?? (async () => {}),
     download: options.download ?? (() => {}),
   });
@@ -211,6 +212,63 @@ describe('the chart page', () => {
     expect(container.querySelector('[data-fact="jy.moon"]')?.classList.contains('on')).toBe(true);
     expect(container.querySelector('[data-pillar="month"]')?.hasAttribute('data-lit')).toBe(false);
     await expect.element(page.getByRole('heading', { name: 'The Moon, read three ways' })).toBeInTheDocument();
+  });
+
+  describe("from a reading's note, with a placement to light", () => {
+    const cited = (container: HTMLElement): string[] =>
+      [...container.querySelectorAll('[data-cited]')].map((row) => row.getAttribute('data-fact') ?? row.tagName);
+
+    it('lights the rows citing it, selects the body it is about, and brings the first into view', async () => {
+      // #given a link to the Moon's house
+      const profile = profileOf(EXACT);
+      const { container } = await openPage(profile, { hash: () => `#${profile.id}/jy:moon:house:9` });
+      // #when the chart opens
+      await expect.element(chartHeading('Jyotish')).toBeVisible();
+      // #then the Moon's row is lit and in view, and the Moon is selected
+      await expect.poll(() => cited(container)).toEqual(['jy.moon']);
+      expect(container.querySelector('[data-fact="jy.moon"]')?.classList.contains('on')).toBe(true);
+      await expect
+        .element(page.getByRole('button', { name: 'Moon', exact: true }))
+        .toHaveAttribute('aria-pressed', 'true');
+      await expect.element(page.elementLocator(container.querySelector('[data-cited]') as Element)).toBeInViewport();
+    });
+
+    it('opens the fold that holds a cited row', async () => {
+      const profile = profileOf(EXACT);
+      const { container } = await openPage(profile, { hash: () => `#${profile.id}/hd:channel:1-8` });
+      await expect.poll(() => cited(container)).toEqual(['hd.channel.1-8']);
+      expect(container.querySelector('[data-cited]')?.closest('details')?.open).toBe(true);
+    });
+
+    it('shows the D9 for a D9 placement', async () => {
+      const profile = profileOf(EXACT);
+      const { container } = await openPage(profile, { hash: () => `#${profile.id}/jy:moon:d9:virgo` });
+      await expect.element(page.getByRole('button', { name: 'D9' })).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(() => cited(container)).toEqual(['jy.d9.moon']);
+    });
+
+    it('lights the line of right now that cites a period', async () => {
+      const profile = profileOf(EXACT);
+      const { container } = await openPage(profile, { hash: () => `#${profile.id}/jy:dasha:jupiter` });
+      await expect.element(page.getByText('Maha dasha', { exact: true })).toBeVisible();
+      await expect.poll(() => cited(container)).toEqual(['LI']);
+    });
+
+    it('moves the light when another note links to the open chart', async () => {
+      // #given the chart open with the Moon's house lit
+      const profile = profileOf(EXACT);
+      let hash = `#${profile.id}/jy:moon:house:9`;
+      const { container } = await openPage(profile, { hash: () => hash });
+      await expect.poll(() => cited(container)).toEqual(['jy.moon']);
+      // #when a link to the Sun's sign opens on the same chart
+      hash = `#${profile.id}/jy:sun:sign:sagittarius`;
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+      // #then the Sun's row is lit instead, and the Sun selected
+      await expect.poll(() => cited(container)).toEqual(['jy.sun']);
+      await expect
+        .element(page.getByRole('button', { name: 'Sun', exact: true }))
+        .toHaveAttribute('aria-pressed', 'true');
+    });
   });
 
   it('switches the Jyotish chart between D1, D9 and D10', async () => {

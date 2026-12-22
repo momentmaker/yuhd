@@ -1,8 +1,13 @@
+import { isWellFormedId, normalizeId } from '@yuhd/engine/ids';
 import { newProfile, type Profile } from '../storage/profiles.ts';
 import { exportProfiles, parseYuhdFile } from '../storage/yuhd-file.ts';
 
+/** A kept profile's chart, with the citation ID of a placement to light (spec §3.5) or null. */
 export type ChartTarget =
-  { kind: 'profile'; id: string } | { kind: 'payload'; text: string } | { kind: 'damaged' } | { kind: 'active' };
+  | { kind: 'profile'; id: string; lit: string | null }
+  | { kind: 'payload'; text: string }
+  | { kind: 'damaged' }
+  | { kind: 'active' };
 
 const PAYLOAD = 'yuhd=';
 const PROFILE_ID = /^[0-9a-f-]{36}$/;
@@ -14,9 +19,23 @@ export function chartHref(profile: Profile, persistent: boolean, now: Date = new
   return `/chart#${PAYLOAD}${toBase64Url(compact)}`;
 }
 
+/**
+ * Where a reading's "See it on the chart" goes: the profile's chart with one placement lit, `/chart#<id>/<citation>`
+ * (spec §10 question 4). A citation ID needs no escaping in a fragment, and a payload, which starts `yuhd=`, has no
+ * profile ID before a slash, so the two can't be confused.
+ */
+export function litHref(profileId: string, citation: string): string {
+  return `/chart#${profileId}/${citation}`;
+}
+
 export function chartTarget(hash: string): ChartTarget {
   const fragment = hash.startsWith('#') ? hash.slice(1) : hash;
-  if (PROFILE_ID.test(fragment)) return { kind: 'profile', id: fragment };
+  const slash = fragment.indexOf('/');
+  const head = slash === -1 ? fragment : fragment.slice(0, slash);
+  if (PROFILE_ID.test(head)) {
+    const lit = slash === -1 ? '' : normalizeId(fragment.slice(slash + 1));
+    return { kind: 'profile', id: head, lit: isWellFormedId(lit) ? lit : null };
+  }
   if (fragment.startsWith(PAYLOAD)) {
     const text = fromBase64Url(fragment.slice(PAYLOAD.length));
     return text === null ? { kind: 'damaged' } : { kind: 'payload', text };

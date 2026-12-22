@@ -17,7 +17,7 @@ import { type ConventionSystem, conventionsLine, conventionsSummary, withChoice 
 import { FOLDS } from '../../lib/chart/fact-folds';
 import { chartFacts, type FactGroup } from '../../lib/chart/facts';
 import { birthLine, recomputedLine, skyLabel, warningLines } from '../../lib/chart/header-text';
-import { bodyLinks, type SkyBody } from '../../lib/chart/links';
+import { bodyLinks, bodyOfId, type SkyBody } from '../../lib/chart/links';
 import { nowStrip } from '../../lib/chart/now';
 import { type ChartStyle, VARGAS, type Varga } from '../../lib/chart/rasi-geometry';
 import { chartMetas, readingsFor, readingsTitle } from '../../lib/chart/readings';
@@ -118,6 +118,9 @@ let positions = $state.raw<EclipticPositions | null>(null);
 let nowState = $state<'working' | 'ready' | 'failed'>('working');
 let nowFailure = $state('');
 let selected = $state<SkyBody>('sun');
+/** The placement a reading's note links to (spec §3.5), and the one last brought into view. */
+let litId = $state<string | null>(null);
+let litShown: string | null = null;
 let varga = $state<Varga>('d1');
 let style = $state<ChartStyle>('south');
 let busy = $state(false);
@@ -177,6 +180,9 @@ const link = $derived(links.find((l) => l.body === selected) ?? null);
 const lit = $derived(
   new Set(link ? [...link.factKeys.humanDesign, ...link.factKeys.jyotish, ...link.factKeys.bazi] : []),
 );
+const cited = $derived(
+  new Set(litId ? [...facts.values()].filter((fact) => fact.ids.includes(litId ?? '')).map((fact) => fact.key) : []),
+);
 const sky = $derived(profile ? birthSky(profile.input, status === 'failed' ? null : positions) : null);
 // The path alone, known from the birth moment, so the sky does not move again when the bodies arrive.
 const peak = $derived(sky ? sky.ecliptic.reduce((high, point) => Math.max(high, point.alt), 0) : 0);
@@ -214,6 +220,15 @@ const resolved = $derived(profile ? resolveBirth(profile.details, now().getTime(
 const line = $derived(profile && resolved?.status === 'ok' ? birthLine(profile.details, resolved) : '');
 const strip = $derived(timing && envelope ? nowStrip(timing, envelope) : null);
 const metas = $derived(envelope ? chartMetas(envelope, facts) : null);
+
+/** A reading's note asked for a placement: select its body, show its chart's varga, and light its rows. */
+function light(id: string | null): void {
+  litId = id;
+  litShown = null;
+  if (!id) return;
+  selected = bodyOfId(id) ?? 'sun';
+  varga = id.includes(':d9:') ? 'd9' : id.includes(':d10:') ? 'd10' : 'd1';
+}
 
 function select(body: SkyBody): void {
   selected = body;
@@ -396,6 +411,8 @@ async function open({ first = false, moved = false }: { first?: boolean; moved?:
   else if (!found) status = 'missing';
   if (moved) void focusHeading();
   if (found === 'damaged' || !found) return;
+  const target = chartTarget(hash());
+  light(target.kind === 'profile' ? target.lit : null);
   await remember(source, found, holder === source);
   if (run !== chartRun) return;
   // The open's own run: an edit from another tab that arrived while the page remembered the chart may still land.
@@ -536,7 +553,10 @@ function reopen(): void {
   if (forgotten) return;
   const target = chartTarget(hash());
   if (target.kind === 'active') return;
-  if (target.kind === 'profile' && target.id === profile?.id) return;
+  if (target.kind === 'profile' && target.id === profile?.id) {
+    light(target.lit);
+    return;
+  }
   selected = 'sun';
   void open({ moved: true });
 }
@@ -636,6 +656,21 @@ $effect(() => {
   const observer = new ResizeObserver(measureWords);
   observer.observe(who);
   return () => observer.disconnect();
+});
+
+// A lit placement's first row comes into view once: after the charts, after right now, which may hold it, and after
+// the fonts, which move the rows as they load. A link's jump to one row is instant, so nothing can cut it short.
+$effect(() => {
+  const id = litId;
+  if (!id || status !== 'ready' || nowState === 'working' || litShown === id) return;
+  void tick()
+    .then(() => document.fonts.ready)
+    .then(() => {
+      const row = document.querySelector('[data-cited]');
+      if (!row || litShown === id) return;
+      litShown = id;
+      row.scrollIntoView({ block: 'center' });
+    });
 });
 
 onMount(() => {
@@ -757,7 +792,7 @@ onMount(() => {
         <Readings title={readingsTitle(link)} readings={readingsFor(envelope, facts, link)}>
           <BodyRow {links} {selected} onselect={select} />
         </Readings>
-        <NowStrip strip={nowState === 'ready' ? strip : null} working={nowState === 'working'}>
+        <NowStrip strip={nowState === 'ready' ? strip : null} working={nowState === 'working'} cited={litId}>
           <EngineFailure
             title="Where you are now couldn't be worked out."
             message={nowFailure}
@@ -777,7 +812,7 @@ onMount(() => {
                   <Bodygraph {envelope} {selected} phone={layout.phone} {still} onselect={select} />
                 </Gather>
               </div>
-              {#if humanDesignFacts}<FactsList group={humanDesignFacts} folds={FOLDS['human-design']} {lit} />{/if}
+              {#if humanDesignFacts}<FactsList group={humanDesignFacts} folds={FOLDS['human-design']} {lit} {cited} />{/if}
             </div>
           </section>
           <section class="chart" aria-labelledby="{uid}-jy">
@@ -802,7 +837,7 @@ onMount(() => {
                   <RasiChart {envelope} {varga} {style} {selected} phone={layout.phone} {still} onselect={select} />
                 </Gather>
               </div>
-              {#if jyotishFacts}<FactsList group={jyotishFacts} folds={FOLDS.jyotish} {lit} />{/if}
+              {#if jyotishFacts}<FactsList group={jyotishFacts} folds={FOLDS.jyotish} {lit} {cited} />{/if}
             </div>
           </section>
           <section class="chart" aria-labelledby="{uid}-bz">
@@ -816,7 +851,7 @@ onMount(() => {
                   <BaziFigure {envelope} {selected} now={now()} />
                 </Gather>
               </div>
-              {#if baziFacts}<FactsList group={baziFacts} folds={FOLDS.bazi} {lit} />{/if}
+              {#if baziFacts}<FactsList group={baziFacts} folds={FOLDS.bazi} {lit} {cited} />{/if}
             </div>
           </section>
           <ConventionsPanel {envelope} {busy} status={conventionNote} bind:open={conventionsOpen} onchoose={choose} />

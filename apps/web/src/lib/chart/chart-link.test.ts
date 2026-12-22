@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveBirth } from '../birth/resolve.ts';
 import { newProfile, type Profile } from '../storage/profiles.ts';
-import { chartHref, chartTarget, profileFromPayload } from './chart-link.ts';
+import { chartHref, chartTarget, litHref, profileFromPayload } from './chart-link.ts';
 import { EXACT_DETAILS } from './testing.ts';
 
 const NOW = new Date('2026-12-18T12:00:00Z');
@@ -19,7 +19,25 @@ function profile(label: string): Profile {
 describe('links to a chart', () => {
   it('names a kept profile by its ID', () => {
     expect(chartHref(profile('Tokyo test'), true, NOW)).toBe(`/chart#${ID}`);
-    expect(chartTarget(`#${ID}`)).toEqual({ kind: 'profile', id: ID });
+    expect(chartTarget(`#${ID}`)).toEqual({ kind: 'profile', id: ID, lit: null });
+  });
+
+  it("names a placement to light after the profile's ID, as a reading's note links to it", () => {
+    // #given a note's link to the Moon's house
+    const href = litHref(ID, 'jy:moon:house:9');
+    // #when the chart page reads it
+    // #then it opens the profile with that placement lit
+    expect([href, chartTarget(href.slice('/chart'.length))]).toEqual([
+      `/chart#${ID}/jy:moon:house:9`,
+      { kind: 'profile', id: ID, lit: 'jy:moon:house:9' },
+    ]);
+  });
+
+  it('opens the profile with nothing lit when what follows its ID is no citation', () => {
+    expect([chartTarget(`#${ID}/<script>`), chartTarget(`#${ID}/`)]).toEqual([
+      { kind: 'profile', id: ID, lit: null },
+      { kind: 'profile', id: ID, lit: null },
+    ]);
   });
 
   it("carries a can't-keep window's birth details in the fragment, every character intact", () => {

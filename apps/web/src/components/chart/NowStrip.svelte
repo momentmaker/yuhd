@@ -4,8 +4,14 @@ import { meaningFor } from '../../lib/chart/meanings';
 import type { NowLine } from '../../lib/chart/now';
 import HanText from './HanText.svelte';
 
-type Props = { strip: { now: NowLine[]; ahead: NowLine[] } | null; working: boolean; children?: Snippet };
-let { strip, working, children }: Props = $props();
+/** `cited`: the citation ID a reading's note links to (spec §3.5); the lines naming it are lit. */
+type Props = {
+  strip: { now: NowLine[]; ahead: NowLine[] } | null;
+  working: boolean;
+  cited?: string | null;
+  children?: Snippet;
+};
+let { strip, working, cited = null, children }: Props = $props();
 const uid = $props.id();
 
 const meaningOf = (line: NowLine): string | null =>
@@ -16,7 +22,8 @@ const meaningOf = (line: NowLine): string | null =>
   <ol class="list">
     {#each list as line (line.key)}
       {@const meaning = meaningOf(line)}
-      <li>
+      {@const named = cited !== null && line.ids.includes(cited)}
+      <li class:on={named} data-cited={named ? '' : undefined}>
         <div class="label" data-thread-part>{line.label}</div>
         <div class="value" data-thread-part><HanText text={line.value} /></div>
         <div class="dates" data-thread-part>{line.dates}</div>
@@ -77,6 +84,11 @@ const meaningOf = (line: NowLine): string | null =>
     letter-spacing: 0.12em;
     text-transform: lowercase;
     color: var(--arc-soft);
+  }
+
+  .on .label,
+  .on .value {
+    color: var(--arc);
   }
 
   .value {
