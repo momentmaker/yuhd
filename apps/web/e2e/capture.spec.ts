@@ -59,6 +59,10 @@ test('finish-review captures of the reading page: menu, a kept reading with a no
   await page.locator('.pt[aria-expanded="true"]').first().scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollBy(0, 120));
   await page.screenshot({ path: file('reading-note-mark-viewport.png') });
+  // The last page, where the constellation is complete.
+  await page.getByRole('button', { name: 'Then and now' }).first().click();
+  await expect(page.getByText('Its constellation, complete')).toBeVisible();
+  await shoot('then-and-now');
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.keepsake svg').first()).toBeVisible();
   await shoot('keepsake');
