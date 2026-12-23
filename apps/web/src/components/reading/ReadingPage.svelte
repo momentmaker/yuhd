@@ -18,7 +18,15 @@ import { constellationOf } from '../../lib/reading/constellation';
 import { downloadName } from '../../lib/reading/download';
 import { chartLight, type Frontis, frontispieces } from '../../lib/reading/frontis';
 import { type Block, parseReading } from '../../lib/reading/markdown';
-import { ageOn, CHILD_UNDER, localDate, type ReadingRequest, type TickId, VOICES } from '../../lib/reading/menu';
+import {
+  ageOn,
+  CHILD_UNDER,
+  localDate,
+  type ReadingRequest,
+  type TickId,
+  VOICES,
+  type Voice,
+} from '../../lib/reading/menu';
 import { type Place, placeNow, promptFacts, readingFacts } from '../../lib/reading/notes';
 import { type OwnKeyChoice, ownKeyChoice } from '../../lib/reading/own-key/choice';
 import { KeyRing } from '../../lib/reading/own-key/keys';
@@ -169,6 +177,9 @@ let skyTurn: Promise<unknown> = Promise.resolve();
 let view = $state(0);
 /** The questions chosen on the menu, for the band to light what they will read. */
 let menuTicks = $state<TickId[]>([]);
+/** The menu's voice and question, kept here so they outlast the menu while a reading is written. */
+let menuVoice = $state<Voice>('gentle');
+let menuQuestion = $state('');
 let status = $state<Status>('loading');
 let failure = $state('');
 let trouble = $state('');
@@ -204,8 +215,8 @@ let writingPage = $state(0);
 let ownChoice = $state.raw<OwnKeyChoice | null>(null);
 /** A key's models are listed, so Write my reading has the Ember and Copy prompt turns quiet (comps decision 5). */
 let ownReady = $state(false);
-/** What went wrong before a reading's first word, shown under Write my reading. */
-let ownProblem = $state.raw<Problem | null>(null);
+/** What went wrong before a reading's first word, and with which provider, shown under Write my reading. */
+let ownProblem = $state.raw<{ preset: string; problem: Problem } | null>(null);
 /** A key is held for the last choice: the own-key section leads the menu's foot. */
 let keyLeads = $state(false);
 
@@ -398,7 +409,7 @@ async function load(): Promise<void> {
     ownChoice = signedIn
       ? { preset: 'openrouter', model: stored?.preset === 'openrouter' ? stored.model : '' }
       : stored;
-    keyLeads = ownChoice !== null && keys.key(ownChoice.preset) !== undefined;
+    keyLeads = signedIn !== null || (ownChoice !== null && keys.key(ownChoice.preset) !== undefined);
   } catch (error) {
     console.error('yuhd: the profiles on this device could not be read', error);
     status = 'unreadable';
@@ -413,6 +424,8 @@ async function load(): Promise<void> {
   // A chart this engine kept is drawn at once, so a reading's figure is in place before the engine answers.
   if (found.envelope && !needsRecompute(found, engineVersion)) envelope = found.envelope;
   startView(list);
+  // Back from the sign-in, the menu leads, so the visitor sees the key connected.
+  if (signedIn) openId = null;
   await compute(found, source);
 }
 
@@ -479,6 +492,8 @@ $effect(() => {
   if (openId === null) return;
   untrack(() => {
     menuTicks = [];
+    menuVoice = 'gentle';
+    menuQuestion = '';
   });
 });
 
@@ -692,11 +707,18 @@ async function write(asked: WriteAsked, request: ReadingRequest): Promise<void> 
   cancelAnimationFrame(frame);
   if (asking?.stop !== stop) return;
   asking = { ...asking, state };
-  if (state.ended === 'done') await keepWritten();
-  else if (shownText(state.text).trim() === '') {
+  if (shownText(state.text).trim() === '') {
+    // No words came: back to the menu, saying why, unless the visitor's own Stop ended it.
     asking = null;
-    if (state.ended !== 'stopped') ownProblem = state.problem ?? { kind: 'unavailable', said: null };
+    const nothing =
+      state.ended === 'done' ? { kind: 'other' as const, said: null } : { kind: 'unavailable' as const, said: null };
+    if (state.ended !== 'stopped') ownProblem = { preset: asked.preset.id, problem: state.problem ?? nothing };
     await focusTitle();
+  } else if (state.ended === 'done') await keepWritten();
+  else {
+    // Ended early with words: focus goes to Keep it, or to Write it again after a problem (comps decision 9).
+    await tick();
+    document.querySelector<HTMLElement>('#reading-page .own-foot .go')?.focus();
   }
 }
 
@@ -705,15 +727,13 @@ async function keepWritten(): Promise<void> {
   const current = asking;
   if (!current) return;
   const source = { path: 'own-key', provider: current.asked.preset.id, model: current.asked.model.id } as const;
-  const options = { stoppedEarly: current.state.ended !== 'done', now: now() };
-  const record = ownKeyRecord(
-    current.made,
-    current.request,
-    current.prompt,
-    shownText(current.state.text),
-    source,
-    options,
-  );
+  const done = current.state.ended === 'done';
+  // Written to its end, the reading is kept as written; one ended early drops a tag it was still writing.
+  const text = done ? current.state.text : shownText(current.state.text);
+  const record = ownKeyRecord(current.made, current.request, current.prompt, text, source, {
+    stoppedEarly: !done,
+    now: now(),
+  });
   await save(record);
   asking = null;
   openReading(record.id, KEPT_NOTE);
@@ -885,6 +905,7 @@ onMount(() => {
     {ready}
     leading={keyLeads}
     problem={ownProblem}
+    quiet={pasted}
     onready={(ready) => (ownReady = ready)}
     onwrite={(asked) => void write(asked, request())}
     onconnect={(remember) => void connect(remember)}
@@ -913,7 +934,7 @@ onMount(() => {
       </div>
     {:else if state.ended && state.ended !== 'done'}
       <div class="own-foot">
-        <p class="ended">{endedLine(state.ended, asking.asked.preset.name)}</p>
+        <p class="ended" role="status">{endedLine(state.ended, asking.asked.preset.name)}</p>
         <div class="ended-actions">
           <button type="button" class="go" onclick={() => void keepWritten()}>Keep it</button>
           <button type="button" class="quiet" onclick={writeAgain}>Write it again</button>
@@ -939,7 +960,13 @@ onMount(() => {
         <circle cx={MARK_SUN.cx} cy={MARK_SUN.cy} r="6.5" fill="var(--ember)"></circle>
       </svg>yuhd
     </a>
-    <p class="running">{name}{name ? ' · ' : ''}{open ? (openBook?.title ?? 'Your reading') : 'a new reading'}</p>
+    <p class="running">
+      {name}{name ? ' · ' : ''}{asking && writingBook
+        ? (writingBook.title ?? 'Your reading')
+        : open
+          ? (openBook?.title ?? 'Your reading')
+          : 'a new reading'}
+    </p>
     <nav aria-label="Site">
       {#if profile}<a class="quiet" href={`/chart#${profile.id}`}>Your chart</a>{/if}
       <a class="quiet" href="/profiles">Your profiles</a>
@@ -1038,6 +1065,8 @@ onMount(() => {
             ondownload={downloadPrompt}
             facts={chartFacts}
             bind:ticks={menuTicks}
+            bind:voice={menuVoice}
+            bind:question={menuQuestion}
             path={ownPath}
             pathLeads={keyLeads}
           />

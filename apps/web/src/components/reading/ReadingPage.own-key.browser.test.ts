@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import { EXACT, fakeEngine, NOW, profileOf, storeWith } from '../../lib/chart/testing';
 import { KeyRing } from '../../lib/reading/own-key/keys';
 import { SIGN_IN_ITEM, startSignIn } from '../../lib/reading/own-key/openrouter';
+import { readingOf } from '../../lib/reading/testing';
 import { announce } from '../../lib/storage/device';
 import type { Profile, ProfileStore } from '../../lib/storage/profiles';
 import ReadingPage from './ReadingPage.svelte';
@@ -154,6 +155,89 @@ describe('the reading page, with your own key', () => {
     await expect.element(page.getByRole('button', { name: 'Stop' })).toBeVisible();
   });
 
+  it('names the reading being written in the running head, as it names a kept one', async () => {
+    const profile = profileOf(EXACT);
+    await openPage(profile, { fetch: anthropic({ chunks: [words(READING)], holdOpen: true }).fetcher });
+    await withAKey();
+    await write().click();
+    await expect.element(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+    await expect.poll(() => document.querySelector('.running')?.textContent?.trim()).toMatch(/ · The Deer$/);
+  });
+
+  it("keeps the visitor's question and voice when a refusal brings back the menu", async () => {
+    const profile = profileOf(EXACT);
+    await openPage(profile, { fetch: anthropic({ refuse: 429 }).fetcher });
+    await expect.element(copyButton()).toBeEnabled();
+    await page.getByRole('textbox', { name: /question of your own/i }).fill('Why now?');
+    await page.getByText(/straight talk/i).click();
+    await withAKey();
+    await write().click();
+    await expect.element(page.getByText(/out of credit/)).toBeVisible();
+    await expect.element(page.getByRole('textbox', { name: /question of your own/i })).toHaveValue('Why now?');
+    await expect.element(page.getByRole('radio', { name: /straight talk/i })).toBeChecked();
+  });
+
+  it('goes back to the menu, keeping nothing, when a reply ends with no words', async () => {
+    const profile = profileOf(EXACT);
+    const { store } = await openPage(profile, { fetch: anthropic({ chunks: [ENDED] }).fetcher });
+    await withAKey();
+    await write().click();
+    await expect
+      .element(page.getByText('Anthropic couldn’t write this reading. Try again, or choose another model.'))
+      .toBeVisible();
+    expect((await store.readings(profile.id)).filter((r) => r.state === 'kept')).toEqual([]);
+  });
+
+  it('keeps the whole of a finished reading, a stray open tag in it included', async () => {
+    const stray =
+      '# The Deer\n\n## The core\n\nA bracket ⟦ left open, and the rest of the reading after it, all of it.';
+    const profile = profileOf(EXACT);
+    const { store } = await openPage(profile, { fetch: anthropic({ chunks: [words(stray), ENDED] }).fetcher });
+    await withAKey();
+    await write().click();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'The Deer' })).toBeVisible();
+    const [kept] = (await store.readings(profile.id)).filter((r) => r.state === 'kept');
+    expect(kept?.text).toBe(stray);
+  });
+
+  it('puts focus on Keep it once a stopped reading waits, and says how it ended in a live line', async () => {
+    const profile = profileOf(EXACT);
+    await openPage(profile, { fetch: anthropic({ chunks: [words(READING)], holdOpen: true }).fetcher });
+    await withAKey();
+    await write().click();
+    await page.getByRole('button', { name: 'Stop' }).click();
+    await expect.element(page.getByRole('status').filter({ hasText: 'Stopped early.' })).toBeVisible();
+    await expect.poll(() => document.activeElement?.textContent).toBe('Keep it');
+  });
+
+  it('keeps Stop and the tally on a phone screen while a long reading is written', async () => {
+    await page.viewport(390, 700);
+    const long = `# The Deer\n\n## The core\n\n${'You begin things, and others follow. '.repeat(30)}\n\n`.repeat(6);
+    const profile = profileOf(EXACT);
+    await openPage(profile, { fetch: anthropic({ chunks: [words(long)], holdOpen: true }).fetcher });
+    await withAKey();
+    await write().click();
+    await expect.element(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+    scrollTo(0, 0);
+    await expect
+      .poll(() => document.querySelector('.own-foot')?.getBoundingClientRect().bottom ?? 9999)
+      .toBeLessThanOrEqual(innerHeight + 1);
+  });
+
+  it('gives the view one Ember while a pasted reading waits, a remembered key leading', async () => {
+    const profile = profileOf(EXACT);
+    const storage = memoryStorage();
+    new KeyRing(storage).remember('anthropic', 'sk-ant-api03-test');
+    const store = await storeWith([profile]);
+    await store.setSetting('ownKey', { preset: 'anthropic', model: 'claude-opus-5-5' });
+    await openPage(profile, { fetch: anthropic().fetcher, keys: new KeyRing(storage), store });
+    await expect.element(page.getByText('Write it with your key')).toBeVisible();
+    await page.getByRole('textbox', { name: 'The reading, pasted' }).fill('You begin things ⟦hd:type:manifestor⟧.');
+    await page.getByRole('button', { name: 'Check it' }).click();
+    await expect.element(page.getByRole('button', { name: 'Keep it' })).toBeVisible();
+    expect([...document.querySelectorAll('.go')].map((b) => b.textContent?.trim())).toEqual(['Keep it']);
+  });
+
   it('stops when asked, and keeps what came, marked stopped early', async () => {
     // #given a reading still being written
     const profile = profileOf(EXACT);
@@ -282,6 +366,17 @@ describe('the reading page, with your own key', () => {
         false,
         [`/reading#${profile.id}`],
       ]);
+    });
+
+    it('opens the menu, not the last kept reading, so the visitor sees the key connected', async () => {
+      const profile = profileOf(EXACT);
+      await startSignIn(profile.id, `${location.origin}/reading`);
+      const store = await storeWith([profile]);
+      await store.putReading(
+        readingOf({ profileId: profile.id, text: '# An older reading\n\n## The core\n\nWords.', ids: [] }),
+      );
+      await openPage(profile, { fetch: openRouter().fetcher, store, search: '?code=abc-123', hash: '' });
+      await expect.element(page.getByText('OpenRouter · Anthropic: Claude Opus 5.5')).toBeVisible();
     });
 
     it('says so, and sends nothing, for a code this tab never asked for', async () => {

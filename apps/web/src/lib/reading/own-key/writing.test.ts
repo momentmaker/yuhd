@@ -33,6 +33,11 @@ describe('written', () => {
 });
 
 describe('shownText', () => {
+  it('hides only a short tail after a stray bracket, never the rest of a reading', () => {
+    const stray = `A bracket ⟦ left open, ${'and the words go on '.repeat(6)}`;
+    expect(shownText(stray)).toBe(stray);
+  });
+
   it('leaves out a tag still being written, so a mark appears only once its tag is whole', () => {
     expect([shownText('The Moon ⟦jy:moon:si'), shownText('The Moon ⟦jy:moon:sign:cancer⟧.')]).toEqual([
       'The Moon ',

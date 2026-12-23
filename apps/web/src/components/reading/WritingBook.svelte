@@ -56,6 +56,11 @@ const shown = $derived(pages[page] ?? pages.at(-1));
     min-height: 560px;
   }
 
+  /* The foot's wrapper takes no box of its own, so a foot that sticks to the screen's bottom sticks within the page. */
+  .writing-foot {
+    display: contents;
+  }
+
   h1,
   h2 {
     margin: 0;

@@ -44,6 +44,9 @@ type Props = {
   facts?: ReadonlyMap<string, readonly PromptFact[]>;
   /** The chosen questions, bound so the page's sky band can light what they read. */
   ticks?: TickId[];
+  /** The voice and the visitor's question, bound so they outlast the menu while a reading is written. */
+  voice?: Voice;
+  question?: string;
   /** A second path, the own key's, handed the menu's request to read when it asks (own-key comps decision 1). */
   path?: Snippet<[() => ReadingRequest]>;
   /** The second path leads the menu's foot, set before "Take it to a chat" (own-key comps decision 5). */
@@ -60,13 +63,13 @@ let {
   ondownload,
   facts = new Map(),
   ticks = $bindable([]),
+  voice = $bindable('gentle'),
+  question = $bindable(''),
   path,
   pathLeads = false,
 }: Props = $props();
 const uid = $props.id();
 
-let voice = $state<Voice>('gentle');
-let question = $state('');
 let status = $state('');
 let byHand = $state<string | null>(null);
 let drawing = $state(false);

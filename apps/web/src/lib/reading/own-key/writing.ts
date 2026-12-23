@@ -18,7 +18,8 @@ export function written(state: Writing, part: ReplyPart): Writing {
 
 /** The words to show so far: a tag still being written is left out, so its mark appears whole (comps decision 8). */
 export function shownText(text: string): string {
-  return text.replace(/⟦[^⟦⟧]*$/, '');
+  // A tag is short and on one line; a stray bracket with more after it is the reading's own words, shown as written.
+  return text.replace(/⟦[^⟦⟧\n]{0,80}$/, '');
 }
 
 /** The foot's tally while it writes: the words so far, and its whole tags checked against the chart (spec §7). */
