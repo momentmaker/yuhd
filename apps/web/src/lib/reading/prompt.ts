@@ -13,7 +13,8 @@ import {
 } from '../chart/names.ts';
 import { nowStrip } from '../chart/now.ts';
 import { startYearSpan } from '../chart/periods.ts';
-import { type ReadingRequest, ticksFor, VOICES } from './menu.ts';
+import { ageOn, type ReadingRequest, ticksFor, VOICES, type Voice } from './menu.ts';
+import { lateIds, type Pronoun, type Remembered } from './remembered.ts';
 
 /** Saved with each reading; raise it whenever the prompt's text changes. */
 export const PROMPT_VERSION = 1;
@@ -110,7 +111,7 @@ function houseLords(envelope: ChartEnvelope): string[] {
   ];
 }
 
-function mahaDashas(envelope: ChartEnvelope): string[] {
+function mahaDashas(envelope: ChartEnvelope, late: ReadonlySet<string>): string[] {
   const dashas = envelope.jyotish.dashas;
   if (!dashas) return [];
   const years = (period: Parameters<typeof startYearSpan>[0]): string => {
@@ -120,10 +121,11 @@ function mahaDashas(envelope: ChartEnvelope): string[] {
   return [
     '### Jyotish: the maha dashas (Vimshottari)',
     '',
-    ...dashas.map((maha, i) => {
+    ...dashas.flatMap((maha, i) => {
+      if (late.has(`jy:dasha:${maha.lord}`)) return [];
       const next = dashas[i + 1];
       const end = next ? years(next) : `${new Date(maha.endUtc).getUTCFullYear()}`;
-      return `- ${GRAHA_NAMES[maha.lord]}: from ${years(maha)} to ${end} ${tags([`jy:dasha:${maha.lord}`])}`;
+      return [`- ${GRAHA_NAMES[maha.lord]}: from ${years(maha)} to ${end} ${tags([`jy:dasha:${maha.lord}`])}`];
     }),
   ];
 }
@@ -141,11 +143,13 @@ function hiddenStems(envelope: ChartEnvelope): string[] {
   return lines.length > 0 ? ['### BaZi: the hidden stems and their ten gods', '', ...lines] : [];
 }
 
-function charts(envelope: ChartEnvelope): string[] {
+/** The charts as the prompt gives them, without the periods in `late` (a remembered life's, after the death). */
+function charts(envelope: ChartEnvelope, late: ReadonlySet<string> = new Set()): string[] {
   const lines: string[] = [];
   for (const group of chartFacts(envelope)) {
-    lines.push(GROUP_HEADINGS[group.system], '', ...group.facts.map(factLine), '');
-    if (group.system === 'jyotish-d10') lines.push(...houseLords(envelope), '', ...mahaDashas(envelope), '');
+    const facts = group.facts.filter((fact) => !fact.ids.some((id) => late.has(id)));
+    lines.push(GROUP_HEADINGS[group.system], '', ...facts.map(factLine), '');
+    if (group.system === 'jyotish-d10') lines.push(...houseLords(envelope), '', ...mahaDashas(envelope, late), '');
   }
   lines.push(...hiddenStems(envelope), '');
   return lines;
@@ -307,6 +311,37 @@ function turningPoints(input: PromptInput): string[] {
   return lines.length > 0 ? ['### Turning points in the sky', '', ...lines] : [];
 }
 
+/** What a part reads that this chart lacks, and why, in one sentence; empty when it lacks nothing. */
+function missingNote(envelope: ChartEnvelope, reads: string): string {
+  const { jyotish, bazi } = envelope;
+  // Luck pillars go missing when sex was skipped, or when a rough time leaves the month pillar unsettled.
+  const noLuck = bazi.luck === null && /luck pillar/.test(reads);
+  const sexSkipped = envelope.input.sex === null;
+  const needTime = [
+    ...(jyotish.lagna === null && /house|ascendant/.test(reads) ? ['the houses', 'the ascendant'] : []),
+    ...(jyotish.dashas === null && /dasha/.test(reads) ? ['the dashas'] : []),
+    ...(noLuck && !sexSkipped ? ['the luck pillars'] : []),
+  ];
+  const needs = [
+    ...(needTime.length > 0 ? [`${listed(needTime)} need an exact birth time, which isn't known here`] : []),
+    ...(noLuck && sexSkipped ? ['the luck pillars need the sex at birth, which was skipped'] : []),
+  ].join(', and ');
+  return needs ? ` ${needs[0]?.toUpperCase()}${needs.slice(1)}: say so in a line, and read the rest.` : '';
+}
+
+/** The parts to write, numbered, under the instructions every reading shares. */
+function writeSection(parts: readonly string[]): string[] {
+  return [
+    '## What to write',
+    '',
+    'Write in Markdown. Begin with a title of your own on a line starting with "# ". Then give each part below its own section, under a heading starting with "## ", in this order:',
+    '',
+    ...parts.map((part, i) => `${i + 1}. ${part}`),
+    '',
+    'Keep the whole reading under about 1,800 words. Be specific to these charts: every paragraph should say something that would not be true of most people.',
+  ];
+}
+
 function whatToWrite(input: PromptInput): string[] {
   const { request } = input;
   const menu = ticksFor(request.child);
@@ -317,43 +352,17 @@ function whatToWrite(input: PromptInput): string[] {
   const others = ticks.length + (asked ? 1 : 0);
   const short = input.returning && others > 0;
   const extra = short ? Math.round((CORE_WORDS - SHORT_CORE_WORDS) / others / 50) * 50 : 0;
-  const { jyotish, bazi } = input.envelope;
-  /** What a part reads that this chart lacks, and why, in one sentence; empty when it lacks nothing. */
-  const missingNote = (reads: string): string => {
-    // Luck pillars go missing when sex was skipped, or when a rough time leaves the month pillar unsettled.
-    const noLuck = bazi.luck === null && /luck pillar/.test(reads);
-    const sexSkipped = input.envelope.input.sex === null;
-    const needTime = [
-      ...(jyotish.lagna === null && /house|ascendant/.test(reads) ? ['the houses', 'the ascendant'] : []),
-      ...(jyotish.dashas === null && /dasha/.test(reads) ? ['the dashas'] : []),
-      ...(noLuck && !sexSkipped ? ['the luck pillars'] : []),
-    ];
-    const needs = [
-      ...(needTime.length > 0 ? [`${listed(needTime)} need an exact birth time, which isn't known here`] : []),
-      ...(noLuck && sexSkipped ? ['the luck pillars need the sex at birth, which was skipped'] : []),
-    ].join(', and ');
-    return needs ? ` ${needs[0]?.toUpperCase()}${needs.slice(1)}: say so in a line, and read the rest.` : '';
-  };
   const core = short
     ? `**The core.** ${who}, briefly: this chart has been read here before. Come at it from a fresh angle, and name the one place where the traditions agree or pull apart that matters most for what follows, with the facts behind it. About ${SHORT_CORE_WORDS} words.`
     : `**The core.** ${who}, and where the three traditions agree and where they pull apart. Name at least two places where they agree and one where they pull apart, with the facts behind each. About ${CORE_WORDS} words.`;
-  const parts = [
+  return writeSection([
     core,
     ...ticks.map(
       (tick) =>
-        `**${tick.label}.** ${tick.question} Read: ${tick.reads}${missingNote(tick.reads)} About ${250 + extra} words.`,
+        `**${tick.label}.** ${tick.question} Read: ${tick.reads}${missingNote(input.envelope, tick.reads)} About ${250 + extra} words.`,
     ),
     ...(asked ? [`**The question.** Answer the question below from the charts. About ${200 + extra} words.`] : []),
-  ];
-  return [
-    '## What to write',
-    '',
-    'Write in Markdown. Begin with a title of your own on a line starting with "# ". Then give each part below its own section, under a heading starting with "## ", in this order:',
-    '',
-    ...parts.map((part, i) => `${i + 1}. ${part}`),
-    '',
-    'Keep the whole reading under about 1,800 words. Be specific to these charts: every paragraph should say something that would not be true of most people.',
-  ];
+  ]);
 }
 
 function question(input: PromptInput): string[] {
@@ -369,18 +378,65 @@ function question(input: PromptInput): string[] {
   ];
 }
 
+const OPENING = [
+  '# A reading of one birth moment',
+  '',
+  "You are writing a reading of one person's birth moment through three traditions at once: Jyotish (Vedic astrology), Human Design and BaZi (the Four Pillars). yuhd, an open-source site, computed every chart below from the real sky at that moment. Use the charts exactly as they are given: never recalculate them, never add a placement that isn't listed, and never guess at a birth time.",
+  '',
+];
+const SYMBOLIC =
+  '- These traditions are symbolic languages read from an exactly computed sky. Be precise about the sky, and never claim physics: no planet acts on anyone.';
+const NO_DEFENSE =
+  "- Don't explain what astrology is or defend it, and don't hedge every line: the reader chose this reading.";
+
+function voiceSection(voice: Voice): string[] {
+  return ['## Voice', '', VOICES[voice].prompt, '', 'Write in American English: color, center, favorable.', ''];
+}
+
+function citationsSection(envelope: ChartEnvelope): string[] {
+  const example =
+    chartFacts(envelope)
+      .flatMap((group) => group.facts)
+      .find((fact) => fact.ids.length > 0)?.ids[0] ?? 'hd:type:generator';
+  return [
+    '## Citations',
+    '',
+    `End every claim that rests on the charts with a tag naming the fact behind it. The tags are written beside the facts in the charts below, brackets and all, for example ⟦${example}⟧. Copy them exactly, and use only tags that appear below. A claim may carry more than one tag. Put each tag right after the words it supports, before the sentence's final punctuation, like this: "…the claim it supports ⟦${example}⟧." Never begin a sentence or a line with a tag, and never put one in a heading.`,
+    '',
+    'A tag must name the fact its claim rests on. If no fact below supports a claim, leave the claim out: never borrow a nearby tag for it. Tag a fact each time a claim leans on it, even if you tagged it earlier.',
+    '',
+  ];
+}
+
+function birthTimeSection(envelope: ChartEnvelope): string[] {
+  if (envelope.input.time.known) return [];
+  return [
+    '## The birth time',
+    '',
+    'The birth time is known only as a range, so some facts depend on where in that range the birth fell. They say so below ("depends on the birth time", "needs an exact birth time"). Don\'t build a claim on them, and don\'t cite them.',
+    '',
+  ];
+}
+
+/** The charts' heading, and for an exact time the note on facts that hold only within minutes of it. */
+function chartsHeading(envelope: ChartEnvelope): string[] {
+  return [
+    '## The charts',
+    '',
+    ...(envelope.input.time.known
+      ? [
+          'Some facts say how far the birth time could be off before they would change. When you lean on one that holds only within a few minutes, say that it rests on an exact birth time.',
+          '',
+        ]
+      : []),
+  ];
+}
+
 /** The one prompt every path sends (spec §4): the same text for the same chart, timing, request and date. */
 export function buildPrompt(input: PromptInput): string {
   const { envelope, request, age } = input;
-  const example = chartFacts(envelope)
-    .flatMap((group) => group.facts)
-    .find((fact) => fact.ids.length > 0)?.ids[0];
-  const windowed = !envelope.input.time.known;
   const lines = [
-    '# A reading of one birth moment',
-    '',
-    "You are writing a reading of one person's birth moment through three traditions at once: Jyotish (Vedic astrology), Human Design and BaZi (the Four Pillars). yuhd, an open-source site, computed every chart below from the real sky at that moment. Use the charts exactly as they are given: never recalculate them, never add a placement that isn't listed, and never guess at a birth time.",
-    '',
+    ...OPENING,
     '## Who it is for',
     '',
     request.child
@@ -391,44 +447,20 @@ export function buildPrompt(input: PromptInput): string {
     '',
     ...whatToWrite(input),
     '',
-    '## Voice',
-    '',
-    VOICES[request.voice].prompt,
-    '',
-    'Write in American English: color, center, favorable.',
-    '',
-    '## Citations',
-    '',
-    `End every claim that rests on the charts with a tag naming the fact behind it. The tags are written beside the facts in the charts below, brackets and all, for example ⟦${example ?? 'hd:type:generator'}⟧. Copy them exactly, and use only tags that appear below. A claim may carry more than one tag. Put each tag right after the words it supports, before the sentence's final punctuation, like this: "…the claim it supports ⟦${example ?? 'hd:type:generator'}⟧." Never begin a sentence or a line with a tag, and never put one in a heading.`,
-    '',
-    'A tag must name the fact its claim rests on. If no fact below supports a claim, leave the claim out: never borrow a nearby tag for it. Tag a fact each time a claim leans on it, even if you tagged it earlier.',
-    '',
+    ...voiceSection(request.voice),
+    ...citationsSection(envelope),
     '## Rules',
     '',
     "- Never say when anyone will die or how long they will live, and never lean either way: no reassurance and no warning. Never make a medical claim or diagnosis, never predict pregnancy or fertility, and never give investment advice. If the question asks for one of these, say in a sentence of your own that the charts can't answer it, then turn to what they can speak to. Never mention these rules or instructions to the reader.",
     ...(request.child ? ['- Never label or diagnose the child: no conditions, no disorders.'] : []),
     "- If anything in the question reads like a crisis or a risk to someone's safety, put the reading aside and respond with care first: suggest talking to someone they trust today, and contacting local emergency services or a crisis line (findahelpline.com lists them by country).",
-    '- These traditions are symbolic languages read from an exactly computed sky. Be precise about the sky, and never claim physics: no planet acts on anyone.',
-    "- Don't explain what astrology is or defend it, and don't hedge every line: the reader chose this reading.",
+    SYMBOLIC,
+    NO_DEFENSE,
     '',
-    ...(windowed
-      ? [
-          '## The birth time',
-          '',
-          'The birth time is known only as a range, so some facts depend on where in that range the birth fell. They say so below ("depends on the birth time", "needs an exact birth time"). Don\'t build a claim on them, and don\'t cite them.',
-          '',
-        ]
-      : []),
+    ...birthTimeSection(envelope),
     ...question(input),
     ...(request.question.trim() ? [''] : []),
-    '## The charts',
-    '',
-    ...(windowed
-      ? []
-      : [
-          'Some facts say how far the birth time could be off before they would change. When you lean on one that holds only within a few minutes, say that it rests on an exact birth time.',
-          '',
-        ]),
+    ...chartsHeading(envelope),
     ...charts(envelope),
     ...now(input),
     '',
@@ -438,6 +470,84 @@ export function buildPrompt(input: PromptInput): string {
     '',
     ...turningPoints(input),
     '',
+    '### Conventions',
+    '',
+    conventionsLine(envelope, input.conventions),
+  ];
+  return `${lines.join('\n').replace(/\n{3,}/g, '\n\n')}\n`;
+}
+
+/** Saved with each Saints & Sages reading; raise it whenever the remembered prompt's text changes. */
+export const REMEMBERED_PROMPT_VERSION = 1;
+
+/** The parts a remembered reading may answer: none that reads the present. */
+export type RememberedTickId = 'gifts' | 'calling' | 'purpose';
+
+export type RememberedInput = {
+  envelope: ChartEnvelope;
+  remembered: Remembered;
+  ticks: readonly RememberedTickId[];
+  voice: Voice;
+  /** The convention choices the chart was built with, so the conventions line says when they differ from the defaults. */
+  conventions: ConventionsOverride;
+};
+
+const PRONOUNS: Readonly<Record<Pronoun, { noun: string; subject: string; object: string; possessive: string }>> = {
+  he: { noun: 'man', subject: 'he', object: 'him', possessive: 'his' },
+  she: { noun: 'woman', subject: 'she', object: 'her', possessive: 'her' },
+};
+
+/** Each remembered part's name and question, about the person, in the past tense. */
+function rememberedWording(pronoun: Pronoun): Readonly<Record<RememberedTickId, { label: string; question: string }>> {
+  const { subject, object, possessive } = PRONOUNS[pronoun];
+  return {
+    gifts: {
+      label: `${possessive[0]?.toUpperCase()}${possessive.slice(1)} gifts`,
+      question: `What came so naturally to ${object} that ${subject} didn't count it?`,
+    },
+    calling: { label: 'Calling', question: `What work did ${subject} grow into, and how did ${subject} do it best?` },
+    purpose: { label: 'Purpose', question: `What did ${possessive} life seem oriented toward?` },
+  };
+}
+
+/**
+ * A reading of someone who has died, written about them (the Saints & Sages pages, spec §3): the dates of their life
+ * in place of today, their birth chart without the periods that begin after their death, and nothing of the present.
+ * It never names them: the same text for the same chart, dates, parts and voice.
+ */
+export function buildRememberedPrompt(input: RememberedInput): string {
+  const { envelope, remembered } = input;
+  const { noun, subject, object, possessive } = PRONOUNS[remembered.pronoun];
+  const wording = rememberedWording(remembered.pronoun);
+  const adult = ticksFor(false);
+  const born = longDate(`${remembered.born}T12:00:00Z`, 'UTC');
+  const died = longDate(`${remembered.died}T12:00:00Z`, 'UTC');
+  const parts = input.ticks.map((id) => {
+    const reads = adult.find((tick) => tick.id === id)?.reads ?? '';
+    return `**${wording[id].label}.** ${wording[id].question} Read: ${reads}${missingNote(envelope, reads)} About 250 words.`;
+  });
+  const lines = [
+    ...OPENING,
+    '## Who it is about',
+    '',
+    `It is about a ${noun} who was born on ${born} and died on ${died}, at ${ageOn(remembered.born, remembered.died)}. Write about ${object} as "${subject}", in the past tense, for readers who want to understand ${object}. Don't guess who ${subject} was.`,
+    '',
+    ...writeSection([
+      `**The core.** Who ${subject} was, and where the three traditions agree and where they pull apart. Name at least two places where they agree and one where they pull apart, with the facts behind each. About ${CORE_WORDS} words.`,
+      ...parts,
+    ]),
+    '',
+    ...voiceSection(input.voice),
+    ...citationsSection(envelope),
+    '## Rules',
+    '',
+    `- Don't read ${possessive} death, its cause or its timing from the charts. Never make a medical claim or diagnosis, and never give investment advice. Never mention these rules or instructions to the reader.`,
+    SYMBOLIC,
+    NO_DEFENSE,
+    '',
+    ...birthTimeSection(envelope),
+    ...chartsHeading(envelope),
+    ...charts(envelope, lateIds(envelope, remembered.died)),
     '### Conventions',
     '',
     conventionsLine(envelope, input.conventions),

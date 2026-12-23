@@ -8,7 +8,8 @@ import childTimingJson from './fixtures/child-timing.json';
 import exactTimingJson from './fixtures/exact-timing-1y.json';
 import windowTimingJson from './fixtures/window-timing-1y.json';
 import type { ReadingRequest } from './menu.ts';
-import { buildPrompt, type PromptInput } from './prompt.ts';
+import { buildPrompt, buildRememberedPrompt, type PromptInput, type RememberedInput } from './prompt.ts';
+import { rememberedIds } from './remembered.ts';
 
 const EXACT = exactJson as unknown as ChartEnvelope;
 const WINDOW = windowJson as unknown as ChartEnvelope;
@@ -318,5 +319,100 @@ describe('round two wording (spec §4.1)', () => {
   it('keeps the whole core for a returning reader who chose nothing else', () => {
     const prompt = buildPrompt(input({ returning: true }));
     expect(line(prompt, '1. **The core.**')).toContain('About 500 words.');
+  });
+});
+
+describe('the remembered prompt (Saints & Sages spec §3)', () => {
+  const remembered = (over: Partial<RememberedInput> = {}): RememberedInput => ({
+    envelope: WINDOW,
+    remembered: { born: '1990-12-30', died: '2030-06-01', pronoun: 'she' },
+    ticks: ['gifts', 'calling', 'purpose'],
+    voice: 'gentle',
+    conventions: {},
+    ...over,
+  });
+
+  it('writes the remembered prompt as its snapshot says', async () => {
+    await expect(buildRememberedPrompt(remembered())).toMatchFileSnapshot('./__prompts__/remembered.md');
+  });
+
+  it('says who the reading is about: the dates of a life, the age at death, the third person and the past tense', () => {
+    // #given a woman born in 1990 who died in 2030
+    // #when her remembered prompt is built
+    const prompt = buildRememberedPrompt(remembered());
+    // #then it gives the dates and the age, and asks for "she" in the past tense, without guessing who she was
+    expect(prompt).toContain(
+      'It is about a woman who was born on December 30, 1990 and died on June 1, 2030, at 39. Write about her as "she", in the past tense, for readers who want to understand her. Don\'t guess who she was.',
+    );
+  });
+
+  it('writes about a man as "he"', () => {
+    const prompt = buildRememberedPrompt(
+      remembered({ remembered: { born: '1893-01-05', died: '1952-03-07', pronoun: 'he' } }),
+    );
+    expect(prompt).toContain('It is about a man who was born on January 5, 1893 and died on March 7, 1952, at 59.');
+  });
+
+  it('reads no present-day sky: no date today, no now, no year ahead, no own moments, no turning points', () => {
+    // #when a remembered prompt is built
+    const prompt = buildRememberedPrompt(remembered({ envelope: EXACT }));
+    // #then none of the living prompt's present-day sections are in it
+    for (const present of ['Today is', '### Now', '### The next 12 months', 'own moments', '### Turning points']) {
+      expect(prompt).not.toContain(present);
+    }
+  });
+
+  it('asks the core and the three parts in the third person and the past tense, with the adult menu’s reads', () => {
+    // #given a man's chart
+    const given = remembered({ remembered: { born: '1990-12-30', died: '2030-06-01', pronoun: 'he' } });
+    // #when his remembered prompt is built
+    const prompt = buildRememberedPrompt(given);
+    // #then each part asks after his life, and reads what the adult tick reads
+    expect(prompt).toContain(
+      '1. **The core.** Who he was, and where the three traditions agree and where they pull apart.',
+    );
+    expect(prompt).toContain(
+      "2. **His gifts.** What came so naturally to him that he didn't count it? Read: Human Design: the defined channels.",
+    );
+    expect(prompt).toContain('3. **Calling.** What work did he grow into, and how did he do it best? Read:');
+    expect(prompt).toContain(
+      '4. **Purpose.** What did his life seem oriented toward? Read: Human Design: the incarnation cross.',
+    );
+  });
+
+  it('lists no luck pillar or dasha that begins after the death', () => {
+    // #given the exact chart of a life that ended on January 1, 2040
+    const prompt = buildRememberedPrompt(
+      remembered({ envelope: EXACT, remembered: { born: '1990-12-30', died: '2040-01-01', pronoun: 'she' } }),
+    );
+    // #then the luck pillar of 2038 and the Saturn dasha of 2029 are there, and those of 2048 are not
+    expect(prompt).toContain('Luck pillar from 2038');
+    expect(prompt).not.toContain('Luck pillar from 2048');
+    expect(prompt).toContain('⟦jy:dasha:saturn⟧');
+    expect(prompt).not.toContain('⟦jy:dasha:mercury⟧');
+  });
+
+  it('cites only the facts a remembered reading may cite', () => {
+    // #given a remembered prompt and the facts of that life
+    const given = remembered({
+      envelope: EXACT,
+      remembered: { born: '1990-12-30', died: '2040-01-01', pronoun: 'she' },
+    });
+    const allowed = new Set(rememberedIds(given.envelope, given.remembered.died));
+    // #when it is built
+    const cited = extractCitations(buildRememberedPrompt(given)).map((citation) => citation.id);
+    // #then every tag it carries is one of them
+    expect(cited.length).toBeGreaterThan(100);
+    expect(cited.filter((id) => !allowed.has(id))).toEqual([]);
+  });
+
+  it('does not ask a reading to tell of the death from the charts', () => {
+    const prompt = buildRememberedPrompt(remembered());
+    expect(prompt).toContain("- Don't read her death, its cause or its timing from the charts.");
+    expect(prompt).not.toContain('Never say when anyone will die');
+  });
+
+  it('gives the same text for the same input', () => {
+    expect(buildRememberedPrompt(remembered())).toBe(buildRememberedPrompt(remembered()));
   });
 });
