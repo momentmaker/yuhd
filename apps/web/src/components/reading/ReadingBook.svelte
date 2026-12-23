@@ -1,6 +1,5 @@
 <script lang="ts">
 import { type Snippet, tick } from 'svelte';
-import { fade } from 'svelte/transition';
 import { BAND_HEIGHT } from '../../lib/reading/band';
 import { type BookPage, pageTitles } from '../../lib/reading/book';
 import type { Place, PromptFact } from '../../lib/reading/notes';
@@ -62,7 +61,10 @@ function linesOf(root: HTMLElement): Box[] {
   });
 }
 
-/** Turns to a page, as a reader would: focus goes to its heading, and its top comes into view under the sky band. */
+/**
+ * Turns to a page, as a reader would: focus goes to its heading, and its top is put in view under the sky band at
+ * once, so the old page's dust dissolves where it stood rather than over a page gliding past.
+ */
 export async function turn(to: number): Promise<void> {
   if (to < 0 || to >= titles.length || to === page) return;
   // The old page dissolves into stardust as the new one comes in (the comps' decision 6); a still page just changes.
@@ -74,7 +76,7 @@ export async function turn(to: number): Promise<void> {
   await tick();
   heading?.focus({ preventScroll: true });
   if (leaf && leaf.getBoundingClientRect().top < BAND_HEIGHT) {
-    leaf.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+    leaf.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
 }
 
@@ -92,7 +94,7 @@ function key(event: KeyboardEvent): void {
 
 <article class="leaf" bind:this={leaf} use:swipe={(direction) => void turn(page + direction)}>
   {#key page}
-    <div class="sheet" bind:this={sheet} in:fade={{ duration: still ? 0 : 420 }}>
+    <div class="sheet" bind:this={sheet}>
       {#if page === 0}
         <h1 tabindex="-1" bind:this={heading}>{title}</h1>
         <p class="sub">{sub}</p>

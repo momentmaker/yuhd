@@ -64,6 +64,42 @@ describe('a kept reading, as a book', () => {
     }
   });
 
+  it("goes straight to the turned page's top, rather than gliding the whole page past", async () => {
+    // #given a moving book whose reader is far down a long page
+    const before = document.createElement('div');
+    const after = document.createElement('div');
+    before.style.height = '3000px';
+    after.style.height = '3000px';
+    document.body.append(before);
+    try {
+      await render(ReadingBand, { band: null, still: true });
+      const { container } = await open(null, false);
+      document.body.append(after);
+      const leaf = container.querySelector('.leaf') as HTMLElement;
+      scrollTo({ top: leaf.getBoundingClientRect().top + scrollY + 600, behavior: 'instant' });
+      // #when the next page is turned to from the keyboard, which scrolls nothing itself, as a click on a control can
+      await userEvent.keyboard('{ArrowRight}');
+      await expect.element(page.getByText('Second words.')).toBeInTheDocument();
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      // #then its top is already where the band's scroll padding puts it, two frames on
+      const padding = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      expect([padding >= 64, Math.round(leaf.getBoundingClientRect().top)]).toEqual([true, padding]);
+    } finally {
+      before.remove();
+      after.remove();
+    }
+  });
+
+  it('brings the turned page in at once, its words at full strength as it appears', async () => {
+    // #given a moving book
+    const { container } = await open(null, false);
+    // #when the next page is turned to
+    await next().click();
+    await expect.element(page.getByText('Second words.')).toBeInTheDocument();
+    // #then the new page is not fading in: the dust dissolves over a page already there
+    expect(getComputedStyle(container.querySelector('.sheet') as Element).opacity).toBe('1');
+  });
+
   it('dissolves the old page into dust as it turns, and keeps still when motion is reduced', async () => {
     const dust = () => document.querySelectorAll('canvas.stardust').length;
     // #given a book that moves
