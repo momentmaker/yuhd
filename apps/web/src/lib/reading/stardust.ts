@@ -4,7 +4,7 @@ import type { Point } from './band.ts';
 /** How long a turned page's dust drifts before it is gone. */
 export const DISSOLVE_MS = 620;
 /** How long a checked tag's motes take to fly home to the band. */
-export const FLIGHT_MS = 1500;
+export const FLIGHT_MS = 1000;
 const MOTES_A_MARK = 14;
 const GRAINS_A_LINE = 40;
 
@@ -57,14 +57,21 @@ export function motesFrom(from: Point, homes: readonly Point[], found: boolean, 
   });
 }
 
-/** A mote `u` of the way home (0 to 1): easing out along an arc that rises highest midway; a stray one fades out. */
+/** How much of the flight a found mote takes to fade out on arriving, so nothing is left to vanish at its end. */
+const ARRIVAL = 0.2;
+
+/**
+ * A mote `u` of the way home (0 to 1): easing out along an arc that rises highest midway; a found one dims as it
+ * nears its body and fades out over the last of the flight, and a stray one fades out all the way.
+ */
 export function moteAt(mote: Mote, u: number): Speck {
   const done = Math.min(1, Math.max(0, u));
   const e = 1 - (1 - done) ** 3;
+  const arriving = Math.min(1, (1 - done) / ARRIVAL);
   return {
     x: mote.x + (mote.tx - mote.x) * e,
     y: mote.y + (mote.ty - mote.y) * e - Math.sin(e * Math.PI) * 60,
-    alpha: mote.found ? 0.8 * (1 - done * 0.6) : 0.6 * (1 - done),
+    alpha: mote.found ? 0.8 * (1 - done * 0.6) * arriving : 0.6 * (1 - done),
     found: mote.found,
   };
 }

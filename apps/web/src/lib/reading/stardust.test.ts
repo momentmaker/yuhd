@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DISSOLVE_MS, grainAt, grainsFrom, moteAt, motesFrom } from './stardust.ts';
+import { DISSOLVE_MS, FLIGHT_MS, grainAt, grainsFrom, moteAt, motesFrom } from './stardust.ts';
 
 describe("a turned page's dust", () => {
   const lines = [
@@ -37,11 +37,16 @@ describe("a checked tag's flight home", () => {
       true,
       1,
     );
-    // #then fourteen motes fly, half to each body, and land within a few pixels of it, still lit
+    // #then fourteen motes fly, half to each body, land within a few pixels of it lit, and fade out as the flight ends
+    const arriving = motes.map((m) => moteAt(m, 0.8));
     const landed = motes.map((m) => moteAt(m, 1));
     expect(motes.length).toBe(14);
     expect(landed.filter((p) => Math.abs(p.x - 500) < 4 && Math.abs(p.y - 30) < 4).length).toBe(7);
-    expect(landed.every((p) => p.alpha > 0)).toBe(true);
+    expect([arriving.every((p) => p.alpha > 0.3), landed.every((p) => p.alpha === 0)]).toEqual([true, true]);
+  });
+
+  it('flies for a second, short enough to read as the answer to Check it', () => {
+    expect(FLIGHT_MS).toBe(1000);
   });
 
   it('lets a tag not in the chart drift near its mark and fade out', () => {
