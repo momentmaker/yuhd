@@ -14,7 +14,7 @@ import Prose from './Prose.svelte';
  * asked, each answer with its marks checked against the reading's IDs, and a box to ask the next, the page's one
  * Ember. An answer being written ends at the writing point, with Stop.
  */
-export type Answering = { question: string; text: string; live: boolean; problem: Problem | null };
+export type Answering = { question: string; at: string; text: string; live: boolean; problem: Problem | null };
 type Props = {
   thread: readonly ThreadTurn[];
   ids: ReadonlySet<string>;
@@ -93,7 +93,7 @@ function submit(event: SubmitEvent): void {
 {/each}
 
 {#if answer && (answer.live || answer.text !== '')}
-  <p class="turn-asked">{answer.question}</p>
+  <p class="turn-asked"><span class="turn-day">You asked, {day(answer.at)}</span><span>{answer.question}</span></p>
   <Prose blocks={parseReading(shownText(answer.text), ids)} {facts} {place} {href} writing={answer.live} {still} />
   {#if answer.live}
     <button type="button" class="follow-stop" onclick={onstop}><i aria-hidden="true"></i>Stop</button>

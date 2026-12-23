@@ -133,6 +133,7 @@ describe("a reading's questions", () => {
     await box().fill('And should I begin now?');
     await ask().click();
     // #then the answer is shown and kept, asked as the prompt, the reading, then the question
+    await expect.poll(async () => (await store.readings(profile.id))[0]?.thread.length).toBe(2);
     await expect.element(page.getByText('You asked, December 18')).toBeVisible();
     const [kept] = await store.readings(profile.id);
     const sent = provider.sent[0] as { messages: { role: string; content: string }[] };

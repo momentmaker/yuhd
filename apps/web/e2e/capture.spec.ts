@@ -201,7 +201,7 @@ test('finish-review captures of the own-key path: provider, problem, models, wri
   await page.getByRole('button', { name: 'Your questions', exact: true }).click();
   await page.getByRole('textbox', { name: 'Ask about this reading' }).fill(QUESTION);
   await page.getByRole('button', { name: 'Ask', exact: true }).click();
-  await expect(page.getByText(/^You asked, /)).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Ask about this reading' })).toHaveValue('');
   await shoot('your-questions');
   await page.emulateMedia({ media: 'print' });
   await shoot('keepsake');

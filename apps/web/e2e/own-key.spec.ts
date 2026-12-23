@@ -215,8 +215,8 @@ test('asks a kept reading a follow-up with its key, and prints the answer in the
   await page.getByRole('button', { name: 'Your questions', exact: true }).click();
   await page.getByRole('textbox', { name: 'Ask about this reading' }).fill('Should I begin now?');
   await page.getByRole('button', { name: 'Ask', exact: true }).click();
-  // #then the answer is kept in the thread, and prints in the keepsake after the reading
-  await expect(page.getByText(/^You asked, /)).toBeVisible();
+  // #then the answer is kept in the thread (the box clears), and prints in the keepsake after the reading
+  await expect(page.getByRole('textbox', { name: 'Ask about this reading' })).toHaveValue('');
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.keepsake')).toContainText('Should I begin now?');
 });

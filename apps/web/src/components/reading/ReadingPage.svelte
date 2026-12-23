@@ -816,10 +816,11 @@ async function ask(question: string): Promise<void> {
   const askedAt = now();
   let state = NOT_YET;
   let frame = 0;
-  followAnswer = { question, text: '', live: true, problem: null };
+  const at = askedAt.toISOString();
+  followAnswer = { question, at, text: '', live: true, problem: null };
   const show = (): void => {
     frame = 0;
-    if (followStop === stop) followAnswer = { question, text: state.text, live: true, problem: null };
+    if (followStop === stop) followAnswer = { question, at, text: state.text, live: true, problem: null };
   };
   const turns = conversation(prompt, { reading: reading.text, thread: reading.thread, question });
   const endpoint = endpointFor(asking.preset, asking.key);
@@ -838,7 +839,7 @@ async function ask(question: string): Promise<void> {
     return;
   }
   const problem = state.ended === 'stopped' ? null : (state.problem ?? { kind: 'unavailable' as const, said: null });
-  followAnswer = { question, text: '', live: false, problem };
+  followAnswer = { question, at, text: '', live: false, problem };
 }
 
 async function chooseOwn(choice: OwnKeyChoice): Promise<void> {

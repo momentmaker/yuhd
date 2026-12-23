@@ -100,7 +100,7 @@ describe('Your questions', () => {
 
   it('writes an answer as it arrives, ending at the writing point, with Stop, and Ask waiting', async () => {
     const { onstop } = await questions({
-      answer: { question: 'And now?', text: 'Begin, ', live: true, problem: null },
+      answer: { question: 'And now?', at: '2026-12-23T10:05:00.000Z', text: 'Begin, ', live: true, problem: null },
     });
     await expect.element(page.getByText('And now?')).toBeVisible();
     expect(document.querySelectorAll('.prose .point')).toHaveLength(1);
@@ -117,11 +117,23 @@ describe('Your questions', () => {
     expect(getComputedStyle(document.querySelector('.prose .point') as Element).animationName).toBe('none');
   });
 
+  it('shows the question being answered under its day, as it will be kept, so nothing moves when it is (the motion review)', async () => {
+    const answer = { question: 'And now?', at: '2026-12-23T10:05:00.000Z', text: 'Begin', live: true, problem: null };
+    await questions({ thread: [], answer });
+    await expect.element(page.getByText('You asked, December 23')).toBeVisible();
+  });
+
   it('says what went wrong under Ask, keeping the question in the box to ask again', async () => {
     const { view } = await questions();
     await box().fill('And now?');
     await view.rerender({
-      answer: { question: 'And now?', text: '', live: false, problem: { kind: 'limit', said: null } },
+      answer: {
+        question: 'And now?',
+        at: '2026-12-23T10:05:00.000Z',
+        text: '',
+        live: false,
+        problem: { kind: 'limit', said: null },
+      },
     });
     await expect.element(page.getByText(/^Anthropic says this key is out of credit/)).toBeVisible();
     await expect.element(box()).toHaveValue('And now?');
