@@ -97,11 +97,18 @@ async function copy(): Promise<void> {
   }
 }
 
+/** Saves the prompt with the charts; however the drawing ends, Download can be asked for again. */
 async function download(): Promise<void> {
   drawing = true;
   status = 'Drawing your charts for the download…';
-  const saved = await ondownload(request());
-  drawing = false;
+  let saved = false;
+  try {
+    saved = await ondownload(request());
+  } catch (error) {
+    console.error('yuhd: the download could not be made', error);
+  } finally {
+    drawing = false;
+  }
   status = saved
     ? 'Saved. Paste prompt.md into a chat, with the images if it takes them, then bring the reading back here.'
     : "This browser couldn't draw the charts for the download. Copy prompt still works.";

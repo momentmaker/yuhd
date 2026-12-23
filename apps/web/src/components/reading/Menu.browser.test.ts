@@ -140,6 +140,18 @@ describe('the menu', () => {
       .toMatchTextContent("This browser couldn't draw the charts for the download. Copy prompt still works.");
   });
 
+  it('gives Download back, and says so, when drawing the charts fails outright', async () => {
+    // #given a download whose drawing throws
+    await open({ ondownload: async () => Promise.reject(new Error('the canvas went away')) });
+    // #when it is asked for
+    await page.getByRole('button', { name: 'Download' }).click();
+    // #then the page says the charts couldn't be drawn, and Download can be asked for again
+    await expect
+      .element(page.getByRole('status'))
+      .toMatchTextContent("This browser couldn't draw the charts for the download. Copy prompt still works.");
+    await expect.element(page.getByRole('button', { name: 'Download' })).toBeEnabled();
+  });
+
   it('waits for the charts before it can download', async () => {
     await open({ ready: false });
     await expect.element(page.getByRole('button', { name: 'Download' })).toBeDisabled();

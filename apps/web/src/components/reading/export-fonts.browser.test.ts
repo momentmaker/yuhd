@@ -26,4 +26,13 @@ describe("an image's fonts", () => {
     expect([faces, fetcher.mock.calls.length]).toEqual([3, 3]);
     expect(css.match(/data:font\/woff2;base64,[A-Za-z0-9+/=]{1000,}/g)?.length).toBe(faces);
   });
+
+  it('gives up on a font that never arrives, so a download fails rather than waits forever', async () => {
+    // #given a font file whose fetch never answers
+    const never = () => new Promise<Response>(() => {});
+    // #then gathering the image's fonts fails after the wait it is given
+    await expect(embeddedFonts([{ family: 'Noto Serif SC Variable', text: '庚' }], never, 50)).rejects.toThrow(
+      'took too long',
+    );
+  });
 });
