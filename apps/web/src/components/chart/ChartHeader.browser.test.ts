@@ -1,3 +1,4 @@
+import '@fontsource-variable/ysabeau';
 import '../../styles/global.css';
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -131,6 +132,28 @@ describe('the navigation', () => {
         (item) => item.getBoundingClientRect().right,
       );
       expect([switcher.getBoundingClientRect().height < size * 2, Math.max(...ends) <= 390]).toEqual([true, true]);
+    } finally {
+      await page.viewport(width, height);
+    }
+  });
+
+  it('shows a ten-letter profile name whole on a 390px phone, the Reading link and all', async () => {
+    // #given a phone's width, the site's font, and the seeded profile's name
+    const [width, height] = [innerWidth, innerHeight];
+    await page.viewport(390, 844);
+    try {
+      const { container } = await render(ChartNav, { profile: profiles[0] ?? null, profiles, keeps: true, kept: true });
+      await document.fonts.ready;
+      // #then "Tokyo test" is not cut short, and nothing runs past the page
+      const name = container.querySelector('.name');
+      const ends = [...(container.querySelector('nav')?.children ?? [])].map(
+        (item) => item.getBoundingClientRect().right,
+      );
+      expect([
+        name?.textContent,
+        (name?.scrollWidth ?? 0) <= (name?.clientWidth ?? 0),
+        Math.max(...ends) <= 390,
+      ]).toEqual(['Tokyo test', true, true]);
     } finally {
       await page.viewport(width, height);
     }

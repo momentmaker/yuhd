@@ -21,7 +21,6 @@ let { profile, profiles, keeps, kept }: Props = $props();
       <circle cx={MARK_SUN.cx} cy={MARK_SUN.cy} r="6.5" fill="var(--ember)"></circle>
     </svg>yuhd
   </a>
-  <span class="space"></span>
   {#if profile && kept}
     <a class="quiet" data-sky-text href={`/reading#${profile.id}`}>Reading</a>
     <a class="quiet edit" data-sky-text href={`/#edit-${profile.id}`}>Edit birth details</a>
@@ -45,17 +44,15 @@ let { profile, profiles, keeps, kept }: Props = $props();
     text-shadow: var(--halo);
   }
 
+  /* The brand holds the left; everything else sits right, with no spacer to spend a gap on. */
   .brand {
+    margin-right: auto;
     font-size: 24px;
   }
 
   .brand svg {
     width: 24px;
     height: 28px;
-  }
-
-  .space {
-    flex: 1;
   }
 
   .quiet {
@@ -71,8 +68,9 @@ let { profile, profiles, keeps, kept }: Props = $props();
   }
 
   @media (max-width: 860px) {
+    /* Tight enough that a ten-letter profile name shows whole beside the Reading link at 390px. */
     .chart-top {
-      gap: 18px;
+      gap: 12px;
       font-size: 16px;
     }
 
