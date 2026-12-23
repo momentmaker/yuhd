@@ -198,4 +198,25 @@ describe('a kept reading, as a book', () => {
     await open('Kept on this device.');
     await expect.element(page.getByText('Kept on this device.')).toBeVisible();
   });
+
+  it("turns on past Then and now to one more page when the book has one, as the reading's questions are", async () => {
+    // #given the book with a page after its back matter
+    const after = createRawSnippet(() => ({ render: () => '<p>The questions page.</p>' }));
+    await render(ReadingBook, {
+      title: 'The one who starts',
+      sub: 'A line.',
+      pages: BOOK.pages,
+      last,
+      after: { title: 'Your questions', render: after },
+      facts: new Map(),
+      place: () => 'link' as const,
+      href: (id: string) => id,
+      still: true,
+      page: 3,
+    });
+    // #then it is the book's fourth and last page, after Then and now
+    await expect.element(page.getByRole('heading', { level: 2, name: 'Your questions' })).toBeVisible();
+    await expect.element(page.getByText('The questions page.')).toBeVisible();
+    await expect.element(page.getByText('4 of 4')).toBeVisible();
+  });
 });

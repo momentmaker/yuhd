@@ -19,6 +19,8 @@ type Props = {
   notice?: string | null;
   pages: readonly BookPage[];
   last: Snippet;
+  /** One more page after the back matter, as the reading's questions are (own-key comps decision 11). */
+  after?: { title: string; render: Snippet };
   /** The figure that opens a page, by its number ("Then and now" is the last). */
   figure?: Snippet<[number]>;
   page?: number;
@@ -34,6 +36,7 @@ let {
   notice = null,
   pages,
   last,
+  after,
   figure,
   page = $bindable(0),
   facts,
@@ -43,7 +46,7 @@ let {
   still,
 }: Props = $props();
 
-const titles = $derived(pageTitles(pages));
+const titles = $derived([...pageTitles(pages), ...(after ? [after.title] : [])]);
 let heading = $state<HTMLElement | null>(null);
 let leaf = $state<HTMLElement | null>(null);
 let sheet = $state<HTMLElement | null>(null);
@@ -108,7 +111,7 @@ function key(event: KeyboardEvent): void {
       {#if page < pages.length}
         <Prose blocks={pages[page]?.blocks ?? []} {facts} {place} {href} {unchecked} />
       {:else}
-        {@render last()}
+        {#if page === pages.length}{@render last()}{:else}{@render after?.render()}{/if}
       {/if}
     </div>
   {/key}
