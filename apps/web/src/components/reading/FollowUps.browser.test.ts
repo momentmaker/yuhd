@@ -98,15 +98,50 @@ describe('Your questions', () => {
       .toBeVisible();
   });
 
-  it('writes an answer as it arrives, ending at the writing point, with Stop, and Ask waiting', async () => {
+  it("writes an answer as it arrives, ending at the writing point, with Stop in Ask's place", async () => {
     const { onstop } = await questions({
       answer: { question: 'And now?', at: '2026-12-23T10:05:00.000Z', text: 'Begin, ', live: true, problem: null },
     });
     await expect.element(page.getByText('And now?')).toBeVisible();
     expect(document.querySelectorAll('.prose .point')).toHaveLength(1);
     await page.getByRole('button', { name: 'Stop' }).click();
-    expect(onstop).toHaveBeenCalledOnce();
-    await expect.element(ask()).toBeDisabled();
+    expect([onstop.mock.calls.length, ask().elements().length]).toEqual([1, 0]);
+  });
+
+  it('dims the question in the box while its answer is written, keeping it to ask again (the motion review)', async () => {
+    // #given a question typed, its answer now being written
+    const { view } = await questions({ thread: [] });
+    await box().fill('And now?');
+    const answer = { question: 'And now?', at: '2026-12-23T10:05:00.000Z', text: 'Begin', live: true, problem: null };
+    await view.rerender({ answer });
+    // #then the box keeps it, quiet, not to be edited while it is answered
+    const ink3 = document.createElement('i');
+    ink3.style.color = 'var(--ink-3)';
+    document.body.append(ink3);
+    const field = box().element() as HTMLTextAreaElement;
+    expect([field.value, field.readOnly, getComputedStyle(field).color]).toEqual([
+      'And now?',
+      true,
+      getComputedStyle(ink3).color,
+    ]);
+  });
+
+  it('keeps the box where it stands when an answer is kept (the motion review)', async () => {
+    // #given an answer being written
+    const answer = { question: 'And now?', at: '2026-12-23T10:05:00.000Z', text: 'Begin.', live: true, problem: null };
+    const { view } = await questions({ thread: [], answer });
+    const before = box().element().getBoundingClientRect().top;
+    // #when it is kept in the thread
+    await view.rerender({
+      thread: [
+        { role: 'visitor', text: 'And now?', at: '2026-12-23T10:05:00.000Z' },
+        { role: 'reader', text: 'Begin.', at: '2026-12-23T10:05:20.000Z' },
+      ],
+      answer: null,
+    });
+    await expect.element(ask()).toBeVisible();
+    // #then the box hasn't moved
+    expect(Math.abs(box().element().getBoundingClientRect().top - before)).toBeLessThanOrEqual(1);
   });
 
   it("holds an answer's writing point still under ?still (the motion review)", async () => {

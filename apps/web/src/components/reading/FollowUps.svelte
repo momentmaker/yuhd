@@ -94,9 +94,6 @@ function submit(event: SubmitEvent): void {
 {#if answer && (answer.live || answer.text !== '')}
   <p class="turn-asked"><span class="turn-day">You asked, {day(answer.at)}</span><span>{answer.question}</span></p>
   <Prose blocks={parseReading(shownText(answer.text), ids)} {facts} {place} {href} writing={answer.live} {still} />
-  {#if answer.live}
-    <button type="button" class="follow-stop" onclick={onstop}><i aria-hidden="true"></i>Stop</button>
-  {/if}
 {/if}
 
 <form class="ask-box" aria-labelledby="{uid}-ask" onsubmit={submit}>
@@ -108,16 +105,25 @@ function submit(event: SubmitEvent): void {
     aria-describedby={[emptyNow ? `${uid}-first` : '', asking && waiting ? `${uid}-waits` : '', `${uid}-with`]
       .filter(Boolean)
       .join(' ')}
+    readonly={writing}
+    class:asked={writing}
     bind:value={question}
     bind:this={box}
   ></textarea>
   {#if asking}
-    <button type="submit" class="go" disabled={!canAsk}>
-      Ask
-      <svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">
-        <path d="M1 7h16M12 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"></path>
-      </svg>
-    </button>
+    <!-- While an answer is written, Stop takes Ask's place, so nothing moves when the answer is kept. -->
+    <div class="ask-act">
+      {#if writing}
+        <button type="button" class="follow-stop" onclick={onstop}><i aria-hidden="true"></i>Stop</button>
+      {:else}
+        <button type="submit" class="go" disabled={!canAsk}>
+          Ask
+          <svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">
+            <path d="M1 7h16M12 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"></path>
+          </svg>
+        </button>
+      {/if}
+    </div>
     {#if answer?.problem && !answer.live}
       <p class="follow-problem" role="alert">{problemWords(answer.problem, asking.preset, asking.model.id)}</p>
     {/if}
@@ -216,6 +222,17 @@ function submit(event: SubmitEvent): void {
   textarea:focus {
     border-color: var(--arc);
     outline: none;
+  }
+
+  /* The question being answered stays in the box, quiet, to ask again should the answer fail. */
+  textarea.asked {
+    color: var(--ink-3);
+  }
+
+  .ask-act {
+    display: flex;
+    align-items: center;
+    min-height: 53px;
   }
 
   textarea::placeholder {
