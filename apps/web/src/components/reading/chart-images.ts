@@ -22,7 +22,7 @@ async function imageOf<Props extends Record<string, unknown>>(
 ): Promise<ZipFile> {
   const host = document.body.appendChild(document.createElement('div'));
   host.style.cssText = 'position: fixed; top: 0; left: -10000px; width: 640px';
-  host.setAttribute('aria-hidden', 'true');
+  host.inert = true;
   const app = mount(component, { target: host, props });
   try {
     flushSync();

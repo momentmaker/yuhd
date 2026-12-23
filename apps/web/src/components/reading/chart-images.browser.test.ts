@@ -76,6 +76,21 @@ describe("the download's chart images", () => {
     ]);
   });
 
+  it("keeps the charts it draws off the screen out of the keyboard's reach while it draws them", async () => {
+    // #given a watch on what is added to the page
+    const hosts: Element[] = [];
+    const watch = new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes) if (node instanceof HTMLElement) hosts.push(node);
+    });
+    watch.observe(document.body, { childList: true });
+    // #when the three images are drawn
+    await chartImages(EXACT, 'south');
+    watch.disconnect();
+    // #then each chart was drawn in a place no focus or reader can enter
+    expect([hosts.length, hosts.every((host) => host instanceof HTMLElement && host.inert)]).toEqual([3, true]);
+  });
+
   it('draws the Jyotish chart in the style the visitor chose', async () => {
     const [south, north] = await Promise.all([chartImages(EXACT, 'south'), chartImages(EXACT, 'north')]);
     const bytes = (images: typeof south) => images.find((i) => i.name === 'jyotish.png')?.bytes ?? new Uint8Array();
