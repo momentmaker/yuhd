@@ -95,6 +95,22 @@ describe('bandOf', () => {
     expect(band.labels.every((l) => l.x === band.dots.find((d) => d.lit && d.body === l.body)?.x)).toBe(true);
   });
 
+  it('names close bodies whose names are short enough to fit beside each other, taking turns above and below', () => {
+    // #given the Moon, Earth and Jupiter lit 8 and 7 degrees apart (32 and 28 pixels), as page 1 lights them on a phone
+    const close: EclipticPositions = {
+      moon: { lon: 100, lat: 0 },
+      earth: { lon: 108, lat: 0 },
+      jupiter: { lon: 115, lat: 0 },
+    };
+    const band = bandOf(close, ['moon', 'earth', 'jupiter'], VIEW);
+    // #then every one is named: Jupiter fits above beside the Moon's short name
+    expect(band.labels.map((l) => [l.name, l.side])).toEqual([
+      ['Moon', 'above'],
+      ['Earth', 'below'],
+      ['Jupiter', 'above'],
+    ]);
+  });
+
   it('leaves off the name of a body crowded on both sides, rather than write one name over another', () => {
     // #given Venus, Saturn and the north node lit within a few degrees of each other
     const close: EclipticPositions = {
