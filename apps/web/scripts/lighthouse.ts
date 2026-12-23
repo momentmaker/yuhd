@@ -56,19 +56,48 @@ export const CI_CHART_BUDGETS: Record<string, Assertion> = {
   'cumulative-layout-shift': ['error', { maxNumericValue: 0.1, aggregationMethod: 'median' }],
 };
 
-/** A run's config: as written on the reference machine, and on a runner with these budgets for each scored page. */
-export function ciConfigFor<T extends LhciConfig>(config: T, onCi: boolean, budgets: Record<string, Assertion>): T {
+/**
+ * What CI holds /reading to in place of its performance score, as /chart (spec 8.3: "set at Part 1's finish from its
+ * first measured runs"). Its medians on the reference machine, seeded with a kept reading, were a 91 ms first paint,
+ * a 284 ms largest paint, a 231 ms speed index and a 0.001 layout shift (score 1.00); /chart ran 1.5 to 1.8 times
+ * slower on the runners than here, so these leave it /chart's room above that. The first runs on CI check them.
+ */
+export const CI_READING_BUDGETS: Record<string, Assertion> = {
+  'categories:performance': ['warn', { minScore: 0.9, aggregationMethod: 'median' }],
+  'total-blocking-time': ['warn', { maxNumericValue: 200, aggregationMethod: 'median' }],
+  'first-contentful-paint': ['error', { maxNumericValue: 400, aggregationMethod: 'median' }],
+  'largest-contentful-paint': ['error', { maxNumericValue: 900, aggregationMethod: 'median' }],
+  'speed-index': ['error', { maxNumericValue: 700, aggregationMethod: 'median' }],
+  'cumulative-layout-shift': ['error', { maxNumericValue: 0.1, aggregationMethod: 'median' }],
+};
+
+/** Each scored page's CI budgets, by the URL pattern its assertions match in its run's config. */
+export type CiBudgets = Readonly<Record<string, Record<string, Assertion>>>;
+export const CI_HOME: CiBudgets = { 'http://localhost:4419/$': CI_HOME_BUDGETS };
+export const CI_SEEDED: CiBudgets = { '.*/chart.*': CI_CHART_BUDGETS, '.*/reading.*': CI_READING_BUDGETS };
+
+/**
+ * A run's config: as written on the reference machine, and on a runner with each scored page's own budgets in place
+ * of its score. A page scored with no budgets fails at once, rather than going unmeasured on CI.
+ */
+export function ciConfigFor<T extends LhciConfig>(config: T, onCi: boolean, budgets: CiBudgets): T {
   if (!onCi) return config;
   const assertMatrix = config.ci.assert.assertMatrix.map((entry) => {
     if (!entry.assertions['categories:performance']) return entry;
+    const own = budgets[entry.matchingUrlPattern];
+    if (!own) {
+      throw new Error(
+        `${entry.matchingUrlPattern} is scored for performance but has no CI budgets: add them to scripts/lighthouse.ts`,
+      );
+    }
     const { 'categories:performance': _score, ...others } = entry.assertions;
-    return { ...entry, assertions: { ...others, ...budgets } };
+    return { ...entry, assertions: { ...others, ...own } };
   });
   return { ...config, ci: { ...config.ci, assert: { ...config.ci.assert, assertMatrix } } };
 }
 
 /** Writes a run's config, as CI is to hold it, where lhci can read it. */
-function writeConfig(file: string, onCi: boolean, budgets: Record<string, Assertion>): string {
+function writeConfig(file: string, onCi: boolean, budgets: CiBudgets): string {
   const path = join(mkdtempSync(join(tmpdir(), 'yuhd-lighthouse-')), 'lighthouserc.json');
   writeFileSync(path, JSON.stringify(ciConfigFor(JSON.parse(readFileSync(file, 'utf8')), onCi, budgets)));
   return path;
@@ -98,10 +127,10 @@ if (import.meta.main) {
   const onCi = Boolean(process.env['CI']);
   if (onCi) {
     console.log(
-      'On CI, without a GPU: holding / and /chart to paint and layout budgets, and warning on their scores and blocking time.',
+      'On CI, without a GPU: holding /, /chart and /reading to paint and layout budgets, and warning on their scores and blocking time.',
     );
   }
   const throttle = `--collect.settings.throttling.cpuSlowdownMultiplier=${slowdown}`;
-  lhci(['autorun', `--config=${writeConfig('./lighthouserc.json', onCi, CI_HOME_BUDGETS)}`, throttle]);
-  lhci(['autorun', `--config=${writeConfig('./lighthouserc.seeded.json', onCi, CI_CHART_BUDGETS)}`, throttle]);
+  lhci(['autorun', `--config=${writeConfig('./lighthouserc.json', onCi, CI_HOME)}`, throttle]);
+  lhci(['autorun', `--config=${writeConfig('./lighthouserc.seeded.json', onCi, CI_SEEDED)}`, throttle]);
 }

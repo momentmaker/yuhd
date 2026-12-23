@@ -1,10 +1,24 @@
 import 'fake-indexeddb/auto';
+import { readFileSync } from 'node:fs';
+import type { ChartEnvelope, TimingReport } from '@yuhd/engine';
 import { ENGINE_VERSION } from '@yuhd/engine/version';
 import { IDBFactory } from 'fake-indexeddb';
 import { openDB } from 'idb';
 import { beforeEach, describe, expect, it } from 'vitest';
+import exactJson from '../src/lib/chart/fixtures/exact.json';
+import { readingIds } from '../src/lib/reading/citations.ts';
+import timingJson from '../src/lib/reading/fixtures/exact-timing-1y.json';
+import { PROMPT_VERSION } from '../src/lib/reading/prompt.ts';
 import { openProfileStore } from '../src/lib/storage/profiles.ts';
-import { putSeed, SEED_ID, seedRecord, UNCHARTED_SEED_ID } from './seed-device.ts';
+import {
+  putReading,
+  putSeed,
+  SEED_ID,
+  SEED_READING_ID,
+  seedReading,
+  seedRecord,
+  UNCHARTED_SEED_ID,
+} from './seed-device.ts';
 
 type DatabaseShape = { name: string; version: number; stores: string[] };
 
@@ -53,5 +67,43 @@ describe('putSeed', () => {
     globalThis.indexedDB = new IDBFactory();
     await openProfileStore();
     expect(seeded).toEqual(await databasesOnDevice());
+  });
+});
+
+describe('seedReading', () => {
+  const reading = seedReading() as unknown as {
+    profileId: string;
+    state: string;
+    prompt: string;
+    promptVersion: number;
+    ids: string[];
+    text: string;
+  };
+
+  it('keeps a reading of the seed profile answering the exact prompt snapshot, as this prompt version writes it', () => {
+    const snapshot = readFileSync(new URL('../src/lib/reading/__prompts__/exact.md', import.meta.url), 'utf8');
+    expect([reading.profileId, reading.state, reading.prompt === snapshot, reading.promptVersion]).toEqual([
+      SEED_ID,
+      'kept',
+      true,
+      PROMPT_VERSION,
+    ]);
+  });
+
+  it('cites only placements the chart lists, so every tag in it is found, as in a real kept reading', () => {
+    // #given every ID the engine lists for the seed's chart and the snapshot's year
+    const valid = new Set(readingIds(exactJson as unknown as ChartEnvelope, timingJson as unknown as TimingReport));
+    // #then every tag the reading cites is one, and its IDs are those tags
+    const cited = [...new Set([...reading.text.matchAll(/⟦([^⟧]*)⟧/g)].map((m) => m[1]))];
+    expect([cited.length > 40, cited.filter((id) => !valid.has(id ?? '')), reading.ids]).toEqual([true, [], cited]);
+  });
+});
+
+describe('putReading', () => {
+  it("keeps the reading where the site's profile store reads a profile's readings", async () => {
+    await putSeed(seedRecord());
+    await putReading(seedReading());
+    const store = await openProfileStore();
+    expect((await store.readings(SEED_ID)).map((r) => r.id)).toEqual([SEED_READING_ID]);
   });
 });

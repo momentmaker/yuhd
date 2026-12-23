@@ -1,5 +1,5 @@
 import { type BrowserContext, test as base, type Page } from '@playwright/test';
-import { putSeed, type SeedRecord, seedRecord } from '../lighthouse/seed-device';
+import { putReading, putSeed, type SeedRecord, seedRecord } from '../lighthouse/seed-device';
 
 export { SEED_ID, UNCHARTED_SEED_ID } from '../lighthouse/seed-device';
 
@@ -77,24 +77,8 @@ export async function seedRoughProfile(page: Page): Promise<void> {
 }
 
 /** Keeps a reading on the device beside the seeded profiles, as /reading keeps one (IndexedDB version 2). */
-export async function seedReading(page: Page, reading: Record<string, unknown>): Promise<void> {
-  await page.evaluate(
-    (record) =>
-      new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open('yuhd', 2);
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const transaction = open.result.transaction('readings', 'readwrite');
-          transaction.objectStore('readings').put(record);
-          transaction.oncomplete = () => {
-            open.result.close();
-            resolve();
-          };
-          transaction.onerror = () => reject(transaction.error);
-        };
-      }),
-    reading,
-  );
+export async function seedReading(page: Page, reading: SeedRecord): Promise<void> {
+  await page.evaluate(putReading, reading);
 }
 
 /** Where a test's policies send their violation reports; the watch catches them before they leave the browser. */

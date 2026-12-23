@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   CI_CHART_BUDGETS,
+  CI_HOME,
   CI_HOME_BUDGETS,
+  CI_READING_BUDGETS,
+  CI_SEEDED,
   ciConfigFor,
   cpuSlowdownFor,
   type LhciConfig,
@@ -42,7 +45,7 @@ describe('the home run on CI', () => {
   it('keeps the spec’s performance floor of 0.9 for the home page on the reference machine', () => {
     // #when the script runs away from CI
     // #then the home page is held to its score, as the 3a spec asks of the reference phone
-    expect(homeAssertions(ciConfigFor(config, false, CI_HOME_BUDGETS))).toEqual({
+    expect(homeAssertions(ciConfigFor(config, false, CI_HOME))).toEqual({
       'categories:performance': ['error', { minScore: 0.9 }],
     });
   });
@@ -50,7 +53,7 @@ describe('the home run on CI', () => {
   it('holds the home page to the paint and layout budgets on a runner, and only warns on its score and blocking time', () => {
     // #given a runner without a GPU, whose blocking time swings with its hardware while paint timings hold
     // #then the steady metrics fail the build and the swinging ones are reported
-    expect(homeAssertions(ciConfigFor(config, true, CI_HOME_BUDGETS))).toEqual(CI_HOME_BUDGETS);
+    expect(homeAssertions(ciConfigFor(config, true, CI_HOME))).toEqual(CI_HOME_BUDGETS);
   });
 
   it('budgets first paint, largest paint, speed index and layout shift as errors', () => {
@@ -66,7 +69,7 @@ describe('the home run on CI', () => {
   });
 
   it('leaves the accessibility floor where it is on a runner', () => {
-    expect(accessibility(ciConfigFor(config, true, CI_HOME_BUDGETS))).toEqual(accessibility(config));
+    expect(accessibility(ciConfigFor(config, true, CI_HOME))).toEqual(accessibility(config));
   });
 });
 
@@ -81,13 +84,13 @@ describe('the seeded run on CI', () => {
   it('keeps the spec’s performance floor of 0.9 for /chart on the reference machine', () => {
     // #when the script runs away from CI
     // #then /chart is held to its score, as the 3a spec asks of the reference phone
-    expect(chart(ciConfigFor(config, false, CI_CHART_BUDGETS))).toEqual(chart(config));
+    expect(chart(ciConfigFor(config, false, CI_SEEDED))).toEqual(chart(config));
   });
 
   it('holds /chart to the paint and layout budgets on a runner, and only warns on its score and blocking time', () => {
     // #given a runner without a GPU, where /chart's blocking time swings while its paint timings hold
     // #then the steady metrics fail the build and the swinging ones are reported
-    expect(chart(ciConfigFor(config, true, CI_CHART_BUDGETS))).toEqual(CI_CHART_BUDGETS);
+    expect(chart(ciConfigFor(config, true, CI_SEEDED))).toEqual(CI_CHART_BUDGETS);
   });
 
   it('budgets /chart’s first paint, largest paint, speed index and layout shift as errors, by the median run', () => {
@@ -102,8 +105,37 @@ describe('the seeded run on CI', () => {
     ]);
   });
 
+  const reading = (c: LhciConfig) => assertionsFor(c, '.*/reading.*');
+
+  it('keeps the spec’s performance floor of 0.9 for /reading on the reference machine', () => {
+    expect(reading(ciConfigFor(config, false, CI_SEEDED))).toEqual(reading(config));
+  });
+
+  it('holds /reading to its own paint and layout budgets on a runner, and only warns on its score and blocking time', () => {
+    expect(reading(ciConfigFor(config, true, CI_SEEDED))).toEqual(CI_READING_BUDGETS);
+  });
+
+  it('budgets /reading’s first paint, largest paint, speed index and layout shift as errors, by the median run', () => {
+    // #given its medians on the reference machine (91 ms, 284 ms, 231 ms, 0.001) and /chart's room on the runners
+    const errors = Object.entries(CI_READING_BUDGETS)
+      .filter(([, [level]]) => level === 'error')
+      .map(([audit, [, options]]) => [audit, options['maxNumericValue'], options['aggregationMethod']]);
+    expect(errors).toEqual([
+      ['first-contentful-paint', 400, 'median'],
+      ['largest-contentful-paint', 900, 'median'],
+      ['speed-index', 700, 'median'],
+      ['cumulative-layout-shift', 0.1, 'median'],
+    ]);
+  });
+
+  it('fails at once on a runner when a page is scored with no budgets of its own', () => {
+    expect(() => ciConfigFor(config, true, { '.*/chart.*': CI_CHART_BUDGETS })).toThrow(
+      '.*/reading.* is scored for performance but has no CI budgets',
+    );
+  });
+
   it('leaves /profiles and every accessibility floor where they are on a runner', () => {
-    const onCi = ciConfigFor(config, true, CI_CHART_BUDGETS);
+    const onCi = ciConfigFor(config, true, CI_SEEDED);
     expect([assertionsFor(onCi, '.*/profiles$'), assertionsFor(onCi, '.*')]).toEqual([
       assertionsFor(config, '.*/profiles$'),
       assertionsFor(config, '.*'),

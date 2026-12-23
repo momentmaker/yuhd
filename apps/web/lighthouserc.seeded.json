@@ -12,7 +12,10 @@
         "http://localhost:4419/chart#00000000-0000-4000-8000-000000000001",
         "http://localhost:4419/chart#00000000-0000-4000-8000-000000000002",
         "http://localhost:4419/chart#00000000-0000-4000-8000-000000000002",
-        "http://localhost:4419/chart#00000000-0000-4000-8000-000000000002"
+        "http://localhost:4419/chart#00000000-0000-4000-8000-000000000002",
+        "http://localhost:4419/reading#00000000-0000-4000-8000-000000000001",
+        "http://localhost:4419/reading#00000000-0000-4000-8000-000000000001",
+        "http://localhost:4419/reading#00000000-0000-4000-8000-000000000001"
       ],
       "numberOfRuns": 1,
       "puppeteerScript": "./lighthouse/seed.cjs",
@@ -28,6 +31,13 @@
       "assertMatrix": [
         {
           "matchingUrlPattern": ".*/chart.*",
+          "assertions": {
+            "categories:performance": ["error", { "minScore": 0.9, "aggregationMethod": "median" }],
+            "cumulative-layout-shift": ["error", { "maxNumericValue": 0.1, "aggregationMethod": "median" }]
+          }
+        },
+        {
+          "matchingUrlPattern": ".*/reading.*",
           "assertions": {
             "categories:performance": ["error", { "minScore": 0.9, "aggregationMethod": "median" }],
             "cumulative-layout-shift": ["error", { "maxNumericValue": 0.1, "aggregationMethod": "median" }]
