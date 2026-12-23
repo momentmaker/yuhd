@@ -71,16 +71,19 @@ describe('a chart figure as an image', () => {
     ]);
   });
 
-  it("draws its Han characters in the font it carries, not the browser's fallback", async () => {
-    // #given the frozen figure, and the same without the fonts it carries
+  it("draws its Han characters in the font it carries: not the browser's fallback, and not hidden for it", async () => {
+    // #given the frozen figure, the same without the fonts it carries, and the same without its words
     const markup = await frozenSvg(figure(), '#03050b');
     const bare = markup.replace(/<style>.*?<\/style>/s, '');
-    // #when both are drawn
+    const wordless = markup.replace(/<text[^>]*>.*?<\/text>/s, '');
+    // #when each is drawn
     const size = { width: 200, height: 100, scale: 1 };
     const carried = await pixels(await svgPng(markup, size));
     const fallback = await pixels(await svgPng(bare, size));
-    // #then they differ
-    expect(carried.some((value, i) => value !== fallback[i])).toBe(true);
+    const blank = await pixels(await svgPng(wordless, size));
+    // #then the carried font is drawn: WebKit hides words until their font lands, so a hasty drawing has none
+    const differs = (a: Uint8ClampedArray, b: Uint8ClampedArray): boolean => a.some((value, i) => value !== b[i]);
+    expect([differs(carried, fallback), differs(carried, blank)]).toEqual([true, true]);
   });
 
   it('draws as a PNG twice the size of the figure, in WebKit as in Chromium', async () => {
