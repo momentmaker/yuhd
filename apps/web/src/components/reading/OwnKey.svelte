@@ -308,7 +308,7 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
             </div>
             <p class="note">{CONNECT_NOTE}</p>
           {/if}
-          <div class="field">
+          <div class="field" class:second-way={preset.id === 'openrouter' && onconnect}>
             <label class="label" for="{uid}-key"
               >{preset.id === 'openrouter' ? 'Or paste an OpenRouter key' : `Your ${preset.name} key`}</label
             >
@@ -352,10 +352,10 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
             <button type="button" class="model" aria-expanded={picking} bind:this={modelButton} onclick={() => (picking = !picking)}
               ><span class="visually-hidden">Model: </span>{model.name}<svg
                 class="caret"
-                width="10"
-                height="6"
-                viewBox="0 0 10 6"
-                aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.3"></path></svg
+                width="12"
+                height="7"
+                viewBox="0 0 12 7"
+                aria-hidden="true"><path d="M1 1h10L6 6.5Z" fill="currentColor"></path></svg
               ></button
             >
           {:else}
@@ -418,6 +418,11 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
     letter-spacing: 0.16em;
     text-transform: lowercase;
     color: var(--ink-2);
+  }
+
+  /* OpenRouter's pasted key is a second way in, set apart from Connect's line (the finish review). */
+  .field.second-way {
+    margin-top: 48px;
   }
 
   .label.small {
@@ -629,12 +634,12 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
     display: inline-flex;
     gap: 10px;
     align-items: center;
-    border-bottom-color: var(--ink-3);
+    border-bottom: 1px solid var(--ink-3);
   }
 
   .caret {
     flex: none;
-    color: var(--ink-3);
+    color: var(--ink-2);
     transition: transform 0.2s var(--ease-out);
   }
 

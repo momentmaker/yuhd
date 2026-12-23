@@ -162,10 +162,37 @@ describe('your own key, in the menu', () => {
     await trigger.click();
     // #then the trigger has a caret that turned, over a rule in Ink 3
     await expect.poll(() => (caret() ? getComputedStyle(caret() as Element).transform : null)).not.toBe(closed);
-    expect([closed, getComputedStyle(trigger.element()).borderBottomColor]).toEqual([
+    const rule = getComputedStyle(trigger.element());
+    expect([closed, rule.borderBottomStyle, rule.borderBottomWidth, rule.borderBottomColor]).toEqual([
       'none',
+      'solid',
+      '1px',
       getComputedStyle(ink3).color,
     ]);
+  });
+
+  it("draws the caret large enough to read beside the model's name, in Ink 2 (the finish review)", async () => {
+    await section();
+    await choose('Anthropic');
+    await keyField().fill('sk-ant-api03-test');
+    const trigger = page.getByRole('button', { name: /^Model: / });
+    await expect.element(trigger).toBeVisible();
+    const ink2 = document.createElement('i');
+    ink2.style.color = 'var(--ink-2)';
+    document.body.append(ink2);
+    const caret = trigger.element().querySelector('svg.caret') as SVGElement;
+    expect([caret.getBoundingClientRect().width >= 12, getComputedStyle(caret).color]).toEqual([
+      true,
+      getComputedStyle(ink2).color,
+    ]);
+  });
+
+  it("sets OpenRouter's paste path apart from Connect's line, a second way in (the finish review)", async () => {
+    await section();
+    await choose('OpenRouter');
+    const note = page.getByText(/^Sign in there and come back with a key/).element();
+    const label = page.getByText('Or paste an OpenRouter key').element();
+    expect(label.getBoundingClientRect().top - note.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(40);
   });
 
   it('lets the visitor choose another model, keeping the choice', async () => {
