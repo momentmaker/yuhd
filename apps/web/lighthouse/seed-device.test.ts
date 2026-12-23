@@ -90,6 +90,18 @@ describe('seedReading', () => {
     ]);
   });
 
+  it("is kept on its prompt's date wherever it is read, from UTC-11 to UTC+12, so no list dates it after its keeping", () => {
+    const { createdAt, keptAt, promptDate } = seedReading() as unknown as {
+      createdAt: string;
+      keptAt: string;
+      promptDate: string;
+    };
+    const dayIn = (instant: string, offsetHours: number) =>
+      new Date(Date.parse(instant) + offsetHours * 3_600_000).toISOString().slice(0, 10);
+    const offsets = Array.from({ length: 24 }, (_, i) => i - 11);
+    expect([...new Set(offsets.flatMap((h) => [dayIn(createdAt, h), dayIn(keptAt, h)]))]).toEqual([promptDate]);
+  });
+
   it('cites only placements the chart lists, so every tag in it is found, as in a real kept reading', () => {
     // #given every ID the engine lists for the seed's chart and the snapshot's year
     const valid = new Set(readingIds(exactJson as unknown as ChartEnvelope, timingJson as unknown as TimingReport));

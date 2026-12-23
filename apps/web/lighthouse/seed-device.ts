@@ -41,9 +41,9 @@ export function seedReading(): SeedRecord {
   return {
     id: SEED_READING_ID,
     profileId: SEED_ID,
-    createdAt: '2026-12-18T00:00:00.000Z',
+    createdAt: '2026-12-18T11:00:00.000Z',
     state: 'kept',
-    keptAt: '2026-12-18T00:12:00.000Z',
+    keptAt: '2026-12-18T11:12:00.000Z',
     request: {
       ticks: ['gifts', 'chapter', 'year'],
       voice: 'gentle',
