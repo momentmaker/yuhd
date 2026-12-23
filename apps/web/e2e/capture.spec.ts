@@ -55,6 +55,10 @@ test('finish-review captures of the reading page: menu, a kept reading with a no
     )
     .toBe(true);
   await shoot('reading-note');
+  // The thread's whole run, from the open mark up to its body on the band.
+  await page.locator('.pt[aria-expanded="true"]').first().scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, 120));
+  await page.screenshot({ path: file('reading-note-mark-viewport.png') });
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.keepsake svg').first()).toBeVisible();
   await shoot('keepsake');
@@ -75,4 +79,11 @@ test('finish-review captures of the reading page: menu, a kept reading with a no
   await shoot('paste-back');
   await page.getByText(/^3 citations/).scrollIntoViewIfNeeded();
   await page.screenshot({ path: file('paste-back-result-viewport.png') });
+  // The chart page's navigation with its Reading link, at the narrowest phone width the site designs for.
+  if (name === 'mobile') {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/chart?still#${SEED_ID}`);
+    await expect(page.getByRole('link', { name: 'Reading', exact: true })).toBeVisible();
+    await page.screenshot({ path: file('chart-nav-390.png'), clip: { x: 0, y: 0, width: 390, height: 160 } });
+  }
 });
