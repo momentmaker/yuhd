@@ -631,6 +631,23 @@ describe('the reading page', () => {
     await expect.element(page.getByRole('button', { name: /^BaZi: This year: 戊戌/ })).toBeVisible();
   });
 
+  it("lights a checked paste's bodies on the band, so its tags fly to bodies on the screen", async () => {
+    // #given the menu, with no question chosen, and its band placed
+    const profile = profileOf(EXACT);
+    await openPage(profile);
+    await expect.element(copyButton()).toBeEnabled();
+    await expect.poll(() => document.querySelectorAll('.band circle.dot').length).toBeGreaterThan(0);
+    // #when a reading citing the Moon is pasted and checked
+    await page
+      .getByRole('textbox', { name: 'The reading, pasted' })
+      .fill('You feel things deeply ⟦jy:moon:sign:taurus⟧.');
+    await page.getByRole('button', { name: 'Check it' }).click();
+    // #then the band lights the Moon
+    await expect
+      .poll(() => [...document.querySelectorAll('.band circle.dot.lit')].map((dot) => dot.getAttribute('data-body')))
+      .toEqual(['moon']);
+  });
+
   it('lists a reading another tab keeps', async () => {
     const profile = profileOf(EXACT);
     const { store } = await openPage(profile);

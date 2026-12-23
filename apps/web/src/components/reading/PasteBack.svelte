@@ -1,12 +1,12 @@
 <script lang="ts">
 import { tick, untrack } from 'svelte';
 import { bodyOfId, type SkyBody } from '../../lib/chart/links';
-import type { Point } from '../../lib/reading/band';
+import { citedBodies, type Point } from '../../lib/reading/band';
 import { bookOf } from '../../lib/reading/book';
 import type { Place } from '../../lib/reading/notes';
 import type { ReadingRecord } from '../../lib/reading/record';
 import { type CheckedPaste, citationSummary, readingLine } from '../../lib/reading/session';
-import { FLIGHT_MS, type Mote, moteAt, motesFrom } from '../../lib/reading/stardust';
+import { FLIGHT_MS, homesInView, type Mote, moteAt, motesFrom } from '../../lib/reading/stardust';
 import Prose from './Prose.svelte';
 import Stardust from './Stardust.svelte';
 
@@ -23,7 +23,7 @@ type Props = {
   href: (id: string) => string;
   onkeep: (text: string, answering: ReadingRecord | null) => Promise<void>;
   /** Whether a checked reading now waits to be kept. */
-  onchecked?: (waiting: boolean) => void;
+  onchecked?: (waiting: boolean, bodies: readonly SkyBody[]) => void;
   /** Where each body sits on the sky band, for a checked reading's tags to fly home to; none until the sky is placed. */
   homes?: ReadonlyMap<SkyBody, Point> | null;
   still?: boolean;
@@ -56,19 +56,27 @@ $effect(() => {
 
 function checkIt(): void {
   checked = check(text, answering);
-  onchecked(checked.ok);
-  if (checked.ok && homes && !still) void flyHome(homes);
+  onchecked(checked.ok, checked.ok ? citedBodies(checked.blocks) : []);
+  if (checked.ok && homes && !still) void flyHome();
 }
 
-/** Each checked tag flies home as dust: a found one to its bodies on the band, the rest drifting near its mark. */
-async function flyHome(to: ReadonlyMap<SkyBody, Point>): Promise<void> {
+/**
+ * Each checked tag flies home as dust: a found one to its bodies on the band, the rest near its mark. The page lights
+ * the checked reading's bodies first, so the band is gliding to them as the dust flies to where they will be.
+ */
+async function flyHome(): Promise<void> {
   await tick();
+  const to = homes;
+  if (!to) return;
   const marks = [...(checkedBox?.querySelectorAll('.pt') ?? [])];
   flight = marks.flatMap((mark, i) => {
     const box = mark.getBoundingClientRect();
     const found = mark.getAttribute('data-status') === 'found';
     const bodies = found ? (mark.getAttribute('data-ids')?.split(' ') ?? []).map(bodyOfId) : [];
-    const ends = [...new Set(bodies)].flatMap((body) => (body ? (to.get(body) ?? []) : []));
+    const ends = homesInView(
+      [...new Set(bodies)].flatMap((body) => (body ? (to.get(body) ?? []) : [])),
+      innerWidth,
+    );
     return motesFrom({ x: box.left + box.width / 2, y: box.top + box.height / 2 }, ends, found, i + 1);
   });
 }
@@ -76,7 +84,7 @@ async function flyHome(to: ReadonlyMap<SkyBody, Point>): Promise<void> {
 function changed(): void {
   if (!checked) return;
   checked = null;
-  onchecked(false);
+  onchecked(false, []);
 }
 
 async function keep(): Promise<void> {
@@ -85,7 +93,7 @@ async function keep(): Promise<void> {
     await onkeep(text, answering);
     text = '';
     checked = null;
-    onchecked(false);
+    onchecked(false, []);
   } finally {
     keeping = false;
   }

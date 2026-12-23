@@ -6,6 +6,7 @@ import type { EclipticPositions } from '../../lib/chart/birth-sky';
 import { chartLights, chartTarget, litHref } from '../../lib/chart/chart-link';
 import { openChart, skyAt, skyPositions, timingNow } from '../../lib/chart/chart-session';
 import { birthDate } from '../../lib/chart/header-text';
+import type { SkyBody } from '../../lib/chart/links';
 import { PHONE_MAX_WIDTH } from '../../lib/chart/sky-view';
 import { engineFailureMessage } from '../../lib/engine/engine-messages';
 import { type EngineHandle, engineHandle } from '../../lib/engine/engine-store';
@@ -148,6 +149,8 @@ let openId = $state<string | null>(null);
 let page = $state(0);
 let visited = $state.raw<ReadonlySet<number>>(new Set([0]));
 let pasted = $state(false);
+/** The bodies a checked paste cites, which the band lights while it waits to be kept. */
+let pastedBodies = $state.raw<readonly SkyBody[]>([]);
 let notice = $state<string | null>(null);
 let unchecked = $state.raw<ReadonlySet<string>>(new Set());
 /** Prompts rebuilt for readings whose own can't name their facts: one from a file, or pasted with none, by ID. */
@@ -202,13 +205,18 @@ const openFacts = $derived(
 );
 /** Today's chart as the prompt words it, for what the menu's questions will read. */
 const chartFacts = $derived(promptFacts(chartPrompt));
-/** The page's bodies; "Then and now" lights those whose moments the reading cites; the menu, what its choices read. */
+/**
+ * The page's bodies; "Then and now" lights those whose moments the reading cites; the menu, what its choices read, or
+ * once a paste is checked, the bodies it cites, so its tags fly to them.
+ */
 const lit = $derived(
   openBook
     ? page < openBook.pages.length
       ? citedBodies(openBook.pages[page]?.blocks ?? [])
       : movingBodies(openBook.pages)
-    : whatItReads(menuTicks, chartFacts).bodies,
+    : pasted && pastedBodies.length > 0
+      ? [...pastedBodies]
+      : whatItReads(menuTicks, chartFacts).bodies,
 );
 const band = $derived(positions && view > 0 ? bandOf(positions, lit, view) : null);
 /** The constellation beside the page, grown to the page being read (the comps' decision 5). */
@@ -786,7 +794,10 @@ onMount(() => {
             {place}
             {href}
             onkeep={keep}
-            onchecked={(waits) => (pasted = waits)}
+            onchecked={(waits, bodies) => {
+              pasted = waits;
+              pastedBodies = bodies;
+            }}
             homes={band?.homes ?? null}
             {still}
           />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DISSOLVE_MS, FLIGHT_MS, grainAt, grainsFrom, moteAt, motesFrom } from './stardust.ts';
+import { DISSOLVE_MS, FLIGHT_MS, grainAt, grainsFrom, homesInView, moteAt, motesFrom } from './stardust.ts';
 
 describe("a turned page's dust", () => {
   const lines = [
@@ -47,6 +47,27 @@ describe("a checked tag's flight home", () => {
 
   it('flies for a second, short enough to read as the answer to Check it', () => {
     expect(FLIGHT_MS).toBe(1000);
+  });
+
+  it('lets a found tag with no body on the band glow at its own mark, unlike a miss, which sinks', () => {
+    // #given a found tag whose fact has no body (a type, a day master), and a tag not in the chart, at the same mark
+    const glow = motesFrom({ x: 300, y: 600 }, [], true, 1);
+    const miss = motesFrom({ x: 300, y: 600 }, [], false, 1);
+    const path = (motes: typeof glow) => motes.flatMap((m) => [0.25, 0.5, 0.75, 1].map((u) => moteAt(m, u)));
+    // #then the found one rises a little around its mark and fades there, and the miss ends below it
+    const near = path(glow).every((p) => Math.abs(p.x - 300) <= 20 && p.y <= 600 && p.y >= 570);
+    const faded = glow.every((m) => moteAt(m, 1).alpha === 0);
+    const sank = miss.every((m) => moteAt(m, 1).y > 620);
+    expect([near, faded, sank]).toEqual([true, true, true]);
+  });
+
+  it('flies only to the homes on the screen, never off its edge', () => {
+    const homes = [
+      { x: -20, y: 30 },
+      { x: 300, y: 30 },
+      { x: 1500, y: 30 },
+    ];
+    expect(homesInView(homes, 1440)).toEqual([{ x: 300, y: 30 }]);
   });
 
   it('lets a tag not in the chart drift near its mark and fade out', () => {

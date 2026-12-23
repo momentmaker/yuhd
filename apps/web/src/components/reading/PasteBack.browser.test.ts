@@ -52,7 +52,7 @@ describe('bringing the reading back', () => {
       .element(page.getByRole('status'))
       .toMatchTextContent('3 citations · 1 in your chart · 1 not found · 1 not readable');
     await expect.element(page.getByText('not in your chart', { exact: true })).toBeVisible();
-    expect(calls.checked).toHaveBeenLastCalledWith(true);
+    expect(calls.checked).toHaveBeenLastCalledWith(true, []);
   });
 
   it('answers the one waiting prompt without asking', async () => {
@@ -115,7 +115,7 @@ describe('bringing the reading back', () => {
     await page.getByRole('button', { name: 'Keep it' }).click();
     expect(calls.keep).toHaveBeenCalledWith(READING, prompt);
     await expect.element(page.getByRole('textbox', { name: 'The reading, pasted' })).toHaveValue('');
-    expect(calls.checked).toHaveBeenLastCalledWith(false);
+    expect(calls.checked).toHaveBeenLastCalledWith(false, []);
   });
 
   it('drops a check once the paste changes, until it is checked again', async () => {
@@ -149,7 +149,7 @@ describe('bringing the reading back', () => {
     await rerender({ waiting: [second, first] });
     // #then the check is gone until the paste is checked again against the prompt now chosen
     expect(page.getByRole('button', { name: 'Keep it' }).elements()).toHaveLength(0);
-    expect(calls.checked).toHaveBeenLastCalledWith(false);
+    expect(calls.checked).toHaveBeenLastCalledWith(false, []);
   });
 
   it('pastes again from a clean box', async () => {
@@ -182,6 +182,28 @@ describe('bringing the reading back', () => {
     const dust = () => document.querySelectorAll('canvas.stardust').length;
     await expect.poll(dust).toBe(1);
     await expect.poll(dust, { timeout: 4000 }).toBe(0);
+  });
+
+  it('tells the page the bodies a checked reading cites, for the band to light them before its tags fly home', async () => {
+    // #given a paste citing the Moon
+    const moon = new Set(['jy:moon:sign:taurus']);
+    const onchecked = vi.fn();
+    await render(PasteBack, {
+      waiting: [],
+      check: (text: string) => {
+        const result = checkPaste(text, moon);
+        return result.ok ? { ...result, blocks: parseReading(text, moon), facts: new Map() } : result;
+      },
+      place: () => 'link' as const,
+      href: (id: string) => id,
+      onkeep: async () => {},
+      onchecked,
+    });
+    // #when it is checked
+    await paste('You feel things deeply ⟦jy:moon:sign:taurus⟧.');
+    await checkIt();
+    // #then the page hears the check, and the Moon
+    expect(onchecked).toHaveBeenLastCalledWith(true, ['moon']);
   });
 
   it('keeps still when motion is reduced', async () => {

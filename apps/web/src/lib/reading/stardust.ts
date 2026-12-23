@@ -10,7 +10,8 @@ const GRAINS_A_LINE = 40;
 
 export type Box = { left: number; top: number; width: number; height: number };
 export type Grain = Point & { vx: number; vy: number };
-export type Mote = Point & { tx: number; ty: number; found: boolean };
+/** `lift`: how high its arc rises midway: a long flight home arcs, a glow at its mark barely rises. */
+export type Mote = Point & { tx: number; ty: number; found: boolean; lift: number };
 /** One point of dust in one frame; `found` dust is warm light, the rest the error color. */
 export type Speck = Point & { alpha: number; found: boolean };
 
@@ -40,19 +41,27 @@ export function grainAt(grain: Grain, t: number): Speck {
 
 /**
  * A checked tag's motes (the surface brief's "watch its tags fly home"): a found mark's fly to its bodies on the band,
- * shared out among them; a tag not in the chart, or one with no body, drifts down near its mark instead.
+ * shared out among them; a found tag with no body there (a type, a day master) glows at its own mark, rising a little
+ * as it fades; a tag not in the chart drifts down near its mark instead.
  */
 export function motesFrom(from: Point, homes: readonly Point[], found: boolean, seed: number): Mote[] {
   const random = seeded(seed);
-  const ends = homes.length > 0 ? homes : [{ x: from.x + (random() - 0.5) * 120, y: from.y + 60 }];
+  const glows = found && homes.length === 0;
+  const ends =
+    homes.length > 0
+      ? homes
+      : glows
+        ? [{ x: from.x, y: from.y - 16 }]
+        : [{ x: from.x + (random() - 0.5) * 120, y: from.y + 60 }];
   return Array.from({ length: MOTES_A_MARK }, (_, i) => {
     const to = ends[i % ends.length] ?? from;
     return {
       x: from.x,
       y: from.y,
-      tx: to.x + (random() - 0.5) * 6,
+      tx: to.x + (random() - 0.5) * (glows ? 24 : 6),
       ty: to.y + (random() - 0.5) * 6,
       found,
+      lift: glows ? 6 : 60,
     };
   });
 }
@@ -70,8 +79,13 @@ export function moteAt(mote: Mote, u: number): Speck {
   const arriving = Math.min(1, (1 - done) / ARRIVAL);
   return {
     x: mote.x + (mote.tx - mote.x) * e,
-    y: mote.y + (mote.ty - mote.y) * e - Math.sin(e * Math.PI) * 60,
+    y: mote.y + (mote.ty - mote.y) * e - Math.sin(e * Math.PI) * mote.lift,
     alpha: mote.found ? 0.8 * (1 - done * 0.6) * arriving : 0.6 * (1 - done),
     found: mote.found,
   };
+}
+
+/** The homes a flight may reach: those on the screen, so no mote flies off its edge to nothing. */
+export function homesInView(homes: readonly Point[], width: number): Point[] {
+  return homes.filter((home) => home.x >= 0 && home.x <= width);
 }
