@@ -426,7 +426,9 @@ describe("a reading's questions", () => {
 
   it('says how to ask when no key is held', async () => {
     await openReading(profileOf(EXACT), { fetch: anthropic().fetcher, keyHeld: false });
-    await expect.element(page.getByText(/To ask, write with your own key/)).toBeVisible();
+    await expect
+      .element(page.getByText(/^To ask, paste your own key for a provider under A new reading/))
+      .toBeVisible();
   });
 
   it('prints the questions and their answers in the keepsake, after the reading', async () => {

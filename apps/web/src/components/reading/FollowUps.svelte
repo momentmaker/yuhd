@@ -186,9 +186,12 @@ function submit(event: SubmitEvent): void {
       <p class="ask-waits" id="{uid}-waits">{waiting}</p>
     {/if}
     <p class="asked-with" id="{uid}-with">{askedWith(asking)}</p>
+  {:else if waiting}
+    <!-- With no key held, why it can't be asked comes first: a key wouldn't help yet, or here. -->
+    <p class="ask-waits" id="{uid}-with">{waiting}</p>
   {:else}
     <p class="asked-with" id="{uid}-with">
-      To ask, write with your own key: choose a provider under A new reading, and come back to this page.
+      To ask, paste your own key for a provider under A new reading, then come back to this page.
     </p>
   {/if}
   <p class="visually-hidden" role="status">{said}</p>

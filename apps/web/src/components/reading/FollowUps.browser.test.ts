@@ -217,9 +217,17 @@ describe('Your questions', () => {
     await expect.element(box()).toHaveValue('');
   });
 
+  it("says why it can't be asked rather than sending a visitor with no key off for one (the final review)", async () => {
+    await questions({ asking: null, waiting: WAITS });
+    await expect.element(page.getByText(WAITS)).toBeVisible();
+    expect(page.getByText(/^To ask, paste your own key/).elements()).toHaveLength(0);
+  });
+
   it('says how to ask when no key is held, with no Ask to press', async () => {
     await questions({ asking: null });
-    await expect.element(page.getByText(/To ask, write with your own key/)).toBeVisible();
+    await expect
+      .element(page.getByText(/^To ask, paste your own key for a provider under A new reading/))
+      .toBeVisible();
     expect(ask().elements()).toHaveLength(0);
   });
 
