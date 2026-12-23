@@ -70,9 +70,25 @@ describe('startSignIn', () => {
   });
 });
 
+describe('startSignIn without a place to keep the verifier', () => {
+  it("refuses to send the visitor away when this tab can't keep the verifier the return needs", async () => {
+    const full = memoryStorage();
+    full.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+    const why = 'this browser keeps nothing for the tab, so the OpenRouter sign-in could not come back to this page';
+    await expect(startSignIn(PROFILE, CALLBACK, { storage: null })).rejects.toThrow(why);
+    await expect(startSignIn(PROFILE, CALLBACK, { storage: full })).rejects.toThrow(why);
+  });
+});
+
 describe('signInCode', () => {
   it("reads the code OpenRouter's sign-in returns in the address, and nothing else", () => {
     expect([signInCode('?code=abc-123'), signInCode(''), signInCode('?other=1')]).toEqual(['abc-123', null, null]);
+  });
+
+  it('reads an empty code as none, so it never spends the verifier', () => {
+    expect(signInCode('?code=')).toBeNull();
   });
 });
 

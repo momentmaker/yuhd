@@ -1,3 +1,4 @@
+import { storageOr } from './keys.ts';
 import type { Fetcher } from './reply.ts';
 
 export const OPENROUTER_AUTH = 'https://openrouter.ai/auth';
@@ -12,7 +13,8 @@ export const SIGN_IN_LIMIT_USD = 5;
 /** How the new key is named in the visitor's OpenRouter account. */
 export const SIGN_IN_KEY_LABEL = 'yuhd.com readings';
 
-export type SignInOptions = { storage?: Storage | undefined; fetch?: Fetcher };
+/** `storage` is this tab's sessionStorage by default; null is a tab that keeps nothing, as a blocked browser's is. */
+export type SignInOptions = { storage?: Storage | null; fetch?: Fetcher };
 export type FinishedSignIn = { ok: true; key: string; profileId: string } | { ok: false; problem: string };
 type Pending = { verifier: string; profileId: string };
 
@@ -33,6 +35,19 @@ export async function challengeFor(verifier: string): Promise<string> {
   return base64url(new Uint8Array(digest));
 }
 
+const NOWHERE_TO_KEEP =
+  'this browser keeps nothing for the tab, so the OpenRouter sign-in could not come back to this page';
+
+/** Keeps the verifier for the trip, or fails before the visitor is sent away on one that can't finish. */
+function keepPending(storage: Storage | null, pending: Pending): void {
+  try {
+    if (!storage) throw new Error(NOWHERE_TO_KEEP);
+    storage.setItem(SIGN_IN_ITEM, JSON.stringify(pending));
+  } catch (error) {
+    throw new Error(NOWHERE_TO_KEEP, { cause: error });
+  }
+}
+
 /**
  * "Connect OpenRouter" (spec §7): the address of OpenRouter's sign-in, with the challenge of a verifier kept in this
  * tab for the profile it started from, a pre-filled spending cap and the key's name. The code OpenRouter sends back is
@@ -41,11 +56,11 @@ export async function challengeFor(verifier: string): Promise<string> {
 export async function startSignIn(
   profileId: string,
   callbackUrl: string,
-  { storage = globalThis.sessionStorage }: SignInOptions = {},
+  { storage = storageOr(() => globalThis.sessionStorage) ?? null }: SignInOptions = {},
 ): Promise<string> {
   const verifier = verifierFrom();
   const pending: Pending = { verifier, profileId };
-  storage?.setItem(SIGN_IN_ITEM, JSON.stringify(pending));
+  keepPending(storage, pending);
   const address = new URL(OPENROUTER_AUTH);
   address.searchParams.set('callback_url', callbackUrl);
   address.searchParams.set('code_challenge', await challengeFor(verifier));
@@ -55,12 +70,12 @@ export async function startSignIn(
   return address.toString();
 }
 
-/** The code in the address OpenRouter's sign-in returns to, if there is one. */
+/** The code in the address OpenRouter's sign-in returns to, if there is one; an empty one is none. */
 export function signInCode(search: string): string | null {
-  return new URLSearchParams(search).get('code');
+  return new URLSearchParams(search).get('code') || null;
 }
 
-function takePending(storage: Storage | undefined): Pending | null {
+function takePending(storage: Storage | null): Pending | null {
   try {
     const raw = storage?.getItem(SIGN_IN_ITEM);
     storage?.removeItem(SIGN_IN_ITEM);
@@ -77,7 +92,10 @@ function takePending(storage: Storage | undefined): Pending | null {
 /** Trades the returned code and this tab's verifier for the visitor's key, once: the verifier is forgotten either way. */
 export async function finishSignIn(
   code: string,
-  { storage = globalThis.sessionStorage, fetch: fetcher = (request) => fetch(request) }: SignInOptions = {},
+  {
+    storage = storageOr(() => globalThis.sessionStorage) ?? null,
+    fetch: fetcher = (request) => fetch(request),
+  }: SignInOptions = {},
 ): Promise<FinishedSignIn> {
   const pending = takePending(storage);
   if (!pending) return { ok: false, problem: 'This sign-in didn’t start here. Connect OpenRouter again.' };
