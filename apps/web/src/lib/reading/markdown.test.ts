@@ -126,6 +126,24 @@ describe('parseReading: blocks', () => {
     ]);
   });
 
+  it('reads a lone rule row, written with no table to sit under, as the words it is, not as an empty list', () => {
+    expect(read('Before\n\n| --- | --- |\n\nAfter')).toEqual([
+      { kind: 'paragraph', children: [t('Before')] },
+      { kind: 'paragraph', children: [t('| --- | --- |')] },
+      { kind: 'paragraph', children: [t('After')] },
+    ]);
+  });
+
+  it('keeps a line of two bars as it was written, outside a table', () => {
+    expect(read('A or B\n||\nC')).toEqual([{ kind: 'paragraph', children: [t('A or B || C')] }]);
+  });
+
+  it("passes over a table's empty rows, which hold no words", () => {
+    expect(read('| A | B |\n| --- | --- |\n|  |  |\n||\n| C | D |')).toEqual([
+      { kind: 'list', ordered: false, items: [[t('A · B')], [t('C · D')]] },
+    ]);
+  });
+
   it('gives nothing for nothing', () => {
     expect(read('')).toEqual([]);
     expect(read('\n  \n')).toEqual([]);

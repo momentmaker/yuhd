@@ -21,7 +21,8 @@ type Special =
   | { kind: 'inner'; end: number; textStart: number; textEnd: number };
 type Marker = '*' | '_';
 /** A list being gathered; `gap` when a blank line followed its last item, so only another item continues it. */
-type OpenList = { ordered: boolean; start: number; items: string[]; gap: boolean };
+/** `table`: a table's rows have joined the list, so a row with no words under them is part of the table. */
+type OpenList = { ordered: boolean; start: number; items: string[]; gap: boolean; table?: boolean };
 type Open = { paragraph: string[]; quote: string[]; list: OpenList | null };
 
 const BULLET = /^[ \t]*[-*+][ \t]+(.*)$/;
@@ -222,7 +223,7 @@ function merged(nodes: readonly Inline[]): Inline[] {
   return out;
 }
 
-/** A table's row as its cells, empty for the rule under its header, null for any other line. */
+/** A table's row as its cells, empty for a row with no words (the rule under its header), null for any other line. */
 function tableRow(line: string): string[] | null {
   const row = line.trim();
   if (row.length < 2 || !row.startsWith('|') || !row.endsWith('|')) return null;
@@ -294,12 +295,15 @@ export function parseReading(text: string, ids: ReadonlySet<string>): Block[] {
       blocks.push({ kind: 'rule' });
       continue;
     }
-    // A table's rows become a list, each row's cells in one line: drawing tables is left to a later part.
+    // A table's rows become a list, each row's cells in one line: drawing tables is left to a later part. A row with
+    // no words passes inside a table; with no table to sit in, it stays the words it was written as.
     const cells = tableRow(line);
-    if (cells) {
+    if (cells && cells.length === 0 && open.list?.table) continue;
+    if (cells && cells.length > 0) {
       if (open.list?.ordered !== false) flush();
       open.list ??= { ordered: false, start: 1, items: [], gap: false };
-      if (cells.length > 0) open.list.items.push(cells.join(' · '));
+      open.list.items.push(cells.join(' · '));
+      open.list.table = true;
       continue;
     }
     const quoted = QUOTE.exec(line);
