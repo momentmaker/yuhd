@@ -43,7 +43,7 @@ $effect(() => {
     aria-controls="{uid}-list"
     onclick={() => (open = !open)}
   >
-    <span class="visually-hidden">Profile: </span>{displayName(current)}
+    <span class="visually-hidden">Profile: </span><span class="name">{displayName(current)}</span>
     <svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true">
       <path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="1.4" />
     </svg>
@@ -118,5 +118,23 @@ $effect(() => {
 
   a[aria-current='page'] {
     color: var(--arc);
+  }
+
+  /* On a phone the navigation holds one line: a long name is cut short here, and is whole in the page's heading. */
+  @media (max-width: 860px) {
+    .switcher {
+      min-width: 0;
+    }
+
+    .switch {
+      max-width: 100%;
+    }
+
+    .name {
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
   }
 </style>

@@ -92,6 +92,17 @@ test('the skip link keeps the profile in the address, and a # naming another pro
   await expect(page.getByText('Your birth time is known only roughly')).toBeVisible();
 });
 
+test("the chart page's Reading link opens the profile's readings", async ({ page }) => {
+  // #given the seeded profile's chart
+  await seedProfile(page);
+  await page.goto(`/chart#${SEED_ID}`);
+  // #when its Reading link is followed
+  await page.getByRole('link', { name: 'Reading', exact: true }).click();
+  // #then the reading page opens on that profile's menu
+  await expect(page).toHaveURL(new RegExp(`/reading#${SEED_ID}$`));
+  await expect(page.getByRole('heading', { level: 1, name: 'A new reading' })).toBeVisible();
+});
+
 test("a note's link opens the chart with its placement lit", async ({ page }) => {
   await seedKept(page);
   await page.goto(`/reading#${SEED_ID}`);

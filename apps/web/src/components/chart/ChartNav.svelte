@@ -3,7 +3,10 @@ import { MARK_PATHS, MARK_SUN, MARK_VIEW_BOX } from '../../lib/mark';
 import type { Profile } from '../../lib/storage/profiles';
 import ProfileSwitcher from './ProfileSwitcher.svelte';
 
-/** `keeps`: the device keeps profiles. `kept`: the open chart is one of them, so its birth details can be edited. */
+/**
+ * `keeps`: the device keeps profiles. `kept`: the open chart is one of them, so its birth details can be edited and
+ * its readings opened (spec §2.1: the chart page gains a "Reading" link).
+ */
 type Props = { profile: Profile | null; profiles: readonly Profile[]; keeps: boolean; kept: boolean };
 let { profile, profiles, keeps, kept }: Props = $props();
 </script>
@@ -19,7 +22,10 @@ let { profile, profiles, keeps, kept }: Props = $props();
     </svg>yuhd
   </a>
   <span class="space"></span>
-  {#if profile && kept}<a class="quiet edit" data-sky-text href={`/#edit-${profile.id}`}>Edit birth details</a>{/if}
+  {#if profile && kept}
+    <a class="quiet" data-sky-text href={`/reading#${profile.id}`}>Reading</a>
+    <a class="quiet edit" data-sky-text href={`/#edit-${profile.id}`}>Edit birth details</a>
+  {/if}
   <a class="quiet" data-sky-text href="/profiles">Your profiles</a>
   {#if profile}<ProfileSwitcher current={profile} {profiles} {keeps} />{/if}
 </nav>

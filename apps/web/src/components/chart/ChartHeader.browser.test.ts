@@ -106,6 +106,36 @@ describe('the navigation', () => {
     expect(container.querySelector('a.edit')).toBeNull();
   });
 
+  it("links to the open profile's readings where the device keeps it, and not for a chart a link carried", async () => {
+    // #given the navigation of a chart the device keeps
+    const { rerender } = await render(ChartNav, { profile: profiles[0] ?? null, profiles, keeps: true, kept: true });
+    const reading = page.getByRole('link', { name: 'Reading', exact: true });
+    await expect.element(reading).toHaveAttribute('href', `/reading#${EXACT_ID}`);
+    // #when the chart is one a link carried, which the reading page can't open
+    await rerender({ kept: false });
+    // #then there is no link to its readings
+    expect(reading.elements()).toHaveLength(0);
+  });
+
+  it('keeps to one line on a phone, cutting a long profile name short rather than wrapping it', async () => {
+    // #given a phone's width, and a profile with a long name
+    const [width, height] = [innerWidth, innerHeight];
+    await page.viewport(390, 844);
+    try {
+      const long = { ...profileOf(EXACT), label: 'Grandmother, in Kyoto, 1931' };
+      const { container } = await render(ChartNav, { profile: long, profiles: [long], keeps: true, kept: true });
+      // #then the switcher stays one line high, every link and the switcher end inside the page, and its name is whole
+      const switcher = page.getByRole('button', { name: 'Profile: Grandmother, in Kyoto, 1931' }).element();
+      const size = Number.parseFloat(getComputedStyle(switcher).fontSize);
+      const ends = [...(container.querySelector('nav')?.children ?? [])].map(
+        (item) => item.getBoundingClientRect().right,
+      );
+      expect([switcher.getBoundingClientRect().height < size * 2, Math.max(...ends) <= 390]).toEqual([true, true]);
+    } finally {
+      await page.viewport(width, height);
+    }
+  });
+
   it('leaves editing out for a chart a link carried, and links the device’s own profiles by their IDs', async () => {
     const { container } = await render(ChartNav, { profile: profiles[0] ?? null, profiles, keeps: true, kept: false });
     await page.getByRole('button', { name: 'Profile: Tokyo test' }).click();
