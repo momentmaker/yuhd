@@ -34,8 +34,9 @@ const CLAUDE: Model[] = [
 ];
 
 type Options = {
+  quiet?: boolean;
   leading?: boolean;
-  problem?: Problem | null;
+  problem?: { preset: string; problem: Problem } | null;
   listed?: ListedModels;
   storage?: Storage;
   choice?: { preset: string; model: string } | null;
@@ -60,6 +61,7 @@ async function section(options: Options = {}) {
     ready: true,
     leading: options.leading ?? false,
     problem: options.problem ?? null,
+    quiet: options.quiet ?? false,
     onready,
     onwrite,
     onconnect,
@@ -149,7 +151,7 @@ describe('your own key, in the menu', () => {
     await choose('Anthropic');
     await keyField().fill('sk-ant-api03-test');
     await page.getByRole('button', { name: /^Model: / }).click();
-    await page.getByRole('option', { name: /Claude Sonnet 5\.5/ }).click();
+    await page.getByRole('button', { name: 'Claude Sonnet 5.5', exact: true }).click();
     await expect.element(page.getByRole('button', { name: /^Model: Claude Sonnet 5\.5/ })).toBeVisible();
     expect(onchoose).toHaveBeenLastCalledWith({ preset: 'anthropic', model: 'claude-sonnet-5-5' });
   });
@@ -184,12 +186,12 @@ describe('your own key, in the menu', () => {
     await section({
       storage,
       choice: { preset: 'anthropic', model: 'claude-opus-5-5' },
-      problem: { kind: 'model', said: null },
+      problem: { preset: 'anthropic', problem: { kind: 'model', said: null } },
     });
     await expect
       .element(page.getByRole('alert'))
       .toHaveTextContent('Anthropic has no model called claude-opus-5-5 that this key can use. Choose another.');
-    await expect.element(page.getByRole('listbox', { name: 'Models this key can use' })).toBeVisible();
+    await expect.element(page.getByRole('group', { name: 'Models this key can use' })).toBeVisible();
   });
 
   it('leads, once a key is held, with the provider and model in a line, and forgets the key when asked', async () => {
@@ -252,12 +254,107 @@ describe('your own key, in the menu', () => {
     expect(page.getByRole('button', { name: 'Connect OpenRouter' }).elements()).toHaveLength(0);
   });
 
+  it("gives Write my reading the Ember's own look once it can write, as the site's style sheet draws it", async () => {
+    await section();
+    await choose('Anthropic');
+    await keyField().fill('sk-ant-api03-test');
+    await expect.element(write()).toHaveClass('go');
+    // The Ember's background eases in over 0.2 s as the class lands.
+    await expect.poll(() => getComputedStyle(write().element()).backgroundColor).toBe('rgb(242, 166, 90)');
+  });
+
+  it("says a local server's start line once: the problem that repeats it takes the note's place", async () => {
+    await section({ listed: { ok: false, problem: { kind: 'unreachable', said: null } } });
+    await choose('Ollama');
+    await expect
+      .poll(() => [...document.querySelectorAll('[role="alert"]')].map((a) => a.textContent))
+      .toEqual([expect.stringMatching(/^Can’t reach Ollama\./)]);
+    expect((document.body.textContent ?? '').split('OLLAMA_ORIGINS').length - 1).toBe(1);
+  });
+
+  it("shows the last reading's problem only for its own provider, and drops it once the key changes", async () => {
+    const storage = memoryStorage();
+    new KeyRing(storage).remember('anthropic', 'sk-ant-api03-test');
+    const limit = { preset: 'anthropic', problem: { kind: 'limit', said: null } } as const;
+    await section({ storage, choice: { preset: 'anthropic', model: 'claude-opus-5-5' }, problem: limit });
+    await expect.element(page.getByText(/says this key is out of credit/)).toBeVisible();
+    await choose('OpenAI');
+    expect(page.getByRole('alert').elements()).toHaveLength(0);
+    await choose('Anthropic');
+    await page.getByLabelText('Your Anthropic key').fill('sk-ant-api03-other');
+    await expect.element(page.getByRole('button', { name: /^Model: / })).toBeVisible();
+    expect(page.getByRole('alert').elements()).toHaveLength(0);
+  });
+
+  it('gives up the Ember while a pasted reading waits to be kept, so the view has one', async () => {
+    const storage = memoryStorage();
+    new KeyRing(storage).remember('anthropic', 'sk-ant-api03-test');
+    await section({ storage, leading: true, quiet: true, choice: { preset: 'anthropic', model: 'claude-opus-5-5' } });
+    await expect.element(write()).toBeEnabled();
+    await expect.element(write()).not.toHaveClass('go');
+  });
+
+  it('asks for the key again after Forget it, and says so when another tab forgot it first', async () => {
+    // #given a key remembered and leading
+    const storage = memoryStorage();
+    new KeyRing(storage).remember('anthropic', 'sk-ant-api03-test');
+    const { ring, onwrite } = await section({
+      storage,
+      leading: true,
+      choice: { preset: 'anthropic', model: 'claude-opus-5-5' },
+    });
+    await expect.element(write()).toHaveClass('go');
+    // #when another tab forgets it, and the visitor writes
+    ring.forget('anthropic');
+    await write().click();
+    // #then nothing is asked, the key's field is back with a line saying why, and focus is in it
+    await expect.element(page.getByText('This key is no longer kept here. Paste it again.')).toBeVisible();
+    await expect.element(keyField()).toHaveAttribute('placeholder', 'Paste it here');
+    expect([onwrite.mock.calls.length, document.activeElement === keyField().element()]).toEqual([0, true]);
+  });
+
+  it("falls back from the leading line to the key's field when the key was rejected, so it can be changed", async () => {
+    const storage = memoryStorage();
+    new KeyRing(storage).remember('anthropic', 'sk-ant-api03-test');
+    const rejected = { preset: 'anthropic', problem: { kind: 'key', said: null } } as const;
+    await section({
+      storage,
+      leading: true,
+      problem: rejected,
+      choice: { preset: 'anthropic', model: 'claude-opus-5-5' },
+    });
+    await expect.element(keyField()).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('returns focus to the model once one is chosen, and ties the Remember warning to its box', async () => {
+    await section();
+    await choose('Anthropic');
+    await keyField().fill('sk-ant-api03-test');
+    await page.getByRole('button', { name: /^Model: / }).click();
+    await page.getByRole('button', { name: 'Claude Sonnet 5.5', exact: true }).click();
+    await expect.poll(() => document.activeElement?.textContent).toMatch(/Claude Sonnet 5\.5/);
+    const box = page.getByRole('checkbox', { name: 'Remember on this device' });
+    await box.click();
+    await expect.element(box).toHaveAccessibleDescription(/Anyone using this browser can use it/);
+  });
+
+  it('waits for the visitor before asking a local server for its models, so no browser prompt comes unasked', async () => {
+    const { lists } = await section({
+      choice: { preset: 'ollama', model: 'llama3.3:70b' },
+      listed: { ok: true, models: [{ id: 'llama3.3:70b', name: 'llama3.3:70b' }] },
+    });
+    await expect.element(page.getByRole('button', { name: 'Ask Ollama for its models' })).toBeVisible();
+    expect(lists).toEqual([]);
+    await page.getByRole('button', { name: 'Ask Ollama for its models' }).click();
+    await expect.element(page.getByRole('button', { name: /^Model: llama3\.3:70b/ })).toBeVisible();
+  });
+
   it('moves between choices by keyboard', async () => {
     await section();
     await choose('Anthropic');
     await keyField().fill('sk-ant-api03-test');
     await page.getByRole('button', { name: /^Model: / }).click();
     await userEvent.keyboard('{Escape}');
-    await expect.element(page.getByRole('listbox', { name: 'Models this key can use' })).not.toBeInTheDocument();
+    await expect.element(page.getByRole('group', { name: 'Models this key can use' })).not.toBeInTheDocument();
   });
 });

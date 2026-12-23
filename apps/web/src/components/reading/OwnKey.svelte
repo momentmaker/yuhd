@@ -1,5 +1,5 @@
 <script lang="ts">
-import { untrack } from 'svelte';
+import { tick, untrack } from 'svelte';
 import type { Model } from '../../lib/reading/own-key/adapter';
 import type { OwnKeyChoice } from '../../lib/reading/own-key/choice';
 import { cleanKey, type KeyRing } from '../../lib/reading/own-key/keys';
@@ -23,8 +23,10 @@ type Props = {
   ready: boolean;
   /** A key is held for the chosen provider, so this leads the menu's foot (comps decision 5). */
   leading: boolean;
-  /** What went wrong the last time a reading was asked for, shown under Write my reading. */
-  problem: Problem | null;
+  /** What went wrong the last time a reading was asked for, and with which provider: shown only for that provider. */
+  problem: { preset: string; problem: Problem } | null;
+  /** A pasted reading waits to be kept, so its Keep it holds the view's one Ember (DESIGN.md). */
+  quiet?: boolean;
   /** Whether a key's models are listed, so the page turns Copy prompt quiet and gives this the Ember. */
   onready: (ready: boolean) => void;
   onwrite: (asked: WriteAsked) => void;
@@ -32,7 +34,19 @@ type Props = {
   onconnect?: (remember: boolean) => void;
   onchoose: (choice: OwnKeyChoice) => void;
 };
-let { ring, choice, list, ready, leading, problem, onready, onwrite, onconnect, onchoose }: Props = $props();
+let {
+  ring,
+  choice,
+  list,
+  ready,
+  leading,
+  problem,
+  quiet = false,
+  onready,
+  onwrite,
+  onconnect,
+  onchoose,
+}: Props = $props();
 const uid = $props.id();
 
 const HOSTED = PRESETS.filter((preset) => !preset.local);
@@ -56,19 +70,36 @@ let listProblem = $state.raw<Problem | null>(null);
 let listing = $state(false);
 let picking = $state(false);
 let changing = $state(false);
+/** The ring isn't reactive: each change to it here, or a key found gone, bumps this so what reads it reads again. */
+let ringChanged = $state(0);
+/** The visitor changed the key or the provider since the page's last problem, so it no longer applies. */
+let problemPassed = $state(false);
+let keyInput = $state<HTMLInputElement | null>(null);
+let modelButton = $state<HTMLButtonElement | null>(null);
 let asking: AbortController | null = null;
 let typing: ReturnType<typeof setTimeout> | undefined;
 
 const preset = $derived(presetId ? (presetById(presetId) ?? null) : null);
-const held = $derived(preset ? ring.key(preset.id) : undefined);
+const held = $derived.by(() => {
+  void ringChanged;
+  return preset ? ring.key(preset.id) : undefined;
+});
 const model = $derived(models?.find((m) => m.id === modelId) ?? models?.[0] ?? null);
 const canWrite = $derived(ready && model !== null && listProblem === null);
-const shownProblem = $derived(listProblem ?? problem);
-const shows = $derived(leading && !changing && held !== undefined && model !== null ? 'leading' : 'form');
+const pageProblem = $derived(problem && problem.preset === presetId && !problemPassed ? problem.problem : null);
+const shownProblem = $derived(listProblem ?? pageProblem);
+/** A problem with the key or the model needs the key's field or the model list, which only the form has (decision 10). */
+const needsForm = $derived(shownProblem !== null && ['key', 'model', 'no-browser'].includes(shownProblem.kind));
+const shows = $derived(leading && !changing && !needsForm && held !== undefined && model !== null ? 'leading' : 'form');
 
 $effect(() => onready(model !== null && listProblem === null));
 $effect(() => {
-  if (problem?.kind === 'model') picking = true;
+  // A new problem from the page applies until the visitor changes the key or the provider.
+  void problem;
+  problemPassed = false;
+});
+$effect(() => {
+  if (pageProblem?.kind === 'model') picking = true;
 });
 
 /** Asks the provider for the key's models, calling off a list still on its way. */
@@ -95,6 +126,7 @@ async function listFor(chosen: Preset, key: string): Promise<void> {
 }
 
 function choosePreset(next: Preset): void {
+  if (next.id !== presetId) problemPassed = true;
   presetId = next.id;
   keyText = '';
   keyProblem = null;
@@ -104,10 +136,14 @@ function choosePreset(next: Preset): void {
   models = null;
   listProblem = null;
   if (choice?.preset !== next.id) modelId = null;
+  // A server on this computer is asked only now, on the visitor's choosing, so no browser prompt comes unasked.
+  if (next.local) void listFor(next, '');
 }
 
 function keep(chosen: Preset, key: string): void {
   keptNote = null;
+  ringChanged += 1;
+  problemPassed = true;
   if (!remember) ring.hold(chosen.id, key);
   else if (!ring.remember(chosen.id, key)) keptNote = 'This browser won’t keep it, so it is held for this visit only.';
 }
@@ -132,28 +168,47 @@ function pasted(text: string): void {
 
 function toggleRemember(): void {
   remember = !remember;
+  ringChanged += 1;
   const chosen = preset;
   const key = chosen ? ring.key(chosen.id) : undefined;
   if (chosen && key !== undefined) keep(chosen, key);
 }
 
-function pick(next: Model): void {
+async function pick(next: Model): Promise<void> {
   modelId = next.id;
   picking = false;
   if (preset) onchoose({ preset: preset.id, model: next.id });
+  await tick();
+  modelButton?.focus();
+}
+
+/** Back to the form, the key's field focused: after Forget it, "change", or a key found gone. */
+async function toForm(): Promise<void> {
+  changing = true;
+  await tick();
+  keyInput?.focus();
 }
 
 function forget(): void {
   if (!preset) return;
   ring.forget(preset.id);
-  changing = true;
+  ringChanged += 1;
   remember = false;
   models = null;
   keyText = '';
+  void toForm();
 }
 
 function writeIt(): void {
   const key = preset?.local ? '' : preset ? ring.key(preset.id) : undefined;
+  if (preset && key === undefined) {
+    // Another tab may have forgotten it since the section was drawn.
+    ringChanged += 1;
+    models = null;
+    keyProblem = 'This key is no longer kept here. Paste it again.';
+    void toForm();
+    return;
+  }
   if (!preset || !model || key === undefined) return;
   onchoose({ preset: preset.id, model: model.id });
   onwrite({ preset, model, key });
@@ -167,8 +222,8 @@ function closeOnEscape(event: KeyboardEvent): void {
 // so can lead the menu's foot (comps decision 5).
 $effect(() => {
   const start = preset;
-  if (!start) return;
-  const key = start.local ? '' : ring.key(start.id);
+  if (!start || start.local) return;
+  const key = ring.key(start.id);
   if (key !== undefined) void listFor(start, key);
   remember = ring.isRemembered(start.id);
   return () => asking?.abort();
@@ -189,9 +244,9 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
 {/snippet}
 
 {#snippet writeButton()}
-  <button type="button" class={canWrite ? 'go' : 'quiet'} disabled={!canWrite} onclick={writeIt}>
+  <button type="button" class={canWrite && !quiet ? 'go' : 'quiet'} disabled={!canWrite} onclick={writeIt}>
     Write my reading
-    {#if canWrite}
+    {#if canWrite && !quiet}
       <svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">
         <path d="M1 7h16M12 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"></path>
       </svg>
@@ -209,7 +264,7 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
   {#if shows === 'leading' && preset && model}
     <p class="label" id="{uid}-own">Write it with your key</p>
     <p class="chosen">
-      <span>{preset.name} · {model.name}</span><button type="button" class="quiet" onclick={() => (changing = true)}>change</button>
+      <span>{preset.name} · {model.name}</span><button type="button" class="quiet" onclick={() => void toForm()}>change</button>
     </p>
     {@render dataNote(preset)}
     <div class="own-actions">{@render writeButton()}</div>
@@ -237,7 +292,8 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
       {@render dataNote(preset)}
       <div class="fields">
         {#if preset.local}
-          <p class="note">{localNote(preset)}</p>
+          <!-- A problem out of reach repeats the start line; it takes the note's place, so the line is said once. -->
+          {#if !shownProblem}<p class="note">{localNote(preset)}</p>{/if}
         {:else}
           {#if preset.id === 'openrouter' && onconnect}
             <div class="own-actions">
@@ -251,6 +307,7 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
             >
             <span class="key-row">
               <input
+                bind:this={keyInput}
                 id="{uid}-key"
                 class="line"
                 type="password"
@@ -269,33 +326,46 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
             </span>
           </div>
           {#if keyProblem}<p class="problem" role="alert">{keyProblem}</p>{/if}
-          <button type="button" class="remember" role="checkbox" aria-checked={remember} onclick={toggleRemember}>
+          <button
+            type="button"
+            class="remember"
+            role="checkbox"
+            aria-checked={remember}
+            aria-describedby={remember ? `${uid}-warning` : undefined}
+            onclick={toggleRemember}
+          >
             <span class="box" aria-hidden="true"></span>Remember on this device
           </button>
-          {#if remember}<p class="warning">{WARNING}</p>{/if}
+          {#if remember}<p class="warning" id="{uid}-warning">{WARNING}</p>{/if}
           {#if keptNote}<p class="warning">{keptNote}</p>{/if}
         {/if}
         <div class="model-row">
           <span class="label" aria-hidden="true">Model</span>
           {#if model}
-            <button type="button" class="model" aria-expanded={picking} onclick={() => (picking = !picking)}
+            <button type="button" class="model" aria-expanded={picking} bind:this={modelButton} onclick={() => (picking = !picking)}
               ><span class="visually-hidden">Model: </span>{model.name}</button
             >
           {:else}
-            <span class="model none">{listing ? 'Asking for its models…' : preset.local ? 'Start it to see its models' : 'Paste a key to see its models'}</span>
+            {#if preset.local && !listing}
+              <button type="button" class="quiet" onclick={() => preset && void listFor(preset, '')}>Ask {preset.name} for its models</button>
+            {:else}
+              <span class="model none">{listing ? 'Asking for its models…' : 'Paste a key to see its models'}</span>
+            {/if}
           {/if}
         </div>
         {#if picking && models}
-          <ul class="models" role="listbox" aria-label="Models this key can use">
-            {#if recommended.length > 0}<li role="presentation" class="group">Recommended</li>{/if}
-            {#each recommended as option (option.id)}
-              <li role="option" aria-selected={option === model} tabindex="0" onclick={() => pick(option)} onkeydown={(event) => event.key === 'Enter' && pick(option)}>{option.name}</li>
+          <div class="models" role="group" aria-label="Models this key can use">
+            {#each [{ label: 'Recommended', options: recommended }, { label: recommended.length > 0 ? 'Everything else this key can use' : 'Models this key can use', options: others }] as group (group.label)}
+              {#if group.options.length > 0}
+                <p class="group" aria-hidden="true">{group.label}</p>
+                <ul>
+                  {#each group.options as option (option.id)}
+                    <li><button type="button" aria-pressed={option === model} onclick={() => void pick(option)}>{option.name}</button></li>
+                  {/each}
+                </ul>
+              {/if}
             {/each}
-            {#if others.length > 0}<li role="presentation" class="group">{recommended.length > 0 ? 'Everything else this key can use' : 'Models this key can use'}</li>{/if}
-            {#each others as option (option.id)}
-              <li role="option" aria-selected={option === model} tabindex="0" onclick={() => pick(option)} onkeydown={(event) => event.key === 'Enter' && pick(option)}>{option.name}</li>
-            {/each}
-          </ul>
+          </div>
         {/if}
         <div class="own-actions write">{@render writeButton()}</div>
         {@render problemLine(preset)}
@@ -313,7 +383,8 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
     border-top: 1px solid rgb(241 234 217 / 0.1);
   }
 
-  button {
+  /* Every button here is drawn as words, but the Ember, which the site's style sheet draws (DESIGN.md). */
+  button:not(:global(.go)) {
     padding: 0;
     border: 0;
     background: none;
@@ -556,22 +627,29 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
     color: var(--ink-3);
   }
 
-  .models [role='option'] {
-    position: relative;
-    padding: 7px 0 7px 18px;
-    font-size: 18px;
-    color: var(--ink-2);
-    cursor: pointer;
-    outline: none;
+  .models ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .models [role='option']:hover,
-  .models [role='option']:focus-visible,
-  .models [aria-selected='true'] {
+  .models li button {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 7px 0 7px 18px;
+    font-size: 18px;
+    text-align: left;
+    color: var(--ink-2);
+  }
+
+  .models li button:hover,
+  .models li button:focus-visible,
+  .models [aria-pressed='true'] {
     color: var(--ink);
   }
 
-  .models [aria-selected='true']::before {
+  .models [aria-pressed='true']::before {
     content: '';
     position: absolute;
     top: 50%;
