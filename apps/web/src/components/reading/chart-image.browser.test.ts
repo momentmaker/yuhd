@@ -40,6 +40,15 @@ describe('a chart figure as an image', () => {
     expect(doc.querySelector('.han')?.getAttribute('style')).toContain('Noto Serif SC Variable');
   });
 
+  it("draws numbers as the page does: the site's lining, even-width figures, not the font's old-style ones", async () => {
+    // #given a figure under the page's body, which sets lining-nums and tabular-nums for every number on the site
+    const doc = new DOMParser().parseFromString(await frozenSvg(figure(), '#03050b'), 'image/svg+xml');
+    // #then its words carry the same figures into the drawing
+    expect(doc.querySelector('.han')?.getAttribute('style')).toContain(
+      'font-variant-numeric: lining-nums tabular-nums',
+    );
+  });
+
   it('keeps where the page moved an element to, as the Jyotish chart moves its planets', async () => {
     const svg = figure();
     svg.insertAdjacentHTML(
