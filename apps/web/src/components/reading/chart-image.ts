@@ -1,5 +1,5 @@
 import { embeddedFonts, type TextRun } from './export-fonts';
-import { wordsSettled } from './settle';
+import { drawsWords, withoutWords, wordsSettled } from './settle';
 
 const NS = 'http://www.w3.org/2000/svg';
 /** What draws an SVG's shapes and words, and where: the page's style sheet sets these, so the drawing must carry them. */
@@ -85,21 +85,16 @@ async function decoded(markup: string, size: ImageSize): Promise<HTMLImageElemen
   return image;
 }
 
-function canvasOf(width: number, height: number): { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D } {
+function canvasOf(
+  width: number,
+  height: number,
+  options: CanvasRenderingContext2DSettings = {},
+): { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D } {
   const canvas = Object.assign(document.createElement('canvas'), { width, height });
-  const context = canvas.getContext('2d');
+  const context = canvas.getContext('2d', options);
   if (!context) throw new Error('this browser gave no canvas to draw the chart on');
   return { canvas, context };
 }
-
-/** A drawing's words: its text elements, which never nest, empty ones written as one tag included. */
-const WORDS = /<text\b[^>]*\/>|<text\b[\s\S]*?<\/text>/g;
-
-/**
- * The same drawing with its words taken out: what WebKit draws while their font is still on its way. Taken out as
- * text, since WebKit counts each style attribute a DOMParser reads as a breach of the site's policy.
- */
-const withoutWords = (markup: string): string => markup.replace(WORDS, '');
 
 /** A drawing's pixels at its CSS size, as one string, to tell two drawings apart. */
 function fingerprint(image: HTMLImageElement, size: ImageSize, context: CanvasRenderingContext2D): string {
@@ -119,8 +114,8 @@ function fingerprint(image: HTMLImageElement, size: ImageSize, context: CanvasRe
  */
 export async function svgPng(markup: string, size: ImageSize): Promise<Blob> {
   const image = await decoded(markup, size);
-  if (withoutWords(markup) !== markup) {
-    const { context: look } = canvasOf(size.width, size.height);
+  if (drawsWords(markup)) {
+    const { context: look } = canvasOf(size.width, size.height, { willReadFrequently: true });
     const blank = fingerprint(await decoded(withoutWords(markup), size), size, look);
     await wordsSettled(() => fingerprint(image, size, look), blank);
   }

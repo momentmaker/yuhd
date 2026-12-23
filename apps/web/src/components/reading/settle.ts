@@ -1,4 +1,18 @@
 export type Clock = { now(): number; sleep(ms: number): Promise<void> };
+
+/** A drawing's words: its text elements, which never nest, empty ones written as one tag included. */
+const WORDS = /<text\b[^>]*\/>|<text\b[\s\S]*?<\/text>/g;
+
+/**
+ * The same drawing with its words taken out: what WebKit draws while their font is still on its way. Taken out as
+ * text, since WebKit counts each style attribute a DOMParser reads as a breach of the site's policy.
+ */
+export const withoutWords = (markup: string): string => markup.replace(WORDS, '');
+
+/** Whether a drawing has words to wait for: a text element with something in it, its tspans' included. */
+export function drawsWords(markup: string): boolean {
+  return [...markup.matchAll(WORDS)].some((words) => words[0].replace(/<[^>]*>/g, '').trim() !== '');
+}
 export type SettleOptions = { wordsWaitMs: number; stillMs: number; lookEveryMs: number };
 
 const REAL_CLOCK: Clock = {

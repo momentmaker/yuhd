@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Clock, wordsSettled } from './settle.ts';
+import { type Clock, drawsWords, withoutWords, wordsSettled } from './settle.ts';
 
 /** A clock that only moves when something sleeps on it. */
 function fakeClock(): Clock & { at: number } {
@@ -43,5 +43,20 @@ describe('wordsSettled', () => {
     const clock = fakeClock();
     await wordsSettled(() => 'blank', 'blank', clock, OPTIONS);
     expect(clock.at).toBe(3008);
+  });
+});
+
+describe("a drawing's words", () => {
+  it('are drawn only by text elements with something in them, tspans included', () => {
+    expect([
+      drawsWords('<svg><text x="1">庚午</text></svg>'),
+      drawsWords('<svg><text><tspan>Moon</tspan></text></svg>'),
+      drawsWords('<svg><text x="1"></text><text/><text> </text></svg>'),
+      drawsWords('<svg><rect/></svg>'),
+    ]).toEqual([true, true, false, false]);
+  });
+
+  it('come out whole, an empty one written as one tag included, leaving the rest', () => {
+    expect(withoutWords('<svg><text x="1">庚<tspan>午</tspan></text><rect/><text/></svg>')).toBe('<svg><rect/></svg>');
   });
 });
