@@ -29,6 +29,7 @@ import {
 } from '../../lib/reading/menu';
 import { type Place, placeNow, promptFacts, readingFacts } from '../../lib/reading/notes';
 import { type OwnKeyChoice, ownKeyChoice } from '../../lib/reading/own-key/choice';
+import { followUpWith, threadPage, withAnswer } from '../../lib/reading/own-key/follow-ups';
 import { KeyRing } from '../../lib/reading/own-key/keys';
 import { adapterFor, endpointFor, listModels } from '../../lib/reading/own-key/models';
 import { finishSignIn, signInCode, startSignIn } from '../../lib/reading/own-key/openrouter';
@@ -73,6 +74,7 @@ import EngineFailure from '../chart/EngineFailure.svelte';
 import Gather from '../chart/Gather.svelte';
 import BackMatter from './BackMatter.svelte';
 import Contents from './Contents.svelte';
+import FollowUps, { type Answering } from './FollowUps.svelte';
 import FrontisChannels from './FrontisChannels.svelte';
 import FrontisChapter from './FrontisChapter.svelte';
 import FrontisCharts from './FrontisCharts.svelte';
@@ -154,6 +156,9 @@ let {
 
 const CHECKING = "Checking this reading's tags on this device…";
 const CANT_CHECK = "This device couldn't rebuild the chart this reading was written for, so its tags weren't checked.";
+const ASK_WAITS = 'Ask waits while this device rebuilds the chart this reading was written for.';
+const CANT_ASK =
+  "This device couldn't rebuild the chart this reading was written for, so it can't be asked about here.";
 /** How long a copied prompt keeps the menu in front: a visitor back within a day has come to paste its reading. */
 const WAITING_LEADS_MS = 86_400_000;
 const KEPT_NOTE =
@@ -219,6 +224,9 @@ let ownReady = $state(false);
 let ownProblem = $state.raw<{ preset: string; problem: Problem } | null>(null);
 /** A key is held for the last choice: the own-key section leads the menu's foot. */
 let keyLeads = $state(false);
+/** The answer to a follow-up being written, or the last one's problem (spec §7, comps decision 11). */
+let followAnswer = $state.raw<Answering | null>(null);
+let followStop: AbortController | null = null;
 
 const today = $derived(localDate(now(), timeZone));
 const age = $derived(profile ? ageOn(profile.details.date, today) : 0);
@@ -256,10 +264,26 @@ const foundIn = (blocks: readonly Block[]): string[] =>
 const promptOf = (reading: ReadingRecord): string | null =>
   (reading.imported ? null : reading.prompt) ?? rebuilt.get(reading.id) ?? null;
 const openPrompt = $derived(open ? promptOf(open) : null);
+/** The reading's thread as a page, for the keepsake, its tags checked against the reading's IDs. */
+const openThread = $derived(open && openIds ? threadPage(open.thread, openIds) : null);
 const openFacts = $derived(
   open && openBook
-    ? readingFacts(openPrompt, chartPrompt, foundIn(openBook.pages.flatMap((p) => p.blocks)))
+    ? readingFacts(
+        openPrompt,
+        chartPrompt,
+        foundIn([...openBook.pages, ...(openThread ? [openThread] : [])].flatMap((p) => p.blocks)),
+      )
     : new Map(),
+);
+/** What the open reading's next question is asked with: its own key, or the visitor's choice; null with no key. */
+const openAsking = $derived(open ? followUpWith(open, ownChoice, keys) : null);
+/** Why the open reading can't be asked about yet, or on this device at all; null once its prompt and IDs are ready. */
+const openWaits = $derived(
+  !open || (openPrompt !== null && open.ids !== null)
+    ? null
+    : unchecked.has(open.id) || status === 'failed'
+      ? CANT_ASK
+      : ASK_WAITS,
 );
 const writingIds = $derived(asking ? new Set(asking.made.ids) : new Set<string>());
 const writingBook = $derived(asking ? bookOf(parseReading(shownText(asking.state.text), writingIds)) : null);
@@ -330,6 +354,10 @@ function writingLine(current: Asking): string {
 }
 
 function openReading(id: string, note: string | null = null): void {
+  // An answer being written belongs to the reading it was asked of.
+  followStop?.abort();
+  followStop = null;
+  followAnswer = null;
   openId = id;
   pasted = false;
   page = 0;
@@ -756,6 +784,47 @@ function writeAgain(): void {
   if (asking) void write(asking.asked, asking.request);
 }
 
+/**
+ * Asks the open reading a follow-up (spec §7): its prompt, the reading and its thread so far, then the question, sent
+ * with the reading's own key or the visitor's choice. Written to its end, the answer is kept in the reading's thread;
+ * a stopped or failed one is not, and its question waits in the box.
+ */
+async function ask(question: string): Promise<void> {
+  const reading = open;
+  const asking = openAsking;
+  const prompt = reading ? promptOf(reading) : null;
+  if (!reading || !asking || prompt === null || forgotten) return;
+  followStop?.abort();
+  const stop = new AbortController();
+  followStop = stop;
+  const askedAt = now();
+  let state = NOT_YET;
+  let frame = 0;
+  followAnswer = { question, text: '', live: true, problem: null };
+  const show = (): void => {
+    frame = 0;
+    if (followStop === stop) followAnswer = { question, text: state.text, live: true, problem: null };
+  };
+  const turns = conversation(prompt, { reading: reading.text, thread: reading.thread, question });
+  const endpoint = endpointFor(asking.preset, asking.key);
+  const options = { signal: stop.signal, fetch: fetcher };
+  for await (const part of streamReply(adapterFor(asking.preset), endpoint, asking.model, turns, options)) {
+    if (followStop !== stop) return;
+    state = written(state, part);
+    if (!frame) frame = requestAnimationFrame(show);
+  }
+  cancelAnimationFrame(frame);
+  if (followStop !== stop) return;
+  followStop = null;
+  if (state.ended === 'done' && state.text.trim() !== '') {
+    followAnswer = null;
+    await save(withAnswer(reading, question, state.text, askedAt, now()));
+    return;
+  }
+  const problem = state.ended === 'stopped' ? null : (state.problem ?? { kind: 'unavailable' as const, said: null });
+  followAnswer = { question, text: '', live: false, problem };
+}
+
 async function chooseOwn(choice: OwnKeyChoice): Promise<void> {
   ownChoice = choice;
   try {
@@ -863,6 +932,7 @@ onMount(() => {
     // Forgetting everything is a promise: this tab goes home, and never writes a reading it held back.
     forgotten = true;
     asking?.stop.abort();
+    followStop?.abort();
     navigate('/#forgotten');
   });
   void load();
@@ -896,6 +966,24 @@ onMount(() => {
     {:else if shown.kind === 'then'}
       <FrontisThen birth={positions} day={daySky?.utc === open?.asOfUtc ? (daySky?.positions ?? null) : null} {lit} />
     {/if}
+  {/if}
+{/snippet}
+
+{#snippet questions()}
+  {#if open}
+    <FollowUps
+      thread={open.thread}
+      ids={openIds ?? new Set()}
+      facts={openFacts}
+      {place}
+      {href}
+      asking={openAsking}
+      answer={followAnswer}
+      waiting={openWaits}
+      onask={(question) => void ask(question)}
+      onstop={() => followStop?.abort()}
+      {timeZone}
+    />
   {/if}
 {/snippet}
 
@@ -1010,7 +1098,7 @@ onMount(() => {
         pages={asking && writingBook
           ? writingBook.pages.map((p, i) => p.title ?? (i === 0 ? 'Opening' : `Page ${i + 1}`))
           : openBook
-            ? pageTitles(openBook.pages)
+            ? [...pageTitles(openBook.pages), 'Your questions']
             : []}
         coming={asking && writingBook ? plannedPages(asking.request).slice(Math.max(1, writingBook.pages.length)) : []}
         current={asking ? writingPage : page}
@@ -1062,6 +1150,7 @@ onMount(() => {
               notice={open.ids === null ? (unchecked.has(open.id) || status === 'failed' ? CANT_CHECK : CHECKING) : notice}
               pages={openBook.pages}
               last={back}
+              after={{ title: 'Your questions', render: questions }}
               {figure}
               facts={openFacts}
               {place}
@@ -1120,7 +1209,7 @@ onMount(() => {
     title={openBook.title ?? 'Your reading'}
     cover={`A reading of ${name}'s birth moment, ${birthDate(profile.details.date)} in ${profile.details.place.label}`}
     kept={`Kept ${keptOn(open)}${open.stoppedEarly ? ' · stopped early' : ''}`}
-    pages={openBook.pages}
+    pages={[...openBook.pages, ...(openThread ? [openThread] : [])]}
     facts={openFacts}
     colophon={colophonLine(open, open.ids ? countCitations(checkCitations(open.text, new Set(open.ids))) : null)}
   />
