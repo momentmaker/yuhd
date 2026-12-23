@@ -1,0 +1,103 @@
+import type { Fetcher } from './reply.ts';
+
+export const OPENROUTER_AUTH = 'https://openrouter.ai/auth';
+export const OPENROUTER_KEYS = 'https://openrouter.ai/api/v1/auth/keys';
+/** The tab's sessionStorage entry that carries a sign-in across the trip to OpenRouter and back. */
+export const SIGN_IN_ITEM = 'yuhd.openrouter-sign-in.v1';
+/**
+ * The spending cap, in US dollars, OpenRouter's sign-in pre-fills for the new key (spec §7, §10): about fifty readings
+ * at a large model's price. The visitor can change it there; OpenRouter's own default is no cap.
+ */
+export const SIGN_IN_LIMIT_USD = 5;
+/** How the new key is named in the visitor's OpenRouter account. */
+export const SIGN_IN_KEY_LABEL = 'yuhd.com readings';
+
+export type SignInOptions = { storage?: Storage | undefined; fetch?: Fetcher };
+export type FinishedSignIn = { ok: true; key: string; profileId: string } | { ok: false; problem: string };
+type Pending = { verifier: string; profileId: string };
+
+const base64url = (bytes: Uint8Array): string =>
+  btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+
+/** A PKCE code verifier from 32 random bytes: 43 URL-safe characters (RFC 7636 §4.1). */
+export function verifierFrom(bytes: Uint8Array = crypto.getRandomValues(new Uint8Array(32))): string {
+  return base64url(bytes);
+}
+
+/** The verifier's S256 challenge: its SHA-256, URL-safe base64 (RFC 7636 §4.2). */
+export async function challengeFor(verifier: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  return base64url(new Uint8Array(digest));
+}
+
+/**
+ * "Connect OpenRouter" (spec §7): the address of OpenRouter's sign-in, with the challenge of a verifier kept in this
+ * tab for the profile it started from, a pre-filled spending cap and the key's name. The code OpenRouter sends back is
+ * useless without that verifier.
+ */
+export async function startSignIn(
+  profileId: string,
+  callbackUrl: string,
+  { storage = globalThis.sessionStorage }: SignInOptions = {},
+): Promise<string> {
+  const verifier = verifierFrom();
+  const pending: Pending = { verifier, profileId };
+  storage?.setItem(SIGN_IN_ITEM, JSON.stringify(pending));
+  const address = new URL(OPENROUTER_AUTH);
+  address.searchParams.set('callback_url', callbackUrl);
+  address.searchParams.set('code_challenge', await challengeFor(verifier));
+  address.searchParams.set('code_challenge_method', 'S256');
+  address.searchParams.set('limit', String(SIGN_IN_LIMIT_USD));
+  address.searchParams.set('key_label', SIGN_IN_KEY_LABEL);
+  return address.toString();
+}
+
+/** The code in the address OpenRouter's sign-in returns to, if there is one. */
+export function signInCode(search: string): string | null {
+  return new URLSearchParams(search).get('code');
+}
+
+function takePending(storage: Storage | undefined): Pending | null {
+  try {
+    const raw = storage?.getItem(SIGN_IN_ITEM);
+    storage?.removeItem(SIGN_IN_ITEM);
+    const parsed: unknown = JSON.parse(raw ?? 'null');
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    const { verifier, profileId } = parsed as Record<string, unknown>;
+    return typeof verifier === 'string' && typeof profileId === 'string' ? { verifier, profileId } : null;
+  } catch {
+    // A damaged entry is a sign-in this tab can't finish: the visitor connects again.
+    return null;
+  }
+}
+
+/** Trades the returned code and this tab's verifier for the visitor's key, once: the verifier is forgotten either way. */
+export async function finishSignIn(
+  code: string,
+  { storage = globalThis.sessionStorage, fetch: fetcher = (request) => fetch(request) }: SignInOptions = {},
+): Promise<FinishedSignIn> {
+  const pending = takePending(storage);
+  if (!pending) return { ok: false, problem: 'This sign-in didn’t start here. Connect OpenRouter again.' };
+  const request = new Request(OPENROUTER_KEYS, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ code, code_verifier: pending.verifier, code_challenge_method: 'S256' }),
+  });
+  let response: Response;
+  try {
+    response = await fetcher(request);
+  } catch {
+    return {
+      ok: false,
+      problem: 'Can’t reach OpenRouter to finish the sign-in. Check your connection and connect again.',
+    };
+  }
+  const body: unknown = response.ok ? await response.json().catch(() => null) : null;
+  const key = typeof body === 'object' && body !== null ? (body as Record<string, unknown>)['key'] : undefined;
+  return typeof key === 'string' && key !== ''
+    ? { ok: true, key, profileId: pending.profileId }
+    : { ok: false, problem: 'OpenRouter didn’t finish the sign-in. Connect OpenRouter again.' };
+}
