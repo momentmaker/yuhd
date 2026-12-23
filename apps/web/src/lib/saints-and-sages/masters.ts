@@ -10,6 +10,8 @@ export type Grade = 'record' | 'reported';
 export type Master = {
   slug: string;
   name: string;
+  /** Other names and spellings he went by, so write:masters can flag a draft that names him (spec §5). */
+  aliases: string[];
   pronoun: Pronoun;
   /** The sex at birth, which sets the way BaZi's luck pillars run. */
   sex: 'male' | 'female';
@@ -57,7 +59,9 @@ export function parseMaster(raw: unknown, file: string): Master {
   const textOrNull = (path: string): string | null => (at(path) === null ? null : text(path));
   const date = (path: string): string => {
     const value = text(path);
-    const real = /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
+    const day = new Date(`${value}T00:00:00Z`);
+    const real =
+      /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value);
     return real ? value : fail(`${path} is not a YYYY-MM-DD date: ${value}`);
   };
   const oneOf = <T extends string>(path: string, allowed: readonly T[]): T => {
@@ -75,9 +79,13 @@ export function parseMaster(raw: unknown, file: string): Master {
   const url = text('episode.url');
   if (!url.startsWith('https://')) fail('episode.url is not an https link');
   const reading = at('reading');
+  const aliases = at('aliases');
+  if (!Array.isArray(aliases) || aliases.some((alias) => typeof alias !== 'string' || alias.trim() === ''))
+    fail('aliases is not a list of names');
   return {
     slug,
     name: text('name'),
+    aliases: aliases as string[],
     pronoun: oneOf('pronoun', ['he', 'she']),
     sex: oneOf('sex', ['male', 'female']),
     born: {

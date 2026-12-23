@@ -1,6 +1,7 @@
 {
   "slug": "yogananda",
   "name": "Paramahansa Yogananda",
+  "aliases": ["Paramhansa", "Mukunda", "Autobiography of a Yogi"],
   "pronoun": "he",
   "sex": "male",
   "born": {

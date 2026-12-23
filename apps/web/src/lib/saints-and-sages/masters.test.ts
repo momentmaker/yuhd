@@ -11,6 +11,7 @@ function raw(over: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     slug: 'lahiri-mahasaya',
     name: 'Lahiri Mahasaya',
+    aliases: ['Shyama Charan'],
     pronoun: 'he',
     sex: 'male',
     born: {
@@ -66,6 +67,21 @@ describe('parseMaster', () => {
   it('refuses a date that is not a day of the calendar', () => {
     expect(() => parseMaster(raw(born({ date: '1828-02-30' })), 'lahiri-mahasaya')).toThrow(
       'lahiri-mahasaya.json: born.date is not a YYYY-MM-DD date: 1828-02-30',
+    );
+  });
+
+  it('refuses a month or a day that is not one, naming the field', () => {
+    expect(() => parseMaster(raw(born({ date: '1855-13-10' })), 'lahiri-mahasaya')).toThrow(
+      'lahiri-mahasaya.json: born.date is not a YYYY-MM-DD date: 1855-13-10',
+    );
+    expect(() => parseMaster(raw({ died: { date: '1895-09-32', place: 'Benares' } }), 'lahiri-mahasaya')).toThrow(
+      'lahiri-mahasaya.json: died.date is not a YYYY-MM-DD date: 1895-09-32',
+    );
+  });
+
+  it('refuses other names that are not a list of names', () => {
+    expect(() => parseMaster(raw({ aliases: 'Shyama Charan' }), 'lahiri-mahasaya')).toThrow(
+      'lahiri-mahasaya.json: aliases is not a list of names',
     );
   });
 
