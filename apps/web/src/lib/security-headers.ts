@@ -1,16 +1,22 @@
+import { presetOrigins } from './reading/own-key/presets.ts';
+
 export const ANALYTICS_ORIGIN = 'https://analytics.walktalkmeditate.org';
 export const UMAMI_WEBSITE_ID = 'eb1b5920-d138-4b0a-b110-8b5ab11bc090';
 
 export type InlineHashes = { scripts: readonly string[]; styles: readonly string[] };
 
-/** The site's one Content Security Policy (spec section 7.2), with the build's inline hashes when there are any. */
+/**
+ * The site's one Content Security Policy (spec section 7.2), with the build's inline hashes when there are any. The
+ * page may connect to itself, Umami, and the own-key providers' origins, built from the presets file so the two can't
+ * drift apart (3b spec §7).
+ */
 export function contentSecurityPolicy(inline: InlineHashes = { scripts: [], styles: [] }): string {
   const quoted = (hashes: readonly string[]): string => hashes.map((hash) => ` '${hash}'`).join('');
   return [
     "default-src 'self'",
     `script-src 'self' 'wasm-unsafe-eval' ${ANALYTICS_ORIGIN}${quoted(inline.scripts)}`,
     "worker-src 'self'",
-    `connect-src 'self' ${ANALYTICS_ORIGIN}`,
+    ['connect-src', "'self'", ANALYTICS_ORIGIN, ...presetOrigins()].join(' '),
     "img-src 'self' data:",
     `style-src 'self'${quoted(inline.styles)}`,
     "font-src 'self'",
