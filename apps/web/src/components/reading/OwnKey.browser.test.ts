@@ -204,6 +204,14 @@ describe('your own key, in the menu', () => {
     await expect.poll(() => onchoose.mock.calls.at(-1)?.[0]).toEqual({ preset: 'anthropic', model: 'claude-opus-5-5' });
   });
 
+  it("marks the provider's key page as opening elsewhere, as the chat links are", async () => {
+    await section();
+    await choose('Anthropic');
+    const link = page.getByRole('link', { name: /^Make one at platform\.claude\.com/ });
+    await expect.element(link).toBeVisible();
+    expect(link.element().querySelector('svg')).not.toBeNull();
+  });
+
   it('lets the visitor choose another model, keeping the choice', async () => {
     const { onchoose } = await section();
     await choose('Anthropic');

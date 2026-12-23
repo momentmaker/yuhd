@@ -331,7 +331,13 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
               />
               {#if preset.keyPage}
                 <a class="quiet" href={preset.keyPage} target="_blank" rel="noopener noreferrer"
-                  >Make one at {new URL(preset.keyPage).hostname}<span class="visually-hidden"> (opens in a new tab)</span></a
+                  >Make one at {new URL(preset.keyPage).hostname}<svg
+                    class="away"
+                    width="11"
+                    height="11"
+                    viewBox="0 0 11 11"
+                    aria-hidden="true"><path d="M3 1h7v7M10 1 1 10" fill="none" stroke="currentColor" stroke-width="1.2"></path></svg
+                  ><span class="visually-hidden"> (opens in a new tab)</span></a
                 >
               {/if}
             </span>
@@ -427,6 +433,12 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
   /* OpenRouter's pasted key is a second way in, set apart from Connect's line (the finish review). */
   .field.second-way {
     margin-top: 48px;
+  }
+
+  /* The provider's key page opens in a new tab, its arrow as the chat links carry (the finish review). */
+  .away {
+    margin-left: 5px;
+    vertical-align: 0.05em;
   }
 
   .label.small {
