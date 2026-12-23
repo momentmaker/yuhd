@@ -192,10 +192,16 @@ const nameOf = (mark: MarkNode): string =>
     vertical-align: middle;
     background: var(--arc);
     box-shadow: 0 0 12px 2px rgb(255 226 180 / 0.55);
-    animation: breathe 1.6s var(--ease-out) infinite;
+    animation: breathe 1.6s ease-in-out infinite;
   }
 
+  /* A breath: a swell in and out, never a dip that holds. */
   @keyframes breathe {
+    0%,
+    100% {
+      opacity: 1;
+    }
+
     50% {
       opacity: 0.45;
     }

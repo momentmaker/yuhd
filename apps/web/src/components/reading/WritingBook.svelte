@@ -106,11 +106,17 @@ const at = $derived(page < pages.length ? page : pages.length - 1);
     box-shadow: 0 0 10px rgb(255 226 180 / 0.8);
   }
 
+  /* A breath: a swell in and out, never a dip that holds. */
   .sub.live::before {
-    animation: breathe 2.4s var(--ease-out) infinite;
+    animation: breathe 2.4s ease-in-out infinite;
   }
 
   @keyframes breathe {
+    0%,
+    100% {
+      opacity: 1;
+    }
+
     50% {
       opacity: 0.45;
     }

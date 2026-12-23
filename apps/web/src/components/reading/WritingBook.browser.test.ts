@@ -41,6 +41,13 @@ describe('a reading as it is written', () => {
     expect([points().length, points()[0]?.parentElement?.textContent]).toEqual([1, 'Second, still go']);
   });
 
+  it('breathes both points on a swell, easing in and out, never a dip that holds (the motion review)', async () => {
+    await writing('# T\n\n## The core\n\nSecond, still go', false);
+    const sub = getComputedStyle(document.querySelector('.sub') as Element, '::before');
+    const point = getComputedStyle(points()[0] as Element);
+    expect([sub.animationTimingFunction, point.animationTimingFunction]).toEqual(['ease-in-out', 'ease-in-out']);
+  });
+
   it('holds the writing point still under ?still, as reduced motion does (the motion review)', async () => {
     await writing('# T\n\n## The core\n\nSecond, still go', true);
     expect(getComputedStyle(points()[0] as Element).animationName).toBe('none');
