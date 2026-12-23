@@ -12,7 +12,7 @@ import { engineFailureMessage } from '../../lib/engine/engine-messages';
 import { type EngineHandle, engineHandle } from '../../lib/engine/engine-store';
 import { MARK_PATHS, MARK_SUN, MARK_VIEW_BOX } from '../../lib/mark';
 import { bandOf, citedBodies, movingBodies } from '../../lib/reading/band';
-import { bookOf, citationsOf, pageTitles } from '../../lib/reading/book';
+import { bookOf, citationsOf, LAST_PAGE, pageTitles } from '../../lib/reading/book';
 import { checkCitations, countCitations, readingIds } from '../../lib/reading/citations';
 import { constellationOf } from '../../lib/reading/constellation';
 import { downloadName } from '../../lib/reading/download';
@@ -1126,7 +1126,9 @@ onMount(() => {
           : openBook
             ? [...pageTitles(openBook.pages), 'Your questions']
             : []}
-        coming={asking && writingBook ? plannedPages(asking.request).slice(Math.max(1, writingBook.pages.length)) : []}
+        coming={asking && writingBook
+          ? [...plannedPages(asking.request).slice(Math.max(1, writingBook.pages.length)), LAST_PAGE]
+          : []}
         current={asking ? writingPage : page}
         {visited}
         earlier={earlierLines(

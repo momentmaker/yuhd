@@ -298,6 +298,17 @@ describe('the reading page, with your own key', () => {
     expect((await store.readings(profile.id)).filter((r) => r.state === 'kept')).toEqual([]);
   });
 
+  it('lists Then and now dimmed among the pages to come while a reading is written (comps decision 8)', async () => {
+    // #given a reading being written, its first page in
+    await openPage(profileOf(EXACT), { fetch: anthropic({ chunks: [words(READING)], holdOpen: true }).fetcher });
+    await withAKey();
+    await write().click();
+    await expect.element(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+    // #then the contents end on the book's last page, still to come
+    const coming = [...document.querySelectorAll('.contents .unwritten')].map((entry) => entry.firstChild?.textContent);
+    expect(coming.at(-1)).toBe('Then and now');
+  });
+
   it("draws the Ember Pill's arrow on Keep it, as every Ember carries one", async () => {
     const profile = profileOf(EXACT);
     await openPage(profile, { fetch: anthropic({ chunks: [words(READING)], holdOpen: true }).fetcher });
