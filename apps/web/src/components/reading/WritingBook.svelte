@@ -33,6 +33,8 @@ $effect(() => {
 });
 
 const shown = $derived(pages[page] ?? pages.at(-1));
+/** The page shown, by its place: its marks light as they arrive only while it is in view. */
+const at = $derived(page < pages.length ? page : pages.length - 1);
 </script>
 
 <article class="leaf" aria-busy={writing}>
@@ -40,14 +42,16 @@ const shown = $derived(pages[page] ?? pages.at(-1));
   <p class="sub" class:live={writing && !still} class:writing>{sub}</p>
   {#if shown?.title}<h2>{shown.title}</h2>{/if}
   {#if shown}
-    <Prose
-      blocks={shown.blocks}
-      {facts}
-      {place}
-      {href}
-      writing={writing && shown === pages.at(-1)}
-      {still}
-    />
+    {#key at}
+      <Prose
+        blocks={shown.blocks}
+        {facts}
+        {place}
+        {href}
+        writing={writing && shown === pages.at(-1)}
+        {still}
+      />
+    {/key}
   {/if}
   <div class="writing-foot">{@render foot()}</div>
 </article>

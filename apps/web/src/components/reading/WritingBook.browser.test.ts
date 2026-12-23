@@ -56,6 +56,51 @@ describe('a reading as it is written', () => {
     ]);
   });
 
+  it('lights a mark as its tag completes, never one already on the page when it appeared (the motion review)', async () => {
+    // #given a page being written with one mark on it
+    const book = await writing('# T\n\n## The core\n\nYou begin ⟦hd:type:manifestor⟧. Ag', false);
+    // #when the next tag completes
+    await book.rerender({
+      pages: pagesOf('# T\n\n## The core\n\nYou begin ⟦hd:type:manifestor⟧. Again ⟦hd:type:manifestor⟧.'),
+    });
+    // #then only the new mark lights as it arrives
+    await expect
+      .poll(() => [...document.querySelectorAll('.prose .pt')].map((point) => point.classList.contains('arriving')))
+      .toEqual([false, true]);
+  });
+
+  it("draws an arriving mark with the comp's light, a glow settling into its own fill", async () => {
+    const book = await writing('# T\n\n## The core\n\nYou begin. Ag', false);
+    await book.rerender({ pages: pagesOf('# T\n\n## The core\n\nYou begin. Again ⟦hd:type:manifestor⟧.') });
+    await expect.poll(() => document.querySelector('.prose .pt.arriving .shape')).not.toBeNull();
+    expect(getComputedStyle(document.querySelector('.prose .pt.arriving .shape') as Element).animationName).toMatch(
+      /light$/,
+    );
+  });
+
+  it('lights nothing again when the visitor turns away from the page being written and back to it', async () => {
+    // #given the page being written, its mark already lit
+    const book = await writing('# T\n\n## The core\n\nFirst.\n\n## Your gifts\n\nYou beg', false);
+    await book.rerender({
+      pages: pagesOf('# T\n\n## The core\n\nFirst.\n\n## Your gifts\n\nYou begin ⟦hd:type:manifestor⟧. On'),
+    });
+    await expect.poll(() => document.querySelectorAll('.prose .pt.arriving').length).toBe(1);
+    // #when the visitor turns back a page, then on to the writing again
+    await book.rerender({ page: 0 });
+    await expect.element(page.getByRole('heading', { level: 2, name: 'The core' })).toBeVisible();
+    await book.rerender({ page: 1 });
+    await expect.element(page.getByRole('heading', { level: 2, name: 'Your gifts' })).toBeVisible();
+    // #then its mark is there, as it was, not lit again
+    expect(document.querySelectorAll('.prose .pt.arriving')).toHaveLength(0);
+  });
+
+  it('lights no mark as it arrives under still', async () => {
+    const book = await writing('# T\n\n## The core\n\nYou begin. Ag', true);
+    await book.rerender({ pages: pagesOf('# T\n\n## The core\n\nYou begin. Again ⟦hd:type:manifestor⟧.') });
+    await expect.element(page.getByRole('button', { name: /./ }).first()).toBeVisible();
+    expect(document.querySelectorAll('.prose .pt.arriving')).toHaveLength(0);
+  });
+
   it('shows no writing point once the writing has ended', async () => {
     await writing('# T\n\n## The core\n\nAll of it.', true, false);
     expect(points().length).toBe(0);
