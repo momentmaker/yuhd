@@ -359,6 +359,20 @@ describe('the reading page, with your own key', () => {
     expect(coming.at(-1)).toBe('Then and now');
   });
 
+  it('says whose reading it is, in what voice and by what model, once it has stopped (comps decision 9)', async () => {
+    await openPage(profileOf(EXACT), { fetch: anthropic({ chunks: [words(READING)], holdOpen: true }).fetcher });
+    await withAKey();
+    await write().click();
+    await page.getByRole('button', { name: 'Stop' }).click();
+    await expect
+      .element(
+        page.getByText(
+          /^A gentle reading of .+'s birth moment, written by Claude Opus 5\.5 with your Anthropic key\.$/,
+        ),
+      )
+      .toBeVisible();
+  });
+
   it("draws the Ember Pill's arrow on Keep it, as every Ember carries one", async () => {
     const profile = profileOf(EXACT);
     await openPage(profile, { fetch: anthropic({ chunks: [words(READING)], holdOpen: true }).fetcher });

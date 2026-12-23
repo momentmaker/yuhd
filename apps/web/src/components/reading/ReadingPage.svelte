@@ -356,7 +356,10 @@ function subFor(record: ReadingRecord): string {
 function writingLine(current: Asking): string {
   const { preset, model } = current.asked;
   const by = preset.local ? `with ${preset.name} on this computer` : `with your ${preset.name} key`;
-  return `${writingLive ? 'Being written' : 'Written'} by ${model.name}, ${by}.`;
+  if (writingLive) return `Being written by ${model.name}, ${by}.`;
+  // Ended, the line says whose reading it is, in what voice, as the kept one does (comps decision 9).
+  const voice = VOICES[current.request.voice].label.toLowerCase();
+  return `A ${voice} reading of ${name}'s birth moment, written by ${model.name} ${by}.`;
 }
 
 /** An answer being written, and a question being typed, belong to the reading they were asked of: leaving it ends them. */
