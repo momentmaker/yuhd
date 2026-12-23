@@ -52,7 +52,7 @@ let { band, still }: Props = $props();
     top: 0;
     left: 0;
     overflow: visible;
-    transition: transform 1.6s var(--ease-out);
+    transition: transform 1.1s var(--ease-out);
   }
 
   .still svg {

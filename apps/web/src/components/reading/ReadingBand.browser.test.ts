@@ -22,13 +22,13 @@ describe('the sky band', () => {
     expect([lit, container.querySelector('text')?.textContent]).toEqual([['moon'], 'Moon']);
   });
 
-  it('glides to a new page, and jumps when the page is still', async () => {
+  it('glides to a new page in 1.1 s, ending as its figure gathers, and jumps when the page is still', async () => {
     // #given a moving band and a still one
     const moving = await render(ReadingBand, { band: bandOf(SKY, ['moon'], 1000), still: false });
     const still = await render(ReadingBand, { band: bandOf(SKY, ['moon'], 1000), still: true });
     const duration = (root: Element) => getComputedStyle(root.querySelector('svg') as Element).transitionDuration;
     // #then only the moving one takes its time
-    expect([duration(moving.container), duration(still.container)]).toEqual(['1.6s', '0s']);
+    expect([duration(moving.container), duration(still.container)]).toEqual(['1.1s', '0s']);
   });
 
   it('keeps out of the accessibility tree, since each mark names its own facts', async () => {
