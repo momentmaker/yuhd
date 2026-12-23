@@ -100,6 +100,24 @@ describe('listModels', () => {
     expect(calls).toBe(0);
   });
 
+  it("says a list it can't read is the provider's trouble, never a key with no models", async () => {
+    const fetcher = async (): Promise<Response> => new Response('<html>not a list</html>', { status: 200 });
+    expect(await listModels(anthropic, 'k', { fetch: fetcher })).toEqual({
+      ok: false,
+      problem: { kind: 'unavailable', said: null },
+    });
+  });
+
+  it('lets a list be called off, as choosing another provider does, without reading it as out of reach', async () => {
+    const stop = new AbortController();
+    stop.abort();
+    const fetcher = async (_request: Request, init?: RequestInit): Promise<Response> => {
+      if (init?.signal?.aborted) throw new DOMException('aborted', 'AbortError');
+      return Response.json({ data: [] });
+    };
+    await expect(listModels(anthropic, 'k', { fetch: fetcher, signal: stop.signal })).rejects.toThrow('aborted');
+  });
+
   it('says the provider is out of reach when the list never arrives', async () => {
     const fetcher = async (): Promise<Response> => {
       throw new TypeError('Failed to fetch');

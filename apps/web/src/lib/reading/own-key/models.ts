@@ -29,22 +29,26 @@ export function inOrder(models: readonly Model[], recommended: readonly string[]
 
 /**
  * The models this key can use, listed by the provider once a key is entered, the recommended first (spec §7). A list
- * the provider refuses is the reason a reading would fail too, so a wrong key is caught here.
+ * the provider refuses is the reason a reading would fail too, so a wrong key is caught here; one it sends unreadable is
+ * the provider's trouble. `signal` calls a list off, and the call then rejects as fetch does.
  */
 export async function listModels(
   preset: Preset,
   key: string,
-  { fetch: fetcher = (request) => fetch(request) }: { fetch?: Fetcher } = {},
+  { fetch: fetcher = (request, init) => fetch(request, init), signal }: { fetch?: Fetcher; signal?: AbortSignal } = {},
 ): Promise<ListedModels> {
   const adapter = adapterFor(preset);
   const request = adapter.modelsRequest(endpointFor(preset, key));
   let response: Response;
   try {
-    response = await fetcher(request);
-  } catch {
+    response = await fetcher(request, signal ? { signal } : {});
+  } catch (error) {
+    // A list called off, as choosing another provider does, is no answer to show: the caller asked for it to end.
+    if (signal?.aborted) throw error;
     return { ok: false, problem: { kind: 'unreachable', said: null } };
   }
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) return { ok: false, problem: problemOf(response.status, body) };
+  if (body === null) return { ok: false, problem: { kind: 'unavailable', said: null } };
   return { ok: true, models: inOrder(adapter.models(body), preset.recommended) };
 }
