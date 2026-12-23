@@ -20,6 +20,21 @@ import { chartLight, type Frontis, frontispieces } from '../../lib/reading/front
 import { type Block, parseReading } from '../../lib/reading/markdown';
 import { ageOn, CHILD_UNDER, localDate, type ReadingRequest, type TickId, VOICES } from '../../lib/reading/menu';
 import { type Place, placeNow, promptFacts, readingFacts } from '../../lib/reading/notes';
+import { type OwnKeyChoice, ownKeyChoice } from '../../lib/reading/own-key/choice';
+import { KeyRing } from '../../lib/reading/own-key/keys';
+import { adapterFor, endpointFor, listModels } from '../../lib/reading/own-key/models';
+import { type Problem, problemWords } from '../../lib/reading/own-key/problems';
+import { conversation, type Fetcher, streamReply } from '../../lib/reading/own-key/reply';
+import {
+  endedLine,
+  NOT_YET,
+  plannedPages,
+  shownText,
+  tallyLine,
+  type Writing,
+  writingTally,
+  written,
+} from '../../lib/reading/own-key/writing';
 import { buildPrompt } from '../../lib/reading/prompt';
 import { whatItReads } from '../../lib/reading/reads';
 import { type ReadingChart, readingChart } from '../../lib/reading/rebuild';
@@ -29,6 +44,7 @@ import {
   type CheckedPaste,
   checkPaste,
   earlierLines,
+  ownKeyRecord,
   type PromptMade,
   pastedRecord,
   waitingRecord,
@@ -56,6 +72,7 @@ import FrontisThen from './FrontisThen.svelte';
 import FrontisYear from './FrontisYear.svelte';
 import Keepsake from './Keepsake.svelte';
 import Menu from './Menu.svelte';
+import OwnKey, { type WriteAsked } from './OwnKey.svelte';
 import PasteBack from './PasteBack.svelte';
 import ReadingBand from './ReadingBand.svelte';
 import ReadingBook from './ReadingBook.svelte';
@@ -63,6 +80,7 @@ import ReadingBraid from './ReadingBraid.svelte';
 import ReadingConstellation from './ReadingConstellation.svelte';
 import ReadingThreads from './ReadingThreads.svelte';
 import { readingZip } from './reading-zip';
+import WritingBook from './WritingBook.svelte';
 
 /**
  * `/reading#<profile-id>` (spec §3): a profile's readings as a book, a new reading's menu and copy path, and paste-back.
@@ -87,6 +105,10 @@ type Props = {
   replaceHash?: (hash: string) => void;
   /** The visitor's time zone: the prompt's dates and today are theirs. */
   timeZone?: string;
+  /** The keys this visit holds, and those remembered on this device (spec §7). */
+  keys?: KeyRing;
+  /** Reaches the providers: the browser's own fetch, a stand-in in tests. */
+  fetch?: Fetcher;
 };
 
 /** The engine's downloads start after the page has loaded, so they never compete with its first paint. */
@@ -114,6 +136,8 @@ let {
   reload = () => location.reload(),
   replaceHash = (fragment: string) => history.replaceState(history.state, '', fragment),
   timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
+  keys = new KeyRing(),
+  fetch: fetcher = (request: Request, init?: RequestInit) => globalThis.fetch(request, init),
 }: Props = $props();
 
 const CHECKING = "Checking this reading's tags on this device…";
@@ -161,6 +185,25 @@ const ownCharts = new Map<string, Promise<ReadingChart | null>>();
 let held = $state.raw<ReadingRecord[]>([]);
 let book = $state<ReturnType<typeof ReadingBook> | null>(null);
 let forgotten = false;
+/** A reading being written with the visitor's key: what it was asked with, its words so far, and its Stop. */
+type Asking = {
+  asked: WriteAsked;
+  request: ReadingRequest;
+  prompt: string;
+  made: PromptMade;
+  state: Writing;
+  stop: AbortController;
+};
+let asking = $state.raw<Asking | null>(null);
+let writingPage = $state(0);
+/** The provider and model last chosen on this device, so the next visit starts from them. */
+let ownChoice = $state.raw<OwnKeyChoice | null>(null);
+/** A key's models are listed, so Write my reading has the Ember and Copy prompt turns quiet (comps decision 5). */
+let ownReady = $state(false);
+/** What went wrong before a reading's first word, shown under Write my reading. */
+let ownProblem = $state.raw<Problem | null>(null);
+/** A key is held for the last choice: the own-key section leads the menu's foot. */
+let keyLeads = $state(false);
 
 const today = $derived(localDate(now(), timeZone));
 const age = $derived(profile ? ageOn(profile.details.date, today) : 0);
@@ -201,6 +244,14 @@ const openPrompt = $derived(open ? promptOf(open) : null);
 const openFacts = $derived(
   open && openBook
     ? readingFacts(openPrompt, chartPrompt, foundIn(openBook.pages.flatMap((p) => p.blocks)))
+    : new Map(),
+);
+const writingIds = $derived(asking ? new Set(asking.made.ids) : new Set<string>());
+const writingBook = $derived(asking ? bookOf(parseReading(shownText(asking.state.text), writingIds)) : null);
+const writingLive = $derived(asking !== null && asking.state.ended === null && asking.state.problem === null);
+const writingFacts = $derived(
+  asking && writingBook
+    ? readingFacts(asking.prompt, chartPrompt, foundIn(writingBook.pages.flatMap((p) => p.blocks)))
     : new Map(),
 );
 /** Today's chart as the prompt words it, for what the menu's questions will read. */
@@ -251,7 +302,16 @@ function href(id: string): string {
 
 function subFor(record: ReadingRecord): string {
   const voice = record.request ? `${VOICES[record.request.voice].label.toLowerCase()} ` : '';
-  return `A ${voice}reading of ${name}'s birth moment, kept ${keptOn(record)}.`;
+  const line = `A ${voice}reading of ${name}'s birth moment, kept ${keptOn(record)}.`;
+  const last = openBook?.pages.at(-1)?.title;
+  return record.stoppedEarly && last ? `${line} Stopped early: it ends partway through “${last}”.` : line;
+}
+
+/** The line under a reading being written: what writes it, with whose key (comps decision 8). */
+function writingLine(current: Asking): string {
+  const { preset, model } = current.asked;
+  const by = preset.local ? `with ${preset.name} on this computer` : `with your ${preset.name} key`;
+  return `${writingLive ? 'Being written' : 'Written'} by ${model.name}, ${by}.`;
 }
 
 function openReading(id: string, note: string | null = null): void {
@@ -296,6 +356,8 @@ async function load(): Promise<void> {
     const target = chartTarget(hash());
     found = target.kind === 'profile' ? ((await source.get(target.id)) ?? null) : await activeProfile(source);
     if (found) list = await source.readings(found.id);
+    ownChoice = ownKeyChoice(await source.setting('ownKey'));
+    keyLeads = ownChoice !== null && keys.key(ownChoice.preset) !== undefined;
   } catch (error) {
     console.error('yuhd: the profiles on this device could not be read', error);
     status = 'unreadable';
@@ -551,6 +613,85 @@ async function keep(text: string, answering: ReadingRecord | null): Promise<void
   await focusTitle();
 }
 
+/**
+ * Writes a reading with the visitor's key (spec §2.3 step 5): the prompt as the one user turn, its words streamed into
+ * the book as they arrive, drawn at most once a frame. Written to its end, it is kept; a reply that ends before a word
+ * goes back to the menu with what went wrong; one that ends early waits on the visitor's Keep it or Write it again.
+ */
+async function write(asked: WriteAsked, request: ReadingRequest): Promise<void> {
+  const from = made();
+  if (!from || !profile || forgotten) return;
+  asking?.stop.abort();
+  const prompt = promptFor(profile, from, request);
+  const stop = new AbortController();
+  ownProblem = null;
+  keyLeads = true;
+  writingPage = 0;
+  asking = { asked, request, prompt, made: from, state: NOT_YET, stop };
+  await focusTitle();
+  let state = NOT_YET;
+  let frame = 0;
+  const show = (): void => {
+    frame = 0;
+    if (asking?.stop === stop) asking = { ...asking, state };
+  };
+  const endpoint = endpointFor(asked.preset, asked.key);
+  const options = { signal: stop.signal, fetch: fetcher };
+  for await (const part of streamReply(
+    adapterFor(asked.preset),
+    endpoint,
+    asked.model,
+    conversation(prompt),
+    options,
+  )) {
+    if (asking?.stop !== stop) return;
+    state = written(state, part);
+    if (!frame) frame = requestAnimationFrame(show);
+  }
+  cancelAnimationFrame(frame);
+  if (asking?.stop !== stop) return;
+  asking = { ...asking, state };
+  if (state.ended === 'done') await keepWritten();
+  else if (shownText(state.text).trim() === '') {
+    asking = null;
+    if (state.ended !== 'stopped') ownProblem = state.problem ?? { kind: 'unavailable', said: null };
+    await focusTitle();
+  }
+}
+
+/** Keeps the reading as it was written, marked stopped early unless it was written to its end (spec §7). */
+async function keepWritten(): Promise<void> {
+  const current = asking;
+  if (!current) return;
+  const source = { path: 'own-key', provider: current.asked.preset.id, model: current.asked.model.id } as const;
+  const options = { stoppedEarly: current.state.ended !== 'done', now: now() };
+  const record = ownKeyRecord(
+    current.made,
+    current.request,
+    current.prompt,
+    shownText(current.state.text),
+    source,
+    options,
+  );
+  await save(record);
+  asking = null;
+  openReading(record.id, KEPT_NOTE);
+  await focusTitle();
+}
+
+function writeAgain(): void {
+  if (asking) void write(asking.asked, asking.request);
+}
+
+async function chooseOwn(choice: OwnKeyChoice): Promise<void> {
+  ownChoice = choice;
+  try {
+    await store?.setSetting('ownKey', choice);
+  } catch (error) {
+    console.warn('yuhd: the provider and model chosen could not be kept for the next visit', error);
+  }
+}
+
 async function remove(record: ReadingRecord): Promise<void> {
   if (forgotten || !store || !profile) return;
   try {
@@ -645,6 +786,7 @@ onMount(() => {
     }
     // Forgetting everything is a promise: this tab goes home, and never writes a reading it held back.
     forgotten = true;
+    asking?.stop.abort();
     navigate('/#forgotten');
   });
   void load();
@@ -694,6 +836,51 @@ onMount(() => {
   {/if}
 {/snippet}
 
+{#snippet ownPath(request: () => ReadingRequest)}
+  <OwnKey
+    ring={keys}
+    choice={ownChoice}
+    list={(preset, key, signal) => listModels(preset, key, { fetch: fetcher, signal })}
+    {ready}
+    leading={keyLeads}
+    problem={ownProblem}
+    onready={(ready) => (ownReady = ready)}
+    onwrite={(asked) => void write(asked, request())}
+    onchoose={(choice) => void chooseOwn(choice)}
+  />
+{/snippet}
+
+{#snippet writingFoot()}
+  {#if asking}
+    {@const state = asking.state}
+    {#if writingLive}
+      <div class="own-foot live">
+        <span class="tally">{tallyLine(writingTally(state.text, writingIds))}</span>
+        <button type="button" class="stop" onclick={() => asking?.stop.abort()}><i aria-hidden="true"></i>Stop</button>
+      </div>
+    {:else if state.problem}
+      <div class="own-foot">
+        <div class="foot-problem" role="alert">
+          <p>{problemWords(state.problem, asking.asked.preset, asking.asked.model.id)}</p>
+          <p class="then">What it wrote before it stopped is here: keep it, or write it again.</p>
+        </div>
+        <div class="ended-actions">
+          <button type="button" class="go" onclick={writeAgain}>Write it again</button>
+          <button type="button" class="quiet" onclick={() => void keepWritten()}>Keep what came</button>
+        </div>
+      </div>
+    {:else if state.ended && state.ended !== 'done'}
+      <div class="own-foot">
+        <p class="ended">{endedLine(state.ended, asking.asked.preset.name)}</p>
+        <div class="ended-actions">
+          <button type="button" class="go" onclick={() => void keepWritten()}>Keep it</button>
+          <button type="button" class="quiet" onclick={writeAgain}>Write it again</button>
+        </div>
+      </div>
+    {/if}
+  {/if}
+{/snippet}
+
 <svelte:window bind:innerWidth={view} />
 
 <a class="skip" href="#reading-page">Skip to the page</a>
@@ -734,15 +921,23 @@ onMount(() => {
   {:else}
     <div class="book">
       <Contents
-        pages={openBook ? pageTitles(openBook.pages) : []}
-        current={page}
+        pages={asking && writingBook
+          ? writingBook.pages.map((p, i) => p.title ?? (i === 0 ? 'Opening' : `Page ${i + 1}`))
+          : openBook
+            ? pageTitles(openBook.pages)
+            : []}
+        coming={asking && writingBook ? plannedPages(asking.request).slice(Math.max(1, writingBook.pages.length)) : []}
+        current={asking ? writingPage : page}
         {visited}
         earlier={earlierLines(
           kept.filter((r) => r.id !== open?.id),
           timeZone,
         )}
-        onMenu={!open}
-        onturn={(to) => void book?.turn(to)}
+        onMenu={!open && !asking}
+        onturn={(to) => {
+          if (asking) writingPage = to;
+          else void book?.turn(to);
+        }}
         onopen={(id) => {
           openReading(id);
           void focusTitle();
@@ -757,7 +952,20 @@ onMount(() => {
           <EngineFailure title="Your charts couldn't be worked out." message={failure} keeps={store?.persistent ?? true} onretry={retry} />
         {/if}
         {#if trouble}<p class="trouble" role="alert">{trouble}</p>{/if}
-        {#if open && openBook}
+        {#if asking && writingBook}
+          <WritingBook
+            title={writingBook.title ?? 'Your reading'}
+            sub={writingLine(asking)}
+            pages={writingBook.pages}
+            writing={writingLive}
+            foot={writingFoot}
+            bind:page={writingPage}
+            facts={writingFacts}
+            {place}
+            {href}
+            {still}
+          />
+        {:else if open && openBook}
           {#key open.id}
             <div class="gutter"><ReadingBraid redraw={page} phone={view < PHONE_MAX_WIDTH} /></div>
             <ReadingBook
@@ -783,11 +991,13 @@ onMount(() => {
             rough={profile ? !profile.input.time.known : false}
             returning={kept.length > 0}
             {ready}
-            quiet={pasted}
+            quiet={pasted || ownReady}
             oncopy={copy}
             ondownload={downloadPrompt}
             facts={chartFacts}
             bind:ticks={menuTicks}
+            path={ownPath}
+            pathLeads={keyLeads}
           />
           <PasteBack
             {waiting}
@@ -1015,6 +1225,115 @@ onMount(() => {
     .gutter {
       left: -28px;
       width: 22px;
+    }
+  }
+
+  /* The writing book's foot (own-key comps decisions 8-10): the tally and Stop, or how it ended and what to do. */
+  .own-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 40px;
+    padding: 16px 0 0;
+    border-top: 1px solid rgb(241 234 217 / 0.1);
+  }
+
+  .tally {
+    font: 520 14px var(--face-caps);
+    letter-spacing: 0.12em;
+    text-transform: lowercase;
+    color: var(--ink-2);
+  }
+
+  .stop {
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 18px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .stop i {
+    width: 10px;
+    height: 10px;
+    border: 1px solid currentcolor;
+    border-radius: 2px;
+  }
+
+  .stop:hover i {
+    background: currentcolor;
+  }
+
+  .ended,
+  .foot-problem {
+    max-width: 46ch;
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+
+  .ended {
+    font-style: italic;
+    color: var(--ink-2);
+  }
+
+  .foot-problem {
+    color: var(--error);
+  }
+
+  .foot-problem p {
+    margin: 0;
+  }
+
+  .foot-problem .then {
+    margin-top: 6px;
+    font-size: 16px;
+    color: var(--ink-2);
+  }
+
+  .ended-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 26px;
+    align-items: center;
+  }
+
+  .ended-actions .quiet {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 19px;
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--ink-4);
+    text-underline-offset: 0.22em;
+    cursor: pointer;
+  }
+
+  /* On a phone the foot stays at the screen's bottom while it writes, solid behind its words. */
+  @media (max-width: 859px) {
+    .own-foot.live {
+      position: sticky;
+      bottom: 0;
+      flex-wrap: nowrap;
+      gap: 16px;
+      margin-inline: calc(var(--gutter) * -1);
+      padding: 30px var(--gutter) calc(12px + env(safe-area-inset-bottom));
+      border-top: 0;
+      background: linear-gradient(180deg, rgb(5 5 7 / 0) 0, var(--ground) 22px);
+    }
+
+    .own-foot.live .tally {
+      font-size: 12px;
+      letter-spacing: 0.1em;
     }
   }
 </style>

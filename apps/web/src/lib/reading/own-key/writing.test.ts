@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ReplyPart } from './adapter.ts';
-import { NOT_YET, plannedPages, shownText, writingTally, written } from './writing.ts';
+import { endedLine, NOT_YET, plannedPages, shownText, tallyLine, writingTally, written } from './writing.ts';
 
 const replay = (parts: readonly ReplyPart[]) => parts.reduce(written, NOT_YET);
 
@@ -66,6 +66,36 @@ describe('plannedPages', () => {
     expect(plannedPages({ ticks: ['gifts'], voice: 'gentle', question: '', child: true })).toEqual([
       'The core',
       'Their gifts',
+    ]);
+  });
+});
+
+describe('tallyLine', () => {
+  it('says the words and marks so far, and that every mark is in the chart, as the foot shows it', () => {
+    expect([
+      tallyLine({ words: 7, count: { total: 1, found: 1, notInChart: 0, malformed: 0 } }),
+      tallyLine({ words: 312, count: { total: 24, found: 22, notInChart: 1, malformed: 1 } }),
+      tallyLine({ words: 0, count: { total: 0, found: 0, notInChart: 0, malformed: 0 } }),
+    ]).toEqual([
+      '7 words · 1 mark · all in your chart',
+      '312 words · 24 marks · 22 in your chart · 1 not found · 1 not readable',
+      'Waiting for its first words',
+    ]);
+  });
+});
+
+describe('endedLine', () => {
+  it('says how a reading that ended before its end ended, and what the visitor can do', () => {
+    expect([
+      endedLine('stopped', 'Anthropic'),
+      endedLine('cut-short', 'Anthropic'),
+      endedLine('refused', 'Anthropic'),
+      endedLine('dropped', 'Anthropic'),
+    ]).toEqual([
+      'Stopped early. Keep it as it is, or write it again.',
+      'It ran out of room before its end. Keep it as it is, or write it again.',
+      'Anthropic stopped it partway. Keep it as it is, or write it again.',
+      'The connection closed before it finished. Keep it as it is, or write it again.',
     ]);
   });
 });

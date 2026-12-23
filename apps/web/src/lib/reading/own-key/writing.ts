@@ -40,3 +40,30 @@ export function plannedPages(request: ReadingRequest): string[] {
     ...(request.question.trim() ? ['Your question'] : []),
   ];
 }
+
+/** The foot's tally in words: "312 words · 24 marks · all in your chart", or what isn't, as the paste summary says it. */
+export function tallyLine({ words, count }: { words: number; count: CitationCount }): string {
+  if (words === 0 && count.total === 0) return 'Waiting for its first words';
+  const parts = [
+    `${words} ${words === 1 ? 'word' : 'words'}`,
+    `${count.total} ${count.total === 1 ? 'mark' : 'marks'}`,
+  ];
+  if (count.notInChart === 0 && count.malformed === 0) return [...parts, 'all in your chart'].join(' · ');
+  return [
+    ...parts,
+    `${count.found} in your chart`,
+    ...(count.notInChart > 0 ? [`${count.notInChart} not found`] : []),
+    ...(count.malformed > 0 ? [`${count.malformed} not readable`] : []),
+  ].join(' · ');
+}
+
+/** How a reading that ended before its end ended, for the foot (own-key comps decision 9). */
+export function endedLine(reason: Exclude<EndReason, 'done'>, provider: string): string {
+  const how = {
+    stopped: 'Stopped early.',
+    'cut-short': 'It ran out of room before its end.',
+    refused: `${provider} stopped it partway.`,
+    dropped: 'The connection closed before it finished.',
+  }[reason];
+  return `${how} Keep it as it is, or write it again.`;
+}
