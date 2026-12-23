@@ -212,7 +212,7 @@ async function forgetAll(): Promise<void> {
             />
             <p class="when">{profile.details.date} · {profile.details.place.label}</p>
             <p class="read">{reading(profile)}</p>
-            <p class="actions">
+            <p class="profile-actions">
               <a href={`/chart#${profile.id}`}>Open charts<span class="visually-hidden">{' '}for {displayName(profile)}</span></a>
               <a href={`/#edit-${profile.id}`}>Edit birth details</a>
               <button type="button" onclick={() => void exportAll([profile])}>Export</button>
@@ -337,13 +337,17 @@ async function forgetAll(): Promise<void> {
     color: var(--ink-2);
   }
 
-  .actions,
+  .profile-actions,
   .tools,
   .forget {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 22px;
+  }
+
+  .profile-actions {
+    margin-top: 18px;
   }
 
   button,

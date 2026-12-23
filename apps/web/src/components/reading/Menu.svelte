@@ -173,7 +173,7 @@ async function download(): Promise<void> {
 <section class="take" aria-labelledby="{uid}-take">
   <p class="label" id="{uid}-take">Take it to a chat</p>
   <p class="data-note">Nothing leaves this device until you paste it.</p>
-  <div class="actions">
+  <div class="take-actions">
     <button type="button" class={quiet ? 'quiet' : 'go'} disabled={!ready} onclick={() => void copy()}>
       Copy prompt
       {#if !quiet}
@@ -398,7 +398,8 @@ async function download(): Promise<void> {
     color: var(--ink-3);
   }
 
-  .actions {
+  .take-actions {
+    margin-top: 18px;
     display: flex;
     flex-wrap: wrap;
     gap: 14px 26px;

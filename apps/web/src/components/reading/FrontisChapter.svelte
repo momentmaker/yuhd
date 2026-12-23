@@ -33,7 +33,7 @@ const caption = $derived(dashas && lucky ? 'maha dashas, then luck pillars' : da
       {#each chapter.lucks as luck (luck.x)}
         <line class="tick" x1={luck.x} y1={luckY - 4} x2={luck.x} y2={luckY + 4}></line>
         {#if luck.lit}<line class="span" x1={luck.x} y1={luckY} x2={luck.to} y2={luckY}></line>{/if}
-        <text class="han" class:lit={luck.lit} x={luck.x + 6} y={luckY + 26} lang="zh-Hans">{luck.han}</text>
+        <text class="hanzi" class:lit={luck.lit} x={luck.x + 6} y={luckY + 26} lang="zh-Hans">{luck.han}</text>
       {/each}
     {/if}
     <line class="here" x1={chapter.here} y1="22" x2={chapter.here} y2={dashas && lucky ? 126 : 68}></line>
@@ -82,7 +82,7 @@ const caption = $derived(dashas && lucky ? 'maha dashas, then luck pillars' : da
     text-anchor: middle;
   }
 
-  .han {
+  .hanzi {
     font-family: var(--face-han);
     font-size: 15px;
     fill: var(--ink-3);

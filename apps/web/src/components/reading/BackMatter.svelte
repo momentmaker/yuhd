@@ -38,7 +38,7 @@ async function ask(): Promise<void> {
 <div class="back-matter">
   {#if chapter}<p class="chapter">{chapter}</p>{/if}
   <p class="colophon">{colophon}</p>
-  <div class="actions">
+  <div class="matter-actions">
     <button type="button" class="quiet" onclick={onprint}>Print the keepsake</button>
     <button type="button" class="quiet" onclick={() => void copy()}>Copy the text</button>
     {#if prompt}
@@ -50,7 +50,7 @@ async function ask(): Promise<void> {
   </div>
   <p class="status" role="status">{status}</p>
   {#if deleting}
-    <div class="confirm" role="group" aria-labelledby="{uid}-question">
+    <div class="confirming" role="group" aria-labelledby="{uid}-question">
       <p id="{uid}-question">Delete this reading? It can't be brought back unless you exported it.</p>
       <button type="button" class="quiet" onclick={() => void ondelete()}>Yes, delete this reading</button>
       <button type="button" class="quiet" bind:this={keep} onclick={() => (deleting = false)}>Keep it</button>
@@ -82,12 +82,16 @@ async function ask(): Promise<void> {
     color: var(--ink-3);
   }
 
-  .actions,
-  .confirm {
+  .matter-actions,
+  .confirming {
     display: flex;
     flex-wrap: wrap;
     gap: 12px 26px;
     align-items: baseline;
+  }
+
+  .matter-actions {
+    margin-top: 18px;
   }
 
   .quiet {
@@ -116,11 +120,11 @@ async function ask(): Promise<void> {
     color: var(--arc-soft);
   }
 
-  .confirm {
+  .confirming {
     margin-top: 10px;
   }
 
-  .confirm p {
+  .confirming p {
     flex-basis: 100%;
     margin: 0;
     font-size: 17px;

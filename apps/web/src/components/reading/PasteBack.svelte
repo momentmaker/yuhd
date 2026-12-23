@@ -101,7 +101,7 @@ function again(): void {
   <p class="label" id="{uid}-back">Bring the reading back</p>
   <p class="data-note">It is checked here, against your chart. Nothing is sent anywhere.</p>
   {#if waiting.length > 1}
-    <fieldset class="which">
+    <fieldset class="answering">
       <legend>Which prompt does it answer?</legend>
       {#each waiting as record (record.id)}
         {@const line = readingLine(record)}
@@ -150,7 +150,7 @@ function again(): void {
           >{/if}
       </p>
       <Prose blocks={preview} facts={checked.facts} {place} {href} />
-      <div class="actions">
+      <div class="paste-actions">
         <button type="button" class="go" disabled={keeping} onclick={() => void keep()}>Keep it</button>
         <button type="button" class="quiet" onclick={again}>Paste again</button>
       </div>
@@ -187,7 +187,7 @@ function again(): void {
     color: var(--ink-3);
   }
 
-  .which {
+  .answering {
     display: grid;
     gap: 6px;
     margin: 0 0 22px;
@@ -195,11 +195,11 @@ function again(): void {
     border: 0;
   }
 
-  .which legend {
+  .answering legend {
     margin-bottom: 8px;
   }
 
-  .which label {
+  .answering label {
     display: flex;
     gap: 10px;
     align-items: baseline;
@@ -208,12 +208,12 @@ function again(): void {
     cursor: pointer;
   }
 
-  .which span {
+  .answering span {
     font-style: italic;
     color: var(--ink-3);
   }
 
-  .which input {
+  .answering input {
     accent-color: var(--arc);
   }
 
@@ -287,7 +287,8 @@ function again(): void {
     color: var(--error);
   }
 
-  .actions {
+  .paste-actions {
+    margin-top: 18px;
     display: flex;
     flex-wrap: wrap;
     gap: 14px 26px;

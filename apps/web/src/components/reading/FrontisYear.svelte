@@ -22,7 +22,7 @@ const isHan = (text: string): boolean => hanSegments(text).some((segment) => seg
       {#if turn.name}
         <text
           class:lit={turn.lit}
-          class:han={isHan(turn.label)}
+          class:hanzi={isHan(turn.label)}
           lang={isHan(turn.label) ? 'zh-Hans' : undefined}
           x={turn.name.x}
           y={turn.name.above ? turn.y - 14 : turn.y + 24}>{turn.label}</text
@@ -66,7 +66,7 @@ const isHan = (text: string): boolean => hanSegments(text).some((segment) => seg
     text-anchor: middle;
   }
 
-  text.han {
+  text.hanzi {
     font-family: var(--face-han);
     font-style: normal;
   }
