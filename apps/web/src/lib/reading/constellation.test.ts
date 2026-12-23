@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { EclipticPositions } from '../chart/birth-sky.ts';
+import { type EclipticPositions, eclipticPositions, skyMoment, skyRequest } from '../chart/birth-sky.ts';
+import { EXACT, positionsAt } from '../chart/testing.ts';
 import { bookOf } from './book.ts';
-import { constellationOf } from './constellation.ts';
+import { constellationOf, nameBox } from './constellation.ts';
 import { parseReading } from './markdown.ts';
 
 const SKY: EclipticPositions = {
@@ -24,6 +26,35 @@ const { pages } = bookOf(
 const named = (c: ReturnType<typeof constellationOf>) => c.stars.filter((s) => s.seen).map((s) => s.body);
 
 describe('constellationOf', () => {
+  it('places every name clear of the other stars and of the lines, on the full constellation of a long reading', () => {
+    // #given the seeded reading (64 tags) on the Tokyo test chart's birth sky, complete on its cover and its last page
+    const text = readFileSync(new URL('../../../lighthouse/seed-reading.md', import.meta.url), 'utf8');
+    const ids = new Set([...text.matchAll(/⟦([^⟧]*)⟧/g)].map((m) => m[1] ?? ''));
+    const book = bookOf(parseReading(text, ids));
+    const request = skyRequest('true');
+    const sky = eclipticPositions(request, positionsAt(skyMoment(EXACT.input).toISOString(), request));
+    // #then no name sits on another star's point, and no line not drawn to its own star runs through it
+    const clashes = [true, false].flatMap((ink) => {
+      const c = constellationOf(book.pages, book.pages.length, sky, { ink });
+      return c.stars.flatMap((star) => {
+        if (!star.name) return [];
+        const box = nameBox(star.name);
+        const within = (x: number, y: number) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+        const points = c.stars.filter((o) => o !== star && within(o.x, o.y)).map((o) => `${star.body} on ${o.body}`);
+        const lines = c.lines
+          .filter((l) => !(l.x1 === star.x && l.y1 === star.y) && !(l.x2 === star.x && l.y2 === star.y))
+          .filter((l) =>
+            Array.from({ length: 101 }, (_, i) => i / 100).some((t) =>
+              within(l.x1 + (l.x2 - l.x1) * t, l.y1 + (l.y2 - l.y1) * t),
+            ),
+          )
+          .map(() => `${star.body} crossed`);
+        return [...points, ...lines].map((clash) => `${ink ? 'cover' : 'page'}: ${clash}`);
+      });
+    });
+    expect(clashes).toEqual([]);
+  });
+
   it('joins the bodies the reading has cited so far, in the order it first cites them', () => {
     // #given the first page read
     const first = constellationOf(pages, 0, SKY);

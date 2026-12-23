@@ -27,6 +27,48 @@ export type Constellation = {
 const CENTER = { x: 110, y: 90 };
 const RADIUS = { x: 92, y: 72 };
 const NAME_STEP = 13;
+/** A name's width in the figure, at its 12px italic: about half an em a letter. */
+const LETTER = 6.2;
+
+/** Where a name's letters lie, its baseline at y. */
+export type NameBox = { left: number; right: number; top: number; bottom: number };
+export function nameBox(name: { x: number; y: number; anchor: 'start' | 'end'; text: string }): NameBox {
+  const width = name.text.length * LETTER;
+  const left = name.anchor === 'start' ? name.x : name.x - width;
+  return { left: round(left), right: round(left + width), top: name.y - 9, bottom: name.y + 3 };
+}
+
+/** Where a name may sit, from its point's baseline, nearest first: under the point, over it, then further out. */
+const NAME_OFFSETS = [14, -6, 14 + NAME_STEP, -6 - NAME_STEP, 14 + 2 * NAME_STEP, -6 - 2 * NAME_STEP];
+
+type Segment = { x1: number; y1: number; x2: number; y2: number };
+
+/** Whether a line passes through a box (Liang and Barsky's clipping). */
+function crosses(line: Segment, box: NameBox): boolean {
+  const dx = line.x2 - line.x1;
+  const dy = line.y2 - line.y1;
+  let from = 0;
+  let to = 1;
+  for (const [p, q] of [
+    [-dx, line.x1 - box.left],
+    [dx, box.right - line.x1],
+    [-dy, line.y1 - box.top],
+    [dy, box.bottom - line.y1],
+  ] as const) {
+    if (p === 0) {
+      if (q < 0) return false;
+      continue;
+    }
+    const r = q / p;
+    if (p < 0) from = Math.max(from, r);
+    else to = Math.min(to, r);
+    if (from > to) return false;
+  }
+  return true;
+}
+
+const meets = (a: NameBox, b: NameBox): boolean =>
+  a.left < b.right + 2 && b.left < a.right + 2 && a.top < b.bottom + 2 && b.top < a.bottom + 2;
 const round = (n: number): number => Math.round(n * 10) / 10;
 
 /** The bodies a page's found tags are about, a body once for each tag. */
@@ -71,7 +113,44 @@ export function constellationOf(
     const t = ((placed.lon - 90) * Math.PI) / 180;
     return { x: round(CENTER.x + RADIUS.x * Math.cos(t)), y: round(CENTER.y - RADIUS.y * Math.sin(t)) };
   };
-  const taken: { x: number; y: number }[] = [];
+  const points = firsts.flatMap((body) => at(body) ?? []);
+  const lines = points.slice(1).map((p, i) => ({ x1: points[i]?.x ?? p.x, y1: points[i]?.y ?? p.y, x2: p.x, y2: p.y }));
+  const drawn = SKY_BODIES.filter(
+    (body) => everything.includes(body) && (!options.ink || firsts.includes(body)),
+  ).flatMap((body) => at(body) ?? []);
+  const taken: NameBox[] = [];
+  /**
+   * A name at the first place near its point that sits clear of the names before it, of every other star, and of
+   * every line not drawn to its own star; with none clear, under its point.
+   */
+  const nameFor = (body: SkyBody, point: { x: number; y: number }): Star['name'] => {
+    const right = point.x > CENTER.x;
+    const placed = NAME_OFFSETS.map((dy) => ({
+      x: right ? point.x + 8 : point.x - 8,
+      y: round(point.y + dy),
+      anchor: right ? ('start' as const) : ('end' as const),
+      text: HD_BODY_NAMES[body],
+    }));
+    const clear = placed.find((name) => {
+      const box = nameBox(name);
+      const own = (x: number, y: number): boolean => x === point.x && y === point.y;
+      return (
+        !taken.some((other) => meets(box, other)) &&
+        !drawn.some(
+          (o) =>
+            !own(o.x, o.y) &&
+            o.x >= box.left - 2 &&
+            o.x <= box.right + 2 &&
+            o.y >= box.top - 2 &&
+            o.y <= box.bottom + 2,
+        ) &&
+        !lines.some((line) => !own(line.x1, line.y1) && !own(line.x2, line.y2) && crosses(line, box))
+      );
+    });
+    const name = clear ?? placed[0];
+    if (name) taken.push(nameBox(name));
+    return name ?? null;
+  };
   const stars = SKY_BODIES.filter(
     (body) => everything.includes(body) && (!options.ink || firsts.includes(body)),
   ).flatMap((body): Star[] => {
@@ -79,10 +158,6 @@ export function constellationOf(
     if (!point) return [];
     const seen = firsts.includes(body);
     const count = cited.filter((b) => b === body).length;
-    let y = point.y + 14;
-    while (taken.some((t) => Math.abs(t.x - point.x) < 40 && Math.abs(t.y - y) < NAME_STEP)) y += NAME_STEP;
-    if (seen) taken.push({ x: point.x, y });
-    const right = point.x > CENTER.x;
     return [
       {
         body,
@@ -90,13 +165,9 @@ export function constellationOf(
         r: round(seen ? 1.8 + Math.min(4, count * 0.6) : 1.2),
         seen,
         here: here.has(body),
-        name: seen
-          ? { x: right ? point.x + 8 : point.x - 8, y, anchor: right ? 'start' : 'end', text: HD_BODY_NAMES[body] }
-          : null,
+        name: seen ? nameFor(body, point) : null,
       },
     ];
   });
-  const points = firsts.flatMap((body) => at(body) ?? []);
-  const lines = points.slice(1).map((p, i) => ({ x1: points[i]?.x ?? p.x, y1: points[i]?.y ?? p.y, x2: p.x, y2: p.y }));
   return { stars, lines, ...summary };
 }
