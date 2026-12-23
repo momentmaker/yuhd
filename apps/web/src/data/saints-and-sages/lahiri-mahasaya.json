@@ -29,5 +29,9 @@
     "youtubeId": "U73rphSiGJc",
     "url": "https://walktalkmeditate.com/saints-and-sages/lahiri-mahasaya"
   },
-  "reading": null
+  "reading": {
+    "model": "claude-opus-5-5",
+    "written": "2026-12-23",
+    "promptVersion": 1
+  }
 }
