@@ -50,10 +50,10 @@ export function bookOf(blocks: readonly Block[]): Book {
   return { title, pages };
 }
 
-/** Each page's name, for the folio and the contents, with the last page, "Then and now": an untitled first page opens. */
 /** The book's last page, after the reading's own (the comps' "Then and now"). */
 export const LAST_PAGE = 'Then and now';
 
+/** Each page's name, for the folio and the contents, with the last page, "Then and now": an untitled first page opens. */
 export function pageTitles(pages: readonly BookPage[]): string[] {
   return [...pages.map((page, i) => page.title ?? (i === 0 ? 'Opening' : `Page ${i + 1}`)), LAST_PAGE];
 }

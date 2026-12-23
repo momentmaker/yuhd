@@ -29,7 +29,7 @@ import {
 } from '../../lib/reading/menu';
 import { type Place, placeNow, promptFacts, readingFacts } from '../../lib/reading/notes';
 import { type OwnKeyChoice, ownKeyChoice } from '../../lib/reading/own-key/choice';
-import { followUpWith, threadPage, withAnswer } from '../../lib/reading/own-key/follow-ups';
+import { followUpWith, QUESTIONS_TITLE, threadPage, withAnswer } from '../../lib/reading/own-key/follow-ups';
 import { KeyRing } from '../../lib/reading/own-key/keys';
 import { adapterFor, endpointFor, listModels } from '../../lib/reading/own-key/models';
 import { finishSignIn, signInCode, startSignIn } from '../../lib/reading/own-key/openrouter';
@@ -1172,7 +1172,7 @@ onMount(() => {
         pages={asking && writingBook
           ? writingBook.pages.map((p, i) => p.title ?? (i === 0 ? 'Opening' : `Page ${i + 1}`))
           : openBook
-            ? [...pageTitles(openBook.pages), 'Your questions']
+            ? [...pageTitles(openBook.pages), QUESTIONS_TITLE]
             : []}
         coming={asking && writingBook
           ? [...comingPages(asking.request, writingBook.pages.map((p) => p.title)), LAST_PAGE]
@@ -1230,7 +1230,7 @@ onMount(() => {
               notice={open.ids === null ? (unchecked.has(open.id) || status === 'failed' ? CANT_CHECK : CHECKING) : notice}
               pages={openBook.pages}
               last={back}
-              after={{ title: 'Your questions', render: questions }}
+              after={{ title: QUESTIONS_TITLE, render: questions }}
               {figure}
               facts={openFacts}
               {place}

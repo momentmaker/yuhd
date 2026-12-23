@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { seedReading as keptSeed } from '../lighthouse/seed-device';
 import { SEED_ID, seedProfile, seedReading } from './helpers';
 
@@ -163,30 +163,44 @@ function standInAnthropic({
   };
 }
 
+/**
+ * A shot of an own-key state for the finish review: as the visitor sees it, scrolled to it; then the whole page and its
+ * first viewport from the top, where the fixed sky band belongs (a full-page shot taken scrolled down paints the band
+ * over the page's middle). The site scrolls smoothly, so these scrolls are instant: a shot never lands mid-scroll.
+ */
+function ownKeyShots(
+  page: Page,
+  name: string,
+): { shoot: (state: string) => Promise<void>; viewport: (shot: string) => Promise<void> } {
+  const folder = new URL('own-key/', REVIEW);
+  mkdirSync(fileURLToPath(folder), { recursive: true });
+  const file = (shot: string): string => fileURLToPath(new URL(`${name}-${shot}.png`, folder));
+  const viewport = async (shot: string): Promise<void> => {
+    await page.screenshot({ path: file(shot) });
+  };
+  const shoot = async (state: string): Promise<void> => {
+    await viewport(`${state}-state-viewport`);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await page.screenshot({ path: file(state), fullPage: true });
+    await viewport(`${state}-first-viewport`);
+  };
+  return { shoot, viewport };
+}
+
+/** The seeded reading, written partway: its first half, cut at a paragraph's end. */
+function partwaySeed(): string {
+  const seeded = String(keptSeed()['text']);
+  return seeded.slice(0, seeded.indexOf('\n\n', Math.floor(seeded.length / 2)));
+}
+
 /** The own-key path's states for its finish review (spec 3b §7, comps docs/design/3b-own-key/), desktop and phone. */
 test('finish-review captures of the own-key path: provider, problem, models, writing, stopped early, questions, keepsake', async ({
   page,
 }, info) => {
   test.skip(!process.env['CAPTURE'], 'set CAPTURE=1 to write the finish-review captures');
   test.skip(!['desktop-chromium', 'phone-chromium'].includes(info.project.name), 'one desktop and one phone');
-  const folder = new URL('own-key/', REVIEW);
-  mkdirSync(fileURLToPath(folder), { recursive: true });
-  const name = info.project.name === 'desktop-chromium' ? 'desktop' : 'mobile';
-  /**
-   * The state as the visitor sees it, scrolled to it; then the whole page and its first viewport from the top, where the
-   * fixed sky band belongs (a full-page shot taken scrolled down paints the band over the page's middle). The site
-   * scrolls smoothly, so these scrolls are instant: a shot never lands mid-scroll.
-   */
-  const shoot = async (state: string): Promise<void> => {
-    await page.screenshot({ path: fileURLToPath(new URL(`${name}-${state}-state-viewport.png`, folder)) });
-    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-    await page.screenshot({ path: fileURLToPath(new URL(`${name}-${state}.png`, folder)), fullPage: true });
-    await page.screenshot({ path: fileURLToPath(new URL(`${name}-${state}-first-viewport.png`, folder)) });
-  };
-  // The seeded reading, written partway: its first half, cut at a paragraph's end.
-  const seeded = String(keptSeed()['text']);
-  const partway = seeded.slice(0, seeded.indexOf('\n\n', Math.floor(seeded.length / 2)));
-  await page.addInitScript(standInAnthropic, { reading: partway, answer: ANSWER });
+  const { shoot, viewport } = ownKeyShots(page, info.project.name === 'desktop-chromium' ? 'desktop' : 'mobile');
+  await page.addInitScript(standInAnthropic, { reading: partwaySeed(), answer: ANSWER });
   await seedProfile(page);
   await page.goto(`/reading?still#${SEED_ID}`);
   await expect(page.getByRole('button', { name: 'Copy prompt' })).toBeEnabled({ timeout: 60_000 });
@@ -208,7 +222,7 @@ test('finish-review captures of the own-key path: provider, problem, models, wri
   await page
     .getByRole('heading', { level: 2, name: 'Your gifts' })
     .evaluate((heading) => heading.scrollIntoView({ behavior: 'instant' }));
-  await page.screenshot({ path: fileURLToPath(new URL(`${name}-writing-mid-viewport.png`, folder)) });
+  await viewport('writing-mid-viewport');
   await shoot('writing');
   await page.getByRole('button', { name: 'Stop' }).click();
   await expect(page.getByText(/^Stopped early/)).toBeVisible();
@@ -230,18 +244,8 @@ test('finish-review captures of the own-key path: OpenRouter, a server on this c
 }, info) => {
   test.skip(!process.env['CAPTURE'], 'set CAPTURE=1 to write the finish-review captures');
   test.skip(!['desktop-chromium', 'phone-chromium'].includes(info.project.name), 'one desktop and one phone');
-  const folder = new URL('own-key/', REVIEW);
-  mkdirSync(fileURLToPath(folder), { recursive: true });
-  const name = info.project.name === 'desktop-chromium' ? 'desktop' : 'mobile';
-  const shoot = async (state: string): Promise<void> => {
-    await page.screenshot({ path: fileURLToPath(new URL(`${name}-${state}-state-viewport.png`, folder)) });
-    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-    await page.screenshot({ path: fileURLToPath(new URL(`${name}-${state}.png`, folder)), fullPage: true });
-    await page.screenshot({ path: fileURLToPath(new URL(`${name}-${state}-first-viewport.png`, folder)) });
-  };
-  const seeded = String(keptSeed()['text']);
-  const partway = seeded.slice(0, seeded.indexOf('\n\n', Math.floor(seeded.length / 2)));
-  await page.addInitScript(standInAnthropic, { reading: partway, answer: ANSWER, broke: true });
+  const { shoot } = ownKeyShots(page, info.project.name === 'desktop-chromium' ? 'desktop' : 'mobile');
+  await page.addInitScript(standInAnthropic, { reading: partwaySeed(), answer: ANSWER, broke: true });
   await seedProfile(page);
   await page.goto(`/reading?still#${SEED_ID}`);
   await expect(page.getByRole('button', { name: 'Copy prompt' })).toBeEnabled({ timeout: 60_000 });
