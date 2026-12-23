@@ -26,57 +26,55 @@ function remembered(storage: Storage | undefined): Map<string, string> {
 
 /**
  * The keys a visit holds, by preset (spec §7): in memory by default; on this device too for the providers the visitor
- * chose "Remember on this device" for.
+ * chose "Remember on this device" for. The device's keys are read afresh each time, and each change writes only itself,
+ * so one tab can't put back a key another tab forgot, or drop one another tab remembered.
  */
 export class KeyRing {
   readonly #storage: Storage | undefined;
   readonly #held = new Map<string, string>();
-  readonly #remembered: Map<string, string>;
 
   constructor(storage: Storage | undefined = globalThis.localStorage) {
     this.#storage = storage;
-    this.#remembered = remembered(storage);
   }
 
   key(preset: string): string | undefined {
-    return this.#held.get(preset) ?? this.#remembered.get(preset);
+    return this.#held.get(preset) ?? remembered(this.#storage).get(preset);
   }
 
   isRemembered(preset: string): boolean {
-    return this.#remembered.has(preset);
+    return remembered(this.#storage).has(preset);
   }
 
   /** Holds the key for this visit only, and forgets any copy on the device. */
   hold(preset: string, key: string): void {
     this.#held.set(preset, key);
-    if (this.#remembered.delete(preset)) this.#store();
+    this.#change((keys) => keys.delete(preset));
   }
 
   /** Holds the key and keeps it on the device; false when the device wouldn't keep it. */
   remember(preset: string, key: string): boolean {
     this.#held.set(preset, key);
-    this.#remembered.set(preset, key);
-    if (this.#store()) return true;
-    this.#remembered.delete(preset);
-    return false;
+    return this.#change((keys) => keys.set(preset, key));
   }
 
   forget(preset: string): void {
     this.#held.delete(preset);
-    if (this.#remembered.delete(preset)) this.#store();
+    this.#change((keys) => keys.delete(preset));
   }
 
   forgetAll(): void {
     this.#held.clear();
-    this.#remembered.clear();
-    this.#store();
+    this.#change((keys) => keys.clear());
   }
 
-  #store(): boolean {
+  /** Applies one change to the keys on the device as they are now; false when the device wouldn't keep it. */
+  #change(apply: (keys: Map<string, string>) => void): boolean {
     try {
       if (!this.#storage) return false;
-      if (this.#remembered.size === 0) this.#storage.removeItem(KEYS_ITEM);
-      else this.#storage.setItem(KEYS_ITEM, JSON.stringify(Object.fromEntries(this.#remembered)));
+      const keys = remembered(this.#storage);
+      apply(keys);
+      if (keys.size === 0) this.#storage.removeItem(KEYS_ITEM);
+      else this.#storage.setItem(KEYS_ITEM, JSON.stringify(Object.fromEntries(keys)));
       return true;
     } catch {
       // Storage can be blocked or full; the key is still held for this visit.

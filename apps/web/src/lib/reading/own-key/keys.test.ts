@@ -114,6 +114,30 @@ describe('KeyRing', () => {
     ]);
   });
 
+  it('never puts back a key another tab forgot, when this tab remembers another', () => {
+    // #given two tabs on one device, the first remembering Anthropic's key, the second opened after
+    const storage = memoryStorage();
+    const first = new KeyRing(storage);
+    first.remember('anthropic', 'sk-ant-1');
+    const second = new KeyRing(storage);
+    // #when the first forgets it, and then the second remembers OpenRouter's
+    first.forget('anthropic');
+    second.remember('openrouter', 'sk-or-1');
+    // #then the device keeps only OpenRouter's, and the second tab no longer finds Anthropic's there
+    expect([JSON.parse(storage.getItem(KEYS_ITEM) ?? '{}'), second.isRemembered('anthropic')]).toEqual([
+      { openrouter: 'sk-or-1' },
+      false,
+    ]);
+  });
+
+  it("keeps another tab's remembered key when this tab, opened before it, remembers its own", () => {
+    const storage = memoryStorage();
+    const older = new KeyRing(storage);
+    new KeyRing(storage).remember('anthropic', 'sk-ant-1');
+    older.remember('openrouter', 'sk-or-1');
+    expect(JSON.parse(storage.getItem(KEYS_ITEM) ?? '{}')).toEqual({ anthropic: 'sk-ant-1', openrouter: 'sk-or-1' });
+  });
+
   it('works with no device storage at all', () => {
     const ring = new KeyRing(undefined);
     expect([ring.remember('anthropic', 'sk-1'), ring.key('anthropic')]).toEqual([false, 'sk-1']);
