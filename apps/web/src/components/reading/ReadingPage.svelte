@@ -23,6 +23,7 @@ import { type Place, placeNow, promptFacts, readingFacts } from '../../lib/readi
 import { type OwnKeyChoice, ownKeyChoice } from '../../lib/reading/own-key/choice';
 import { KeyRing } from '../../lib/reading/own-key/keys';
 import { adapterFor, endpointFor, listModels } from '../../lib/reading/own-key/models';
+import { finishSignIn, signInCode, startSignIn } from '../../lib/reading/own-key/openrouter';
 import { type Problem, problemWords } from '../../lib/reading/own-key/problems';
 import { conversation, type Fetcher, streamReply } from '../../lib/reading/own-key/reply';
 import {
@@ -109,6 +110,8 @@ type Props = {
   keys?: KeyRing;
   /** Reaches the providers: the browser's own fetch, a stand-in in tests. */
   fetch?: Fetcher;
+  /** The address's query: OpenRouter's sign-in comes back with its code there. */
+  search?: () => string;
 };
 
 /** The engine's downloads start after the page has loaded, so they never compete with its first paint. */
@@ -138,6 +141,7 @@ let {
   timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
   keys = new KeyRing(),
   fetch: fetcher = (request: Request, init?: RequestInit) => globalThis.fetch(request, init),
+  search = () => location.search,
 }: Props = $props();
 
 const CHECKING = "Checking this reading's tags on this device…";
@@ -345,8 +349,40 @@ async function activeProfile(source: ProfileStore): Promise<Profile | null> {
   return id ? ((await source.get(id)) ?? null) : null;
 }
 
+/**
+ * Back from OpenRouter's sign-in (spec §7): its code traded for the visitor's key, held or remembered as they asked,
+ * and the code taken out of the address, which names the profile the sign-in left from. The profile to open, if any.
+ */
+async function backFromSignIn(): Promise<string | null> {
+  const code = signInCode(search());
+  if (code === null) return null;
+  const finished = await finishSignIn(code, { fetch: (request) => fetcher(request) });
+  if (!finished.ok) {
+    trouble = finished.problem;
+    replaceHash(`/reading${hash()}`);
+    return null;
+  }
+  if (finished.remember) keys.remember('openrouter', finished.key);
+  else keys.hold('openrouter', finished.key);
+  replaceHash(`/reading#${finished.profileId}`);
+  return finished.profileId;
+}
+
+/** Connect OpenRouter: off to its sign-in, which comes back to this page with a code for this profile's key. */
+async function connect(remember: boolean): Promise<void> {
+  if (!profile) return;
+  try {
+    navigate(await startSignIn(profile.id, `${location.origin}/reading`, { remember }));
+  } catch (error) {
+    console.warn('yuhd: the OpenRouter sign-in could not start', error);
+    trouble =
+      "This browser keeps nothing for the tab, so OpenRouter's sign-in couldn't come back here. Paste an OpenRouter key instead.";
+  }
+}
+
 async function load(): Promise<void> {
   status = 'loading';
+  const signedIn = await backFromSignIn();
   let source: ProfileStore;
   let found: Profile | null;
   let list: ReadingRecord[] = [];
@@ -354,9 +390,14 @@ async function load(): Promise<void> {
     source = store ?? (await openStore());
     store = source;
     const target = chartTarget(hash());
-    found = target.kind === 'profile' ? ((await source.get(target.id)) ?? null) : await activeProfile(source);
+    const wanted = signedIn ?? (target.kind === 'profile' ? target.id : null);
+    found = wanted ? ((await source.get(wanted)) ?? null) : await activeProfile(source);
     if (found) list = await source.readings(found.id);
-    ownChoice = ownKeyChoice(await source.setting('ownKey'));
+    const stored = ownKeyChoice(await source.setting('ownKey'));
+    // Back from the sign-in, the section opens on OpenRouter, on the model last chosen there or its first.
+    ownChoice = signedIn
+      ? { preset: 'openrouter', model: stored?.preset === 'openrouter' ? stored.model : '' }
+      : stored;
     keyLeads = ownChoice !== null && keys.key(ownChoice.preset) !== undefined;
   } catch (error) {
     console.error('yuhd: the profiles on this device could not be read', error);
@@ -846,6 +887,7 @@ onMount(() => {
     problem={ownProblem}
     onready={(ready) => (ownReady = ready)}
     onwrite={(asked) => void write(asked, request())}
+    onconnect={(remember) => void connect(remember)}
     onchoose={(choice) => void chooseOwn(choice)}
   />
 {/snippet}

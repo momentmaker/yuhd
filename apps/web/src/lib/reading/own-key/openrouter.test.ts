@@ -82,6 +82,20 @@ describe('startSignIn without a place to keep the verifier', () => {
   });
 });
 
+describe('Remember on this device, across the trip', () => {
+  it("carries the visitor's Remember to OpenRouter and back, so the key comes home as they asked", async () => {
+    const storage = memoryStorage();
+    await startSignIn(PROFILE, CALLBACK, { storage, remember: true });
+    const fetcher = async (): Promise<Response> => Response.json({ key: 'sk-or-v1-new' });
+    expect(await finishSignIn('abc-123', { storage, fetch: fetcher })).toEqual({
+      ok: true,
+      key: 'sk-or-v1-new',
+      profileId: PROFILE,
+      remember: true,
+    });
+  });
+});
+
 describe('signInCode', () => {
   it("reads the code OpenRouter's sign-in returns in the address, and nothing else", () => {
     expect([signInCode('?code=abc-123'), signInCode(''), signInCode('?other=1')]).toEqual(['abc-123', null, null]);
@@ -107,7 +121,7 @@ describe('finishSignIn', () => {
     const finished = await finishSignIn('abc-123', { storage, fetch: fetcher });
     // #then the code is traded for the key, for the profile the sign-in started from
     expect([finished, sent[0]?.method, sent[0]?.url, await sent[0]?.json(), storage.getItem(SIGN_IN_ITEM)]).toEqual([
-      { ok: true, key: 'sk-or-v1-new', profileId: PROFILE },
+      { ok: true, key: 'sk-or-v1-new', profileId: PROFILE, remember: false },
       'POST',
       OPENROUTER_KEYS,
       { code: 'abc-123', code_verifier: verifier, code_challenge_method: 'S256' },

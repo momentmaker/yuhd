@@ -14,9 +14,11 @@ export const SIGN_IN_LIMIT_USD = 5;
 export const SIGN_IN_KEY_LABEL = 'yuhd.com readings';
 
 /** `storage` is this tab's sessionStorage by default; null is a tab that keeps nothing, as a blocked browser's is. */
-export type SignInOptions = { storage?: Storage | null; fetch?: Fetcher };
-export type FinishedSignIn = { ok: true; key: string; profileId: string } | { ok: false; problem: string };
-type Pending = { verifier: string; profileId: string };
+export type SignInOptions = { storage?: Storage | null; fetch?: Fetcher; remember?: boolean };
+export type FinishedSignIn =
+  { ok: true; key: string; profileId: string; remember: boolean } | { ok: false; problem: string };
+/** What the trip carries: the verifier, the profile it started from, and whether the key is to be remembered. */
+type Pending = { verifier: string; profileId: string; remember: boolean };
 
 const base64url = (bytes: Uint8Array): string =>
   btoa(String.fromCharCode(...bytes))
@@ -56,10 +58,10 @@ function keepPending(storage: Storage | null, pending: Pending): void {
 export async function startSignIn(
   profileId: string,
   callbackUrl: string,
-  { storage = storageOr(() => globalThis.sessionStorage) ?? null }: SignInOptions = {},
+  { storage = storageOr(() => globalThis.sessionStorage) ?? null, remember = false }: SignInOptions = {},
 ): Promise<string> {
   const verifier = verifierFrom();
-  const pending: Pending = { verifier, profileId };
+  const pending: Pending = { verifier, profileId, remember };
   keepPending(storage, pending);
   const address = new URL(OPENROUTER_AUTH);
   address.searchParams.set('callback_url', callbackUrl);
@@ -81,8 +83,9 @@ function takePending(storage: Storage | null): Pending | null {
     storage?.removeItem(SIGN_IN_ITEM);
     const parsed: unknown = JSON.parse(raw ?? 'null');
     if (typeof parsed !== 'object' || parsed === null) return null;
-    const { verifier, profileId } = parsed as Record<string, unknown>;
-    return typeof verifier === 'string' && typeof profileId === 'string' ? { verifier, profileId } : null;
+    const { verifier, profileId, remember } = parsed as Record<string, unknown>;
+    if (typeof verifier !== 'string' || typeof profileId !== 'string') return null;
+    return { verifier, profileId, remember: remember === true };
   } catch {
     // A damaged entry is a sign-in this tab can't finish: the visitor connects again.
     return null;
@@ -116,6 +119,6 @@ export async function finishSignIn(
   const body: unknown = response.ok ? await response.json().catch(() => null) : null;
   const key = typeof body === 'object' && body !== null ? (body as Record<string, unknown>)['key'] : undefined;
   return typeof key === 'string' && key !== ''
-    ? { ok: true, key, profileId: pending.profileId }
+    ? { ok: true, key, profileId: pending.profileId, remember: pending.remember }
     : { ok: false, problem: 'OpenRouter didn’t finish the sign-in. Connect OpenRouter again.' };
 }

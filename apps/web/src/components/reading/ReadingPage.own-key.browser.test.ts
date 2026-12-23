@@ -4,6 +4,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { EXACT, fakeEngine, NOW, profileOf, storeWith } from '../../lib/chart/testing';
 import { KeyRing } from '../../lib/reading/own-key/keys';
+import { SIGN_IN_ITEM, startSignIn } from '../../lib/reading/own-key/openrouter';
 import { announce } from '../../lib/storage/device';
 import type { Profile, ProfileStore } from '../../lib/storage/profiles';
 import ReadingPage from './ReadingPage.svelte';
@@ -66,29 +67,37 @@ function anthropic(reply: { chunks?: string[]; holdOpen?: boolean; refuse?: numb
 
 async function openPage(
   profile: Profile,
-  options: { fetch: ReturnType<typeof anthropic>['fetcher']; keys?: KeyRing; store?: ProfileStore },
+  options: {
+    fetch: (request: Request, init?: RequestInit) => Promise<Response>;
+    keys?: KeyRing;
+    store?: ProfileStore;
+    search?: string;
+    hash?: string;
+  },
 ) {
   const store = options.store ?? (await storeWith([profile]));
   const navigate = vi.fn();
+  const replaceHash = vi.fn();
   await render(ReadingPage, {
     openStore: async () => store,
     engine: fakeEngine(),
     engineVersion: EXACT.engine.version,
     now: () => NOW,
     still: true,
-    hash: () => `#${profile.id}`,
+    hash: () => options.hash ?? `#${profile.id}`,
+    search: () => options.search ?? '',
     afterLoad: async () => {},
     copyText: async () => {},
     printPage: vi.fn(),
     navigate,
     download: vi.fn(),
     reload: vi.fn(),
-    replaceHash: vi.fn(),
+    replaceHash,
     timeZone: 'UTC',
     keys: options.keys ?? new KeyRing(memoryStorage()),
     fetch: options.fetch,
   });
-  return { store, navigate };
+  return { store, navigate, replaceHash };
 }
 
 const copyButton = () => page.getByRole('button', { name: 'Copy prompt' });
@@ -216,5 +225,74 @@ describe('the reading page, with your own key', () => {
     await expect.element(page.getByText('Write it with your key')).toBeVisible();
     await expect.element(page.getByText('Anthropic · Claude Opus 5.5')).toBeVisible();
     await expect.element(write()).toHaveClass('go');
+  });
+
+  describe('Connect OpenRouter', () => {
+    /** A stand-in OpenRouter: its key exchange, and its models. */
+    function openRouter() {
+      const asked: Request[] = [];
+      const fetcher = async (request: Request): Promise<Response> => {
+        asked.push(request);
+        if (request.url === 'https://openrouter.ai/api/v1/auth/keys') return Response.json({ key: 'sk-or-v1-new' });
+        if (request.url === 'https://openrouter.ai/api/v1/models') {
+          return Response.json({ data: [{ id: 'anthropic/claude-opus-5.5', name: 'Anthropic: Claude Opus 5.5' }] });
+        }
+        return new Response(null, { status: 404 });
+      };
+      return { fetcher, asked };
+    }
+
+    it("sends the visitor to OpenRouter's sign-in, coming back to this page, Remember carried", async () => {
+      // #given OpenRouter chosen, and Remember ticked
+      const profile = profileOf(EXACT);
+      const { navigate } = await openPage(profile, { fetch: openRouter().fetcher });
+      await expect.element(copyButton()).toBeEnabled();
+      await page.getByRole('button', { name: 'OpenRouter', exact: true }).click();
+      await page.getByRole('checkbox', { name: 'Remember on this device' }).click();
+      // #when the visitor connects
+      await page.getByRole('button', { name: 'Connect OpenRouter' }).click();
+      // #then they go to OpenRouter's sign-in, which comes back to /reading, this profile and Remember kept for the return
+      await expect.poll(() => navigate.mock.calls.length).toBe(1);
+      const address = new URL(String(navigate.mock.calls[0]?.[0]));
+      const pending = JSON.parse(sessionStorage.getItem(SIGN_IN_ITEM) ?? '{}');
+      sessionStorage.removeItem(SIGN_IN_ITEM);
+      expect([address.origin, address.searchParams.get('callback_url'), pending.profileId, pending.remember]).toEqual([
+        'https://openrouter.ai',
+        `${location.origin}/reading`,
+        profile.id,
+        true,
+      ]);
+    });
+
+    it("comes back with a key: holds it, opens the profile it left from, and leads with OpenRouter's models", async () => {
+      // #given a sign-in started from this profile, and OpenRouter sending the visitor back with a code and no # in the address
+      const profile = profileOf(EXACT);
+      await startSignIn(profile.id, `${location.origin}/reading`);
+      const keys = new KeyRing(memoryStorage());
+      const { replaceHash } = await openPage(profile, {
+        fetch: openRouter().fetcher,
+        keys,
+        search: '?code=abc-123',
+        hash: '',
+      });
+      // #then the key is held for the visit, the address names the profile and no code, and the section leads with the key
+      await expect.element(page.getByText('OpenRouter · Anthropic: Claude Opus 5.5')).toBeVisible();
+      expect([keys.key('openrouter'), keys.isRemembered('openrouter'), replaceHash.mock.calls[0]]).toEqual([
+        'sk-or-v1-new',
+        false,
+        [`/reading#${profile.id}`],
+      ]);
+    });
+
+    it('says so, and sends nothing, for a code this tab never asked for', async () => {
+      const profile = profileOf(EXACT);
+      const provider = openRouter();
+      const { replaceHash } = await openPage(profile, { fetch: provider.fetcher, search: '?code=abc-123' });
+      await expect.element(page.getByText('This sign-in didn’t start here. Connect OpenRouter again.')).toBeVisible();
+      expect([provider.asked.filter((r) => r.url.endsWith('/auth/keys')), replaceHash.mock.calls[0]]).toEqual([
+        [],
+        [`/reading#${profile.id}`],
+      ]);
+    });
   });
 });
