@@ -27,6 +27,24 @@ describe("a reading's constellation", () => {
     ]);
   });
 
+  it("parts its lines around each star's name with the Darkness Halo: the ground's color on screen, paper in ink", async () => {
+    // #given the constellation beside the page, and on the keepsake's cover
+    const onScreen = await render(ReadingConstellation, { constellation: constellationOf(pages, 1, SKY) });
+    const inInk = await render(ReadingConstellation, {
+      constellation: constellationOf(pages, pages.length, SKY, { ink: true }),
+      ink: true,
+    });
+    // #then each name is painted over a 4px stroke of what lies behind it, so a line passing under it stops short
+    const halo = (container: HTMLElement) => {
+      const style = getComputedStyle(container.querySelector('text') as Element);
+      return [style.stroke, style.strokeWidth, style.paintOrder.startsWith('stroke')];
+    };
+    expect([halo(onScreen.container), halo(inInk.container)]).toEqual([
+      ['rgb(5, 5, 7)', '4px', true],
+      ['rgb(255, 255, 255)', '4px', true],
+    ]);
+  });
+
   it('prints in ink on the keepsake’s cover, with no ring', async () => {
     const { container } = await render(ReadingConstellation, {
       constellation: constellationOf(pages, pages.length, SKY, { ink: true }),

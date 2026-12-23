@@ -53,10 +53,15 @@ let { constellation, ink = false }: Props = $props();
     stroke-opacity: 0.35;
   }
 
+  /* The Darkness Halo: a stroke of the ground under each name, so a line passing under it stops short of the letters. */
   text {
     font-size: 12px;
     font-style: italic;
     fill: rgb(241 234 217 / 0.6);
+    stroke: var(--ground);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+    paint-order: stroke;
   }
 
   .ink .orbit {
@@ -76,5 +81,6 @@ let { constellation, ink = false }: Props = $props();
 
   .ink text {
     fill: #4a4740;
+    stroke: #fff;
   }
 </style>
