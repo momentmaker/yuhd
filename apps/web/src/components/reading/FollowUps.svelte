@@ -37,6 +37,9 @@ let { thread, ids, facts, place, href, asking, answer, waiting, onask, onstop, t
 const uid = $props.id();
 
 let question = $state('');
+let box = $state<HTMLTextAreaElement>();
+/** Ask was pressed with nothing in the box: the page says a question comes first, until one is typed. */
+let empty = $state(false);
 let kept = untrack(() => thread.length);
 
 // The box clears once its question's answer is kept in the thread; a question that failed stays to be asked again.
@@ -53,7 +56,9 @@ const pairs = $derived(
   ),
 );
 const writing = $derived(answer?.live === true);
-const canAsk = $derived(waiting === null && !writing && question.trim() !== '' && asking !== null);
+/** Ask stays lit at rest, the page's Ember (comps decision 11); it waits only while an answer is written, or the chart. */
+const canAsk = $derived(waiting === null && !writing && asking !== null);
+const emptyNow = $derived(empty && question.trim() === '');
 
 const day = (at: string): string =>
   new Date(at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone });
@@ -65,7 +70,14 @@ function askedWith(chosen: FollowUpWith): string {
 
 function submit(event: SubmitEvent): void {
   event.preventDefault();
-  if (canAsk) onask(question.trim());
+  if (!canAsk) return;
+  if (question.trim() === '') {
+    empty = true;
+    box?.focus();
+    return;
+  }
+  empty = false;
+  onask(question.trim());
 }
 </script>
 
@@ -94,8 +106,11 @@ function submit(event: SubmitEvent): void {
     id="{uid}-question"
     maxlength={QUESTION_MAX}
     placeholder="One question, in your own words"
-    aria-describedby={asking && waiting ? `${uid}-waits ${uid}-with` : `${uid}-with`}
+    aria-describedby={[emptyNow ? `${uid}-first` : '', asking && waiting ? `${uid}-waits` : '', `${uid}-with`]
+      .filter(Boolean)
+      .join(' ')}
     bind:value={question}
+    bind:this={box}
   ></textarea>
   {#if asking}
     <button type="submit" class="go" disabled={!canAsk}>
@@ -106,6 +121,9 @@ function submit(event: SubmitEvent): void {
     </button>
     {#if answer?.problem && !answer.live}
       <p class="follow-problem" role="alert">{problemWords(answer.problem, asking.preset, asking.model.id)}</p>
+    {/if}
+    {#if emptyNow}
+      <p class="ask-first" id="{uid}-first">Write your question first.</p>
     {/if}
     {#if waiting}
       <p class="ask-waits" id="{uid}-waits">{waiting}</p>
@@ -212,6 +230,14 @@ function submit(event: SubmitEvent): void {
     font-size: 17px;
     line-height: 1.5;
     color: var(--error);
+  }
+
+  .ask-first {
+    max-width: 58ch;
+    margin: 16px 0 0;
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--ink-3);
   }
 
   .ask-waits {

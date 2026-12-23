@@ -65,12 +65,26 @@ describe('Your questions', () => {
     expect(document.querySelectorAll('.prose .pt')).toHaveLength(1);
   });
 
-  it('asks the question as typed, without the spaces around it, and only once there is one', async () => {
+  it('asks the question as typed, without the spaces around it', async () => {
     const { onask } = await questions();
-    await expect.element(ask()).toBeDisabled();
     await box().fill('  And should I begin now?  ');
     await ask().click();
     expect(onask).toHaveBeenCalledWith('And should I begin now?');
+  });
+
+  it("keeps Ask lit at rest, the page's Ember, before a question is typed (comps decision 11)", async () => {
+    await questions();
+    await expect.element(ask()).toBeEnabled();
+  });
+
+  it('asks nothing for an empty box: it puts the visitor in the box and says a question comes first', async () => {
+    // #given the box empty
+    const { onask } = await questions();
+    // #when the visitor presses Ask
+    await ask().click();
+    // #then nothing is asked, the box holds the focus, and the page says why
+    await expect.element(page.getByText('Write your question first.')).toBeVisible();
+    expect([onask.mock.calls.length, document.activeElement === box().element()]).toEqual([0, true]);
   });
 
   it('says what it asks with, the prompt, the reading and the questions so far (comps decision 11)', async () => {
