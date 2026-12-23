@@ -32,6 +32,8 @@ export type ReadingRecord = {
   text: string;
   /** The IDs its citations are checked against; null after an import, until /reading rebuilds them (spec §6.2). */
   ids: string[] | null;
+  /** Read from a `.yuhd` file: its prompt is the file's, so its facts are named from the chart rebuilt for it. */
+  imported?: true;
   thread: ThreadTurn[];
   stoppedEarly: boolean;
 };

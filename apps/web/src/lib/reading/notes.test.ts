@@ -5,7 +5,7 @@ import { EXACT, WINDOW } from '../chart/testing.ts';
 import { readingIds } from './citations.ts';
 import exactTimingJson from './fixtures/exact-timing-1y.json';
 import windowTimingJson from './fixtures/window-timing-1y.json';
-import { isTradition, placeNow, promptFacts, readingFacts, traditionOf, whatThisIs } from './notes.ts';
+import { isTradition, labelOf, placeNow, promptFacts, readingFacts, traditionOf, whatThisIs } from './notes.ts';
 
 const snapshot = (name: string): string => readFileSync(new URL(`./__prompts__/${name}.md`, import.meta.url), 'utf8');
 const EXACT_PROMPT = snapshot('exact');
@@ -124,7 +124,42 @@ describe('placeNow', () => {
   });
 });
 
+describe('labelOf', () => {
+  it.each([
+    ['jy:dasha:jupiter:ketu', "Antar dasha: Ketu, in Jupiter's maha dasha"],
+    ['jy:dasha:jupiter:rahu:ketu', 'Pratyantar dasha: Ketu, in Jupiter and Rahu'],
+    ['jy:transit:jupiter:aries', "Jupiter's transit of Aries"],
+    ['hd:gate:1.4', 'Gate 1, line 4'],
+    ['jy:moon:nakshatra:mrigashira', 'Moon in Mrigashira'],
+    ['jy:lagna:nakshatra:uttara-phalguni', 'Ascendant in Uttara Phalguni'],
+    ['sky:saturn-return:3', 'Saturn return 3'],
+  ])('names %s, which no prompt line names, in words', (id, label) => {
+    expect(labelOf(id)).toBe(label);
+  });
+
+  it('names nothing it would have to guess at', () => {
+    expect([labelOf('jy:dasha:pluto:ketu'), labelOf('hd:gate:x.4'), labelOf('bz:pillar:day')]).toEqual([
+      null,
+      null,
+      null,
+    ]);
+  });
+});
+
 describe('readingFacts', () => {
+  it('names a cited placement no prompt line names from its ID, on a line of its own', () => {
+    // #given a reading citing an antar dasha neither prompt prints
+    const facts = readingFacts(null, '- Moon: Taurus 27° ⟦jy:moon:house:9⟧', [
+      'jy:dasha:jupiter:ketu',
+      'jy:moon:house:9',
+    ]);
+    // #then it is named in words, apart from the Moon's line
+    expect([facts.get('jy:dasha:jupiter:ketu')?.[0]?.fact, facts.get('jy:moon:house:9')?.[0]?.fact]).toEqual([
+      "Antar dasha: Ketu, in Jupiter's maha dasha",
+      'Moon: Taurus 27°',
+    ]);
+  });
+
   it("numbers today's chart lines apart from the reading's own, so a row of one is never taken for the other", () => {
     // #given a reading's prompt and today's, each with one fact on its first line
     const own = '- Type: Manifestor ⟦hd:type:manifestor⟧';

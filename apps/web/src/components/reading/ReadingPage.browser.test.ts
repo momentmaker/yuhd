@@ -13,6 +13,7 @@ import {
   storeWith,
   TIMING,
   WINDOW,
+  WINDOW_TIMING_2018,
 } from '../../lib/chart/testing';
 import { readingIds } from '../../lib/reading/citations';
 import type { ReadingRecord } from '../../lib/reading/record';
@@ -591,6 +592,43 @@ describe('the reading page', () => {
     // #when the page opens
     // #then its IDs are rebuilt and kept
     await expect.poll(async () => (await store.readings(profile.id))[0]?.ids?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it("names an imported reading's facts from the chart rebuilt for it, never from the file's own prompt", async () => {
+    // #given a reading from a file whose prompt calls the type something else
+    const profile = profileOf(EXACT);
+    const imported = {
+      ...kept(profile, 'From a file', '2026-12-10T10:00:00.000Z'),
+      imported: true as const,
+      prompt: '## The charts\n\n### Human Design\n\n- Type: Projector ⟦hd:type:manifestor⟧\n',
+    };
+    // #when the page opens it
+    await openPage(profile, { readings: [imported] });
+    // #then its tag is named as the chart names it
+    await expect.element(page.getByRole('button', { name: /^Human Design: Type: Manifestor/ })).toBeVisible();
+  });
+
+  it("names a reading pasted with no prompt from its own day's chart, its year as it was then", async () => {
+    // #given a reading pasted in 2018 with no prompt of yuhd's, citing that year's pillar
+    const profile = profileOf(WINDOW);
+    const then = '2018-07-01T00:00:00Z';
+    const pasted = readingOf({
+      profileId: profile.id,
+      createdAt: then,
+      keptAt: then,
+      asOfUtc: then,
+      promptDate: '2018-07-01',
+      request: null,
+      prompt: null,
+      input: profile.input,
+      conventions: profile.conventions,
+      text: '# Then\n\n## The core\n\nA year of earth ⟦bz:annual:2018:wu-xu⟧.',
+      ids: readingIds(WINDOW, WINDOW_TIMING_2018),
+    });
+    // #when the page opens it, the engine answering that day's year
+    await openPage(profile, { readings: [pasted], engine: fakeEngine({ timings: { [then]: WINDOW_TIMING_2018 } }) });
+    // #then its tag is named as that day's prompt names the year
+    await expect.element(page.getByRole('button', { name: /^BaZi: This year: 戊戌/ })).toBeVisible();
   });
 
   it('lists a reading another tab keeps', async () => {

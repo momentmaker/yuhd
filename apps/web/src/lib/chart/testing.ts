@@ -7,11 +7,14 @@ import exactJson from './fixtures/exact.json';
 import positionsJson from './fixtures/positions.json';
 import timingJson from './fixtures/timing.json';
 import windowJson from './fixtures/window.json';
+import windowTiming2018Json from './fixtures/window-timing-2018.json';
 
 /** Fixtures and helpers for tests only; app code never imports this module. */
 export const EXACT = exactJson as unknown as ChartEnvelope;
 export const WINDOW = windowJson as unknown as ChartEnvelope;
 export const TIMING = timingJson as unknown as TimingReport;
+/** The window chart's year as of July 1, 2018. */
+export const WINDOW_TIMING_2018 = windowTiming2018Json as unknown as TimingReport;
 
 type PositionFixture = Record<'exact' | 'window' | 'reading', { utc: string; positions: Record<string, Position> }>;
 const POSITIONS = positionsJson as unknown as PositionFixture;
@@ -109,9 +112,10 @@ function envelopeFor(input: BirthInput, conventions: ConventionsOverride): Chart
 
 /**
  * Answers from the fixtures; like the real client, an answer a newer request of the same type replaced is stale, and
- * so is every answer still on its way when the engine is reset or terminated.
+ * so is every answer still on its way when the engine is reset or terminated. A year is TIMING unless `timings` holds
+ * one for the moment asked about.
  */
-export function fakeEngine(): FakeEngine {
+export function fakeEngine(options: { timings?: Readonly<Record<string, TimingReport>> } = {}): FakeEngine {
   const calls: EngineCalls = { chart: [], sensitivity: 0, timing: [], positions: [] };
   const latest = { chart: 0, sensitivity: 0, timing: 0, positions: 0 };
   const failures: Error[] = [];
@@ -150,7 +154,7 @@ export function fakeEngine(): FakeEngine {
     },
     timing: (_envelope, asOfUtc) => {
       calls.timing.push(asOfUtc);
-      return answer('timing', TIMING);
+      return answer('timing', options.timings?.[asOfUtc] ?? TIMING);
     },
     positions: (utc, bodies) => {
       calls.positions.push(bodies);

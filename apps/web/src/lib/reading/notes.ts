@@ -1,5 +1,6 @@
 import { extractCitations } from '@yuhd/engine/ids';
 import { WHAT_THIS_IS, type WhatKind } from '../../content/what-this-is.ts';
+import { GRAHA_NAMES, isKey, nakshatraName, SIGN_NAMES } from '../chart/names.ts';
 
 export type Tradition = 'hd' | 'jy' | 'bz' | 'sky';
 
@@ -128,15 +129,63 @@ export function placeNow(id: string, here: ReadonlySet<string>, lit: ReadonlySet
 
 /** Where today's chart prompt's line numbers start, so its rows never share a number with a reading's own prompt. */
 const CHART_LINES = 1_000_000;
+/** Where the lines naming placements no prompt names start, each a row of its own. */
+const NAMED_LINES = 2_000_000;
+
+const grahaName = (key: string | undefined): string | null =>
+  key !== undefined && isKey(GRAHA_NAMES, key) ? GRAHA_NAMES[key] : null;
 
 /**
- * The facts behind a reading's tags (spec §3.5): as its own prompt gave them, and as today's chart prompt gives them for
- * any tag its own lacks. The two prompts' lines are numbered apart, so a row of one is never taken for a row of the
- * other when a mark names each row once.
+ * A placement no prompt line names, in words: an antar or pratyantar dasha other than the current ones, a slow
+ * planet's transit of another sign, a gate's line, a nakshatra without its pada, a later Saturn return. A reading may
+ * cite one, since its ID is the chart's; null for any other ID, rather than a guess.
  */
-export function readingFacts(own: string | null, chart: string): ReadonlyMap<string, readonly PromptFact[]> {
+export function labelOf(id: string): string | null {
+  const [system, field, ...rest] = id.split(':');
+  if (system === 'jy' && field === 'dasha' && (rest.length === 2 || rest.length === 3)) {
+    const [maha, antar, pratyantar] = rest.map(grahaName);
+    if (!maha || !antar || (rest.length === 3 && !pratyantar)) return null;
+    return pratyantar
+      ? `Pratyantar dasha: ${pratyantar}, in ${maha} and ${antar}`
+      : `Antar dasha: ${antar}, in ${maha}'s maha dasha`;
+  }
+  if (system === 'jy' && field === 'transit' && rest.length === 2) {
+    const [graha, sign = ''] = rest;
+    const name = grahaName(graha);
+    return name && isKey(SIGN_NAMES, sign) ? `${name}'s transit of ${SIGN_NAMES[sign]}` : null;
+  }
+  if (system === 'jy' && rest.length === 2 && rest[0] === 'nakshatra' && rest[1]) {
+    const who = field === 'lagna' ? 'Ascendant' : grahaName(field);
+    return who ? `${who} in ${nakshatraName(rest[1])}` : null;
+  }
+  if (system === 'hd' && field === 'gate' && rest.length === 1) {
+    const [, gate, line] = /^(\d{1,2})\.([1-6])$/.exec(rest[0] ?? '') ?? [];
+    return gate && line ? `Gate ${gate}, line ${line}` : null;
+  }
+  if (system === 'sky' && field === 'saturn-return' && rest.length === 1 && /^\d+$/.test(rest[0] ?? '')) {
+    return `Saturn return ${rest[0]}`;
+  }
+  return null;
+}
+
+/**
+ * The facts behind a reading's tags (spec §3.5): as its own prompt gave them, as today's chart prompt gives them for
+ * any tag its own lacks, and in words from the ID for a cited placement neither prompt names. The prompts' lines are
+ * numbered apart, so a row of one is never taken for a row of another when a mark names each row once.
+ */
+export function readingFacts(
+  own: string | null,
+  chart: string,
+  cited: Iterable<string> = [],
+): ReadonlyMap<string, readonly PromptFact[]> {
   const today = [...promptFacts(chart)].map(
     ([id, facts]) => [id, facts.map((fact) => ({ ...fact, line: fact.line + CHART_LINES }))] as const,
   );
-  return new Map([...today, ...promptFacts(own ?? '')]);
+  const facts = new Map<string, readonly PromptFact[]>([...today, ...promptFacts(own ?? '')]);
+  let line = NAMED_LINES;
+  for (const id of cited) {
+    const label = facts.has(id) ? null : labelOf(id);
+    if (label) facts.set(id, [{ line: line++, section: '', fact: label, detail: null }]);
+  }
+  return facts;
 }

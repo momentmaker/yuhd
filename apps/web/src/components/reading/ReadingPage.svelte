@@ -16,12 +16,12 @@ import { checkCitations, countCitations, readingIds } from '../../lib/reading/ci
 import { constellationOf } from '../../lib/reading/constellation';
 import { downloadName } from '../../lib/reading/download';
 import { chartLight, type Frontis, frontispieces } from '../../lib/reading/frontis';
-import { parseReading } from '../../lib/reading/markdown';
+import { type Block, parseReading } from '../../lib/reading/markdown';
 import { ageOn, CHILD_UNDER, localDate, type ReadingRequest, type TickId, VOICES } from '../../lib/reading/menu';
 import { type Place, placeNow, promptFacts, readingFacts } from '../../lib/reading/notes';
 import { buildPrompt } from '../../lib/reading/prompt';
 import { whatItReads } from '../../lib/reading/reads';
-import { rebuildIds } from '../../lib/reading/rebuild';
+import { type ReadingChart, readingChart } from '../../lib/reading/rebuild';
 import { newestFirst, type ReadingRecord } from '../../lib/reading/record';
 import {
   answeredRecord,
@@ -150,6 +150,10 @@ let visited = $state.raw<ReadonlySet<number>>(new Set([0]));
 let pasted = $state(false);
 let notice = $state<string | null>(null);
 let unchecked = $state.raw<ReadonlySet<string>>(new Set());
+/** Prompts rebuilt for readings whose own can't name their facts: one from a file, or pasted with none, by ID. */
+let rebuilt = $state.raw<ReadonlyMap<string, string>>(new Map());
+/** Each such reading's chart, asked for once a visit. */
+const ownCharts = new Map<string, Promise<ReadingChart | null>>();
 /** Readings this browser refused to save, held for the visit so a re-read of the store doesn't drop them. */
 let held = $state.raw<ReadingRecord[]>([]);
 let book = $state<ReturnType<typeof ReadingBook> | null>(null);
@@ -182,8 +186,20 @@ const chartPrompt = $derived(
 );
 const openIds = $derived(open?.ids ? new Set(open.ids) : null);
 const openBook = $derived(open ? bookOf(parseReading(open.text, openIds ?? new Set())) : null);
-const factsFor = (prompt: string | null) => readingFacts(prompt, chartPrompt);
-const openFacts = $derived(open ? factsFor(open.prompt) : new Map());
+const foundIn = (blocks: readonly Block[]): string[] =>
+  citationsOf(blocks).flatMap((c) => (c.status === 'found' ? [c.id] : []));
+/**
+ * The prompt that names a kept reading's facts: its own when it was made on this device; for one from a file, whose
+ * prompt is the file's, or one pasted with none, the prompt rebuilt for its own chart and moment, once it is.
+ */
+const promptOf = (reading: ReadingRecord): string | null =>
+  (reading.imported ? null : reading.prompt) ?? rebuilt.get(reading.id) ?? null;
+const openPrompt = $derived(open ? promptOf(open) : null);
+const openFacts = $derived(
+  open && openBook
+    ? readingFacts(openPrompt, chartPrompt, foundIn(openBook.pages.flatMap((p) => p.blocks)))
+    : new Map(),
+);
 /** Today's chart as the prompt words it, for what the menu's questions will read. */
 const chartFacts = $derived(promptFacts(chartPrompt));
 /** The page's bodies; "Then and now" lights those whose moments the reading cites; the menu, what its choices read. */
@@ -205,15 +221,14 @@ const starsLine = $derived(
       : `Its constellation: ${constellation.seen} of ${constellation.all} star${constellation.all === 1 ? '' : 's'} so far`,
 );
 const frontis = $derived(openBook && envelope ? frontispieces(openBook.pages, open?.request ?? null, envelope) : []);
-/** The year a reading was written for, as its prompt gave it; a reading pasted with no prompt, today's year. */
+/** The year a reading was written for, as its prompt gives it; today's year until a rebuilt one is ready. */
 const year = $derived(
-  open?.prompt
-    ? { events: yearEvents(open.prompt), asOfUtc: open.asOfUtc }
+  open && openPrompt
+    ? { events: yearEvents(openPrompt), asOfUtc: open.asOfUtc }
     : { events: yearEvents(chartPrompt), asOfUtc: timing?.asOfUtc ?? open?.asOfUtc ?? '' },
 );
 /** The found tags of a page, for the parts of its figure they light. */
-const foundOn = (at: number): string[] =>
-  citationsOf(openBook?.pages[at]?.blocks ?? []).flatMap((c) => (c.status === 'found' ? [c.id] : []));
+const foundOn = (at: number): string[] => foundIn(openBook?.pages[at]?.blocks ?? []);
 const name = $derived(profile ? displayName(profile) : '');
 const keptOn = (record: ReadingRecord): string =>
   birthDate(localDate(new Date(record.keptAt ?? record.createdAt), timeZone));
@@ -369,12 +384,64 @@ function retry(): void {
   if (profile && store) void compute(profile, store);
 }
 
+/** The chart a reading was written for, rebuilt once a visit, in turn with the page's other work for the engine. */
+function chartFor(reading: ReadingRecord): Promise<ReadingChart | null> {
+  const asked = ownCharts.get(reading.id);
+  if (asked) return asked;
+  const held = profile && envelope ? { input: profile.input, conventions: profile.conventions, envelope } : null;
+  const pending = inTurn(() => readingChart(engine, reading, held));
+  ownCharts.set(reading.id, pending);
+  // One the engine didn't answer is asked for again the next time it is needed.
+  const forget = (): void => {
+    ownCharts.delete(reading.id);
+  };
+  pending.then((chart) => chart ?? forget(), forget);
+  return pending;
+}
+
+/** A reading's prompt as yuhd would make it from the chart and moment it was written for, to name its facts. */
+function rebuiltPrompt(reading: ReadingRecord, chart: ReadingChart, owner: Profile): string {
+  const then = ageOn(owner.details.date, reading.promptDate);
+  return buildPrompt({
+    envelope: chart.envelope,
+    timing: chart.timing,
+    request: reading.request ?? { ticks: [], voice: 'gentle', question: '', child: then < CHILD_UNDER },
+    age: then,
+    today: reading.promptDate,
+    timeZone,
+    conventions: reading.conventions,
+    returning: false,
+  });
+}
+
+function keepRebuilt(reading: ReadingRecord, chart: ReadingChart): void {
+  if (profile) rebuilt = new Map([...rebuilt, [reading.id, rebuiltPrompt(reading, chart, profile)]]);
+}
+
+async function nameFacts(reading: ReadingRecord): Promise<void> {
+  try {
+    const chart = await chartFor(reading);
+    if (chart) keepRebuilt(reading, chart);
+  } catch (error) {
+    console.warn('yuhd: the chart a reading was written for could not be rebuilt', error);
+  }
+}
+
+// A kept reading from a file, or pasted with no prompt, is named from its own chart and moment, rebuilt here.
+$effect(() => {
+  const reading = open;
+  if (!reading || !ready || promptOf(reading) !== null) return;
+  untrack(() => void nameFacts(reading));
+});
+
 /** Readings imported from a file come with no IDs: rebuild each from its own chart and moment (spec §6.2). */
 async function rebuildImported(source: ProfileStore, profileId: string): Promise<void> {
   const failed = new Set(unchecked);
   for (const reading of readings.filter((r) => r.state === 'kept' && r.ids === null)) {
     try {
-      const ids = await rebuildIds(engine, reading);
+      const chart = await chartFor(reading);
+      if (chart) keepRebuilt(reading, chart);
+      const ids = chart ? readingIds(chart.envelope, chart.timing) : null;
       // Set on the record as it is now: one deleted meanwhile, here or in another tab, stays deleted.
       if (!ids || forgotten || !(await source.setReadingIds(reading.id, ids))) failed.add(reading.id);
     } catch (error) {
@@ -462,7 +529,8 @@ function checkFor(text: string, answering: ReadingRecord | null): CheckedPaste {
   if (!ids) return { ok: false, problem: 'Working out your charts first. Try again in a moment.' };
   const result = checkPaste(text, ids);
   if (!result.ok) return result;
-  return { ...result, blocks: parseReading(text, ids), facts: factsFor(answering?.prompt ?? null) };
+  const blocks = parseReading(text, ids);
+  return { ...result, blocks, facts: readingFacts(answering?.prompt ?? null, chartPrompt, foundIn(blocks)) };
 }
 
 /** Keeps a checked paste: as the answer to its prompt, or against today's charts when it answers none. */

@@ -369,7 +369,14 @@ export async function importProfiles(
     const kept = replacing ? await store.readings(replacing.id) : [];
     for (const reading of readings) {
       if (kept.some((k) => k.createdAt === reading.createdAt && k.text === reading.text)) continue;
-      readingWrites.push({ ...exportedReading(reading), id: crypto.randomUUID(), profileId, state: 'kept', ids: null });
+      readingWrites.push({
+        ...exportedReading(reading),
+        id: crypto.randomUUID(),
+        profileId,
+        state: 'kept',
+        ids: null,
+        imported: true,
+      });
     }
   }
   await store.putMany(writes, readingWrites);

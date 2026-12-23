@@ -235,13 +235,13 @@ describe('importProfiles', () => {
     if (!parsed.ok) throw new Error(parsed.reason);
     // #when it is imported
     await importProfiles(store, parsed.profiles, () => 'keep-both', NOW);
-    // #then the profile's conventions and every field of the reading came through
+    // #then the profile's conventions and every field of the reading came through, the reading marked as imported
     const [imported] = await store.list();
     const [kept] = await store.readings(imported?.id ?? '');
     const { id: _id, profileId: _profileId, ids: _ids, ...fields } = reading;
     expect([imported?.conventions, kept && { ...kept, id: undefined, profileId: undefined, ids: undefined }]).toEqual([
       chosen.conventions,
-      { ...fields, id: undefined, profileId: undefined, ids: undefined },
+      { ...fields, id: undefined, profileId: undefined, ids: undefined, imported: true },
     ]);
   });
 
@@ -280,6 +280,19 @@ describe('importProfiles', () => {
     // #then nothing kept holds it
     const [imported] = await store.list();
     expect(JSON.stringify([imported, await store.readings(imported?.id ?? '')])).not.toContain('sk-secret');
+  });
+
+  it('marks each reading it brings in as read from a file, so its own prompt never names its facts', async () => {
+    // #given a file with a kept reading
+    const store = memoryProfileStore();
+    const parsed = parseYuhdFile(exportProfiles([profile], NOW, [readingOf({ profileId: profile.id })]), NOW.getTime());
+    if (!parsed.ok) throw new Error(parsed.reason);
+    // #when it is imported
+    await importProfiles(store, parsed.profiles, () => 'keep-both', NOW);
+    // #then the reading is marked as imported, with no IDs until this device rebuilds them
+    const [imported] = await store.list();
+    const [kept] = await store.readings(imported?.id ?? '');
+    expect([kept?.imported, kept?.ids]).toEqual([true, null]);
   });
 
   it("keeps a question's words, not the spaces padding it", async () => {
