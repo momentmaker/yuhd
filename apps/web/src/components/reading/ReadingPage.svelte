@@ -270,7 +270,8 @@ const openFacts = $derived(
   open && openBook
     ? readingFacts(
         openPrompt,
-        chartPrompt,
+        // A reading whose own chart is still being rebuilt is named by its IDs alone, never by today's chart.
+        openPrompt === null ? '' : chartPrompt,
         foundIn([...openBook.pages, ...(openThread ? [openThread] : [])].flatMap((p) => p.blocks)),
       )
     : new Map(),
@@ -319,12 +320,11 @@ const starsLine = $derived(
       : `Its constellation: ${constellation.seen} of ${constellation.all} star${constellation.all === 1 ? '' : 's'} so far`,
 );
 const frontis = $derived(openBook && envelope ? frontispieces(openBook.pages, open?.request ?? null, envelope) : []);
-/** The year a reading was written for, as its prompt gives it; today's year until a rebuilt one is ready. */
-const year = $derived(
-  open && openPrompt
-    ? { events: yearEvents(openPrompt), asOfUtc: open.asOfUtc }
-    : { events: yearEvents(chartPrompt), asOfUtc: timing?.asOfUtc ?? open?.asOfUtc ?? '' },
-);
+/**
+ * The year a reading was written for, as its own prompt gives it; none for a reading whose chart is still being
+ * rebuilt, never today's year in its place (Part 1's deferred minor 6).
+ */
+const year = $derived(open && openPrompt ? { events: yearEvents(openPrompt), asOfUtc: open.asOfUtc } : null);
 /** The found tags of a page, for the parts of its figure they light. */
 const foundOn = (at: number): string[] => foundIn(openBook?.pages[at]?.blocks ?? []);
 const name = $derived(profile ? displayName(profile) : '');
@@ -959,7 +959,7 @@ onMount(() => {
       <FrontisChannels {envelope} />
     {:else if shown.kind === 'chapter' && open}
       <FrontisChapter {envelope} asOfUtc={open.asOfUtc} />
-    {:else if shown.kind === 'year'}
+    {:else if shown.kind === 'year' && year}
       <FrontisYear events={year.events} asOfUtc={year.asOfUtc} cited={new Set(foundOn(at))} />
     {:else if shown.kind === 'question'}
       <FrontisQuestion text={shown.text} />

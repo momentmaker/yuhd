@@ -642,6 +642,43 @@ describe('the reading page', () => {
     await expect.element(page.getByRole('button', { name: /^BaZi: This year: 戊戌/ })).toBeVisible();
   });
 
+  it("names an imported reading's facts by their IDs while its own chart is rebuilt, never from today's chart", async () => {
+    // #given a reading from a file, whose chart's rebuild hasn't answered yet
+    const profile = profileOf(EXACT);
+    const imported = {
+      ...kept(profile, 'From a file', '2026-12-10T10:00:00.000Z'),
+      imported: true as const,
+      asOfUtc: '2026-12-10T10:00:00.000Z',
+    };
+    const engine = fakeEngine({ unanswered: ['2026-12-10T10:00:00.000Z'] });
+    await openPage(profile, { readings: [imported], engine });
+    // #then, once today's chart is worked out, its tag still isn't named as today's chart names it
+    await expect.element(page.getByRole('heading', { level: 1, name: 'From a file' })).toBeVisible();
+    await expect.poll(() => engine.calls.timing.includes(NOW.toISOString())).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const mark = document.querySelector('.prose .pt');
+    expect(mark?.getAttribute('aria-label')).not.toMatch(/^Human Design: Type: Manifestor/);
+  });
+
+  it('draws no year figure for an imported reading until the year it was written for is rebuilt', async () => {
+    // #given an imported reading that asked about the year ahead, its rebuild not answered
+    const profile = profileOf(EXACT);
+    const imported = {
+      ...kept(profile, 'From a file', '2026-12-10T10:00:00.000Z'),
+      imported: true as const,
+      asOfUtc: '2026-12-10T10:00:00.000Z',
+      request: { ticks: ['year' as const], voice: 'gentle' as const, question: '', child: false },
+      text: '# From a file\n\n## The core\n\nYou begin things ⟦hd:type:manifestor⟧.\n\n## The year ahead\n\nA turn ⟦hd:type:manifestor⟧.',
+    };
+    await openPage(profile, { readings: [imported], engine: fakeEngine({ unanswered: ['2026-12-10T10:00:00.000Z'] }) });
+    await expect.element(page.getByRole('heading', { level: 1, name: 'From a file' })).toBeVisible();
+    // #when the visitor turns to the year's page
+    await page.getByRole('button', { name: 'The year ahead', exact: true }).click();
+    await expect.element(page.getByRole('heading', { level: 2, name: 'The year ahead' })).toBeVisible();
+    // #then no year figure is drawn from today's year
+    expect(document.querySelector('figure.year')).toBeNull();
+  });
+
   it("lights a checked paste's bodies on the band, so its tags fly to bodies on the screen", async () => {
     // #given the menu, with no question chosen, and its band placed
     const profile = profileOf(EXACT);

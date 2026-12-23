@@ -115,7 +115,9 @@ function envelopeFor(input: BirthInput, conventions: ConventionsOverride): Chart
  * so is every answer still on its way when the engine is reset or terminated. A year is TIMING unless `timings` holds
  * one for the moment asked about.
  */
-export function fakeEngine(options: { timings?: Readonly<Record<string, TimingReport>> } = {}): FakeEngine {
+export function fakeEngine(
+  options: { timings?: Readonly<Record<string, TimingReport>>; unanswered?: readonly string[] } = {},
+): FakeEngine {
   const calls: EngineCalls = { chart: [], sensitivity: 0, timing: [], positions: [] };
   const latest = { chart: 0, sensitivity: 0, timing: 0, positions: 0 };
   const failures: Error[] = [];
@@ -154,6 +156,8 @@ export function fakeEngine(options: { timings?: Readonly<Record<string, TimingRe
     },
     timing: (_envelope, asOfUtc) => {
       calls.timing.push(asOfUtc);
+      // A year asked for as of one of these moments never answers, as a rebuild still on its way doesn't.
+      if (options.unanswered?.includes(asOfUtc)) return new Promise<never>(() => {});
       return answer('timing', options.timings?.[asOfUtc] ?? TIMING);
     },
     positions: (utc, bodies) => {
