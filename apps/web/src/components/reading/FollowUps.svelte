@@ -137,14 +137,14 @@ function submit(event: SubmitEvent): void {
 </p>
 
 {#each pairs as pair, i (i)}
-  <p class="turn-asked"><span class="turn-day">You asked, {day(pair.question.at)}</span><span>{pair.question.text}</span></p>
+  <p class="turn-asked"><span class="turn-day">You asked, {day(pair.question.at)}</span><span class="turn-words">{pair.question.text}</span></p>
   {#if pair.answer}
     <Prose blocks={parseReading(pair.answer.text, ids)} {facts} {place} {href} {unchecked} />
   {/if}
 {/each}
 
 {#if answer && !keptNow && (answer.live || answer.text !== '')}
-  <p class="turn-asked"><span class="turn-day">You asked, {day(answer.at)}</span><span>{answer.question}</span></p>
+  <p class="turn-asked"><span class="turn-day">You asked, {day(answer.at)}</span><span class="turn-words">{answer.question}</span></p>
   <Prose blocks={parseReading(shownText(answer.text), ids)} {facts} {place} {href} writing={answer.live} {still} {unchecked} />
 {/if}
 
@@ -219,6 +219,11 @@ function submit(event: SubmitEvent): void {
     letter-spacing: 0.16em;
     text-transform: lowercase;
     color: var(--ink-3);
+  }
+
+  /* A question keeps the lines the visitor gave it. */
+  .turn-words {
+    white-space: pre-line;
   }
 
   .follow-stop {

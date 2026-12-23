@@ -65,6 +65,12 @@ describe('Your questions', () => {
     expect(document.querySelectorAll('.prose .pt')).toHaveLength(1);
   });
 
+  it('keeps the lines of a question asked over more than one', async () => {
+    await questions({ thread: [{ role: 'visitor', text: 'And now?\nOr later?', at: '2026-12-23T10:00:00.000Z' }] });
+    const question = page.getByText(/^And now\?/).element();
+    expect(getComputedStyle(question).whiteSpace).toBe('pre-line');
+  });
+
   it('asks the question as typed, without the spaces around it', async () => {
     const { onask } = await questions();
     await box().fill('  And should I begin now?  ');

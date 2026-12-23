@@ -198,13 +198,18 @@ const factsOf = (mark: MarkNode): string => mark.ids.map((id) => facts.get(id)?.
     margin: 0 0 26px;
   }
 
-  /* A reading's questions: each under the day it was asked, in Label Caps, the question in its own italic voice. */
-  .questions h3 {
+  /* A reading's questions: each under the day it was asked, in Label Caps (the heading just before a question's quote,
+     never an answer's own), the question in its own italic voice, broken where the visitor broke it. */
+  .questions h3:has(+ blockquote) {
     margin: 18px 0 4px;
     font: 600 9pt var(--face-caps);
     letter-spacing: 0.14em;
     text-transform: lowercase;
     color: #5d5a52;
+  }
+
+  .questions h3 + blockquote {
+    white-space: pre-line;
   }
 
   .section :is(p, li, blockquote) {

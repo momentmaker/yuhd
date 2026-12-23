@@ -82,6 +82,24 @@ describe('the printed keepsake', () => {
     ]).toEqual(['You asked, December 23', 'lowercase', 'italic']);
   });
 
+  it("prints an answer's own headings as headings, never as a question's day line, and keeps a question's lines", async () => {
+    // #given a question over two lines, and an answer with a heading of its own
+    const thread = [
+      { role: 'visitor' as const, text: 'And now?\nOr later?', at: '2026-12-23T10:05:00.000Z' },
+      { role: 'reader' as const, text: '### A note\n\nBegin ⟦hd:type:manifestor⟧.', at: '2026-12-23T10:05:20.000Z' },
+    ];
+    const asked = threadPage(thread, IDS, 'UTC');
+    await print(false, asked ? [asked] : []);
+    // #then only the day is set as a day line, and the question breaks where the visitor broke it
+    const [day, note] = [...document.querySelectorAll('.questions h3')];
+    const question = document.querySelector('.questions blockquote') as Element;
+    expect([
+      day && getComputedStyle(day).textTransform,
+      note && getComputedStyle(note).textTransform,
+      getComputedStyle(question).whiteSpace,
+    ]).toEqual(['lowercase', 'none', 'pre-line']);
+  });
+
   it('numbers each mark in reading order, and marks resting on the same rows share a number', async () => {
     // #given two marks on the type and two on the Moon's one row, and a tag not in the chart
     const { container } = await print();
