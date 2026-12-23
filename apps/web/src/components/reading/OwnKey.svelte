@@ -113,8 +113,12 @@ async function listFor(chosen: Preset, key: string): Promise<void> {
   try {
     const listed = await list(chosen, key, call.signal);
     if (call.signal.aborted) return;
-    if (listed.ok) models = listed.models;
-    else listProblem = listed.problem;
+    if (listed.ok) {
+      models = listed.models;
+      // The model shown is the visitor's choice until they pick another: kept, so a remembered key leads next time.
+      const shown = listed.models[0];
+      if (modelId === null && shown) onchoose({ preset: chosen.id, model: shown.id });
+    } else listProblem = listed.problem;
   } catch (error) {
     if (!call.signal.aborted) {
       console.error('yuhd: the models could not be listed', error);

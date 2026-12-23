@@ -195,6 +195,15 @@ describe('your own key, in the menu', () => {
     expect(label.getBoundingClientRect().top - note.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(40);
   });
 
+  it("keeps the model it shows once a key's models are listed, so a remembered key leads the next visit", async () => {
+    // #given a key pasted, no model picked
+    const { onchoose } = await section();
+    await choose('Anthropic');
+    await keyField().fill('sk-ant-api03-test');
+    // #then the provider and the model it shows are kept as the choice
+    await expect.poll(() => onchoose.mock.calls.at(-1)?.[0]).toEqual({ preset: 'anthropic', model: 'claude-opus-5-5' });
+  });
+
   it('lets the visitor choose another model, keeping the choice', async () => {
     const { onchoose } = await section();
     await choose('Anthropic');
