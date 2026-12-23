@@ -110,6 +110,17 @@ describe('the OpenAI-compatible adapter', () => {
     ]);
   });
 
+  it('reads a chunk that names no error, "error": null, as words', async () => {
+    expect(
+      await partsOf([
+        { error: null, choices: [{ index: 0, delta: { content: 'Still here' }, finish_reason: 'stop' }] },
+      ]),
+    ).toEqual([
+      { kind: 'text', text: 'Still here' },
+      { kind: 'end', reason: 'done' },
+    ]);
+  });
+
   it('asks for the models this key can use', () => {
     const request = openai.modelsRequest(endpoint);
     expect([request.method, request.url, request.headers.get('authorization')]).toEqual([
@@ -143,6 +154,29 @@ describe('the OpenAI-compatible adapter', () => {
       ],
     };
     expect(openai.models(body).map((m) => m.id)).toEqual(['mistral-large-latest', 'deepseek-flash']);
+  });
+
+  it('leaves out legacy completion, video, embedding and agent models a list gives by name only', () => {
+    const ids = [
+      'babbage-002',
+      'davinci-002',
+      'sora-2',
+      'computer-use-preview',
+      'models/aqa',
+      'models/veo-3.0',
+      'bge-m3',
+      'all-minilm',
+      'grok-imagine-video',
+      'gemini-2.5-flash-native-audio',
+    ];
+    expect(openai.models({ data: [...ids, 'llama3.3:70b'].map((id) => ({ id })) }).map((m) => m.id)).toEqual([
+      'llama3.3:70b',
+    ]);
+  });
+
+  it("keeps a model the list says writes text, whatever its name holds, as mattshumer's 'tts' does", () => {
+    const body = { data: [{ id: 'mattshumer/reflection-70b', architecture: { output_modalities: ['text'] } }] };
+    expect(openai.models(body).map((m) => m.id)).toEqual(['mattshumer/reflection-70b']);
   });
 
   it('leaves out models that write no text: embeddings, speech, images and moderation', () => {

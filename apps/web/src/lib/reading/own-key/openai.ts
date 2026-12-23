@@ -32,7 +32,7 @@ function wordsOf(content: unknown): string | null {
 /** The first choice's words and finish reason in a chunk, or its error. */
 function readChunk(body: unknown): { text: string | null; finish: string | null; error: unknown } {
   if (!isRecord(body)) return { text: null, finish: null, error: null };
-  if (body['error'] !== undefined) return { text: null, finish: null, error: body };
+  if (body['error'] != null) return { text: null, finish: null, error: body };
   const choice = Array.isArray(body['choices']) ? body['choices'][0] : undefined;
   if (!isRecord(choice)) return { text: null, finish: null, error: null };
   const delta = isRecord(choice['delta']) ? choice['delta'] : {};
@@ -58,19 +58,23 @@ async function* replyParts(events: AsyncIterable<SseEvent>): AsyncGenerator<Repl
   yield { kind: 'end', reason: finish === null ? 'dropped' : (ENDS[finish] ?? 'done') };
 }
 
-/** Models that write no text, by name, for lists that don't say (OpenAI's, Groq's). */
-const NOT_CHAT = /embed|whisper|tts|dall-e|image|moderation|transcribe|realtime|speech|rerank/i;
+/**
+ * Models that write no chat text, by a part of their name, for lists that don't say (OpenAI's, Groq's, Gemini's, the
+ * local servers'): embeddings, speech, images, video, moderation, legacy completion and agent models.
+ */
+const NOT_CHAT =
+  /(?:^|[-/_.:])(?:embed\w*|whisper|tts|dall-e|image|imagine|moderation|transcribe|realtime|speech|rerank|babbage|davinci|sora|veo|aqa|bge|minilm|computer-use|native-audio)/i;
 
 /**
  * Whether a listed model writes text a chat completion can use: Mistral marks it in `capabilities`, DeepSeek and
- * OpenRouter in their output modalities; for the rest its name tells.
+ * OpenRouter in their output modalities, which decide whatever the name holds; for the rest its name tells.
  */
 function writesText(entry: Record<string, unknown>, id: string): boolean {
   const capabilities = entry['capabilities'];
   if (isRecord(capabilities) && capabilities['completion_chat'] === false) return false;
   const architecture = isRecord(entry['architecture']) ? entry['architecture'] : {};
   const outputs = entry['output_modalities'] ?? architecture['output_modalities'];
-  if (Array.isArray(outputs) && !outputs.includes('text')) return false;
+  if (Array.isArray(outputs)) return outputs.includes('text');
   return !NOT_CHAT.test(id);
 }
 
