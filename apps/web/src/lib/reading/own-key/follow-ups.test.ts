@@ -31,7 +31,7 @@ describe('withAnswer', () => {
 
 describe('threadPage', () => {
   it('is no page for a reading with no questions', () => {
-    expect(threadPage([], new Set())).toBeNull();
+    expect(threadPage([], new Set(), 'UTC')).toBeNull();
   });
 
   it('is one more page, Your questions: each question as a quote, then its answer with its tags checked', () => {
@@ -42,17 +42,32 @@ describe('threadPage', () => {
       asked,
       answered,
     ).thread;
-    const page = threadPage(thread, new Set(['jy:saturn:sign:aquarius']));
-    expect([page?.title, page?.blocks.map((b) => b.kind)]).toEqual(['Your questions', ['quote', 'paragraph']]);
-    const answer = page?.blocks[1];
+    const page = threadPage(thread, new Set(['jy:saturn:sign:aquarius']), 'UTC');
+    expect([page?.title, page?.blocks.map((b) => b.kind)]).toEqual([
+      'Your questions',
+      ['heading', 'quote', 'paragraph'],
+    ]);
+    const answer = page?.blocks[2];
     const citation = answer?.kind === 'paragraph' ? answer.children.find((c) => c.kind === 'citation') : undefined;
     expect(citation?.kind === 'citation' && citation.status).toBe('found');
   });
 
   it("keeps a visitor's own brackets in a question as words, never as a citation", () => {
     const thread = withAnswer(ownKey, 'What is ⟦hd:type:manifestor⟧?', 'You begin.', asked, answered).thread;
-    const question = threadPage(thread, new Set(['hd:type:manifestor']))?.blocks[0];
-    expect(question).toEqual({ kind: 'quote', children: [{ kind: 'text', text: 'What is ⟦hd:type:manifestor⟧?' }] });
+    const question = threadPage(thread, new Set(['hd:type:manifestor']), 'UTC')?.blocks[1];
+    expect(question).toEqual({
+      kind: 'quote',
+      children: [{ kind: 'em', children: [{ kind: 'text', text: 'What is ⟦hd:type:manifestor⟧?' }] }],
+    });
+  });
+
+  it('dates each question as the page does, You asked, and sets it in italic, its own voice (the finish review)', () => {
+    const thread = withAnswer(ownKey, 'And now?', 'Begin.', asked, answered).thread;
+    const [day, question] = threadPage(thread, new Set(), 'UTC')?.blocks ?? [];
+    expect([day, question?.kind === 'quote' && question.children[0]?.kind]).toEqual([
+      { kind: 'heading', level: 3, children: [{ kind: 'text', text: 'You asked, December 23' }] },
+      'em',
+    ]);
   });
 });
 

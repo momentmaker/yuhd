@@ -1,5 +1,5 @@
 import type { BookPage } from '../book.ts';
-import { parseReading } from '../markdown.ts';
+import { type Block, parseReading } from '../markdown.ts';
 import type { ReadingRecord, ThreadTurn } from '../record.ts';
 import type { Model } from './adapter.ts';
 import type { OwnKeyChoice } from './choice.ts';
@@ -29,18 +29,30 @@ export function withAnswer(
   return { ...record, thread: [...record.thread, ...turns] };
 }
 
+/** The book's last page, where a reading's questions are kept (own-key comps decision 11). */
+export const QUESTIONS_TITLE = 'Your questions';
+
 /**
- * A reading's thread as one more page of its book, for the keepsake (own-key comps decision 11): each question as a
- * quote, its words as the visitor wrote them, then its answer with its tags checked against the reading's IDs.
+ * A reading's thread as one more page of its book, for the keepsake (own-key comps decision 11): each question under the
+ * day it was asked, as an italic quote of the visitor's own words, then its answer with its tags checked against the
+ * reading's IDs.
  */
-export function threadPage(thread: readonly ThreadTurn[], ids: ReadonlySet<string>): BookPage | null {
+export function threadPage(thread: readonly ThreadTurn[], ids: ReadonlySet<string>, timeZone: string): BookPage | null {
   if (thread.length === 0) return null;
-  const blocks = thread.flatMap((turn) =>
+  const blocks = thread.flatMap((turn): Block[] =>
     turn.role === 'visitor'
-      ? [{ kind: 'quote' as const, children: [{ kind: 'text' as const, text: turn.text }] }]
+      ? [
+          { kind: 'heading', level: 3, children: [{ kind: 'text', text: `You asked, ${askedOn(turn.at, timeZone)}` }] },
+          { kind: 'quote', children: [{ kind: 'em', children: [{ kind: 'text', text: turn.text }] }] },
+        ]
       : parseReading(turn.text, ids),
   );
-  return { title: 'Your questions', blocks };
+  return { title: QUESTIONS_TITLE, blocks };
+}
+
+/** The day a question was asked, as "You asked, December 23" says it. */
+export function askedOn(at: string, timeZone: string): string {
+  return new Date(at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone });
 }
 
 /**

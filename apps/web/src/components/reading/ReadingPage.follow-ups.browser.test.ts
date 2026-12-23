@@ -134,7 +134,8 @@ describe("a reading's questions", () => {
     await ask().click();
     // #then the answer is shown and kept, asked as the prompt, the reading, then the question
     await expect.poll(async () => (await store.readings(profile.id))[0]?.thread.length).toBe(2);
-    await expect.element(page.getByText('You asked, December 18')).toBeVisible();
+    // The printed keepsake, hidden on screen, says it too; the page's own line comes first.
+    await expect.element(page.getByText('You asked, December 18').first()).toBeVisible();
     const [kept] = await store.readings(profile.id);
     const sent = provider.sent[0] as { messages: { role: string; content: string }[] };
     expect([kept?.thread.map((t) => [t.role, t.text]), sent.messages.map((m) => m.role)]).toEqual([

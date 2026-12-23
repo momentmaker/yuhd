@@ -266,7 +266,7 @@ const promptOf = (reading: ReadingRecord): string | null =>
   (reading.imported ? null : reading.prompt) ?? rebuilt.get(reading.id) ?? null;
 const openPrompt = $derived(open ? promptOf(open) : null);
 /** The reading's thread as a page, for the keepsake, its tags checked against the reading's IDs. */
-const openThread = $derived(open && openIds ? threadPage(open.thread, openIds) : null);
+const openThread = $derived(open && openIds ? threadPage(open.thread, openIds, timeZone) : null);
 const openFacts = $derived(
   open && openBook
     ? readingFacts(

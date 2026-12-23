@@ -4,6 +4,7 @@ import type { Constellation } from '../../lib/reading/constellation';
 import { type Gathered, gather, type Mark as MarkNode } from '../../lib/reading/gather';
 import type { Inline } from '../../lib/reading/markdown';
 import { type PromptFact, TRADITION_NAMES } from '../../lib/reading/notes';
+import { QUESTIONS_TITLE } from '../../lib/reading/own-key/follow-ups';
 import Mark from './Mark.svelte';
 import ReadingConstellation from './ReadingConstellation.svelte';
 
@@ -92,7 +93,7 @@ const factsOf = (mark: MarkNode): string => mark.ids.map((id) => facts.get(id)?.
     <p>{kept}</p>
   </div>
   {#each printed.sections as section, s (s)}
-    <section class="section">
+    <section class="section" class:questions={section.title === QUESTIONS_TITLE}>
       {#if section.title}<h2>{section.title}</h2>{/if}
       {#each section.parts as part, b (b)}
         {#if part.kind === 'rule'}
@@ -195,6 +196,15 @@ const factsOf = (mark: MarkNode): string => mark.ids.map((id) => facts.get(id)?.
 
   .section {
     margin: 0 0 26px;
+  }
+
+  /* A reading's questions: each under the day it was asked, in Label Caps, the question in its own italic voice. */
+  .questions h3 {
+    margin: 18px 0 4px;
+    font: 600 9pt var(--face-caps);
+    letter-spacing: 0.14em;
+    text-transform: lowercase;
+    color: #5d5a52;
   }
 
   .section :is(p, li, blockquote) {

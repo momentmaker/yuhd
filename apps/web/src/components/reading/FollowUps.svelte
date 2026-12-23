@@ -3,7 +3,7 @@ import { untrack } from 'svelte';
 import { parseReading } from '../../lib/reading/markdown';
 import { QUESTION_MAX } from '../../lib/reading/menu';
 import type { Place, PromptFact } from '../../lib/reading/notes';
-import type { FollowUpWith } from '../../lib/reading/own-key/follow-ups';
+import { askedOn, type FollowUpWith } from '../../lib/reading/own-key/follow-ups';
 import { type Problem, problemWords } from '../../lib/reading/own-key/problems';
 import { shownText } from '../../lib/reading/own-key/writing';
 import type { ThreadTurn } from '../../lib/reading/record';
@@ -60,8 +60,7 @@ const writing = $derived(answer?.live === true);
 const canAsk = $derived(waiting === null && !writing && asking !== null);
 const emptyNow = $derived(empty && question.trim() === '');
 
-const day = (at: string): string =>
-  new Date(at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone });
+const day = (at: string): string => askedOn(at, timeZone);
 
 function askedWith(chosen: FollowUpWith): string {
   const by = chosen.preset.local ? `${chosen.preset.name} on this computer` : `your ${chosen.preset.name} key`;

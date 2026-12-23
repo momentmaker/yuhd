@@ -1,10 +1,11 @@
 import '../../styles/global.css';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { bookOf } from '../../lib/reading/book';
+import { type BookPage, bookOf } from '../../lib/reading/book';
 import { constellationOf } from '../../lib/reading/constellation';
 import { parseReading } from '../../lib/reading/markdown';
 import type { PromptFact } from '../../lib/reading/notes';
+import { threadPage } from '../../lib/reading/own-key/follow-ups';
 import Keepsake from './Keepsake.svelte';
 
 const IDS = new Set(['hd:type:manifestor', 'jy:moon:house:9', 'jy:moon:dignity:exalted']);
@@ -24,8 +25,10 @@ const TEXT = [
   'Still you begin ⟦hd:type:manifestor⟧, exalted ⟦jy:moon:dignity:exalted⟧, and wrong ⟦hd:type:generator⟧.',
 ].join('\n\n');
 
-async function print(unchecked = false) {
-  const { title, pages } = bookOf(parseReading(TEXT, unchecked ? new Set() : IDS));
+async function print(unchecked = false, after: BookPage[] = []) {
+  const book = bookOf(parseReading(TEXT, unchecked ? new Set() : IDS));
+  const { title } = book;
+  const pages = [...book.pages, ...after];
   return await render(Keepsake, {
     unchecked,
     constellation: constellationOf(pages, pages.length, { moon: { lon: 50, lat: 0 } }, { ink: true }),
@@ -59,6 +62,24 @@ describe('the printed keepsake', () => {
       ["A reading of Tokyo test's birth moment, December 30, 1990 in Tokyo, Japan", 'Kept December 18, 2026'],
       ['The core', 'Your gifts', 'What it rests on'],
     ]);
+  });
+
+  it("prints a reading's questions each under the day it was asked, in Label Caps, the question in italic", async () => {
+    // #given a reading with one question asked and answered
+    const thread = [
+      { role: 'visitor' as const, text: 'And now?', at: '2026-12-23T10:05:00.000Z' },
+      { role: 'reader' as const, text: 'Begin ⟦hd:type:manifestor⟧.', at: '2026-12-23T10:05:20.000Z' },
+    ];
+    const asked = threadPage(thread, IDS, 'UTC');
+    await print(false, asked ? [asked] : []);
+    // #then the day is set in Label Caps over the question in its own italic voice
+    const day = document.querySelector('.questions h3');
+    const question = document.querySelector('.questions blockquote em');
+    expect([
+      day?.textContent,
+      day && getComputedStyle(day).textTransform,
+      question && getComputedStyle(question).fontStyle,
+    ]).toEqual(['You asked, December 23', 'lowercase', 'italic']);
   });
 
   it('numbers each mark in reading order, and marks resting on the same rows share a number', async () => {
