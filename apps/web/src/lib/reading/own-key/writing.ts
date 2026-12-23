@@ -17,13 +17,15 @@ export function written(state: Writing, part: ReplyPart): Writing {
 }
 
 /**
- * The words to show so far: a tag still being written is left out, so its mark appears whole (comps decision 8), and a
- * bold or italic run still being written is closed where its words end, so it shows as it will rather than as marks
- * that snap to emphasis when the run closes.
+ * The words to show so far: a tag still being written is left out, so its mark appears whole (comps decision 8), as is
+ * a heading until its line ends; a bold or italic run still being written is closed where its words end, so it shows
+ * as it will rather than as marks that snap to emphasis when the run closes.
  */
 export function shownText(text: string): string {
   // A tag is short and on one line; a stray bracket with more after it is the reading's own words, shown as written.
-  return closeEmphasis(text.replace(/⟦[^⟦⟧\n]{0,80}$/, ''));
+  const whole = text.replace(/⟦[^⟦⟧\n]{0,80}$/, '');
+  // A heading waits for its line to end, so a page's name arrives whole and the contents never spell it out.
+  return closeEmphasis(whole.replace(/(^|\n)#{1,6}(?:[ \t][^\n]*)?$/, '$1'));
 }
 
 /** Closes the bold and italic runs the last paragraph leaves open; earlier paragraphs are whole. */

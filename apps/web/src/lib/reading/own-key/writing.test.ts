@@ -60,6 +60,18 @@ describe('shownText', () => {
     ]);
   });
 
+  it("holds back a heading until its line ends, so a page's name arrives whole (the motion review)", () => {
+    expect([shownText('Words.\n\n## Your gi'), shownText('Words.\n\n##'), shownText('# The Deer Who Bu')]).toEqual([
+      'Words.\n\n',
+      'Words.\n\n',
+      '',
+    ]);
+  });
+
+  it('shows a heading once its line has ended', () => {
+    expect(shownText('Words.\n\n## Your gifts\n')).toBe('Words.\n\n## Your gifts\n');
+  });
+
   it('leaves a closed run, and an earlier paragraph, as written', () => {
     const text = '**The first agreement is motion.** Human Design makes you an initiator.\n\nAnd so';
     expect(shownText(text)).toBe(text);
