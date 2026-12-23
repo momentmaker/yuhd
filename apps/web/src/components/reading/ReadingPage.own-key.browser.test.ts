@@ -310,7 +310,7 @@ describe('the reading page, with your own key', () => {
     expect(provider.signals.at(-1)?.aborted).toBe(true);
   });
 
-  it("leaves a reading stopped early, unkept, for the menu when the visitor turns to the contents' A new reading", async () => {
+  it("keeps a reading stopped early, marked so, when the visitor leaves it for the contents' A new reading", async () => {
     // #given a reading stopped early, waiting to be kept or written again
     const profile = profileOf(EXACT);
     const { store } = await openPage(profile, {
@@ -322,9 +322,11 @@ describe('the reading page, with your own key', () => {
     await expect.element(page.getByRole('button', { name: 'Keep it' })).toBeVisible();
     // #when the visitor presses A new reading
     await page.getByRole('button', { name: 'A new reading' }).click();
-    // #then the menu opens, and nothing was kept
+    // #then the menu opens, and the words paid for are kept, marked stopped early
     await expect.element(page.getByRole('heading', { level: 1, name: 'A new reading' })).toBeVisible();
-    expect((await store.readings(profile.id)).filter((r) => r.state === 'kept')).toEqual([]);
+    await expect
+      .poll(async () => (await store.readings(profile.id)).filter((r) => r.state === 'kept').map((r) => r.stoppedEarly))
+      .toEqual([true]);
   });
 
   it("draws the tally's mark count in Arc Light and a tag not in the chart in the error tone (comps decision 8)", async () => {

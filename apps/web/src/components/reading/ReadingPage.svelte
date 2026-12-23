@@ -792,26 +792,37 @@ async function keepWritten(): Promise<void> {
   }
 }
 
-async function keepRecord(current: Asking): Promise<void> {
+/** The record a reading written with the key is kept as. */
+function writtenRecord(current: Asking): ReadingRecord {
   const source = { path: 'own-key', provider: current.asked.preset.id, model: current.asked.model.id } as const;
   const done = current.state.ended === 'done';
   // Written to its end, the reading is kept as written; one ended early drops a tag it was still writing.
   const text = done ? current.state.text : shownText(current.state.text);
-  const record = ownKeyRecord(current.made, current.request, current.prompt, text, source, {
-    stoppedEarly: !done,
-    now: now(),
-  });
+  return ownKeyRecord(current.made, current.request, current.prompt, text, source, { stoppedEarly: !done, now: now() });
+}
+
+async function keepRecord(current: Asking): Promise<void> {
+  const record = writtenRecord(current);
   await save(record);
   asking = null;
   openReading(record.id, KEPT_NOTE);
   await focusTitle();
 }
 
-/** Leaves a reading that ended early, unkept, for another place in the contents; one still being written waits for Stop. */
-function leaveWriting(): void {
-  if (writingLive) return;
-  asking?.stop.abort();
-  asking = null;
+/**
+ * Leaves a reading that ended early for another place in the contents, keeping it first, marked stopped early, so the
+ * words paid for are never lost to a click; one still being written waits for Stop.
+ */
+async function leaveWriting(): Promise<void> {
+  const current = asking;
+  if (!current || writingLive || keeping) return;
+  keeping = true;
+  try {
+    await save(writtenRecord(current));
+  } finally {
+    keeping = false;
+  }
+  if (asking === current) asking = null;
 }
 
 function writeAgain(): void {
@@ -1178,16 +1189,16 @@ onMount(() => {
           if (asking) writingPage = to;
           else void book?.turn(to);
         }}
-        onopen={(id) => {
-          leaveWriting();
+        onopen={async (id) => {
+          await leaveWriting();
           openReading(id);
-          void focusTitle();
+          await focusTitle();
         }}
-        onnew={() => {
-          leaveWriting();
+        onnew={async () => {
+          await leaveWriting();
           leaveReading();
           openId = null;
-          void focusTitle();
+          await focusTitle();
         }}
       />
       <main class="page" id="reading-page" tabindex="-1">
