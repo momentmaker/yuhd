@@ -14,8 +14,8 @@ import { markThread } from '../../lib/reading/threads';
 type Props = { homes: ReadonlyMap<SkyBody, Point> | null; redraw: unknown };
 let { homes, redraw }: Props = $props();
 
-/** The words a thread may cross on its way up: the running head and nav, the contents, the page's text. */
-const WORDS = '.reading-screen :is(p, li, h1, h2, h3, blockquote, a, button)';
+/** The words a thread may cross on its way up: the running head and nav, the contents, the page's text, the band's names. */
+const WORDS = '.reading-screen :is(p, li, h1, h2, h3, blockquote, a, button), .band text';
 const OPEN = '.leaf .pt[aria-expanded="true"][data-status="found"]';
 
 let threads = $state.raw<string[]>([]);

@@ -49,6 +49,24 @@ describe("an open mark's threads", () => {
     expect(holes.every((y) => y < 200)).toBe(true);
   });
 
+  it("parts around the band's names, as around the page's words, so a thread never runs through one", async () => {
+    // #given the band's name for the Moon, set under its point where the thread climbs to it
+    screen({ status: 'found', ids: 'jy:moon:sign:taurus', open: true });
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<div class="band" data-test-screen style="position:absolute;top:0;left:0"><svg width="700" height="64"><text x="300" y="55" text-anchor="middle" font-size="15">Moon</text></svg></div>`,
+    );
+    // #when the open mark's thread is drawn
+    const { container } = await render(ReadingThreads, { homes: HOMES, redraw: 0 });
+    await expect.poll(paths).toHaveLength(1);
+    // #then the name is one of the holes the thread parts around
+    const holes = [...container.querySelectorAll('[data-mask] g rect')].map((r) => ({
+      x: Number(r.getAttribute('x')),
+      y: Number(r.getAttribute('y')),
+    }));
+    expect(holes.some((hole) => hole.y > 30 && hole.y < 50 && hole.x > 270 && hole.x < 300)).toBe(true);
+  });
+
   it('draws no thread to a body the band holds off the screen', async () => {
     // #given an open mark naming the Moon, on the screen, and Saturn, which the band holds past its left edge
     screen({ status: 'found', ids: 'jy:moon:sign:taurus jy:saturn:sign:capricorn', open: true });
