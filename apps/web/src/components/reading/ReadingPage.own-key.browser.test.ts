@@ -224,6 +224,35 @@ describe('the reading page, with your own key', () => {
       .toBeLessThanOrEqual(innerHeight + 1);
   });
 
+  it('opens the book being written at its top at once, never by a smooth scroll from the menu (the motion review)', async () => {
+    // #given the menu scrolled down to Write my reading on a phone
+    await page.viewport(390, 700);
+    await openPage(profileOf(EXACT), { fetch: anthropic({ chunks: [words(READING)], holdOpen: true }).fetcher });
+    await withAKey();
+    write().element().scrollIntoView({ behavior: 'instant' });
+    // #when the visitor writes the reading
+    await write().click();
+    // #then the book is at its top the moment its title takes the focus
+    await expect.poll(() => document.activeElement?.tagName).toBe('H1');
+    expect(scrollY).toBe(0);
+  });
+
+  it('on a phone, stops with the stopped foot in view at once, never by a long smooth scroll (the motion review)', async () => {
+    // #given a long reading being written on a phone, read from its top
+    await page.viewport(390, 700);
+    const long = `# The Deer\n\n## The core\n\n${'You begin things, and others follow. '.repeat(30)}\n\n`.repeat(6);
+    await openPage(profileOf(EXACT), { fetch: anthropic({ chunks: [words(long)], holdOpen: true }).fetcher });
+    await withAKey();
+    await write().click();
+    await expect.element(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+    scrollTo({ top: 0, behavior: 'instant' });
+    // #when the visitor stops it
+    await page.getByRole('button', { name: 'Stop' }).click();
+    // #then Keep it has the focus and is on the screen in that same moment
+    await expect.poll(() => document.activeElement?.textContent?.trim()).toBe('Keep it');
+    expect((document.activeElement as HTMLElement).getBoundingClientRect().bottom).toBeLessThanOrEqual(innerHeight + 1);
+  });
+
   it('gives the view one Ember while a pasted reading waits, a remembered key leading', async () => {
     const profile = profileOf(EXACT);
     const storage = memoryStorage();

@@ -755,7 +755,10 @@ async function write(asked: WriteAsked, request: ReadingRequest): Promise<void> 
   else {
     // Ended early with words: focus goes to Keep it, or to Write it again after a problem (comps decision 9).
     await tick();
-    document.querySelector<HTMLElement>('#reading-page .own-foot .go')?.focus();
+    const go = document.querySelector<HTMLElement>('#reading-page .own-foot .go');
+    go?.focus({ preventScroll: true });
+    // The stopped foot takes the writing foot's place on the screen at once, never by a long smooth scroll.
+    go?.closest('.own-foot')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }
 }
 
@@ -869,7 +872,9 @@ async function remove(record: ReadingRecord): Promise<void> {
 /** After a change of view the visitor asked for, focus goes to its title, so a keyboard or a reader follows it. */
 async function focusTitle(): Promise<void> {
   await tick();
-  document.querySelector<HTMLElement>('#reading-page h1')?.focus();
+  // A new view is drawn at once from its top, never smooth-scrolled to from where the last one was (the motion review).
+  scrollTo({ top: 0, behavior: 'instant' });
+  document.querySelector<HTMLElement>('#reading-page h1')?.focus({ preventScroll: true });
 }
 
 async function copyOpen(): Promise<boolean> {
