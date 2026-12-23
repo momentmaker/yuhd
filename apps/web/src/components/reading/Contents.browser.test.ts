@@ -48,4 +48,24 @@ describe("a reading's contents", () => {
     await expect.element(page.getByRole('button', { name: 'A new reading' })).toHaveAttribute('aria-current', 'page');
     await expect.element(page.getByRole('button', { name: 'Your gifts' })).not.toHaveAttribute('aria-current');
   });
+
+  it('lists the pages still to be written, dimmed, with nothing to turn to', async () => {
+    // #given a reading being written: its first page in, two more asked for
+    await render(Contents, {
+      pages: ['The core'],
+      coming: ['Your gifts', 'The year ahead'],
+      current: 0,
+      visited: new Set([0]),
+      earlier: [],
+      onMenu: false,
+      onturn: vi.fn(),
+      onopen: vi.fn(),
+      onnew: vi.fn(),
+    });
+    // #then the coming pages are listed as text, not buttons, and say they are still being written
+    expect([
+      page.getByRole('button', { name: 'Your gifts' }).elements().length,
+      document.querySelector('.unwritten')?.textContent,
+    ]).toEqual([0, 'Your gifts, still to be written']);
+  });
 });

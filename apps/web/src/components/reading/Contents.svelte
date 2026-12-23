@@ -14,8 +14,10 @@ type Props = {
   onturn: (page: number) => void;
   onopen: (id: string) => void;
   onnew: () => void;
+  /** While a reading is written: the pages it was asked for that haven't begun, listed dimmed with nothing to turn to. */
+  coming?: readonly string[];
 };
-let { pages, current, visited, earlier, onMenu, onturn, onopen, onnew }: Props = $props();
+let { pages, current, visited, earlier, onMenu, onturn, onopen, onnew, coming = [] }: Props = $props();
 </script>
 
 <nav class="contents" aria-label="This reading">
@@ -24,7 +26,7 @@ let { pages, current, visited, earlier, onMenu, onturn, onopen, onnew }: Props =
       <path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.3"></path>
     </svg>A new reading
   </button>
-  {#if pages.length > 0}
+  {#if pages.length + coming.length > 0}
     <ol class="sections">
       {#each pages as title, i (i)}
         <li>
@@ -35,6 +37,9 @@ let { pages, current, visited, earlier, onMenu, onturn, onopen, onnew }: Props =
             onclick={() => onturn(i)}>{title}</button
           >
         </li>
+      {/each}
+      {#each coming as title, i (i)}
+        <li class="unwritten">{title}<span class="visually-hidden">, still to be written</span></li>
       {/each}
     </ol>
   {/if}
@@ -99,6 +104,13 @@ let { pages, current, visited, earlier, onMenu, onturn, onopen, onnew }: Props =
     font-size: 18px;
     color: var(--ink-3);
     transition: color 0.3s var(--ease-out);
+  }
+
+  .unwritten {
+    padding: 8px 0 8px 18px;
+    font-size: 18px;
+    font-style: italic;
+    color: var(--ink-3);
   }
 
   .sections button:hover {
@@ -182,7 +194,8 @@ let { pages, current, visited, earlier, onMenu, onturn, onopen, onnew }: Props =
       margin: 0;
     }
 
-    .sections button {
+    .sections button,
+    .unwritten {
       width: auto;
       padding: 4px 0 4px 12px;
       font-size: 16px;

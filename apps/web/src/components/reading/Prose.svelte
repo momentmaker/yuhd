@@ -16,8 +16,10 @@ type Props = {
   href: (id: string) => string;
   /** The reading's IDs couldn't be rebuilt on this device: its tags are drawn, unchecked. */
   unchecked?: boolean;
+  /** The reading is still being written: its words so far end with the writing point (own-key comps decision 8). */
+  writing?: boolean;
 };
-let { blocks, facts, place, href, unchecked = false }: Props = $props();
+let { blocks, facts, place, href, unchecked = false, writing = false }: Props = $props();
 
 type Run = { nodes: Gathered[]; marks: MarkNode[] };
 type Drawn =
@@ -71,10 +73,10 @@ const nameOf = (mark: MarkNode): string =>
       <hr />
     {:else if part.kind === 'list'}
       <svelte:element this={part.ordered ? 'ol' : 'ul'} start={part.ordered ? part.start : undefined}>
-        {#each part.items as item, i (i)}<li>{@render inline(item.nodes)}{@render note(item.marks)}</li>{/each}
+        {#each part.items as item, i (i)}<li>{@render inline(item.nodes)}{#if writing && b === drawn.length - 1 && i === part.items.length - 1}<span class="point" aria-hidden="true"></span>{/if}{@render note(item.marks)}</li>{/each}
       </svelte:element>
     {:else}
-      <svelte:element this={part.tag}>{@render inline(part.run.nodes)}</svelte:element>
+      <svelte:element this={part.tag}>{@render inline(part.run.nodes)}{#if writing && b === drawn.length - 1}<span class="point" aria-hidden="true"></span>{/if}</svelte:element>
       {@render note(part.run.marks)}
     {/if}
   {/each}
@@ -165,6 +167,31 @@ const nameOf = (mark: MarkNode): string =>
     --mark-fill: none;
     --mark-stroke: var(--error);
     --mark-glow: none;
+  }
+
+  /* The writing point: where the words so far end, breathing while the reading is written. */
+  .point {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: 4px;
+    border-radius: 50%;
+    vertical-align: middle;
+    background: var(--arc);
+    box-shadow: 0 0 12px 2px rgb(255 226 180 / 0.55);
+    animation: breathe 1.6s var(--ease-out) infinite;
+  }
+
+  @keyframes breathe {
+    50% {
+      opacity: 0.45;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .point {
+      animation: none;
+    }
   }
 
   .flag {
