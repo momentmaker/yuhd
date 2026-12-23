@@ -661,24 +661,32 @@ $effect(() => {
   return () => observer.disconnect();
 });
 
-const LIT_SETTLES_MS = 4000;
+/** The page has settled once it has kept its size this long. */
+const LIT_QUIET_MS = 1500;
+/** However long the page keeps changing, the row is let go after this. */
+const LIT_HOLD_MAX_MS = 30_000;
 const OWN_SCROLLS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
 
 /**
  * Safari doesn't anchor its scroll, so a figure that finishes drawing above a lit row after the jump would push the
- * row out of view. Until the page settles, a row pushed out comes back; any scroll of the visitor's own lets it go.
+ * row out of view. Until the page has kept its size for a moment, however slowly the device draws, a row pushed out
+ * comes back; any scroll of the visitor's own lets it go.
  */
 function holdInView(row: Element): () => void {
   const observer = new ResizeObserver(() => {
     const box = row.getBoundingClientRect();
     if (box.top < 0 || box.bottom > innerHeight) row.scrollIntoView({ block: 'center' });
+    clearTimeout(quiet);
+    quiet = setTimeout(release, LIT_QUIET_MS);
   });
   const release = (): void => {
     observer.disconnect();
-    clearTimeout(settled);
+    clearTimeout(quiet);
+    clearTimeout(longest);
     for (const scroll of OWN_SCROLLS) removeEventListener(scroll, release);
   };
-  const settled = setTimeout(release, LIT_SETTLES_MS);
+  let quiet = setTimeout(release, LIT_QUIET_MS);
+  const longest = setTimeout(release, LIT_HOLD_MAX_MS);
   for (const scroll of OWN_SCROLLS) addEventListener(scroll, release, { passive: true });
   observer.observe(document.body);
   return release;

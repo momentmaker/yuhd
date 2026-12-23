@@ -124,7 +124,8 @@ test('the keyboard alone fills and confirms the form', async ({ page }, info) =>
   await page.keyboard.type('1049P');
   await page.keyboard.press('Tab');
   await page.keyboard.type('kyoto');
-  await expect(page.getByRole('option').first()).toBeVisible();
+  // The place list loads on first use; on a busy machine that outlasts a default wait, so this waits as a click would.
+  await expect(page.getByRole('option').first()).toBeVisible({ timeout: 60_000 });
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');

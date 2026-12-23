@@ -254,6 +254,55 @@ describe('the chart page', () => {
       }
     });
 
+    it('keeps the lit row in view for as long as the charts above it keep growing, however slow the device', async () => {
+      // #given a page that, like Safari, does not anchor its scroll, opened on a link to the type's row
+      document.documentElement.style.overflowAnchor = 'none';
+      const grown: HTMLElement[] = [];
+      try {
+        const profile = profileOf(EXACT);
+        const { container } = await openPage(profile, { hash: () => `#${profile.id}/hd:type:manifestor` });
+        await expect.poll(() => cited(container)).toEqual(['hd.type']);
+        const row = page.elementLocator(container.querySelector('[data-cited]') as Element);
+        await expect.element(row).toBeInViewport();
+        // #when something above the row grows a little at a time for six seconds, as a slow device draws
+        for (let step = 0; step < 8; step += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 750));
+          const piece = document.createElement('div');
+          piece.style.height = '600px';
+          container.querySelector('main')?.prepend(piece);
+          grown.push(piece);
+        }
+        // #then the row is still brought back into view after the last of it
+        await expect.element(row).toBeInViewport();
+      } finally {
+        for (const piece of grown) piece.remove();
+        document.documentElement.style.overflowAnchor = '';
+      }
+    });
+
+    it('lets the lit row go once the page has stopped growing, so a later change moves the page as usual', async () => {
+      // #given a page that does not anchor its scroll, opened on a link to the type's row, left still for a while
+      document.documentElement.style.overflowAnchor = 'none';
+      const tall = document.createElement('div');
+      try {
+        const profile = profileOf(EXACT);
+        const { container } = await openPage(profile, { hash: () => `#${profile.id}/hd:type:manifestor` });
+        await expect.poll(() => cited(container)).toEqual(['hd.type']);
+        const row = page.elementLocator(container.querySelector('[data-cited]') as Element);
+        await expect.element(row).toBeInViewport();
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        // #when something above it grows long after
+        tall.style.height = '3000px';
+        container.querySelector('main')?.prepend(tall);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        // #then the page is not pulled back to the row
+        await expect.element(row).not.toBeInViewport();
+      } finally {
+        tall.remove();
+        document.documentElement.style.overflowAnchor = '';
+      }
+    });
+
     it('opens the fold that holds a cited row', async () => {
       const profile = profileOf(EXACT);
       const { container } = await openPage(profile, { hash: () => `#${profile.id}/hd:channel:1-8` });
