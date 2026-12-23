@@ -61,6 +61,25 @@ describe("a reading's contents", () => {
     expect([calls.open.mock.calls.length, calls.new.mock.calls.length, waiting]).toEqual([0, 0, ['true', 'true']]);
   });
 
+  it("sets the pages still to be written in dimmed roman, as the comp does, never in the voice's italic", async () => {
+    await render(Contents, {
+      pages: ['The core'],
+      coming: ['Your gifts'],
+      current: 0,
+      visited: new Set([0]),
+      earlier: [],
+      onMenu: false,
+      onturn: vi.fn(),
+      onopen: vi.fn(),
+      onnew: vi.fn(),
+    });
+    const ink4 = document.createElement('i');
+    ink4.style.color = 'var(--ink-4)';
+    document.body.append(ink4);
+    const style = getComputedStyle(document.querySelector('.contents .unwritten') as Element);
+    expect([style.fontStyle, style.color]).toEqual(['normal', getComputedStyle(ink4).color]);
+  });
+
   it('marks a new reading as the place while the menu is open', async () => {
     await open(true);
     await expect.element(page.getByRole('button', { name: 'A new reading' })).toHaveAttribute('aria-current', 'page');

@@ -82,6 +82,18 @@ export function plannedPages(request: ReadingRequest): string[] {
   ];
 }
 
+/**
+ * The pages asked for that haven't begun, for the contents while a reading is written (comps decision 8): matched to
+ * the pages written by name, so an untitled opening shifts nothing; a page the reading named itself counts as begun, in
+ * the plan's order. The core is the first page whatever it is called.
+ */
+export function comingPages(request: ReadingRequest, written: readonly (string | null)[]): string[] {
+  const planned = plannedPages(request);
+  const titled = written.filter((title): title is string => title !== null);
+  const last = planned.reduce((at, title, i) => (titled.includes(title) ? i : at), -1);
+  return planned.slice(Math.max(1, last + 1, titled.length));
+}
+
 /** One part of the foot's tally, and its tone: the mark count lit, what missed in the error tone (comps decision 8). */
 export type TallyPart = { text: string; tone: 'marks' | 'miss' | null };
 

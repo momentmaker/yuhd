@@ -121,11 +121,11 @@ let { pages, current, visited, earlier, onMenu, onturn, onopen, onnew, coming = 
     transition: color 0.3s var(--ease-out);
   }
 
+  /* A page still to be written: dimmed, in roman, as the comps set it (decision 8); italic is the voice's. */
   .unwritten {
     padding: 8px 0 8px 18px;
     font-size: 18px;
-    font-style: italic;
-    color: var(--ink-3);
+    color: var(--ink-4);
   }
 
   .sections button:hover {

@@ -36,10 +36,10 @@ import { finishSignIn, signInCode, startSignIn } from '../../lib/reading/own-key
 import { type Problem, problemWords } from '../../lib/reading/own-key/problems';
 import { conversation, type Fetcher, streamReply } from '../../lib/reading/own-key/reply';
 import {
+  comingPages,
   endedLine,
   NOT_YET,
   pageInSentence,
-  plannedPages,
   shownText,
   tallyParts,
   type Writing,
@@ -1161,7 +1161,7 @@ onMount(() => {
             ? [...pageTitles(openBook.pages), 'Your questions']
             : []}
         coming={asking && writingBook
-          ? [...plannedPages(asking.request).slice(Math.max(1, writingBook.pages.length)), LAST_PAGE]
+          ? [...comingPages(asking.request, writingBook.pages.map((p) => p.title)), LAST_PAGE]
           : []}
         current={asking ? writingPage : page}
         {visited}

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { ReplyPart } from './adapter.ts';
-import { endedLine, NOT_YET, plannedPages, shownText, tallyParts, writingTally, written } from './writing.ts';
+import {
+  comingPages,
+  endedLine,
+  NOT_YET,
+  plannedPages,
+  shownText,
+  tallyParts,
+  writingTally,
+  written,
+} from './writing.ts';
 
 const replay = (parts: readonly ReplyPart[]) => parts.reduce(written, NOT_YET);
 
@@ -118,6 +127,19 @@ describe('tallyParts', () => {
       text: 'all in your chart',
       tone: null,
     });
+  });
+});
+
+describe('comingPages', () => {
+  const request = { ticks: ['gifts', 'year'], voice: 'gentle', question: '', child: false } as const;
+  const asked = { ...request, ticks: [...request.ticks] };
+
+  it('matches the pages written to the plan by name, so an untitled opening shifts nothing (plan 2b minor 7)', () => {
+    expect(comingPages(asked, [null, 'The core'])).toEqual(['Your gifts', 'The year ahead']);
+  });
+
+  it("counts a page the reading named itself as begun, in the plan's order", () => {
+    expect(comingPages(asked, ['The core', 'Your gifts', 'What the year asks'])).toEqual([]);
   });
 });
 
