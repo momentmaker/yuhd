@@ -116,7 +116,7 @@ export function problemWords(problem: Problem, provider: ProblemProvider, model:
         : `The prompt is longer than ${model} takes. Choose a model that reads more.`;
     case 'unreachable':
       return provider.local
-        ? `Can’t reach ${name}. ${provider.local.start} Your browser may ask to let this site reach apps on this device: allow it. Safari never does.`
+        ? `Can’t reach ${name}. ${provider.local.start} Your browser may ask to let this site reach apps on this device: allow it. Safari can’t reach them at all.`
         : `Can’t reach ${name}. Check your connection and try again.`;
     case 'unavailable':
       return `${name} couldn’t answer just now. Try again in a minute.`;

@@ -164,7 +164,7 @@ describe('problemWords', () => {
 
   it("tells a local server how to start so the page can reach it, and what the browser's own rules ask", () => {
     expect(problemWords({ kind: 'unreachable', said: null }, ollama, 'llama3.3')).toBe(
-      'Can’t reach Ollama. Start Ollama with OLLAMA_ORIGINS=https://yuhd.com ollama serve. Your browser may ask to let this site reach apps on this device: allow it. Safari never does.',
+      'Can’t reach Ollama. Start Ollama with OLLAMA_ORIGINS=https://yuhd.com ollama serve. Your browser may ask to let this site reach apps on this device: allow it. Safari can’t reach them at all.',
     );
   });
 
