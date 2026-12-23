@@ -92,7 +92,35 @@ describe('Remember on this device, across the trip', () => {
       key: 'sk-or-v1-new',
       profileId: PROFILE,
       remember: true,
+      request: null,
     });
+  });
+});
+
+describe("the menu's choices, across the trip", () => {
+  const request = { ticks: ['gifts', 'year'], voice: 'straight', question: 'Why now?', child: false } as const;
+
+  it("carries the menu's request to OpenRouter and back, so the visitor needn't choose again", async () => {
+    const storage = memoryStorage();
+    await startSignIn(PROFILE, CALLBACK, { storage, request: { ...request, ticks: [...request.ticks] } });
+    const fetcher = async (): Promise<Response> => Response.json({ key: 'sk-or-v1-new' });
+    const finished = await finishSignIn('abc-123', { storage, fetch: fetcher });
+    expect(finished.ok && finished.request).toEqual({ ...request, ticks: ['gifts', 'year'] });
+  });
+
+  it('reads a request it can’t trust as none: an unknown question, voice, or one too long', async () => {
+    const storage = memoryStorage();
+    await startSignIn(PROFILE, CALLBACK, { storage });
+    const kept = JSON.parse(storage.getItem(SIGN_IN_ITEM) ?? '{}');
+    storage.setItem(
+      SIGN_IN_ITEM,
+      JSON.stringify({
+        ...kept,
+        request: { ticks: ['nope'], voice: 'shouting', question: 'x'.repeat(900), child: false },
+      }),
+    );
+    const finished = await finishSignIn('abc-123', { storage, fetch: async () => Response.json({ key: 'k' }) });
+    expect(finished.ok && finished.request).toBeNull();
   });
 });
 
@@ -121,7 +149,7 @@ describe('finishSignIn', () => {
     const finished = await finishSignIn('abc-123', { storage, fetch: fetcher });
     // #then the code is traded for the key, for the profile the sign-in started from
     expect([finished, sent[0]?.method, sent[0]?.url, await sent[0]?.json(), storage.getItem(SIGN_IN_ITEM)]).toEqual([
-      { ok: true, key: 'sk-or-v1-new', profileId: PROFILE, remember: false },
+      { ok: true, key: 'sk-or-v1-new', profileId: PROFILE, remember: false, request: null },
       'POST',
       OPENROUTER_KEYS,
       { code: 'abc-123', code_verifier: verifier, code_challenge_method: 'S256' },

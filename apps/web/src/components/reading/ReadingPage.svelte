@@ -403,15 +403,23 @@ async function backFromSignIn(): Promise<string | null> {
   }
   if (finished.remember) keys.remember('openrouter', finished.key);
   else keys.hold('openrouter', finished.key);
+  if (finished.request) {
+    menuTicks = [...finished.request.ticks];
+    menuVoice = finished.request.voice;
+    menuQuestion = finished.request.question;
+  }
   replaceHash(`/reading#${finished.profileId}`);
   return finished.profileId;
 }
 
-/** Connect OpenRouter: off to its sign-in, which comes back to this page with a code for this profile's key. */
-async function connect(remember: boolean): Promise<void> {
+/**
+ * Connect OpenRouter: off to its sign-in, which comes back to this page with a code for this profile's key, and with
+ * the menu's choices as they were, so the visitor needn't choose again.
+ */
+async function connect(remember: boolean, request: ReadingRequest): Promise<void> {
   if (!profile) return;
   try {
-    navigate(await startSignIn(profile.id, `${location.origin}/reading`, { remember }));
+    navigate(await startSignIn(profile.id, `${location.origin}/reading`, { remember, request }));
   } catch (error) {
     console.warn('yuhd: the OpenRouter sign-in could not start', error);
     trouble =
@@ -1011,7 +1019,7 @@ onMount(() => {
     quiet={pasted}
     onready={(ready) => (ownReady = ready)}
     onwrite={(asked) => void write(asked, request())}
-    onconnect={(remember) => void connect(remember)}
+    onconnect={(remember) => void connect(remember, request())}
     onchoose={(choice) => void chooseOwn(choice)}
   />
 {/snippet}

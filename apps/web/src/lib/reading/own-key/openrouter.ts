@@ -1,3 +1,4 @@
+import { isTickId, isVoice, QUESTION_MAX, type ReadingRequest } from '../menu.ts';
 import { storageOr } from './keys.ts';
 import type { Fetcher } from './reply.ts';
 
@@ -14,11 +15,12 @@ export const SIGN_IN_LIMIT_USD = 5;
 export const SIGN_IN_KEY_LABEL = 'yuhd.com readings';
 
 /** `storage` is this tab's sessionStorage by default; null is a tab that keeps nothing, as a blocked browser's is. */
-export type SignInOptions = { storage?: Storage | null; fetch?: Fetcher; remember?: boolean };
+export type SignInOptions = { storage?: Storage | null; fetch?: Fetcher; remember?: boolean; request?: ReadingRequest };
 export type FinishedSignIn =
-  { ok: true; key: string; profileId: string; remember: boolean } | { ok: false; problem: string };
-/** What the trip carries: the verifier, the profile it started from, and whether the key is to be remembered. */
-type Pending = { verifier: string; profileId: string; remember: boolean };
+  | { ok: true; key: string; profileId: string; remember: boolean; request: ReadingRequest | null }
+  | { ok: false; problem: string };
+/** What the trip carries: the verifier, the profile it started from, Remember, and the menu's request as it was. */
+type Pending = { verifier: string; profileId: string; remember: boolean; request: ReadingRequest | null };
 
 const base64url = (bytes: Uint8Array): string =>
   btoa(String.fromCharCode(...bytes))
@@ -58,10 +60,10 @@ function keepPending(storage: Storage | null, pending: Pending): void {
 export async function startSignIn(
   profileId: string,
   callbackUrl: string,
-  { storage = storageOr(() => globalThis.sessionStorage) ?? null, remember = false }: SignInOptions = {},
+  { storage = storageOr(() => globalThis.sessionStorage) ?? null, remember = false, request }: SignInOptions = {},
 ): Promise<string> {
   const verifier = verifierFrom();
-  const pending: Pending = { verifier, profileId, remember };
+  const pending: Pending = { verifier, profileId, remember, request: request ?? null };
   keepPending(storage, pending);
   const address = new URL(OPENROUTER_AUTH);
   address.searchParams.set('callback_url', callbackUrl);
@@ -77,15 +79,24 @@ export function signInCode(search: string): string | null {
   return new URLSearchParams(search).get('code') || null;
 }
 
+/** The menu's request read back from the tab's storage: none unless every part is one the menu could have made. */
+function requestFrom(value: unknown): ReadingRequest | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { ticks, voice, question, child } = value as Record<string, unknown>;
+  if (!Array.isArray(ticks) || !ticks.every(isTickId) || !isVoice(voice) || typeof child !== 'boolean') return null;
+  if (typeof question !== 'string' || question.length > QUESTION_MAX) return null;
+  return { ticks, voice, question, child };
+}
+
 function takePending(storage: Storage | null): Pending | null {
   try {
     const raw = storage?.getItem(SIGN_IN_ITEM);
     storage?.removeItem(SIGN_IN_ITEM);
     const parsed: unknown = JSON.parse(raw ?? 'null');
     if (typeof parsed !== 'object' || parsed === null) return null;
-    const { verifier, profileId, remember } = parsed as Record<string, unknown>;
+    const { verifier, profileId, remember, request } = parsed as Record<string, unknown>;
     if (typeof verifier !== 'string' || typeof profileId !== 'string') return null;
-    return { verifier, profileId, remember: remember === true };
+    return { verifier, profileId, remember: remember === true, request: requestFrom(request) };
   } catch {
     // A damaged entry is a sign-in this tab can't finish: the visitor connects again.
     return null;
@@ -119,6 +130,6 @@ export async function finishSignIn(
   const body: unknown = response.ok ? await response.json().catch(() => null) : null;
   const key = typeof body === 'object' && body !== null ? (body as Record<string, unknown>)['key'] : undefined;
   return typeof key === 'string' && key !== ''
-    ? { ok: true, key, profileId: pending.profileId, remember: pending.remember }
+    ? { ok: true, key, profileId: pending.profileId, remember: pending.remember, request: pending.request }
     : { ok: false, problem: 'OpenRouter didn’t finish the sign-in. Connect OpenRouter again.' };
 }

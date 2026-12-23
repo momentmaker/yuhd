@@ -424,6 +424,27 @@ describe('the reading page, with your own key', () => {
       await expect.element(page.getByText('OpenRouter · Anthropic: Claude Opus 5.5')).toBeVisible();
     });
 
+    it("carries the menu's choices to the sign-in and back, so the visitor needn't choose again", async () => {
+      // #given a question chosen, a voice, one of their own, and OpenRouter connected from there
+      const profile = profileOf(EXACT);
+      const { navigate } = await openPage(profile, { fetch: openRouter().fetcher });
+      await expect.element(copyButton()).toBeEnabled();
+      await page.getByRole('button', { name: /^Your gifts/ }).click();
+      await page.getByText(/straight talk/i).click();
+      await page.getByRole('textbox', { name: /question of your own/i }).fill('Why now?');
+      await page.getByRole('button', { name: 'OpenRouter', exact: true }).click();
+      await page.getByRole('button', { name: 'Connect OpenRouter' }).click();
+      await expect.poll(() => navigate.mock.calls.length).toBe(1);
+      // #when OpenRouter sends the visitor back
+      document.body.replaceChildren();
+      await openPage(profile, { fetch: openRouter().fetcher, search: '?code=abc-123', hash: '' });
+      // #then the menu holds the choices made before
+      await expect.element(page.getByText('OpenRouter · Anthropic: Claude Opus 5.5')).toBeVisible();
+      await expect.element(page.getByRole('button', { name: /^Your gifts/ })).toHaveAttribute('aria-pressed', 'true');
+      await expect.element(page.getByRole('radio', { name: /straight talk/i })).toBeChecked();
+      await expect.element(page.getByRole('textbox', { name: /question of your own/i })).toHaveValue('Why now?');
+    });
+
     it('says so, and sends nothing, for a code this tab never asked for', async () => {
       const profile = profileOf(EXACT);
       const provider = openRouter();
