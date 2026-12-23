@@ -723,9 +723,21 @@ async function write(asked: WriteAsked, request: ReadingRequest): Promise<void> 
 }
 
 /** Keeps the reading as it was written, marked stopped early unless it was written to its end (spec §7). */
+/** Keep it pressed twice before the first keeps keeps one reading. */
+let keeping = false;
+
 async function keepWritten(): Promise<void> {
   const current = asking;
-  if (!current) return;
+  if (!current || keeping) return;
+  keeping = true;
+  try {
+    await keepRecord(current);
+  } finally {
+    keeping = false;
+  }
+}
+
+async function keepRecord(current: Asking): Promise<void> {
   const source = { path: 'own-key', provider: current.asked.preset.id, model: current.asked.model.id } as const;
   const done = current.state.ended === 'done';
   // Written to its end, the reading is kept as written; one ended early drops a tag it was still writing.
@@ -800,6 +812,9 @@ async function refresh(): Promise<void> {
   try {
     const stored = await store.get(current.id);
     if (!stored) {
+      // Its profile gone, a reading being written is for no one: its reply is called off.
+      asking?.stop.abort();
+      asking = null;
       profile = null;
       readings = [];
       openId = null;
@@ -934,7 +949,9 @@ onMount(() => {
       </div>
     {:else if state.ended && state.ended !== 'done'}
       <div class="own-foot">
-        <p class="ended" role="status">{endedLine(state.ended, asking.asked.preset.name)}</p>
+        <p class="ended" role="status">
+          {endedLine(state.ended, asking.asked.preset.name, writingBook?.pages.at(-1)?.title ?? null)}
+        </p>
         <div class="ended-actions">
           <button type="button" class="go" onclick={() => void keepWritten()}>Keep it</button>
           <button type="button" class="quiet" onclick={writeAgain}>Write it again</button>
@@ -1102,7 +1119,7 @@ onMount(() => {
     unchecked={open.ids === null}
     title={openBook.title ?? 'Your reading'}
     cover={`A reading of ${name}'s birth moment, ${birthDate(profile.details.date)} in ${profile.details.place.label}`}
-    kept={`Kept ${keptOn(open)}`}
+    kept={`Kept ${keptOn(open)}${open.stoppedEarly ? ' · stopped early' : ''}`}
     pages={openBook.pages}
     facts={openFacts}
     colophon={colophonLine(open, open.ids ? countCitations(checkCitations(open.text, new Set(open.ids))) : null)}

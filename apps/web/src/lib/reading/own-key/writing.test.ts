@@ -89,6 +89,15 @@ describe('tallyLine', () => {
   });
 });
 
+describe('endedLine, with where it ended', () => {
+  it('says the page a reading ended on, as the comps word it', () => {
+    expect([endedLine('stopped', 'Anthropic', 'Your gifts'), endedLine('dropped', 'Anthropic', 'The core')]).toEqual([
+      'Stopped early, partway through “Your gifts”. Keep it as it is, or write it again.',
+      'The connection closed partway through “The core”. Keep it as it is, or write it again.',
+    ]);
+  });
+});
+
 describe('endedLine', () => {
   it('says how a reading that ended before its end ended, and what the visitor can do', () => {
     expect([

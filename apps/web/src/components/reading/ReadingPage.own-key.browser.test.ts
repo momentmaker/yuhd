@@ -206,7 +206,7 @@ describe('the reading page, with your own key', () => {
     await withAKey();
     await write().click();
     await page.getByRole('button', { name: 'Stop' }).click();
-    await expect.element(page.getByRole('status').filter({ hasText: 'Stopped early.' })).toBeVisible();
+    await expect.element(page.getByRole('status').filter({ hasText: 'Stopped early,' })).toBeVisible();
     await expect.poll(() => document.activeElement?.textContent).toBe('Keep it');
   });
 
@@ -238,6 +238,49 @@ describe('the reading page, with your own key', () => {
     expect([...document.querySelectorAll('.go')].map((b) => b.textContent?.trim())).toEqual(['Keep it']);
   });
 
+  it('keeps a stopped reading once, however fast Keep it is pressed twice', async () => {
+    const profile = profileOf(EXACT);
+    const { store } = await openPage(profile, {
+      fetch: anthropic({ chunks: [words(READING)], holdOpen: true }).fetcher,
+    });
+    await withAKey();
+    await write().click();
+    await page.getByRole('button', { name: 'Stop' }).click();
+    const keep = page.getByRole('button', { name: 'Keep it' });
+    await expect.element(keep).toBeVisible();
+    const button = keep.element() as HTMLButtonElement;
+    button.click();
+    button.click();
+    await expect.element(page.getByText(/Stopped early: it ends partway/)).toBeVisible();
+    expect((await store.readings(profile.id)).filter((r) => r.state === 'kept')).toHaveLength(1);
+  });
+
+  it('marks a reading kept stopped early as so in the printed keepsake too', async () => {
+    const profile = profileOf(EXACT);
+    await openPage(profile, { fetch: anthropic({ chunks: [words(READING)], holdOpen: true }).fetcher });
+    await withAKey();
+    await write().click();
+    await page.getByRole('button', { name: 'Stop' }).click();
+    await page.getByRole('button', { name: 'Keep it' }).click();
+    await expect.element(page.getByText(/Stopped early: it ends partway/)).toBeVisible();
+    expect(document.querySelector('.keepsake')?.textContent).toMatch(/stopped early/);
+  });
+
+  it("calls the reply off when another tab deletes the profile it's written for", async () => {
+    const profile = profileOf(EXACT);
+    const provider = anthropic({ chunks: [words(READING)], holdOpen: true });
+    const { store } = await openPage(profile, { fetch: provider.fetcher });
+    await withAKey();
+    await write().click();
+    await expect.element(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+    await store.remove(profile.id);
+    announce({ type: 'profiles-changed' });
+    await expect
+      .element(page.getByRole('heading', { level: 1, name: "There's no profile here to read." }))
+      .toBeVisible();
+    expect(provider.signals.at(-1)?.aborted).toBe(true);
+  });
+
   it('stops when asked, and keeps what came, marked stopped early', async () => {
     // #given a reading still being written
     const profile = profileOf(EXACT);
@@ -249,7 +292,9 @@ describe('the reading page, with your own key', () => {
     await expect.element(page.getByRole('button', { name: 'Stop' })).toBeVisible();
     // #when the visitor stops it and keeps it
     await page.getByRole('button', { name: 'Stop' }).click();
-    await expect.element(page.getByText('Stopped early. Keep it as it is, or write it again.')).toBeVisible();
+    await expect
+      .element(page.getByText('Stopped early, partway through “The core”. Keep it as it is, or write it again.'))
+      .toBeVisible();
     await page.getByRole('button', { name: 'Keep it' }).click();
     // #then it is kept as it was, marked stopped early, and its line says so
     await expect.element(page.getByText(/Stopped early: it ends partway through “The core”\./)).toBeVisible();

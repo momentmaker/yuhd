@@ -58,13 +58,21 @@ export function tallyLine({ words, count }: { words: number; count: CitationCoun
   ].join(' · ');
 }
 
-/** How a reading that ended before its end ended, for the foot (own-key comps decision 9). */
-export function endedLine(reason: Exclude<EndReason, 'done'>, provider: string): string {
-  const how = {
-    stopped: 'Stopped early.',
-    'cut-short': 'It ran out of room before its end.',
-    refused: `${provider} stopped it partway.`,
-    dropped: 'The connection closed before it finished.',
-  }[reason];
+/** How a reading that ended before its end ended, and on which page, for the foot (own-key comps decision 9). */
+export function endedLine(reason: Exclude<EndReason, 'done'>, provider: string, where: string | null = null): string {
+  const partway = where ? ` partway through “${where}”` : '';
+  const how = where
+    ? {
+        stopped: `Stopped early,${partway}.`,
+        'cut-short': `It ran out of room${partway}.`,
+        refused: `${provider} stopped it${partway}.`,
+        dropped: `The connection closed${partway}.`,
+      }[reason]
+    : {
+        stopped: 'Stopped early.',
+        'cut-short': 'It ran out of room before its end.',
+        refused: `${provider} stopped it partway.`,
+        dropped: 'The connection closed before it finished.',
+      }[reason];
   return `${how} Keep it as it is, or write it again.`;
 }
