@@ -14,6 +14,8 @@ export type Preset = {
   /** Where the visitor makes a key; null for a local server, which takes none. */
   keyPage: string | null;
   recommended: readonly string[];
+  /** Why a recommended model is recommended, by its ID, where the comps give it a line (decision 4). */
+  notes?: Readonly<Record<string, string>>;
   /**
    * A server on the visitor's own machine, and how to start one the page can reach with room for the whole prompt:
    * Ollama's default context can be shorter than the prompt, and it cuts a prompt silently.
@@ -30,6 +32,10 @@ export const PRESETS: readonly Preset[] = [
     keyPage: 'https://platform.claude.com/keys/api-keys',
     // The two models the prompt's evals approved (spec §8.1).
     recommended: ['claude-opus-5-5', 'claude-sonnet-5-5'],
+    notes: {
+      'claude-opus-5-5': 'the model these readings were tuned on',
+      'claude-sonnet-5-5': 'tuned on too; quicker, and costs less',
+    },
   },
   {
     id: 'openai',
@@ -46,6 +52,10 @@ export const PRESETS: readonly Preset[] = [
     base: 'https://openrouter.ai/api/v1',
     keyPage: 'https://openrouter.ai/keys',
     recommended: ['anthropic/claude-opus-5.5', 'anthropic/claude-sonnet-5.5', 'openai/gpt-6.2-sol'],
+    notes: {
+      'anthropic/claude-opus-5.5': 'the model these readings were tuned on',
+      'anthropic/claude-sonnet-5.5': 'tuned on too; quicker, and costs less',
+    },
   },
   {
     id: 'deepseek',

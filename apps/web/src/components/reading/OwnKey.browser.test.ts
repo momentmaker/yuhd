@@ -151,7 +151,7 @@ describe('your own key, in the menu', () => {
     await choose('Anthropic');
     await keyField().fill('sk-ant-api03-test');
     await page.getByRole('button', { name: /^Model: / }).click();
-    await page.getByRole('button', { name: 'Claude Sonnet 5.5', exact: true }).click();
+    await page.getByRole('button', { name: /^Claude Sonnet 5\.5/ }).click();
     await expect.element(page.getByRole('button', { name: /^Model: Claude Sonnet 5\.5/ })).toBeVisible();
     expect(onchoose).toHaveBeenLastCalledWith({ preset: 'anthropic', model: 'claude-sonnet-5-5' });
   });
@@ -331,7 +331,7 @@ describe('your own key, in the menu', () => {
     await choose('Anthropic');
     await keyField().fill('sk-ant-api03-test');
     await page.getByRole('button', { name: /^Model: / }).click();
-    await page.getByRole('button', { name: 'Claude Sonnet 5.5', exact: true }).click();
+    await page.getByRole('button', { name: /^Claude Sonnet 5\.5/ }).click();
     await expect.poll(() => document.activeElement?.textContent).toMatch(/Claude Sonnet 5\.5/);
     const box = page.getByRole('checkbox', { name: 'Remember on this device' });
     await box.click();
@@ -347,6 +347,34 @@ describe('your own key, in the menu', () => {
     expect(lists).toEqual([]);
     await page.getByRole('button', { name: 'Ask Ollama for its models' }).click();
     await expect.element(page.getByRole('button', { name: /^Model: llama3\.3:70b/ })).toBeVisible();
+  });
+
+  it("gives a recommended model its line, as the presets say why it's recommended", async () => {
+    await section();
+    await choose('Anthropic');
+    await keyField().fill('sk-ant-api03-test');
+    await page.getByRole('button', { name: /^Model: / }).click();
+    await expect.element(page.getByText('the model these readings were tuned on')).toBeVisible();
+  });
+
+  it('lists no models of a key typed for another provider, when the visitor switches at once', async () => {
+    const { lists } = await section({ listed: { ok: true, models: [{ id: 'llama3.3:70b', name: 'llama3.3:70b' }] } });
+    await choose('Anthropic');
+    await keyField().fill('sk-ant-api03-test');
+    await choose('Ollama');
+    await expect.element(page.getByRole('button', { name: /^Model: llama3\.3:70b/ })).toBeVisible();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(lists).toEqual([{ preset: 'ollama', key: '' }]);
+  });
+
+  it('brings back the model last chosen when the visitor comes back to its provider', async () => {
+    const storage = memoryStorage();
+    new KeyRing(storage).remember('anthropic', 'sk-ant-api03-test');
+    await section({ storage, choice: { preset: 'anthropic', model: 'claude-sonnet-5-5' } });
+    await expect.element(page.getByRole('button', { name: /^Model: Claude Sonnet 5\.5/ })).toBeVisible();
+    await choose('OpenAI');
+    await choose('Anthropic');
+    await expect.element(page.getByRole('button', { name: /^Model: Claude Sonnet 5\.5/ })).toBeVisible();
   });
 
   it('moves between choices by keyboard', async () => {

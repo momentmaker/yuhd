@@ -58,6 +58,14 @@ describe('the provider presets', () => {
     ]);
   });
 
+  it('say why each recommended model is recommended, for the models with a line of their own, and only those', () => {
+    const anthropic = presetById('anthropic');
+    const stray = PRESETS.flatMap((preset) =>
+      Object.keys(preset.notes ?? {}).filter((id) => !preset.recommended.includes(id)),
+    );
+    expect([anthropic?.notes?.['claude-opus-5-5'], stray]).toEqual(['the model these readings were tuned on', []]);
+  });
+
   it('find a preset by its id, and none for an id not in the file', () => {
     expect([presetById('groq')?.name, presetById('elsewhere')]).toEqual(['Groq', undefined]);
   });

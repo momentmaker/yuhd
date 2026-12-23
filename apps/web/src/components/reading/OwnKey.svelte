@@ -126,6 +126,8 @@ async function listFor(chosen: Preset, key: string): Promise<void> {
 }
 
 function choosePreset(next: Preset): void {
+  // A key still being typed was for the provider left behind.
+  clearTimeout(typing);
   if (next.id !== presetId) problemPassed = true;
   presetId = next.id;
   keyText = '';
@@ -135,7 +137,7 @@ function choosePreset(next: Preset): void {
   remember = ring.isRemembered(next.id);
   models = null;
   listProblem = null;
-  if (choice?.preset !== next.id) modelId = null;
+  modelId = choice?.preset === next.id ? choice.model : null;
   // A server on this computer is asked only now, on the visitor's choosing, so no browser prompt comes unasked.
   if (next.local) void listFor(next, '');
 }
@@ -224,9 +226,14 @@ $effect(() => {
   const start = preset;
   if (!start || start.local) return;
   const key = ring.key(start.id);
-  if (key !== undefined) void listFor(start, key);
   remember = ring.isRemembered(start.id);
-  return () => asking?.abort();
+  if (key === undefined) return;
+  void listFor(start, key);
+  const mine = asking;
+  // Only this provider's own list is called off: one the visitor's next choice started must go on.
+  return () => {
+    if (asking === mine) asking?.abort();
+  };
 });
 
 const recommended = $derived(models?.filter((m) => preset?.recommended.includes(m.id.replace(/^models\//, ''))) ?? []);
@@ -360,7 +367,12 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
                 <p class="group" aria-hidden="true">{group.label}</p>
                 <ul>
                   {#each group.options as option (option.id)}
-                    <li><button type="button" aria-pressed={option === model} onclick={() => void pick(option)}>{option.name}</button></li>
+                    {@const why = preset?.notes?.[option.id.replace(/^models\//, '')]}
+                    <li>
+                      <button type="button" aria-pressed={option === model} onclick={() => void pick(option)}
+                        >{option.name}{#if why}<span class="model-note">{why}</span>{/if}</button
+                      >
+                    </li>
                   {/each}
                 </ul>
               {/if}
@@ -624,6 +636,13 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
     font: 600 13px/1.3 var(--face-caps);
     letter-spacing: 0.16em;
     text-transform: lowercase;
+    color: var(--ink-3);
+  }
+
+  .models .model-note {
+    display: block;
+    font-size: 14px;
+    font-style: italic;
     color: var(--ink-3);
   }
 
