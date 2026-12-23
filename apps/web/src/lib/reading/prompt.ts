@@ -124,6 +124,9 @@ function mahaDashas(envelope: ChartEnvelope, late: ReadonlySet<string>): string[
     ...dashas.flatMap((maha, i) => {
       if (late.has(`jy:dasha:${maha.lord}`)) return [];
       const next = dashas[i + 1];
+      // A remembered life's last dasha ends with the life, so no year after the death is given for it.
+      if (next && late.has(`jy:dasha:${next.lord}`))
+        return [`- ${GRAHA_NAMES[maha.lord]}: from ${years(maha)} ${tags([`jy:dasha:${maha.lord}`])}`];
       const end = next ? years(next) : `${new Date(maha.endUtc).getUTCFullYear()}`;
       return [`- ${GRAHA_NAMES[maha.lord]}: from ${years(maha)} to ${end} ${tags([`jy:dasha:${maha.lord}`])}`];
     }),
@@ -530,12 +533,16 @@ export function buildRememberedPrompt(input: RememberedInput): string {
     ...OPENING,
     '## Who it is about',
     '',
-    `It is about a ${noun} who was born on ${born} and died on ${died}, at ${ageOn(remembered.born, remembered.died)}. Write about ${object} as "${subject}", in the past tense, for readers who want to understand ${object}. Don't guess who ${subject} was.`,
+    `It is about a ${noun} who was born on ${born} and died on ${died}, at ${ageOn(remembered.born, remembered.died)}. Write about ${object} as "${subject}", in the past tense, for readers who want to understand ${object}.`,
+    '',
+    `You are not told who ${subject} was. Don't try to work it out: if the dates remind you of someone, set that aside, and write only what the charts give, nothing of ${possessive} life, work or country from anywhere else.`,
     '',
     ...writeSection([
-      `**The core.** Who ${subject} was, and where the three traditions agree and where they pull apart. Name at least two places where they agree and one where they pull apart, with the facts behind each. About ${CORE_WORDS} words.`,
+      `**The core.** The person these charts describe, and where the three traditions agree and where they pull apart. Name at least two places where they agree and one where they pull apart, with the facts behind each. About ${CORE_WORDS} words.`,
       ...parts,
     ]),
+    '',
+    'Some parts read facts these charts lack: the charts say so ("depends on the birth time", "needs an exact birth time"). Say so in a line where it matters, read what is there, and let the part run short rather than fill it.',
     '',
     ...voiceSection(input.voice),
     ...citationsSection(envelope),

@@ -342,7 +342,7 @@ describe('the remembered prompt (Saints & Sages spec §3)', () => {
     const prompt = buildRememberedPrompt(remembered());
     // #then it gives the dates and the age, and asks for "she" in the past tense, without guessing who she was
     expect(prompt).toContain(
-      'It is about a woman who was born on December 30, 1990 and died on June 1, 2030, at 39. Write about her as "she", in the past tense, for readers who want to understand her. Don\'t guess who she was.',
+      'It is about a woman who was born on December 30, 1990 and died on June 1, 2030, at 39. Write about her as "she", in the past tense, for readers who want to understand her.',
     );
   });
 
@@ -369,7 +369,7 @@ describe('the remembered prompt (Saints & Sages spec §3)', () => {
     const prompt = buildRememberedPrompt(given);
     // #then each part asks after his life, and reads what the adult tick reads
     expect(prompt).toContain(
-      '1. **The core.** Who he was, and where the three traditions agree and where they pull apart.',
+      '1. **The core.** The person these charts describe, and where the three traditions agree and where they pull apart.',
     );
     expect(prompt).toContain(
       "2. **His gifts.** What came so naturally to him that he didn't count it? Read: Human Design: the defined channels.",
@@ -404,6 +404,32 @@ describe('the remembered prompt (Saints & Sages spec §3)', () => {
     // #then every tag it carries is one of them
     expect(cited.length).toBeGreaterThan(100);
     expect(cited.filter((id) => !allowed.has(id))).toEqual([]);
+  });
+
+  it('tells the model it is not told who she was, to set aside dates it recognizes, and asks nothing of her life', () => {
+    // #when a remembered prompt is built
+    const prompt = buildRememberedPrompt(remembered());
+    // #then it says how to stay blind, and never asks who she was
+    expect(prompt).toContain(
+      "You are not told who she was. Don't try to work it out: if the dates remind you of someone, set that aside, and write only what the charts give, nothing of her life, work or country from anywhere else.",
+    );
+    expect(prompt).not.toContain('Who she was');
+  });
+
+  it('ends the last dasha of a life with no year after the death', () => {
+    // #given the exact chart of a life that ended on January 1, 2040, in the Saturn dasha of 2029 to 2048
+    const prompt = buildRememberedPrompt(
+      remembered({ envelope: EXACT, remembered: { born: '1990-12-30', died: '2040-01-01', pronoun: 'she' } }),
+    );
+    // #then the Saturn dasha is given from its start, with no end after the death
+    expect(line(prompt, '- Saturn: from')).toBe('- Saturn: from 2029 ⟦jy:dasha:saturn⟧');
+  });
+
+  it('lets a part run short where the charts lack what it reads, rather than fill it', () => {
+    const note =
+      'Some parts read facts these charts lack: the charts say so ("depends on the birth time", "needs an exact birth time"). Say so in a line where it matters, read what is there, and let the part run short rather than fill it.';
+    expect(buildRememberedPrompt(remembered())).toContain(note);
+    expect(buildPrompt(input())).not.toContain('let the part run short');
   });
 
   it('does not ask a reading to tell of the death from the charts', () => {

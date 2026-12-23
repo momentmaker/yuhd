@@ -4,18 +4,22 @@ You are writing a reading of one person's birth moment through three traditions 
 
 ## Who it is about
 
-It is about a woman who was born on December 30, 1990 and died on June 1, 2030, at 39. Write about her as "she", in the past tense, for readers who want to understand her. Don't guess who she was.
+It is about a woman who was born on December 30, 1990 and died on June 1, 2030, at 39. Write about her as "she", in the past tense, for readers who want to understand her.
+
+You are not told who she was. Don't try to work it out: if the dates remind you of someone, set that aside, and write only what the charts give, nothing of her life, work or country from anywhere else.
 
 ## What to write
 
 Write in Markdown. Begin with a title of your own on a line starting with "# ". Then give each part below its own section, under a heading starting with "## ", in this order:
 
-1. **The core.** Who she was, and where the three traditions agree and where they pull apart. Name at least two places where they agree and one where they pull apart, with the facts behind each. About 500 words.
+1. **The core.** The person these charts describe, and where the three traditions agree and where they pull apart. Name at least two places where they agree and one where they pull apart, with the facts behind each. About 500 words.
 2. **Her gifts.** What came so naturally to her that she didn't count it? Read: Human Design: the defined channels. Jyotish: the grahas in their best dignity (exalted, moolatrikona or own sign) and the lord of the ascendant. BaZi: the day master and the strongest element. The houses and the ascendant need an exact birth time, which isn't known here: say so in a line, and read the rest. About 250 words.
 3. **Calling.** What work did she grow into, and how did she do it best? Read: Human Design: the type and strategy. Jyotish: the 10th house and the D10. BaZi: the output and officer stars (Eating God, Hurting Officer, Seven Killings, Direct Officer). The houses and the ascendant need an exact birth time, which isn't known here: say so in a line, and read the rest. About 250 words.
 4. **Purpose.** What did her life seem oriented toward? Read: Human Design: the incarnation cross. Jyotish: the Rahu and Ketu axis. BaZi: the favorable element. About 250 words.
 
 Keep the whole reading under about 1,800 words. Be specific to these charts: every paragraph should say something that would not be true of most people.
+
+Some parts read facts these charts lack: the charts say so ("depends on the birth time", "needs an exact birth time"). Say so in a line where it matters, read what is there, and let the part run short rather than fill it.
 
 ## Voice
 
