@@ -28,22 +28,38 @@ test('finish-review captures of the reading page: menu, a kept reading with a no
   const folder = new URL('reading/', REVIEW);
   mkdirSync(fileURLToPath(folder), { recursive: true });
   const name = info.project.name === 'desktop-chromium' ? 'desktop' : 'mobile';
+  const file = (shot: string): string => fileURLToPath(new URL(`${name}-${shot}`, folder));
+  // Each state is shot from the document's top: the sky band is fixed, so a scrolled full-page shot paints it mid-page.
   const shoot = async (state: string): Promise<void> => {
-    await page.screenshot({ path: fileURLToPath(new URL(`${name}-${state}.png`, folder)), fullPage: true });
-    await page.screenshot({ path: fileURLToPath(new URL(`${name}-${state}-first-viewport.png`, folder)) });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: file(`${state}.png`), fullPage: true });
+    await page.screenshot({ path: file(`${state}-first-viewport.png`) });
   };
   await seedProfile(page);
   await seedReading(page, keptSeed());
   await page.goto(`/reading?still#${SEED_ID}`);
   await expect(page.getByRole('heading', { level: 1, name: 'The Deer Who Builds a House' })).toBeVisible();
+  // The band, the constellation and the threads wait for the birth sky, which the engine places after the page opens.
+  await expect(page.getByText(/^Its constellation: \d+ of \d+ stars? so far$/)).toBeVisible({ timeout: 60_000 });
+  // A mark that cites a body, so its thread runs up to the band (a center or a type has no body to reach).
   await page
-    .getByRole('button', { name: /^Human Design: / })
+    .getByRole('button', { name: /^Jyotish: Moon/ })
     .first()
     .click();
-  await expect(page.getByRole('note')).toBeVisible();
+  await expect(page.locator('[data-reading-thread]').first()).toBeAttached();
+  await expect
+    .poll(() =>
+      page
+        .getByRole('note')
+        .evaluate((note) => [note, ...note.querySelectorAll('*')].every((n) => getComputedStyle(n).opacity === '1')),
+    )
+    .toBe(true);
   await shoot('reading-note');
   await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.keepsake svg').first()).toBeVisible();
   await shoot('keepsake');
+  // How it prints: A4 with the keepsake's own page margins, which print emulation on a screen doesn't apply.
+  if (name === 'desktop') await page.pdf({ path: file('keepsake.pdf'), format: 'A4' });
   await page.emulateMedia({ media: 'screen' });
   await page.getByRole('button', { name: 'A new reading' }).click();
   await expect(page.getByRole('button', { name: 'Copy prompt' })).toBeEnabled({ timeout: 60_000 });
@@ -57,4 +73,6 @@ test('finish-review captures of the reading page: menu, a kept reading with a no
   await page.getByRole('button', { name: 'Check it' }).click();
   await expect(page.getByText(/^3 citations/)).toBeVisible();
   await shoot('paste-back');
+  await page.getByText(/^3 citations/).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: file('paste-back-result-viewport.png') });
 });
