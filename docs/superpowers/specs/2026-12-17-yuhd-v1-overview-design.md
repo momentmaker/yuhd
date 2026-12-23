@@ -38,14 +38,14 @@ yuhd reads a person's birth moment through three traditions at once: **Jyotish**
 | **v1** | Sky engine for the three systems, birth-time sensitivity, stated conventions; birth details with time-zone confirmation; chart pages with plain-language meanings; profiles on the device with export, import and "forget everything"; the reading menu, voice options and child mode; the shared prompt builder; three AI paths (copy, your own key with many providers, free Opus); every sentence linked to the sky, with fact-checking and paste-back; print keepsake; live-sky design |
 | **v1.1** | Astrocartography with three-tradition geography; the reference library (one public page per gate, nakshatra, day master and channel) |
 | **Later** | Gallery of notable people who have passed away, read through the exact public pipeline; Pairs (two charts across three systems); your sigil share card; chart as sound; turning-points calendar export; "Ask the three"; engine on npm plus an MCP server; donations (sliding-scale); translations |
-| **Not doing** | Accounts; storing charts or readings on our servers; readings framed as about another adult (profiles may hold anyone's birth details; phase 3b decides how readings treat them); payments in v1; celebrity pages |
+| **Not doing** | Accounts; storing charts or readings on our servers; readings framed as about another adult (profiles may hold anyone's birth details, and a reading for another adult's profile is written to that person as "you"); payments in v1; celebrity pages |
 
 ## 4. Architecture
 
 ```
 Browser (static site on Cloudflare)
  ├─ Web Worker: sky engine (Swiss Ephemeris WASM + three system layers + sensitivity)
- ├─ IndexedDB: profiles, charts, readings, follow-up threads
+ ├─ IndexedDB: profiles, charts, readings (each with its follow-up thread)
  ├─ Prompt builder ─┬─ Copy path → clipboard / download → any AI chat
  │                  ├─ Own-key path → AI provider directly (browser → provider)
  │                  └─ Free path → yuhd Worker → Anthropic (Opus 5.5)
@@ -126,7 +126,7 @@ The result is shown in plain words, for example: "your HD type holds if your bir
 
 - **Every reading has a core:** who you are, and where the three traditions agree and where they pull apart.
 - **On top of the core, the visitor chooses:**
-  - ticks from the menu below (at most 3 on the free path);
+  - ticks from the menu below (at most 3 on every path: readings that cover many topics turn generic, and the prompt keeps one shape on all paths);
   - one question of their own;
   - a voice: gentle, straight talk or poetic.
 
@@ -147,7 +147,7 @@ The result is shown in plain words, for example: "your HD type holds if your bir
 | Purpose | What does your life seem oriented toward? | HD incarnation cross · Rahu/Ketu axis · favorable element |
 | Where you belong | Where on Earth does your chart come alive? (v1.1) | astrocartography and three-tradition geography |
 
-**Child mode** applies when the person is under about 16, typically a parent reading for their child.
+**Child mode** applies from age alone: a person under 16 on the prompt's date. It is typically a parent reading for their child; the site never asks whose chart it is.
 - The reading speaks to the parent: "understanding your child".
 - Ticks about love and money are replaced by "how they learn", "what they need from you" and "how they rest".
 
@@ -171,7 +171,7 @@ The result is shown in plain words, for example: "your HD type holds if your bir
 1. **Copy the prompt.**
    - **Data note:** nothing leaves the device until you paste it.
    - **Main action:** "Copy prompt", followed by buttons that open ChatGPT, Claude or Gemini in a new tab.
-   - **Also available:** "Copy chart image" and "Download" (the prompt as `.md` plus chart images as `.png`). A single paste with text and image together will be tested in the three major chat apps; it ships only if it works reliably.
+   - **Also available:** "Download", a `.zip` of the prompt as `prompt.md` and the three charts as `.png` (the bodygraph, the Jyotish D1 in the visitor's chosen style, and the four pillars), drawn from the chart page's own figures with their fonts.
    - The text carries the full chart, so images are optional extras for people.
 2. **Your own key.**
    - **Data note:** the browser talks straight to the provider; our server never sees the key or the chart.
@@ -199,7 +199,7 @@ Adding a provider means a pull request. Arbitrary custom endpoints are not allow
 
 ### 4.5 Storage
 
-- **IndexedDB:** profiles, each holding birth data, the chart envelope, readings tagged with the path and model that wrote them, and follow-up threads.
+- **IndexedDB:** profiles, each holding birth data, the chart envelope, and readings tagged with the path and model that wrote them, each reading keeping its own follow-up thread.
 - **`.yuhd` export and import:** a versioned JSON file.
 - **"Forget everything":** wipes all storage and any stored keys.
 - **Guarding against Safari's 7-day storage eviction:**

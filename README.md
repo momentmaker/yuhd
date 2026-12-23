@@ -2,7 +2,31 @@
 
 Your birth moment, read through three traditions at once: Jyotish, Human Design and BaZi. The charts are computed in your browser, and your data stays there.
 
-yuhd is being rebuilt in the open. Start with the design: [v1 overview](docs/superpowers/specs/2026-12-17-yuhd-v1-overview-design.md).
+## What it does
+
+- **Your sky** ([yuhd.com](https://yuhd.com)): enter a birth date, time and place, confirm how the time zone is read, and the three charts are worked out on your device.
+- **Your charts** (`/chart`): the Human Design bodygraph, the Jyotish chart (D1, D9 and D10, South or North Indian) and the four pillars, with how far the birth time could be off before each fact changes, and the conventions each is computed with.
+- **A reading** (`/reading`): choose up to three questions, ask one of your own and pick a voice. yuhd writes the prompt; you take it to ChatGPT, Claude or Gemini, or download it with the charts' images, and paste the reading back. Every citation in it is checked against your chart on your device, and the reading is kept as a book you can print as a keepsake.
+- **Profiles** (`/profiles`): kept in this browser only, exported and imported as `.yuhd` files, or forgotten all at once.
+
+Your charts, profiles and readings stay on your device. The site counts page views, without cookies, and nothing else.
+
+## Working on it
+
+Node 26 and pnpm 10.
+
+```sh
+pnpm install
+pnpm dev                                # the site, with the sky engine built first
+pnpm test                               # unit and browser tests, engine and site
+pnpm lint && pnpm check                 # Biome, Astro and Svelte checks
+pnpm build
+pnpm --filter @yuhd/web e2e             # Playwright on the built site
+pnpm --filter @yuhd/web lighthouse      # the pages' performance and accessibility budgets
+pnpm --filter @yuhd/web eval:readings   # reading evals: calls a paid AI API with the key in .env
+```
+
+The design starts with the [v1 overview](docs/superpowers/specs/2026-12-17-yuhd-v1-overview-design.md); each phase has its own spec in [`docs/superpowers/specs`](docs/superpowers/specs).
 
 ## License
 

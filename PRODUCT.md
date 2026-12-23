@@ -13,7 +13,7 @@ Astro. The site builds to static output served by Cloudflare Workers with static
 ## Users
 
 - **Primary:** people curious about themselves who are drawn to subtle-energy and astrological traditions. They arrive mostly on phones. Their job is to understand who they are and why this season of life feels the way it does, through their birth moment.
-- **Parents** reading for a child under about 16 (child mode). The reading speaks to the parent.
+- **Parents** reading for a child under 16 (child mode, from the child's age alone). The reading speaks to the parent.
 - **Practitioners** who need the conventions stated and switchable (ayanamsa, node, day rollover).
 - **Secondary:** developers and the open-source crowd, arriving through GitHub and Hacker News. Their job is to check the math, read the code and judge whether to trust it.
 
@@ -37,7 +37,7 @@ Success means:
 ## Operating Context
 
 - Visitors enter birth details on a phone, confirm the time zone reading, and see three charts with plain-language meanings.
-- They take the prompt to ChatGPT, Claude or Gemini, connect their own provider (including local models), or claim a free reading by email sign-in code.
+- They take the prompt to ChatGPT, Claude or Gemini (or download it with the three charts' images), connect their own provider (including local models), or claim a free reading by email sign-in code.
 - Readings are kept on the device in profiles, exported as `.yuhd` files, printed to PDF as a keepsake, or emailed to themselves on request.
 - Developers read the specs and source on GitHub and run the golden tests.
 
@@ -47,7 +47,7 @@ Success means:
 
 **v1.1:** astrocartography; the public reference library (one page per gate, nakshatra, day master and channel).
 
-**Not doing:** accounts; storing charts or readings on our servers; readings framed as about another adult (profiles may hold anyone's birth details; phase 3b decides how readings treat them); payments in v1; celebrity pages.
+**Not doing:** accounts; storing charts or readings on our servers; readings framed as about another adult (profiles may hold anyone's birth details, and a reading for another adult's profile is written to that person as "you"); payments in v1; celebrity pages.
 
 **Constraints:**
 
@@ -59,7 +59,7 @@ Success means:
 - English only in v1, in American spelling. Translations come later.
 - Page views are counted with Umami, without cookies; nothing else tracks.
 
-**Terminology:** _chart envelope_ (the versioned chart JSON), _conventions_, _sensitivity window_, _ticks_ (reading menu choices), _voice_ (gentle, straight talk, poetic), _the three paths_ (copy, your own key, free reading), _citation tags_ such as `⟦hd:gate:34.2⟧`, _paste-back_, _keepsake_, _profile_.
+**Terminology:** _chart envelope_ (the versioned chart JSON), _conventions_, _sensitivity window_, _ticks_ (reading menu choices, at most 3), _voice_ (gentle, straight talk, poetic), _the three paths_ (copy, your own key, free reading), _citation tags_ such as `⟦hd:gate:34.2⟧`, _paste-back_, _keepsake_, _profile_.
 
 **Undecided:** which "yu" glyph is the mark (ゆ, 宇 or 結; phase 2); Vimshottari year length and repository layout (phase 1); free-path effort level and output length (phase 4).
 
