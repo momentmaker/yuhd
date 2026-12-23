@@ -1,0 +1,32 @@
+{
+  "slug": "lahiri-mahasaya",
+  "name": "Lahiri Mahasaya",
+  "pronoun": "he",
+  "sex": "male",
+  "born": {
+    "date": "1828-09-30",
+    "time": {
+      "kind": "rough",
+      "time": "09:00",
+      "widthMinutes": 60
+    },
+    "timeWords": "about 9 in the morning",
+    "place": {
+      "query": "Krishnanagar",
+      "state": "West Bengal",
+      "note": "He was born in Ghurni, now part of Krishnanagar. Ghurni isn't in the place list, so the chart is cast for Krishnanagar."
+    },
+    "grade": "reported",
+    "note": "The date and the hour come from the family's old account book and from Puran Purush's diary horoscope. His own letter of 7 May 1891 gives \"May 1826\", and a note in his hand says the date isn't exactly known."
+  },
+  "died": {
+    "date": "1895-09-26",
+    "place": "Benares"
+  },
+  "episode": {
+    "title": "My Name Should Not Be There",
+    "youtubeId": "U73rphSiGJc",
+    "url": "https://walktalkmeditate.com/saints-and-sages/lahiri-mahasaya"
+  },
+  "reading": null
+}

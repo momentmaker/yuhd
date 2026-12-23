@@ -1,0 +1,30 @@
+{
+  "slug": "yogananda",
+  "name": "Paramahansa Yogananda",
+  "pronoun": "he",
+  "sex": "male",
+  "born": {
+    "date": "1893-01-05",
+    "time": {
+      "kind": "unknown"
+    },
+    "timeWords": null,
+    "place": {
+      "query": "Gorakhpur",
+      "state": "Uttar Pradesh",
+      "note": null
+    },
+    "grade": "reported",
+    "note": "The day usually printed, 5 January, appears in none of the series' sources, and the year is disputed: the 1920 ship's manifest gives his age as 25, and Neumann has him die at 59."
+  },
+  "died": {
+    "date": "1952-03-07",
+    "place": "Los Angeles"
+  },
+  "episode": {
+    "title": "What Is Behind Your Closed Eyes?",
+    "youtubeId": "R0RmzGWObhs",
+    "url": "https://walktalkmeditate.com/saints-and-sages/yogananda"
+  },
+  "reading": null
+}

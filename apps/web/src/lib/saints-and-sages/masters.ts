@@ -1,0 +1,139 @@
+import type { BirthInput } from '@yuhd/engine';
+import { resolveBirth, type TimeMode } from '../birth/resolve.ts';
+import type { Place, PlaceIndex } from '../places/places.ts';
+import type { Pronoun, Remembered } from '../reading/remembered.ts';
+
+/** How the Saints & Sages series grades a birth date; a legend's date gets no page (spec §1). */
+export type Grade = 'record' | 'reported';
+
+/** A master as his data file in src/data/saints-and-sages/ holds him (the Saints & Sages pages, spec §4). */
+export type Master = {
+  slug: string;
+  name: string;
+  pronoun: Pronoun;
+  /** The sex at birth, which sets the way BaZi's luck pillars run. */
+  sex: 'male' | 'female';
+  born: {
+    date: string;
+    time: TimeMode;
+    /** The birth time in the source's own words, when it gives one ("about 9 in the morning"). */
+    timeWords: string | null;
+    /** What to search the place list for, the state its label must name, and a note when the chart's place differs. */
+    place: { query: string; state: string; note: string | null };
+    grade: Grade;
+    /** Where the date comes from and what disputes it, as the episode's ledger gives them. */
+    note: string;
+  };
+  died: { date: string; place: string };
+  episode: { title: string; youtubeId: string; url: string };
+  /** The kept reading's facts; its text and prompt sit beside the file. Null until one is approved and kept. */
+  reading: { model: string; written: string; promptVersion: number } | null;
+};
+
+export type MasterBirth = { place: Place; input: BirthInput };
+
+const GRADES: readonly Grade[] = ['record', 'reported'];
+const WIDTHS: readonly number[] = [15, 60, 180];
+const PARTS: readonly string[] = ['night', 'morning', 'afternoon', 'evening'];
+
+type Fields = Record<string, unknown>;
+const isFields = (v: unknown): v is Fields => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** Reads one master's data file (`file` is its name without `.json`), failing with the file and field named. */
+export function parseMaster(raw: unknown, file: string): Master {
+  const fail = (message: string): never => {
+    throw new Error(`${file}.json: ${message}`);
+  };
+  const at = (path: string): unknown => {
+    let value: unknown = raw;
+    for (const key of path.split('.')) value = isFields(value) ? value[key] : undefined;
+    if (value === undefined) fail(`${path} is missing`);
+    return value;
+  };
+  const text = (path: string): string => {
+    const value = at(path);
+    return typeof value === 'string' && value.trim() !== '' ? value : fail(`${path} is not a string`);
+  };
+  const textOrNull = (path: string): string | null => (at(path) === null ? null : text(path));
+  const date = (path: string): string => {
+    const value = text(path);
+    const real = /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
+    return real ? value : fail(`${path} is not a YYYY-MM-DD date: ${value}`);
+  };
+  const oneOf = <T extends string>(path: string, allowed: readonly T[]): T => {
+    const value = text(path);
+    return (allowed as readonly string[]).includes(value)
+      ? (value as T)
+      : fail(`${path} is "${value}", not one of ${allowed.join(', ')}`);
+  };
+
+  const slug = text('slug');
+  if (slug !== file) fail(`slug is "${slug}", but the file is named ${file}`);
+  const bornDate = date('born.date');
+  const diedDate = date('died.date');
+  if (diedDate <= bornDate) fail('died.date comes before born.date');
+  const url = text('episode.url');
+  if (!url.startsWith('https://')) fail('episode.url is not an https link');
+  const reading = at('reading');
+  return {
+    slug,
+    name: text('name'),
+    pronoun: oneOf('pronoun', ['he', 'she']),
+    sex: oneOf('sex', ['male', 'female']),
+    born: {
+      date: bornDate,
+      time: timeMode(at('born.time')) ?? fail('born.time is not a birth time the site reads'),
+      timeWords: textOrNull('born.timeWords'),
+      place: { query: text('born.place.query'), state: text('born.place.state'), note: textOrNull('born.place.note') },
+      grade: oneOf('born.grade', GRADES),
+      note: text('born.note'),
+    },
+    died: { date: diedDate, place: text('died.place') },
+    episode: { title: text('episode.title'), youtubeId: text('episode.youtubeId'), url },
+    reading:
+      reading === null
+        ? null
+        : {
+            model: text('reading.model'),
+            written: date('reading.written'),
+            promptVersion: Number.isInteger(at('reading.promptVersion'))
+              ? (at('reading.promptVersion') as number)
+              : fail('reading.promptVersion is not a whole number'),
+          },
+  };
+}
+
+/** The site's own birth-time modes (lib/birth/resolve.ts), or null for anything else. */
+function timeMode(value: unknown): TimeMode | null {
+  if (!isFields(value)) return null;
+  const clock = typeof value['time'] === 'string' && /^\d{2}:\d{2}$/.test(value['time']);
+  switch (value['kind']) {
+    case 'unknown':
+      return { kind: 'unknown' };
+    case 'exact':
+      return clock ? { kind: 'exact', time: value['time'] as string } : null;
+    case 'rough':
+      return clock && WIDTHS.includes(value['widthMinutes'] as number)
+        ? { kind: 'rough', time: value['time'] as string, widthMinutes: value['widthMinutes'] as 15 | 60 | 180 }
+        : null;
+    case 'part':
+      return PARTS.includes(value['part'] as string) ? (value as TimeMode) : null;
+    default:
+      return null;
+  }
+}
+
+/** His birth as the engine takes it: the birthplace from the place list, his time and his sex. */
+export function birthOf(master: Master, places: PlaceIndex, nowMs: number): MasterBirth {
+  const { query, state } = master.born.place;
+  const place = places.search(query, 5).find((p) => p.label.includes(state));
+  if (!place) throw new Error(`${master.name}: ${query}, ${state} is not in the place list`);
+  const resolved = resolveBirth({ place, date: master.born.date, time: master.born.time, fold: null }, nowMs);
+  if (resolved.status !== 'ok') throw new Error(`${master.name}: his birth didn't resolve (${resolved.status})`);
+  return { place, input: { time: resolved.time, lat: place.lat, lon: place.lon, sex: master.sex } };
+}
+
+/** What the remembered prompt is told of him: the dates of his life and his pronoun, never his name. */
+export function rememberedOf(master: Master): Remembered {
+  return { born: master.born.date, died: master.died.date, pronoun: master.pronoun };
+}

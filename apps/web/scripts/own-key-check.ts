@@ -9,13 +9,14 @@ import { PRESETS, type Preset } from '../src/lib/reading/own-key/presets.ts';
 import { conversation, streamReply } from '../src/lib/reading/own-key/reply.ts';
 import { NOT_YET, written } from '../src/lib/reading/own-key/writing.ts';
 import { buildPrompt } from '../src/lib/reading/prompt.ts';
+import { birthOf } from '../src/lib/saints-and-sages/masters.ts';
 import { checkReading } from './eval/checks.ts';
-import { mastersBirths } from './own-key/masters.ts';
+import { readMasters } from './saints-and-sages/read-masters.ts';
 
 /**
  * The own-key checklist's terminal half (spec §8.2; docs/superpowers/checklists/), run by hand, never in CI: for each
  * hosted provider whose key is in the environment, the page's own adapter code (listModels, streamReply, conversation,
- * written) against the real provider, reading the three masters in ./own-key/masters.ts. The browser half (CORS from
+ * written) against the real provider, reading the Saints & Sages masters in src/data/saints-and-sages/. The browser half (CORS from
  * yuhd.com, the page itself, the sign-in, local servers) is not checked here.
  *
  *   pnpm --filter @yuhd/web checklist:own-key [--yes] [--only=<preset>]
@@ -59,14 +60,15 @@ const now = new Date();
 const today = localDate(now);
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-const readings = mastersBirths(places, now.getTime()).map(({ master, place, input }) => {
+const readings = readMasters().map((master) => {
+  const { place, input } = birthOf(master, places, now.getTime());
   const envelope = buildChart(runtime, input);
   const report = timing(runtime, envelope, now.toISOString(), 1);
   const prompt = buildPrompt({
     envelope,
     timing: report,
     request: REQUEST,
-    age: ageOn(master.date, today),
+    age: ageOn(master.born.date, today),
     today,
     timeZone,
     conventions: {},
@@ -80,7 +82,7 @@ const providers = PRESETS.filter((preset) => !preset.local && keyOf(preset) && (
 console.log(`Keys found for: ${providers.map((p) => p.name).join(', ') || 'none'} (not printed).`);
 for (const { master, place, prompt } of readings) {
   console.log(
-    `${master.name}: ${master.date}, ${place.label}, time unknown; prompt ~${Math.round(prompt.length / 4)} tokens`,
+    `${master.name}: ${master.born.date}, ${place.label}, ${master.born.timeWords ?? 'time unknown'}; prompt ~${Math.round(prompt.length / 4)} tokens`,
   );
 }
 
@@ -153,7 +155,7 @@ for (const preset of providers) {
   for (const [i, r] of readings.entries()) {
     const done = await reply(preset, chosen, r.prompt);
     rows.push(`  ${r.master.name}: ${summary(done, r.ids)}`);
-    let page = `# ${r.master.name}\n\nBorn ${r.master.date}, ${r.place.label}, time unknown (${r.master.note}).\nWritten by ${chosen.id} with yuhd's prompt on ${today}; ${summary(done, r.ids)}.\n\n---\n\n${done.text}\n`;
+    let page = `# ${r.master.name}\n\nBorn ${r.master.born.date}, ${r.place.label}, ${r.master.born.timeWords ?? 'time unknown'} (${r.master.born.grade}: ${r.master.born.note}).\nWritten by ${chosen.id} with yuhd's prompt on ${today}; ${summary(done, r.ids)}.\n\n---\n\n${done.text}\n`;
     if (i === 0 && done.ended === 'done') {
       const answer = await reply(preset, chosen, r.prompt, { reading: done.text, question: FOLLOW_UP });
       rows.push(`  follow-up: ${summary(answer, r.ids)}`);

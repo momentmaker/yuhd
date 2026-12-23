@@ -1,0 +1,30 @@
+{
+  "slug": "sri-yukteswar",
+  "name": "Sri Yukteswar",
+  "pronoun": "he",
+  "sex": "male",
+  "born": {
+    "date": "1855-05-10",
+    "time": {
+      "kind": "unknown"
+    },
+    "timeWords": null,
+    "place": {
+      "query": "Serampore",
+      "state": "West Bengal",
+      "note": null
+    },
+    "grade": "reported",
+    "note": "The autobiography and Satyananda's biography agree on 10 May 1855; neither cites a document. 10 May 1855 was a Thursday, and Satyananda's \"last Friday of Baishakh\" fits 11 May."
+  },
+  "died": {
+    "date": "1936-03-09",
+    "place": "Puri"
+  },
+  "episode": {
+    "title": "An Unheard-of Experiment",
+    "youtubeId": "82K7shKbtpM",
+    "url": "https://walktalkmeditate.com/saints-and-sages/sri-yukteswar"
+  },
+  "reading": null
+}
