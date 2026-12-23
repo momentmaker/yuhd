@@ -176,11 +176,12 @@ The result is shown in plain words, for example: "your HD type holds if your bir
 2. **Your own key.**
    - **Data note:** the browser talks straight to the provider; our server never sees the key or the chart.
    - **Two adapters:** Anthropic Messages, and an OpenAI-compatible adapter.
-   - **Presets:** OpenAI, OpenRouter, DeepSeek, Gemini, Mistral, Groq, xAI, plus local Ollama and LM Studio. All 8 hosted providers' preflight responses allowed browser calls when checked on 2026-12-17.
+   - **Presets:** Anthropic, OpenAI, OpenRouter, DeepSeek, Gemini, Mistral, Groq, xAI, plus local Ollama and LM Studio. All 8 hosted providers allowed browser calls when checked on 2026-12-17, and again on 2026-12-22 (Anthropic only with its opt-in header; xAI's documents now use `api.grok.com`). Safari can't reach a local server from the site.
    - **"Connect OpenRouter"** uses OAuth PKCE (no key copying) with a pre-filled spending cap.
    - **Models** are listed from the provider. A curated "recommended" list lives in a repo file.
    - **Keys** are held in memory by default. "Remember on this device" is opt-in, with a warning.
-   - **Follow-ups** are unlimited.
+   - **Follow-ups** are unlimited, on the reading's last page, "Your questions".
+   - **Built** in phase 3b Part 2 (plans 2a to 2c, 2026-12-23): the reading streams into the book with Stop, a reading stopped early can be kept and is marked so, and each provider is checked with one real reading before it ships (`docs/superpowers/checklists/2026-12-23-readings-own-key.md`).
 3. **Free reading.**
    - **Data note:** the chart passes through our Worker to Anthropic and is not stored. The Worker keeps a hashed email and a date.
    - **Release schedule:** 3 readings a day, released one each at 00:00, 08:00 and 16:00 UTC. Up to 3 follow-ups each. One free reading per email per 30 days. Disposable email domains are blocked.

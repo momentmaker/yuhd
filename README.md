@@ -6,10 +6,10 @@ Your birth moment, read through three traditions at once: Jyotish, Human Design 
 
 - **Your sky** ([yuhd.com](https://yuhd.com)): enter a birth date, time and place, confirm how the time zone is read, and the three charts are worked out on your device.
 - **Your charts** (`/chart`): the Human Design bodygraph, the Jyotish chart (D1, D9 and D10, South or North Indian) and the four pillars, with how far the birth time could be off before each fact changes, and the conventions each is computed with.
-- **A reading** (`/reading`): choose up to three questions, ask one of your own and pick a voice. yuhd writes the prompt; you take it to ChatGPT, Claude or Gemini, or download it with the charts' images, and paste the reading back. Every citation in it is checked against your chart on your device, and the reading is kept as a book you can print as a keepsake.
+- **A reading** (`/reading`): choose up to three questions, ask one of your own and pick a voice. yuhd writes the prompt; you take it to ChatGPT, Claude or Gemini, or download it with the charts' images, and paste the reading back. Or write it with your own key: Anthropic, OpenAI, OpenRouter (signed in with no key to copy), DeepSeek, Gemini, Mistral, Groq or xAI, or Ollama or LM Studio on your computer; the reading streams into the book as it is written, and its last page takes your follow-up questions. Every citation in it is checked against your chart on your device, and the reading is kept as a book you can print as a keepsake.
 - **Profiles** (`/profiles`): kept in this browser only, exported and imported as `.yuhd` files, or forgotten all at once.
 
-Your charts, profiles and readings stay on your device. The site counts page views, without cookies, and nothing else.
+Your charts, profiles and readings stay on your device. With your own key, your browser sends the prompt straight to the provider you chose; yuhd's server never sees your key or your chart. The site counts page views, without cookies, and nothing else.
 
 ## Working on it
 
