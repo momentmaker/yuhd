@@ -98,6 +98,17 @@ describe('streamReply', () => {
     ]);
   });
 
+  it("never calls a key the browser can't send out of reach: the request fails before anything is sent", async () => {
+    let calls = 0;
+    const fetcher = async (): Promise<Response> => {
+      calls += 1;
+      return new Response(sseBody(['data: [DONE]']));
+    };
+    const badKey = { base: endpoint.base, key: 'sk-“quoted”' };
+    await expect(partsOf(streamReply(openai, badKey, model, turns, { fetch: fetcher }))).rejects.toThrow(TypeError);
+    expect(calls).toBe(0);
+  });
+
   it('ends as stopped when Stop comes before the provider answers', async () => {
     const stop = new AbortController();
     stop.abort();

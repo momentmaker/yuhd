@@ -90,6 +90,16 @@ describe('listModels', () => {
     });
   });
 
+  it("never calls a key the browser can't send out of reach: the request fails before anything is sent", async () => {
+    let calls = 0;
+    const fetcher = async (): Promise<Response> => {
+      calls += 1;
+      return Response.json({ data: [] });
+    };
+    await expect(listModels(anthropic, 'sk-ant\napi03', { fetch: fetcher })).rejects.toThrow(TypeError);
+    expect(calls).toBe(0);
+  });
+
   it('says the provider is out of reach when the list never arrives', async () => {
     const fetcher = async (): Promise<Response> => {
       throw new TypeError('Failed to fetch');

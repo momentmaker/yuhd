@@ -37,9 +37,10 @@ export async function listModels(
   { fetch: fetcher = (request) => fetch(request) }: { fetch?: Fetcher } = {},
 ): Promise<ListedModels> {
   const adapter = adapterFor(preset);
+  const request = adapter.modelsRequest(endpointFor(preset, key));
   let response: Response;
   try {
-    response = await fetcher(adapter.modelsRequest(endpointFor(preset, key)));
+    response = await fetcher(request);
   } catch {
     return { ok: false, problem: { kind: 'unreachable', said: null } };
   }
