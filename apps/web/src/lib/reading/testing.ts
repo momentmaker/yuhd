@@ -24,3 +24,22 @@ export function readingOf(over: Partial<ReadingRecord> & Pick<ReadingRecord, 'pr
     ...over,
   };
 }
+
+/** A stored `.zip`'s files by name, found through its central directory as strict readers find them; for tests. */
+export function unzipped(zip: Uint8Array): Map<string, Uint8Array> {
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  const end = zip.byteLength - 22;
+  if (view.getUint32(end, true) !== 0x06054b50) throw new Error('not a zip: no end record where one should be');
+  const files = new Map<string, Uint8Array>();
+  let at = view.getUint32(end + 16, true);
+  for (let i = 0; i < view.getUint16(end + 10, true); i += 1) {
+    if (view.getUint32(at, true) !== 0x02014b50) throw new Error(`not a zip: no directory record at byte ${at}`);
+    const size = view.getUint32(at + 20, true);
+    const nameLength = view.getUint16(at + 28, true);
+    const local = view.getUint32(at + 42, true);
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+    files.set(new TextDecoder().decode(zip.subarray(at + 46, at + 46 + nameLength)), zip.subarray(start, start + size));
+    at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+  }
+  return files;
+}

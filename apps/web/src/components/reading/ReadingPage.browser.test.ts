@@ -16,9 +16,10 @@ import {
 } from '../../lib/chart/testing';
 import { readingIds } from '../../lib/reading/citations';
 import type { ReadingRecord } from '../../lib/reading/record';
-import { readingOf } from '../../lib/reading/testing';
+import { readingOf, unzipped } from '../../lib/reading/testing';
 import { announce } from '../../lib/storage/device';
 import type { Profile, ProfileStore } from '../../lib/storage/profiles';
+import { chartImages } from './chart-images';
 import ReadingPage from './ReadingPage.svelte';
 
 const IDS = readingIds(EXACT, TIMING);
@@ -37,6 +38,7 @@ async function openPage(
   for (const reading of options.readings ?? []) await store.putReading(reading);
   const engine = options.engine ?? fakeEngine();
   const copied: string[] = [];
+  const downloads: { name: string; file: Blob }[] = [];
   const printPage = vi.fn();
   const navigate = vi.fn();
   await render(ReadingPage, {
@@ -52,9 +54,12 @@ async function openPage(
     },
     printPage,
     navigate,
+    download: (name: string, file: Blob) => {
+      downloads.push({ name, file });
+    },
     timeZone: 'UTC',
   });
-  return { store, engine, copied, printPage, navigate };
+  return { store, engine, copied, downloads, printPage, navigate };
 }
 
 const kept = (profile: Profile, title: string, createdAt: string) =>
@@ -67,6 +72,10 @@ const kept = (profile: Profile, title: string, createdAt: string) =>
   });
 const menuHeading = () => page.getByRole('heading', { level: 1, name: 'A new reading' });
 const copyButton = () => page.getByRole('button', { name: 'Copy prompt' });
+const downloadButton = () => page.getByRole('button', { name: 'Download' });
+/** Drawing the three charts takes a moment longer than a page's other answers. */
+const DRAWN = { timeout: 15_000 };
+const filesOf = async (file: Blob | undefined) => unzipped(new Uint8Array(await (file ?? new Blob()).arrayBuffer()));
 
 describe('the reading page', () => {
   it('opens on the menu for a profile with no reading, and keeps a copied prompt waiting for its reading', async () => {
@@ -87,6 +96,65 @@ describe('the reading page', () => {
       waiting?.request?.ticks,
       waiting?.prompt,
     ]).toEqual([true, 'waiting', ['gifts'], copied[0]]);
+  });
+
+  it('downloads the prompt and the three charts, named for the profile and today, and keeps the prompt waiting', async () => {
+    // #given a profile with no reading
+    const profile = profileOf(EXACT);
+    const { store, downloads } = await openPage(profile);
+    // #when a question is chosen and the prompt downloaded, once the charts are worked out
+    await page.getByRole('button', { name: /^Your gifts/ }).click();
+    await expect.element(downloadButton()).toBeEnabled();
+    await downloadButton().click();
+    await expect.element(page.getByText(/^Saved\. Paste prompt\.md/), DRAWN).toBeVisible();
+    // #then the zip holds the prompt that now waits on the device for its reading, and the three charts
+    const files = await filesOf(downloads[0]?.file);
+    const [waiting] = await store.readings(profile.id);
+    expect([
+      downloads[0]?.name,
+      [...files.keys()],
+      new TextDecoder().decode(files.get('prompt.md')),
+      waiting?.state,
+      waiting?.request?.ticks,
+    ]).toEqual([
+      'yuhd-reading-tokyo-test-2026-12-18.zip',
+      ['prompt.md', 'human-design.png', 'jyotish.png', 'bazi.png'],
+      waiting?.prompt,
+      'waiting',
+      ['gifts'],
+    ]);
+  });
+
+  it("says so, and keeps nothing waiting, when this browser can't draw the charts for the download", async () => {
+    // #given a browser that gives the page no canvas to draw on
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => null);
+    try {
+      const profile = profileOf(EXACT);
+      const { store, downloads } = await openPage(profile);
+      await expect.element(downloadButton()).toBeEnabled();
+      // #when the prompt is downloaded
+      await downloadButton().click();
+      // #then the page says so, hands over no file, and keeps no prompt waiting
+      await expect.element(page.getByText(/^This browser couldn't draw the charts/), DRAWN).toBeVisible();
+      expect([downloads.length, (await store.readings(profile.id)).length]).toEqual([0, 0]);
+    } finally {
+      getContext.mockRestore();
+    }
+  });
+
+  it('draws the Jyotish chart in the style chosen on the chart page', async () => {
+    // #given the North Indian style, chosen on the chart page
+    const profile = profileOf(EXACT);
+    const store = await storeWith([profile]);
+    await store.setSetting('jyotishStyle', 'north');
+    const { downloads } = await openPage(profile, { store });
+    // #when the prompt is downloaded
+    await expect.element(downloadButton()).toBeEnabled();
+    await downloadButton().click();
+    await expect.element(page.getByText(/^Saved\./), DRAWN).toBeVisible();
+    // #then its Jyotish image is the North Indian chart
+    const north = (await chartImages(EXACT, 'north')).find((image) => image.name === 'jyotish.png');
+    expect((await filesOf(downloads[0]?.file)).get('jyotish.png')).toEqual(north?.bytes);
   });
 
   it('opens on the latest kept reading, and opens an earlier one from the contents', async () => {

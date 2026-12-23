@@ -13,10 +13,13 @@ type Over = Partial<{
   ready: boolean;
   quiet: boolean;
   copied: boolean;
+  downloaded: boolean;
+  ondownload: (request: ReadingRequest) => Promise<boolean>;
 }>;
 
 async function open(over: Over = {}) {
   const oncopy = vi.fn(async (_request: ReadingRequest) => ({ copied: over.copied ?? true, prompt: '# The prompt' }));
+  const ondownload = vi.fn(over.ondownload ?? (async (_request: ReadingRequest) => over.downloaded ?? true));
   const rendered = await render(Menu, {
     child: over.child ?? false,
     age: over.child ? 9 : 35,
@@ -25,8 +28,9 @@ async function open(over: Over = {}) {
     ready: over.ready ?? true,
     quiet: over.quiet ?? false,
     oncopy,
+    ondownload,
   });
-  return { ...rendered, oncopy };
+  return { ...rendered, oncopy, ondownload };
 }
 
 const tick = (name: string) => page.getByRole('button', { name: new RegExp(`^${name}`) });
@@ -105,6 +109,42 @@ describe('the menu', () => {
       .toHaveValue('# The prompt');
   });
 
+  it('downloads the prompt and the charts for what was chosen, and says what to do with them', async () => {
+    // #given a question chosen
+    const { ondownload } = await open();
+    await tick('Your gifts').click();
+    // #when the prompt is downloaded
+    await page.getByRole('button', { name: 'Download' }).click();
+    // #then the request goes as chosen, and the page says to paste prompt.md into a chat
+    expect(ondownload).toHaveBeenCalledWith({ ticks: ['gifts'], voice: 'gentle', question: '', child: false });
+    await expect.element(page.getByRole('status')).toMatchTextContent('Saved. Paste prompt.md into a chat');
+  });
+
+  it('holds Download while the charts are drawn, and says so', async () => {
+    // #given a download whose charts are still being drawn
+    let finish: (saved: boolean) => void = () => {};
+    await open({ ondownload: () => new Promise<boolean>((resolve) => (finish = resolve)) });
+    // #when it is asked for
+    await page.getByRole('button', { name: 'Download' }).click();
+    // #then Download waits, and the page says why
+    await expect.element(page.getByRole('button', { name: 'Download' })).toBeDisabled();
+    await expect.element(page.getByRole('status')).toMatchTextContent('Drawing your charts for the download');
+    finish(true);
+  });
+
+  it("says so when this browser couldn't draw the charts for the download", async () => {
+    await open({ downloaded: false });
+    await page.getByRole('button', { name: 'Download' }).click();
+    await expect
+      .element(page.getByRole('status'))
+      .toMatchTextContent("This browser couldn't draw the charts for the download. Copy prompt still works.");
+  });
+
+  it('waits for the charts before it can download', async () => {
+    await open({ ready: false });
+    await expect.element(page.getByRole('button', { name: 'Download' })).toBeDisabled();
+  });
+
   it('waits for the charts before it can copy', async () => {
     await open({ ready: false });
     await expect.element(page.getByRole('button', { name: 'Copy prompt' })).toBeDisabled();
@@ -148,6 +188,7 @@ describe('the menu', () => {
       ready: true,
       quiet: false,
       oncopy: vi.fn(),
+      ondownload: vi.fn(),
       facts,
     });
     const reads = () => page.getByRole('list', { name: 'What it will read' });
@@ -181,6 +222,7 @@ describe('the menu', () => {
         ready: true,
         quiet: false,
         oncopy: vi.fn(),
+        ondownload: vi.fn(),
         facts,
       },
     });

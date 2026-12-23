@@ -1,5 +1,6 @@
+import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
-import { readingOf } from '../src/lib/reading/testing';
+import { readingOf, unzipped } from '../src/lib/reading/testing';
 import {
   cspTest,
   enterBirth,
@@ -49,6 +50,27 @@ test('copy a prompt, paste the reading back with its tags checked, and keep it',
   await expect(page.getByText('not in your chart', { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'For you' })).toBeVisible();
+});
+
+cspTest('download the prompt with the three charts, under the real headers', async ({ page, cspViolations }) => {
+  // #given the seeded profile with no reading
+  await seedProfile(page);
+  await page.goto(`/reading#${SEED_ID}`);
+  const download = page.getByRole('button', { name: 'Download' });
+  await expect(download).toBeEnabled(ENGINE);
+  // #when the prompt is downloaded
+  const [file] = await Promise.all([page.waitForEvent('download', ENGINE), download.click()]);
+  await expect(page.getByText(/^Saved\. Paste prompt\.md/)).toBeVisible();
+  // #then the zip, named for the profile and the day, holds the prompt and three PNGs, drawn with no CSP violation
+  const files = unzipped(new Uint8Array(await readFile(await file.path())));
+  const isPng = (bytes: Uint8Array | undefined) => [0x89, 0x50, 0x4e, 0x47].every((b, i) => bytes?.[i] === b);
+  expect([
+    /^yuhd-reading-tokyo-test-\d{4}-\d{2}-\d{2}\.zip$/.test(file.suggestedFilename()),
+    [...files.keys()],
+    new TextDecoder().decode(files.get('prompt.md')).startsWith('# A reading of one birth moment'),
+    ['human-design.png', 'jyotish.png', 'bazi.png'].every((name) => isPng(files.get(name))),
+    cspViolations,
+  ]).toEqual([true, ['prompt.md', 'human-design.png', 'jyotish.png', 'bazi.png'], true, true, []]);
 });
 
 test("a note's link opens the chart with its placement lit", async ({ page }) => {

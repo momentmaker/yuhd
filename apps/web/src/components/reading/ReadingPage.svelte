@@ -14,6 +14,7 @@ import { bandOf, citedBodies, movingBodies } from '../../lib/reading/band';
 import { bookOf, citationsOf, pageTitles } from '../../lib/reading/book';
 import { checkCitations, countCitations, readingIds } from '../../lib/reading/citations';
 import { constellationOf } from '../../lib/reading/constellation';
+import { downloadName } from '../../lib/reading/download';
 import { chartLight, type Frontis, frontispieces } from '../../lib/reading/frontis';
 import { parseReading } from '../../lib/reading/markdown';
 import { ageOn, CHILD_UNDER, localDate, type ReadingRequest, type TickId, VOICES } from '../../lib/reading/menu';
@@ -41,6 +42,7 @@ import {
   type Profile,
   type ProfileStore,
 } from '../../lib/storage/profiles';
+import { saveBlob } from '../../lib/storage/yuhd-file';
 import EngineFailure from '../chart/EngineFailure.svelte';
 import Gather from '../chart/Gather.svelte';
 import BackMatter from './BackMatter.svelte';
@@ -59,6 +61,7 @@ import ReadingBook from './ReadingBook.svelte';
 import ReadingBraid from './ReadingBraid.svelte';
 import ReadingConstellation from './ReadingConstellation.svelte';
 import ReadingThreads from './ReadingThreads.svelte';
+import { readingZip } from './reading-zip';
 
 /**
  * `/reading#<profile-id>` (spec §3): a profile's readings as a book, a new reading's menu and copy path, and paste-back.
@@ -76,6 +79,8 @@ type Props = {
   copyText?: (text: string) => Promise<void>;
   printPage?: () => void;
   navigate?: (url: string) => void;
+  /** Hands a file to the browser as a download. */
+  download?: (name: string, file: Blob) => void;
   /** The visitor's time zone: the prompt's dates and today are theirs. */
   timeZone?: string;
 };
@@ -101,6 +106,7 @@ let {
   copyText = (text: string) => navigator.clipboard.writeText(text),
   printPage = () => print(),
   navigate = (url: string) => location.assign(url),
+  download = saveBlob,
   timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
 }: Props = $props();
 
@@ -397,28 +403,53 @@ function made(): PromptMade | null {
   return { profile, envelope, timing, ids: [...here], today, now: now() };
 }
 
-async function copy(request: ReadingRequest): Promise<{ copied: boolean; prompt: string }> {
-  const from = made();
-  if (!from || !profile) return { copied: false, prompt: '' };
-  const prompt = buildPrompt({
+function promptFor(owner: Profile, from: PromptMade, request: ReadingRequest): string {
+  return buildPrompt({
     envelope: from.envelope,
     timing: from.timing,
     request,
     age,
     today,
     timeZone,
-    conventions: profile.conventions,
+    conventions: owner.conventions,
     returning: kept.length > 0,
   });
+}
+
+/** Copying or downloading saves the request as waiting (spec §3.3); the same prompt again keeps the one that waits. */
+async function keepWaiting(from: PromptMade, request: ReadingRequest, prompt: string): Promise<void> {
+  if (waiting[0]?.prompt !== prompt) await save(waitingRecord(from, request, prompt));
+}
+
+async function copy(request: ReadingRequest): Promise<{ copied: boolean; prompt: string }> {
+  const from = made();
+  if (!from || !profile) return { copied: false, prompt: '' };
+  const prompt = promptFor(profile, from, request);
   let copied = true;
   try {
     await copyText(prompt);
   } catch {
     copied = false;
   }
-  // Copying the same prompt again keeps the one already waiting for its reading.
-  if (waiting[0]?.prompt !== prompt) await save(waitingRecord(from, request, prompt));
+  await keepWaiting(from, request, prompt);
   return { copied, prompt };
+}
+
+/** Saves the prompt with the three chart images, the Jyotish chart in the style last chosen on the chart page. */
+async function downloadPrompt(request: ReadingRequest): Promise<boolean> {
+  const from = made();
+  if (!from || !profile) return false;
+  const name = downloadName(displayName(profile), today);
+  const prompt = promptFor(profile, from, request);
+  try {
+    const style = (await store?.setting('jyotishStyle')) ?? 'south';
+    download(name, await readingZip(prompt, from.envelope, style, now()));
+  } catch (error) {
+    console.error('yuhd: the download could not be made', error);
+    return false;
+  }
+  await keepWaiting(from, request, prompt);
+  return true;
 }
 
 function checkFor(text: string, answering: ReadingRecord | null): CheckedPaste {
@@ -656,6 +687,7 @@ onMount(() => {
             {ready}
             quiet={pasted}
             oncopy={copy}
+            ondownload={downloadPrompt}
             facts={chartFacts}
             bind:ticks={menuTicks}
           />

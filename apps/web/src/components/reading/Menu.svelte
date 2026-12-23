@@ -24,6 +24,7 @@ const CHAT_APPS = [
 /**
  * A new reading (spec §3.2 and §3.3): the core line, up to three questions, one of the visitor's own and a voice, then
  * the copy path. Copy prompt is the page's one Ember until a pasted reading waits to be kept; then it turns quiet.
+ * Download saves the prompt with the three charts' images, for a chat that takes pictures.
  */
 type Props = {
   child: boolean;
@@ -37,18 +38,32 @@ type Props = {
   quiet: boolean;
   /** Makes the prompt for the request and copies it; `copied` is false when the browser refused the clipboard. */
   oncopy: (request: ReadingRequest) => Promise<{ copied: boolean; prompt: string }>;
+  /** Makes the prompt for the request and saves it with the chart images; false when the images couldn't be drawn. */
+  ondownload: (request: ReadingRequest) => Promise<boolean>;
   /** Today's chart as the prompt words it, for what the chosen questions will read. */
   facts?: ReadonlyMap<string, readonly PromptFact[]>;
   /** The chosen questions, bound so the page's sky band can light what they read. */
   ticks?: TickId[];
 };
-let { child, age, rough, returning, ready, quiet, oncopy, facts = new Map(), ticks = $bindable([]) }: Props = $props();
+let {
+  child,
+  age,
+  rough,
+  returning,
+  ready,
+  quiet,
+  oncopy,
+  ondownload,
+  facts = new Map(),
+  ticks = $bindable([]),
+}: Props = $props();
 const uid = $props.id();
 
 let voice = $state<Voice>('gentle');
 let question = $state('');
 let status = $state('');
 let byHand = $state<string | null>(null);
+let drawing = $state(false);
 let manual = $state<HTMLTextAreaElement | null>(null);
 
 const menu = $derived(ticksFor(child));
@@ -68,8 +83,10 @@ function toggle(id: TickId): void {
   else if (!full) ticks = [...ticks, id];
 }
 
+const request = (): ReadingRequest => ({ ticks: [...ticks], voice, question: question.trim(), child });
+
 async function copy(): Promise<void> {
-  const made = await oncopy({ ticks: [...ticks], voice, question: question.trim(), child });
+  const made = await oncopy(request());
   byHand = made.copied ? null : made.prompt;
   status = made.copied
     ? 'Copied. Paste it into a chat, then bring the reading back here.'
@@ -78,6 +95,16 @@ async function copy(): Promise<void> {
     await tick();
     manual?.select();
   }
+}
+
+async function download(): Promise<void> {
+  drawing = true;
+  status = 'Drawing your charts for the download…';
+  const saved = await ondownload(request());
+  drawing = false;
+  status = saved
+    ? 'Saved. Paste prompt.md into a chat, with the images if it takes them, then bring the reading back here.'
+    : "This browser couldn't draw the charts for the download. Copy prompt still works.";
 }
 </script>
 
@@ -163,6 +190,7 @@ async function copy(): Promise<void> {
           </svg><span class="visually-hidden"> (opens in a new tab)</span></a
         >
       {/each}
+      <button type="button" class="quiet" disabled={!ready || drawing} onclick={() => void download()}>Download</button>
     </span>
   </div>
   <p class="copied" role="status">{ready ? status : 'Working out your charts first…'}</p>
@@ -394,6 +422,12 @@ async function copy(): Promise<void> {
     text-decoration-color: var(--arc);
   }
 
+  .quiet:disabled {
+    opacity: 0.55;
+    cursor: progress;
+    text-decoration-color: currentcolor;
+  }
+
   button.quiet {
     font-size: 19px;
     color: var(--ink-2);
@@ -405,6 +439,10 @@ async function copy(): Promise<void> {
     gap: 22px;
     font-size: 17px;
     color: var(--ink-2);
+  }
+
+  .chats button.quiet {
+    font-size: inherit;
   }
 
   .chats a {

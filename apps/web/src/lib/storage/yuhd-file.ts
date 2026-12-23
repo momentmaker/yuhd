@@ -123,12 +123,17 @@ export function exportFileName(now: Date): string {
   return `yuhd-${now.toISOString().slice(0, 10)}.yuhd`;
 }
 
-/** Hands the text to the browser as a file download under this name. */
-export function saveFile(name: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+/** Hands the file to the browser as a download under this name. */
+export function saveBlob(name: string, file: Blob): void {
+  const url = URL.createObjectURL(file);
   const link = Object.assign(document.createElement('a'), { href: url, download: name });
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Hands the text to the browser as a file download under this name. */
+export function saveFile(name: string, text: string): void {
+  saveBlob(name, new Blob([text], { type: 'application/json' }));
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
