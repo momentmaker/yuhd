@@ -2,12 +2,22 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { ChartEnvelope } from '@yuhd/engine';
 import { rememberedIds } from '../../src/lib/reading/remembered.ts';
 import type { Master } from '../../src/lib/saints-and-sages/masters.ts';
-import { draftChecks } from './checks.ts';
+import { type DraftChecks, draftChecks } from './checks.ts';
 
 /** Where write:masters puts its drafts, one dated folder a run, and the data folder a kept draft goes to. */
 export type KeepPaths = { data: URL; drafts: URL };
 
-/** The newest dated folder holding a draft of `slug`, or null: YYYY-MM-DD names sort by date. */
+/** What --keep kept: the run folder it came from, the reading's title and the checks it passed. */
+export type Kept = { from: URL; title: string; checks: DraftChecks };
+
+/** A run's folder name: its local date and time to the second, so no run overwrites another's drafts or report. */
+export function runFolder(now: Date): string {
+  const two = (n: number): string => String(n).padStart(2, '0');
+  const day = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+  return `${day}-${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}`;
+}
+
+/** The newest run folder holding a draft of `slug`, or null: the names sort by date and time. */
 function newestDraft(slug: string, drafts: URL): URL | null {
   if (!existsSync(drafts)) return null;
   const days = readdirSync(drafts)
@@ -21,7 +31,7 @@ function newestDraft(slug: string, drafts: URL): URL | null {
  * Keeps the maintainer's approved draft (spec §5): its text and prompt go beside the master's file, which gains the
  * reading's model, date and prompt version. A draft with a mark outside his chart is refused, and nothing is written.
  */
-export function keepDraft(master: Master, envelope: ChartEnvelope, paths: KeepPaths): URL {
+export function keepDraft(master: Master, envelope: ChartEnvelope, paths: KeepPaths): Kept {
   const { slug } = master;
   const from = newestDraft(slug, paths.drafts);
   if (!from) throw new Error(`${slug}: no draft to keep. Run write:masters --yes first.`);
@@ -29,7 +39,8 @@ export function keepDraft(master: Master, envelope: ChartEnvelope, paths: KeepPa
   const prompt = readFileSync(new URL(`${slug}.prompt.md`, from), 'utf8');
   const meta: unknown = JSON.parse(readFileSync(new URL(`${slug}.json`, from), 'utf8'));
   const ids = new Set(rememberedIds(envelope, master.died.date));
-  const { marks } = draftChecks(text, ids, { died: master.died.date, name: master.name });
+  const checks = draftChecks(text, ids, { died: master.died.date, name: master.name, aliases: master.aliases });
+  const { marks } = checks;
   if (marks.found !== marks.total) {
     const off = marks.total - marks.found;
     throw new Error(
@@ -37,9 +48,20 @@ export function keepDraft(master: Master, envelope: ChartEnvelope, paths: KeepPa
     );
   }
   const file = new URL(`${slug}.json`, paths.data);
-  const raw = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+  const source = readFileSync(file, 'utf8');
+  // Only the reading, his file's last field, is rewritten: the rest stays as Biome wrote it (short lists on one line).
+  const last = /"reading":[\s\S]*$/;
+  if (!last.test(source))
+    throw new Error(`${slug}.json: "reading" must be its last field, so a kept draft can fill it in`);
+  const reading = JSON.stringify(meta, null, 2).replaceAll('\n', '\n  ');
   writeFileSync(new URL(`${slug}.reading.md`, paths.data), text);
   writeFileSync(new URL(`${slug}.prompt.md`, paths.data), prompt);
-  writeFileSync(file, `${JSON.stringify({ ...raw, reading: meta }, null, 2)}\n`);
-  return from;
+  writeFileSync(file, source.replace(last, `"reading": ${reading}\n}\n`));
+  const title =
+    text
+      .split('\n')
+      .find((line) => line.startsWith('# '))
+      ?.slice(2)
+      .trim() ?? '(no title)';
+  return { from, title, checks };
 }

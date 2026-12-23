@@ -9,8 +9,9 @@ import { NOT_YET, written } from '../src/lib/reading/own-key/writing.ts';
 import { buildRememberedPrompt, REMEMBERED_PROMPT_VERSION } from '../src/lib/reading/prompt.ts';
 import { rememberedIds } from '../src/lib/reading/remembered.ts';
 import { birthOf, rememberedOf } from '../src/lib/saints-and-sages/masters.ts';
-import { type DraftChecks, draftChecks } from './saints-and-sages/checks.ts';
-import { keepDraft } from './saints-and-sages/keep.ts';
+import { parseArgs } from './saints-and-sages/args.ts';
+import { type DraftChecks, draftChecks, draftFlags } from './saints-and-sages/checks.ts';
+import { keepDraft, runFolder } from './saints-and-sages/keep.ts';
 import { DATA, readMasters } from './saints-and-sages/read-masters.ts';
 
 /**
@@ -31,11 +32,7 @@ const PRICE = { input: 4, output: 20 };
 const ESTIMATED_OUTPUT = 3_000;
 const DRAFTS = new URL('../.evals/saints-and-sages/', import.meta.url);
 
-const flag = (name: string): string | undefined =>
-  process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
-const yes = process.argv.includes('--yes');
-const only = flag('only');
-const keep = flag('keep');
+const { yes, only, keep } = parseArgs(process.argv.slice(2));
 
 const places = indexPlaces(JSON.parse(readFileSync(new URL('../src/data/places.json', import.meta.url), 'utf8')));
 const runtime = await loadRuntime();
@@ -51,8 +48,12 @@ const chartOf = (slug: string) => {
 
 if (keep) {
   const { master, envelope } = chartOf(keep);
-  const from = keepDraft(master, envelope, { data: DATA, drafts: DRAFTS });
-  console.log(`Kept ${master.name}'s draft from ${from.pathname} in ${DATA.pathname}. Commit it.`);
+  const kept = keepDraft(master, envelope, { data: DATA, drafts: DRAFTS });
+  const { found, total } = kept.checks.marks;
+  console.log(`Kept ${master.name}'s draft "${kept.title}" from ${kept.from.pathname}:`);
+  console.log(`  ${kept.checks.words} words, ${found} of ${total} marks in his chart.`);
+  for (const flagged of draftFlags(kept.checks)) console.log(`  ${flagged}`);
+  console.log(`It is in ${DATA.pathname}. Check it is the draft that was approved, then commit it.`);
   process.exit(0);
 }
 
@@ -94,18 +95,11 @@ if (!model) throw new Error(`${MODEL} isn't in this key's models list.`);
 /** One master's report line, with every flag the maintainer should read before approving his draft. */
 function reportLine(name: string, checks: DraftChecks): string {
   const { found, total } = checks.marks;
-  const flags = [
-    ...(found === total ? [] : [`**${total - found} marks not in his chart**`]),
-    ...checks.addressed.map((s) => `speaks to "you": ${s}`),
-    ...(checks.lateYears.length > 0 ? [`names years after his death: ${checks.lateYears.join(', ')}`] : []),
-    ...checks.names.map((s) => `names him: ${s}`),
-    ...checks.flagged.map((s) => `names a topic the rules forbid: ${s}`),
-  ];
   const head = `- **${name}:** ${checks.words} words, ${found} of ${total} marks in his chart, ${checks.untagged} untagged sentences`;
-  return [head, ...flags.map((f) => `  - ${f}`)].join('\n');
+  return [head, ...draftFlags(checks).map((flagged) => `  - ${flagged}`)].join('\n');
 }
 
-const out = new URL(`${today}/`, DRAFTS);
+const out = new URL(`${runFolder(now)}/`, DRAFTS);
 mkdirSync(out, { recursive: true });
 const lines = [
   `# Saints & Sages drafts, ${today}`,
@@ -130,7 +124,12 @@ for (const { master, prompt, ids } of masters) {
     new URL(`${master.slug}.json`, out),
     `${JSON.stringify({ model: MODEL, written: today, promptVersion: REMEMBERED_PROMPT_VERSION }, null, 2)}\n`,
   );
-  lines.push(reportLine(master.name, draftChecks(state.text, ids, { died: master.died.date, name: master.name })));
+  lines.push(
+    reportLine(
+      master.name,
+      draftChecks(state.text, ids, { died: master.died.date, name: master.name, aliases: master.aliases }),
+    ),
+  );
 }
 writeFileSync(new URL('report.md', out), `${lines.join('\n')}\n`);
 console.log(lines.join('\n'));

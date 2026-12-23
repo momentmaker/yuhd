@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -6,7 +6,7 @@ import type { ChartEnvelope } from '@yuhd/engine';
 import { beforeEach, describe, expect, it } from 'vitest';
 import exactJson from '../../src/lib/chart/fixtures/exact.json';
 import { parseMaster } from '../../src/lib/saints-and-sages/masters.ts';
-import { keepDraft } from './keep.ts';
+import { keepDraft, runFolder } from './keep.ts';
 import { DATA } from './read-masters.ts';
 
 /** The Tokyo test chart stands in for his: a Manifestor, with every period after 1895. */
@@ -31,7 +31,9 @@ beforeEach(() => {
   drafts = pathToFileURL(`${root}/drafts/`);
   mkdirSync(data);
   mkdirSync(drafts);
-  copyFileSync(new URL('lahiri-mahasaya.json', DATA), new URL('lahiri-mahasaya.json', data));
+  // His file as Biome writes it, before any reading is kept, whatever the live one holds by now.
+  const live = readFileSync(new URL('lahiri-mahasaya.json', DATA), 'utf8');
+  writeFileSync(new URL('lahiri-mahasaya.json', data), live.replace(/"reading":[\s\S]*$/, '"reading": null\n}\n'));
 });
 
 describe('keepDraft', () => {
@@ -44,6 +46,35 @@ describe('keepDraft', () => {
     expect(readFileSync(new URL('lahiri-mahasaya.reading.md', data), 'utf8')).toContain('⟦hd:type:manifestor⟧');
     expect(readFileSync(new URL('lahiri-mahasaya.prompt.md', data), 'utf8')).toContain('(2026-12-24)');
     expect(master().reading).toEqual(META);
+  });
+
+  it('says what it kept: where from, its title and its checks', () => {
+    draft('2026-12-24-153005', '# The quiet clerk\n\nHe kept his own counsel ⟦hd:type:manifestor⟧.\n');
+    const kept = keepDraft(master(), CHART, { data, drafts });
+    expect({
+      from: kept.from.pathname.endsWith('/2026-12-24-153005/'),
+      title: kept.title,
+      marks: kept.checks.marks.found,
+    }).toEqual({ from: true, title: 'The quiet clerk', marks: 1 });
+  });
+
+  it('keeps the newest run’s draft, by its time within a day', () => {
+    draft('2026-12-24-091500', '# Morning\n\nHe kept his own counsel ⟦hd:type:manifestor⟧.\n');
+    draft('2026-12-24-153005', '# Afternoon\n\nHe kept his own counsel ⟦hd:type:manifestor⟧.\n');
+    keepDraft(master(), CHART, { data, drafts });
+    expect(readFileSync(new URL('lahiri-mahasaya.reading.md', data), 'utf8')).toContain('# Afternoon');
+  });
+
+  it('changes only the reading in his file, leaving the rest as Biome wrote it', () => {
+    // #given his file as Biome writes it, short lists on one line
+    const before = readFileSync(new URL('lahiri-mahasaya.json', data), 'utf8');
+    draft('2026-12-24', '# The quiet clerk\n\nHe kept his own counsel ⟦hd:type:manifestor⟧.\n');
+    // #when a draft is kept
+    keepDraft(master(), CHART, { data, drafts });
+    // #then everything before the reading is as it was, and the reading is written out below it
+    const after = readFileSync(new URL('lahiri-mahasaya.json', data), 'utf8');
+    expect(after.slice(0, after.indexOf('"reading"'))).toBe(before.slice(0, before.indexOf('"reading"')));
+    expect(after.endsWith('"promptVersion": 1\n  }\n}\n')).toBe(true);
   });
 
   it('keeps the newest draft when there are several', () => {
@@ -68,5 +99,11 @@ describe('keepDraft', () => {
     expect(() => keepDraft(master(), CHART, { data, drafts })).toThrow(
       'lahiri-mahasaya: no draft to keep. Run write:masters --yes first.',
     );
+  });
+});
+
+describe('runFolder', () => {
+  it('names a run by its local date and time to the second, so no run overwrites another', () => {
+    expect(runFolder(new Date(2026, 11, 24, 15, 30, 5))).toBe('2026-12-24-153005');
   });
 });

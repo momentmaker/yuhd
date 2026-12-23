@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addressedAsYou, draftChecks, namesHim, yearsAfter } from './checks.ts';
+import { addressedAsYou, draftChecks, draftFlags, namesHim, yearsAfter } from './checks.ts';
 
 describe('addressedAsYou', () => {
   it('finds the sentences that speak to the reader', () => {
@@ -35,19 +35,35 @@ describe('yearsAfter', () => {
 });
 
 describe('namesHim', () => {
+  const yogananda = { name: 'Paramahansa Yogananda', aliases: ['Paramhansa', 'Mukunda', 'Autobiography of a Yogi'] };
+
   it('finds a sentence that names him, though the prompt never did', () => {
     // #given a draft that has recognized whose chart it is
     const text =
       '## The core\n\nLike Yogananda, he was drawn west ⟦jy:rahu:sign:virgo⟧. He was steady ⟦hd:type:manifestor⟧.';
     // #then the sentence naming him is found
-    expect(namesHim(text, 'Paramahansa Yogananda')).toEqual([
-      'Like Yogananda, he was drawn west ⟦jy:rahu:sign:virgo⟧.',
-    ]);
+    expect(namesHim(text, yogananda)).toEqual(['Like Yogananda, he was drawn west ⟦jy:rahu:sign:virgo⟧.']);
+  });
+
+  it('finds a title that names him', () => {
+    const text = '# Yogananda, the Lion of Bengal\n\n## The core\n\nHe was steady ⟦hd:type:manifestor⟧.';
+    expect(namesHim(text, yogananda)).toEqual(['# Yogananda, the Lion of Bengal']);
+  });
+
+  it('finds him by another name or spelling he went by', () => {
+    const text =
+      '## The core\n\nAs a boy, Mukunda ran for the hills ⟦jy:ketu:sign:pisces⟧. He was steady ⟦hd:type:manifestor⟧.';
+    expect(namesHim(text, yogananda)).toEqual(['As a boy, Mukunda ran for the hills ⟦jy:ketu:sign:pisces⟧.']);
+  });
+
+  it('finds the lineage all three taught in, which a blind reading has no way to know', () => {
+    const text = '## Calling\n\nHe passed on the Kriya teachings ⟦hd:channel:16-48⟧.';
+    expect(namesHim(text, yogananda)).toEqual(['He passed on the Kriya teachings ⟦hd:channel:16-48⟧.']);
   });
 
   it('reads the Lahiri ayanamsa as the zodiac it is, not as his name', () => {
     const text = '## The core\n\nIn the Lahiri ayanamsa his Sun stood in Virgo ⟦jy:sun:sign:virgo⟧.';
-    expect(namesHim(text, 'Lahiri Mahasaya')).toEqual([]);
+    expect(namesHim(text, { name: 'Lahiri Mahasaya', aliases: [] })).toEqual([]);
   });
 });
 
@@ -60,6 +76,7 @@ describe('draftChecks', () => {
     const checks = draftChecks(text, new Set(['hd:type:manifestor']), {
       died: '1952-03-07',
       name: 'Paramahansa Yogananda',
+      aliases: [],
     });
     // #then the counts and flags say so
     expect(checks).toMatchObject({
@@ -67,5 +84,38 @@ describe('draftChecks', () => {
       addressed: ['You were born in 2030 ⟦hd:type:generator⟧.'],
       lateYears: [2030],
     });
+  });
+});
+
+describe('draftFlags', () => {
+  it('says each thing a maintainer should read before keeping a draft, one line each', () => {
+    // #given a draft with a stray mark, a slip into "you", a year after his death and his name
+    const text =
+      '# Yogananda\n\n## The core\n\nHe was steady ⟦hd:type:manifestor⟧. You were born in 2030 ⟦hd:type:generator⟧.';
+    const checks = draftChecks(text, new Set(['hd:type:manifestor']), {
+      died: '1952-03-07',
+      name: 'Paramahansa Yogananda',
+      aliases: [],
+    });
+    // #then each is named
+    expect(draftFlags(checks)).toEqual([
+      '1 mark not in his chart',
+      'speaks to "you": You were born in 2030 ⟦hd:type:generator⟧.',
+      'names years after his death: 2030',
+      'names him: # Yogananda',
+    ]);
+  });
+
+  it('has nothing to say of a clean draft', () => {
+    const checks = draftChecks(
+      '# A title\n\n## The core\n\nHe was steady ⟦hd:type:manifestor⟧.',
+      new Set(['hd:type:manifestor']),
+      {
+        died: '1952-03-07',
+        name: 'Paramahansa Yogananda',
+        aliases: [],
+      },
+    );
+    expect(draftFlags(checks)).toEqual([]);
   });
 });
