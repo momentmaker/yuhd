@@ -70,20 +70,23 @@ export function plannedPages(request: ReadingRequest): string[] {
   ];
 }
 
-/** The foot's tally in words: "312 words · 24 marks · all in your chart", or what isn't, as the paste summary says it. */
-export function tallyLine({ words, count }: { words: number; count: CitationCount }): string {
-  if (words === 0 && count.total === 0) return 'Waiting for its first words';
-  const parts = [
-    `${words} ${words === 1 ? 'word' : 'words'}`,
-    `${count.total} ${count.total === 1 ? 'mark' : 'marks'}`,
+/** One part of the foot's tally, and its tone: the mark count lit, what missed in the error tone (comps decision 8). */
+export type TallyPart = { text: string; tone: 'marks' | 'miss' | null };
+
+/** The foot's tally in parts: "312 words · 24 marks · all in your chart", or what isn't, as the paste summary says it. */
+export function tallyParts({ words, count }: { words: number; count: CitationCount }): TallyPart[] {
+  if (words === 0 && count.total === 0) return [{ text: 'Waiting for its first words', tone: null }];
+  const parts: TallyPart[] = [
+    { text: `${words} ${words === 1 ? 'word' : 'words'}`, tone: null },
+    { text: `${count.total} ${count.total === 1 ? 'mark' : 'marks'}`, tone: 'marks' },
   ];
-  if (count.notInChart === 0 && count.malformed === 0) return [...parts, 'all in your chart'].join(' · ');
+  if (count.notInChart === 0 && count.malformed === 0) return [...parts, { text: 'all in your chart', tone: null }];
   return [
     ...parts,
-    `${count.found} in your chart`,
-    ...(count.notInChart > 0 ? [`${count.notInChart} not found`] : []),
-    ...(count.malformed > 0 ? [`${count.malformed} not readable`] : []),
-  ].join(' · ');
+    { text: `${count.found} in your chart`, tone: null },
+    ...(count.notInChart > 0 ? [{ text: `${count.notInChart} not found`, tone: 'miss' as const }] : []),
+    ...(count.malformed > 0 ? [{ text: `${count.malformed} not readable`, tone: 'miss' as const }] : []),
+  ];
 }
 
 /** The pages the menu names, as a reading titles them: they run into a sentence ("partway through your gifts"). */

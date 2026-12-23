@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ReplyPart } from './adapter.ts';
-import { endedLine, NOT_YET, plannedPages, shownText, tallyLine, writingTally, written } from './writing.ts';
+import { endedLine, NOT_YET, plannedPages, shownText, tallyParts, writingTally, written } from './writing.ts';
 
 const replay = (parts: readonly ReplyPart[]) => parts.reduce(written, NOT_YET);
 
@@ -95,6 +95,24 @@ describe('writingTally', () => {
   });
 });
 
+describe('tallyParts', () => {
+  it('lights the mark count and sets what missed in the error tone, as comps decision 8 draws the tally', () => {
+    expect(tallyParts({ words: 5, count: { total: 2, found: 1, notInChart: 1, malformed: 0 } })).toEqual([
+      { text: '5 words', tone: null },
+      { text: '2 marks', tone: 'marks' },
+      { text: '1 in your chart', tone: null },
+      { text: '1 not found', tone: 'miss' },
+    ]);
+  });
+
+  it('says all in your chart plainly when nothing missed', () => {
+    expect(tallyParts({ words: 3, count: { total: 1, found: 1, notInChart: 0, malformed: 0 } }).at(-1)).toEqual({
+      text: 'all in your chart',
+      tone: null,
+    });
+  });
+});
+
 describe('plannedPages', () => {
   it('names the pages the request asks for: the core, each question chosen, and the visitor’s own', () => {
     const request = { ticks: ['gifts', 'year'], voice: 'gentle', question: 'Why now?', child: false } as const;
@@ -114,12 +132,17 @@ describe('plannedPages', () => {
   });
 });
 
-describe('tallyLine', () => {
+const words = (tally: Parameters<typeof tallyParts>[0]): string =>
+  tallyParts(tally)
+    .map((part) => part.text)
+    .join(' · ');
+
+describe('tallyParts, in words', () => {
   it('says the words and marks so far, and that every mark is in the chart, as the foot shows it', () => {
     expect([
-      tallyLine({ words: 7, count: { total: 1, found: 1, notInChart: 0, malformed: 0 } }),
-      tallyLine({ words: 312, count: { total: 24, found: 22, notInChart: 1, malformed: 1 } }),
-      tallyLine({ words: 0, count: { total: 0, found: 0, notInChart: 0, malformed: 0 } }),
+      words({ words: 7, count: { total: 1, found: 1, notInChart: 0, malformed: 0 } }),
+      words({ words: 312, count: { total: 24, found: 22, notInChart: 1, malformed: 1 } }),
+      words({ words: 0, count: { total: 0, found: 0, notInChart: 0, malformed: 0 } }),
     ]).toEqual([
       '7 words · 1 mark · all in your chart',
       '312 words · 24 marks · 22 in your chart · 1 not found · 1 not readable',

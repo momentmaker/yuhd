@@ -41,7 +41,7 @@ import {
   pageInSentence,
   plannedPages,
   shownText,
-  tallyLine,
+  tallyParts,
   type Writing,
   writingTally,
   written,
@@ -1044,7 +1044,11 @@ onMount(() => {
     {@const state = asking.state}
     {#if writingLive}
       <div class="own-foot live">
-        <span class="tally">{tallyLine(writingTally(state.text, writingIds))}</span>
+        <span class="tally"
+          >{#each tallyParts(writingTally(state.text, writingIds)) as part, i (i)}{#if i > 0}{' · '}{/if}{#if part.tone === 'marks'}<b
+              >{part.text}</b
+            >{:else if part.tone === 'miss'}<em>{part.text}</em>{:else}{part.text}{/if}{/each}</span
+        >
         <button type="button" class="stop" onclick={() => asking?.stop.abort()}><i aria-hidden="true"></i>Stop</button>
       </div>
     {:else if state.problem}
@@ -1460,6 +1464,17 @@ onMount(() => {
     letter-spacing: 0.12em;
     text-transform: lowercase;
     color: var(--ink-2);
+  }
+
+  /* The marks lit, and what missed in the error tone, as the comps draw the tally (decision 8). */
+  .tally b {
+    font-weight: 600;
+    color: var(--arc);
+  }
+
+  .tally em {
+    font-style: normal;
+    color: var(--error);
   }
 
   .stop {

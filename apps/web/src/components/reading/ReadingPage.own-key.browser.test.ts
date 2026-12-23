@@ -327,6 +327,27 @@ describe('the reading page, with your own key', () => {
     expect((await store.readings(profile.id)).filter((r) => r.state === 'kept')).toEqual([]);
   });
 
+  it("draws the tally's mark count in Arc Light and a tag not in the chart in the error tone (comps decision 8)", async () => {
+    // #given a reading being written with a tag in the chart and one not in it
+    const text = `${READING}And one more ⟦jy:moon:sign:nowhere⟧. `;
+    await openPage(profileOf(EXACT), { fetch: anthropic({ chunks: [words(text)], holdOpen: true }).fetcher });
+    await withAKey();
+    await write().click();
+    await expect.element(page.getByText(/1 not found/)).toBeVisible();
+    // #then each is drawn in its tone
+    const tone = (value: string): string => {
+      const probe = document.createElement('i');
+      probe.style.color = value;
+      document.body.append(probe);
+      return getComputedStyle(probe).color;
+    };
+    const color = (selector: string): string | null => {
+      const part = document.querySelector(selector);
+      return part ? getComputedStyle(part).color : null;
+    };
+    expect([color('.tally b'), color('.tally em')]).toEqual([tone('var(--arc)'), tone('var(--error)')]);
+  });
+
   it('lists Then and now dimmed among the pages to come while a reading is written (comps decision 8)', async () => {
     // #given a reading being written, its first page in
     await openPage(profileOf(EXACT), { fetch: anthropic({ chunks: [words(READING)], holdOpen: true }).fetcher });
