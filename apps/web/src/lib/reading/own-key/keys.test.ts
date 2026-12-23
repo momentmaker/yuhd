@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanKey, KEYS_ITEM, KeyRing } from './keys.ts';
+import { cleanKey, KEYS_ITEM, KeyRing, storageOr } from './keys.ts';
 
 /** localStorage's surface, kept in a map. */
 function memoryStorage(): Storage {
@@ -29,6 +29,20 @@ describe('cleanKey', () => {
     // #given a key cut in two, and one pasted with typographic quotes from a document
     const refused = { ok: false, problem: 'That doesn’t look like a key. Copy it again from the provider’s page.' };
     expect([cleanKey('sk-ant api03'), cleanKey('“sk-ant-api03”'), cleanKey('')]).toEqual([refused, refused, refused]);
+  });
+});
+
+describe('storageOr', () => {
+  it("is no storage where the browser blocks a site's data, which throws on reaching for it", () => {
+    const blocked = (): Storage => {
+      throw new DOMException('The operation is insecure.', 'SecurityError');
+    };
+    expect(storageOr(blocked)).toBeUndefined();
+  });
+
+  it('is the storage where the browser gives one', () => {
+    const storage = memoryStorage();
+    expect(storageOr(() => storage)).toBe(storage);
   });
 });
 

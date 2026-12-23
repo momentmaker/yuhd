@@ -7,6 +7,18 @@ const NOT_A_KEY = 'That doesn’t look like a key. Copy it again from the provid
 
 export type CleanKey = { ok: true; key: string } | { ok: false; problem: string };
 
+/**
+ * A browser storage, or none where the browser blocks this site's data: reaching for `localStorage` there throws, and
+ * keys are then held for the visit only.
+ */
+export function storageOr(reach: () => Storage | undefined): Storage | undefined {
+  try {
+    return reach();
+  } catch {
+    return undefined;
+  }
+}
+
 /** A pasted key without the spaces and line breaks around it, or why it can't be one. */
 export function cleanKey(text: string): CleanKey {
   const key = text.trim();
@@ -33,7 +45,7 @@ export class KeyRing {
   readonly #storage: Storage | undefined;
   readonly #held = new Map<string, string>();
 
-  constructor(storage: Storage | undefined = globalThis.localStorage) {
+  constructor(storage: Storage | undefined = storageOr(() => globalThis.localStorage)) {
     this.#storage = storage;
   }
 
