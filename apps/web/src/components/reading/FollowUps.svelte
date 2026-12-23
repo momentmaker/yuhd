@@ -30,8 +30,10 @@ type Props = {
   onask: (question: string) => void;
   onstop: () => void;
   timeZone: string;
+  /** No motion (`?still` or reduced motion): an answer's writing point rests. */
+  still: boolean;
 };
-let { thread, ids, facts, place, href, asking, answer, waiting, onask, onstop, timeZone }: Props = $props();
+let { thread, ids, facts, place, href, asking, answer, waiting, onask, onstop, timeZone, still }: Props = $props();
 const uid = $props.id();
 
 let question = $state('');
@@ -80,7 +82,7 @@ function submit(event: SubmitEvent): void {
 
 {#if answer && (answer.live || answer.text !== '')}
   <p class="turn-asked">{answer.question}</p>
-  <Prose blocks={parseReading(shownText(answer.text), ids)} {facts} {place} {href} writing={answer.live} />
+  <Prose blocks={parseReading(shownText(answer.text), ids)} {facts} {place} {href} writing={answer.live} {still} />
   {#if answer.live}
     <button type="button" class="follow-stop" onclick={onstop}><i aria-hidden="true"></i>Stop</button>
   {/if}

@@ -46,6 +46,7 @@ const shown = $derived(pages[page] ?? pages.at(-1));
       {place}
       {href}
       writing={writing && shown === pages.at(-1)}
+      {still}
     />
   {/if}
   <div class="writing-foot">{@render foot()}</div>

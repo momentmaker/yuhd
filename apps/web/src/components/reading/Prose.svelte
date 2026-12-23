@@ -18,8 +18,10 @@ type Props = {
   unchecked?: boolean;
   /** The reading is still being written: its words so far end with the writing point (own-key comps decision 8). */
   writing?: boolean;
+  /** No motion (`?still` or reduced motion): the writing point rests instead of breathing. */
+  still?: boolean;
 };
-let { blocks, facts, place, href, unchecked = false, writing = false }: Props = $props();
+let { blocks, facts, place, href, unchecked = false, writing = false, still = false }: Props = $props();
 
 type Run = { nodes: Gathered[]; marks: MarkNode[] };
 type Drawn =
@@ -73,10 +75,10 @@ const nameOf = (mark: MarkNode): string =>
       <hr />
     {:else if part.kind === 'list'}
       <svelte:element this={part.ordered ? 'ol' : 'ul'} start={part.ordered ? part.start : undefined}>
-        {#each part.items as item, i (i)}<li>{@render inline(item.nodes)}{#if writing && b === drawn.length - 1 && i === part.items.length - 1}<span class="point" aria-hidden="true"></span>{/if}{@render note(item.marks)}</li>{/each}
+        {#each part.items as item, i (i)}<li>{@render inline(item.nodes)}{#if writing && b === drawn.length - 1 && i === part.items.length - 1}<span class="point" class:resting={still} aria-hidden="true"></span>{/if}{@render note(item.marks)}</li>{/each}
       </svelte:element>
     {:else}
-      <svelte:element this={part.tag}>{@render inline(part.run.nodes)}{#if writing && b === drawn.length - 1}<span class="point" aria-hidden="true"></span>{/if}</svelte:element>
+      <svelte:element this={part.tag}>{@render inline(part.run.nodes)}{#if writing && b === drawn.length - 1}<span class="point" class:resting={still} aria-hidden="true"></span>{/if}</svelte:element>
       {@render note(part.run.marks)}
     {/if}
   {/each}
@@ -186,6 +188,10 @@ const nameOf = (mark: MarkNode): string =>
     50% {
       opacity: 0.45;
     }
+  }
+
+  .point.resting {
+    animation: none;
   }
 
   @media (prefers-reduced-motion: reduce) {

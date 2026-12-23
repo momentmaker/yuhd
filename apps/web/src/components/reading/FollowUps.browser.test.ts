@@ -14,7 +14,13 @@ const THREAD: ThreadTurn[] = [
   { role: 'reader', text: 'You begin things ⟦hd:type:manifestor⟧.', at: '2026-12-23T10:00:20.000Z' },
 ];
 
-type Over = Partial<{ thread: ThreadTurn[]; asking: typeof WITH | null; answer: unknown; waiting: string | null }>;
+type Over = Partial<{
+  thread: ThreadTurn[];
+  asking: typeof WITH | null;
+  answer: unknown;
+  waiting: string | null;
+  still: boolean;
+}>;
 async function questions(over: Over = {}) {
   const onask = vi.fn();
   const onstop = vi.fn();
@@ -27,6 +33,7 @@ async function questions(over: Over = {}) {
     asking: over.asking === undefined ? WITH : over.asking,
     answer: (over.answer ?? null) as never,
     waiting: over.waiting ?? null,
+    still: over.still ?? false,
     onask,
     onstop,
     timeZone: 'UTC',
@@ -86,6 +93,14 @@ describe('Your questions', () => {
     await page.getByRole('button', { name: 'Stop' }).click();
     expect(onstop).toHaveBeenCalledOnce();
     await expect.element(ask()).toBeDisabled();
+  });
+
+  it("holds an answer's writing point still under ?still (the motion review)", async () => {
+    await questions({
+      answer: { question: 'And now?', at: '2026-12-23T10:05:00.000Z', text: 'Begin', live: true, problem: null },
+      still: true,
+    });
+    expect(getComputedStyle(document.querySelector('.prose .point') as Element).animationName).toBe('none');
   });
 
   it('says what went wrong under Ask, keeping the question in the box to ask again', async () => {

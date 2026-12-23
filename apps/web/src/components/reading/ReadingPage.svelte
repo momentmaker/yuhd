@@ -999,6 +999,7 @@ onMount(() => {
       onask={(question) => void ask(question)}
       onstop={() => followStop?.abort()}
       {timeZone}
+      {still}
     />
   {/if}
 {/snippet}

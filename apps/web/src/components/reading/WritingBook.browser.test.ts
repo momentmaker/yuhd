@@ -40,6 +40,11 @@ describe('a reading as it is written', () => {
     expect([points().length, points()[0]?.parentElement?.textContent]).toEqual([1, 'Second, still go']);
   });
 
+  it('holds the writing point still under ?still, as reduced motion does (the motion review)', async () => {
+    await writing('# T\n\n## The core\n\nSecond, still go', true);
+    expect(getComputedStyle(points()[0] as Element).animationName).toBe('none');
+  });
+
   it('shows no writing point once the writing has ended', async () => {
     await writing('# T\n\n## The core\n\nAll of it.', true, false);
     expect(points().length).toBe(0);
