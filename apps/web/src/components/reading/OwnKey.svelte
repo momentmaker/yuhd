@@ -350,7 +350,13 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
           <span class="label" aria-hidden="true">Model</span>
           {#if model}
             <button type="button" class="model" aria-expanded={picking} bind:this={modelButton} onclick={() => (picking = !picking)}
-              ><span class="visually-hidden">Model: </span>{model.name}</button
+              ><span class="visually-hidden">Model: </span>{model.name}<svg
+                class="caret"
+                width="10"
+                height="6"
+                viewBox="0 0 10 6"
+                aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.3"></path></svg
+              ></button
             >
           {:else}
             {#if preset.local && !listing}
@@ -616,6 +622,24 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
     border-bottom: 1px solid var(--ink-4);
     font-size: 19px;
     color: var(--ink);
+  }
+
+  /* The chosen model opens its list: a rule like the key field's, and a caret that turns (the comps' decision 4). */
+  button.model {
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+    border-bottom-color: var(--ink-3);
+  }
+
+  .caret {
+    flex: none;
+    color: var(--ink-3);
+    transition: transform 0.2s var(--ease-out);
+  }
+
+  .model[aria-expanded='true'] .caret {
+    transform: rotate(180deg);
   }
 
   .model.none {

@@ -146,6 +146,28 @@ describe('your own key, in the menu', () => {
     ]);
   });
 
+  it('draws the chosen model as a control that opens: a rule in Ink 3 and a caret that turns (the finish review)', async () => {
+    // #given a key in, its models listed
+    await section();
+    await choose('Anthropic');
+    await keyField().fill('sk-ant-api03-test');
+    const trigger = page.getByRole('button', { name: /^Model: / });
+    await expect.element(trigger).toBeVisible();
+    const ink3 = document.createElement('i');
+    ink3.style.color = 'var(--ink-3)';
+    document.body.append(ink3);
+    const caret = () => trigger.element().querySelector('svg.caret');
+    const closed = caret() ? getComputedStyle(caret() as Element).transform : null;
+    // #when the visitor opens the list
+    await trigger.click();
+    // #then the trigger has a caret that turned, over a rule in Ink 3
+    await expect.poll(() => (caret() ? getComputedStyle(caret() as Element).transform : null)).not.toBe(closed);
+    expect([closed, getComputedStyle(trigger.element()).borderBottomColor]).toEqual([
+      'none',
+      getComputedStyle(ink3).color,
+    ]);
+  });
+
   it('lets the visitor choose another model, keeping the choice', async () => {
     const { onchoose } = await section();
     await choose('Anthropic');
