@@ -5,6 +5,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { bookOf } from '../../lib/reading/book';
 import { parseReading } from '../../lib/reading/markdown';
+import { shownText } from '../../lib/reading/own-key/writing';
 import WritingBook from './WritingBook.svelte';
 
 const pagesOf = (text: string) => bookOf(parseReading(text, new Set(['hd:type:manifestor']))).pages;
@@ -43,6 +44,16 @@ describe('a reading as it is written', () => {
   it('holds the writing point still under ?still, as reduced motion does (the motion review)', async () => {
     await writing('# T\n\n## The core\n\nSecond, still go', true);
     expect(getComputedStyle(points()[0] as Element).animationName).toBe('none');
+  });
+
+  it('draws a bold run still being written as bold, never as its raw marks (the motion review)', async () => {
+    // The page draws the book from shownText's words, as here.
+    await writing(shownText('# T\n\n## The core\n\n**The first agre'));
+    const prose = document.querySelector('.prose');
+    expect([prose?.querySelector('strong')?.textContent, prose?.textContent?.includes('**')]).toEqual([
+      'The first agre',
+      false,
+    ]);
   });
 
   it('shows no writing point once the writing has ended', async () => {

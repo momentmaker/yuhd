@@ -16,10 +16,36 @@ export function written(state: Writing, part: ReplyPart): Writing {
   return { ...state, problem: part.problem };
 }
 
-/** The words to show so far: a tag still being written is left out, so its mark appears whole (comps decision 8). */
+/**
+ * The words to show so far: a tag still being written is left out, so its mark appears whole (comps decision 8), and a
+ * bold or italic run still being written is closed where its words end, so it shows as it will rather than as marks
+ * that snap to emphasis when the run closes.
+ */
 export function shownText(text: string): string {
   // A tag is short and on one line; a stray bracket with more after it is the reading's own words, shown as written.
-  return text.replace(/⟦[^⟦⟧\n]{0,80}$/, '');
+  return closeEmphasis(text.replace(/⟦[^⟦⟧\n]{0,80}$/, ''));
+}
+
+/** Closes the bold and italic runs the last paragraph leaves open; earlier paragraphs are whole. */
+function closeEmphasis(text: string): string {
+  const start = text.lastIndexOf('\n\n') + 1;
+  const bold = closeRun(text.slice(start), '**', (p) => p.match(/\*\*/g)?.length ?? 0);
+  // A single star counts unless it is half of a double, a list item's, or standing alone between spaces.
+  const singles = (p: string): number =>
+    p
+      .replace(/\*\*/g, '')
+      .replace(/^[ \t]*\* /gm, '')
+      .replace(/(^|\s)\*(?=\s|$)/g, '$1')
+      .match(/\*/g)?.length ?? 0;
+  return text.slice(0, start) + closeRun(bold, '*', singles);
+}
+
+/** Closes a run of `mark` left open, after its last word; an opening mark with nothing after it yet is left out. */
+function closeRun(paragraph: string, mark: '**' | '*', count: (paragraph: string) => number): string {
+  if (count(paragraph) % 2 === 0) return paragraph;
+  const words = paragraph.trimEnd();
+  const after = paragraph.slice(words.length);
+  return words.endsWith(mark) ? words.slice(0, -mark.length) + after : `${words}${mark}${after}`;
 }
 
 /** The foot's tally while it writes: the words so far, and its whole tags checked against the chart (spec §7). */

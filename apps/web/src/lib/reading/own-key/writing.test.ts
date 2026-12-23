@@ -38,6 +38,33 @@ describe('shownText', () => {
     expect(shownText(stray)).toBe(stray);
   });
 
+  it('closes a bold run still being written where its words end, so it shows bold as it arrives (the motion review)', () => {
+    expect([shownText('Words.\n\n**The first agre'), shownText('Words.\n\n**The first ')]).toEqual([
+      'Words.\n\n**The first agre**',
+      'Words.\n\n**The first** ',
+    ]);
+  });
+
+  it('leaves out an opening mark with nothing after it yet, and half of a closing one', () => {
+    expect([shownText('Words.\n\n**'), shownText('**The first agreement is motion.*')]).toEqual([
+      'Words.\n\n',
+      '**The first agreement is motion.**',
+    ]);
+  });
+
+  it('closes an italic run still being written, but never a list item or a star standing alone', () => {
+    expect([shownText('You are *mostly'), shownText('- one\n* two'), shownText('Five * three')]).toEqual([
+      'You are *mostly*',
+      '- one\n* two',
+      'Five * three',
+    ]);
+  });
+
+  it('leaves a closed run, and an earlier paragraph, as written', () => {
+    const text = '**The first agreement is motion.** Human Design makes you an initiator.\n\nAnd so';
+    expect(shownText(text)).toBe(text);
+  });
+
   it('leaves out a tag still being written, so a mark appears only once its tag is whole', () => {
     expect([shownText('The Moon ⟦jy:moon:si'), shownText('The Moon ⟦jy:moon:sign:cancer⟧.')]).toEqual([
       'The Moon ',
