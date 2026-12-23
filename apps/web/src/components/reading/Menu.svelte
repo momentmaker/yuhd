@@ -1,5 +1,5 @@
 <script lang="ts">
-import { tick } from 'svelte';
+import { type Snippet, tick } from 'svelte';
 import {
   MAX_TICKS,
   QUESTION_MAX,
@@ -44,6 +44,10 @@ type Props = {
   facts?: ReadonlyMap<string, readonly PromptFact[]>;
   /** The chosen questions, bound so the page's sky band can light what they read. */
   ticks?: TickId[];
+  /** A second path, the own key's, handed the menu's request to read when it asks (own-key comps decision 1). */
+  path?: Snippet<[() => ReadingRequest]>;
+  /** The second path leads the menu's foot, set before "Take it to a chat" (own-key comps decision 5). */
+  pathLeads?: boolean;
 };
 let {
   child,
@@ -56,6 +60,8 @@ let {
   ondownload,
   facts = new Map(),
   ticks = $bindable([]),
+  path,
+  pathLeads = false,
 }: Props = $props();
 const uid = $props.id();
 
@@ -177,6 +183,8 @@ async function download(): Promise<void> {
   <p class="note">This chart has been read here before, so the core is short and the parts you chose get more room.</p>
 {/if}
 
+{#if path && pathLeads}{@render path(request)}{/if}
+
 <section class="take" aria-labelledby="{uid}-take">
   <p class="label" id="{uid}-take">Take it to a chat</p>
   <p class="data-note">Nothing leaves this device until you paste it.</p>
@@ -205,6 +213,8 @@ async function download(): Promise<void> {
     <textarea class="manual" readonly aria-label="The prompt, to copy by hand" bind:this={manual}>{byHand}</textarea>
   {/if}
 </section>
+
+{#if path && !pathLeads}{@render path(request)}{/if}
 
 <style>
   h1 {

@@ -1,4 +1,5 @@
 import '../../styles/global.css';
+import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -245,5 +246,56 @@ describe('the menu', () => {
     const size = han ? Number.parseFloat(getComputedStyle(han).fontSize) : 0;
     expect(han?.getBoundingClientRect().height ?? 0).toBeLessThan(size * 2);
     target.remove();
+  });
+
+  describe('with a second path', () => {
+    /** A stand-in for the own-key section: its button reads the menu's request when pressed, as Write my reading does. */
+    const path = createRawSnippet((request: () => () => ReadingRequest) => ({
+      render: () => '<section aria-label="Your own key"><button type="button">Write my reading</button></section>',
+      setup: (node: Element) => {
+        const button = node.querySelector('button');
+        button?.addEventListener('click', () => {
+          button.textContent = `Asked in a ${request()().voice} voice`;
+        });
+      },
+    }));
+
+    async function withPath(pathLeads: boolean) {
+      return await render(Menu, {
+        child: false,
+        age: 35,
+        rough: false,
+        returning: false,
+        ready: true,
+        quiet: false,
+        oncopy: vi.fn(),
+        ondownload: vi.fn(),
+        path,
+        pathLeads,
+      });
+    }
+    const comesBefore = (a: Element | null, b: Element | null): boolean =>
+      Boolean(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    it('sets it under the chat path, as the second section (own-key comps decision 1)', async () => {
+      await withPath(false);
+      const take = document.querySelector('.take');
+      const own = document.querySelector('[aria-label="Your own key"]');
+      expect(comesBefore(take, own)).toBe(true);
+    });
+
+    it('sets it first when it leads, a key being held (comps decision 5)', async () => {
+      await withPath(true);
+      const take = document.querySelector('.take');
+      const own = document.querySelector('[aria-label="Your own key"]');
+      expect(comesBefore(own, take)).toBe(true);
+    });
+
+    it("hands it the menu's request as it is when it asks, the voice chosen since included", async () => {
+      await withPath(false);
+      await page.getByText(/straight talk/i).click();
+      await page.getByRole('button', { name: 'Write my reading' }).click();
+      await expect.element(page.getByRole('button', { name: 'Asked in a straight voice' })).toBeVisible();
+    });
   });
 });
