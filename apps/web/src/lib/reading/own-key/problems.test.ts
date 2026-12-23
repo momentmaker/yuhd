@@ -14,6 +14,31 @@ describe('problemOf', () => {
     ]);
   });
 
+  it("lets a 403's words say what was refused: a model the key can't use, a flagged input, or else the key", () => {
+    const noAccess = {
+      error: { message: 'Project does not have access to model gpt-6.3-astra', code: 'model_not_found' },
+    };
+    const flagged = { error: { code: 403, message: 'Your input was flagged by moderation.' } };
+    const permission = {
+      type: 'error',
+      error: {
+        type: 'permission_error',
+        message: 'Your API key does not have permission to use the specified resource.',
+      },
+    };
+    expect([
+      problemOf(403, noAccess),
+      problemOf(403, flagged),
+      problemOf(403, permission).kind,
+      problemOf(403, null).kind,
+    ]).toEqual([
+      { kind: 'model', said: 'Project does not have access to model gpt-6.3-astra' },
+      { kind: 'other', said: 'Your input was flagged by moderation.' },
+      'key',
+      'key',
+    ]);
+  });
+
   it("reads Gemini's 400 for a bad key, which comes as a list, as a rejected key", () => {
     const gemini = [
       { error: { code: 400, message: 'API key not valid. Please pass a valid API key.', status: 'INVALID_ARGUMENT' } },
@@ -140,6 +165,12 @@ describe('problemWords', () => {
   it("tells a local server how to start so the page can reach it, and what the browser's own rules ask", () => {
     expect(problemWords({ kind: 'unreachable', said: null }, ollama, 'llama3.3')).toBe(
       'Can’t reach Ollama. Start Ollama with OLLAMA_ORIGINS=https://yuhd.com ollama serve. Your browser may ask to let this site reach apps on this device: allow it. Safari never does.',
+    );
+  });
+
+  it('tells a local server how to take a prompt this long, since its own default may be shorter', () => {
+    expect(problemWords({ kind: 'too-long', said: null }, ollama, 'llama3.3')).toBe(
+      'The prompt is longer than llama3.3 takes as Ollama runs it. Start Ollama with OLLAMA_ORIGINS=https://yuhd.com ollama serve.',
     );
   });
 

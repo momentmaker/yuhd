@@ -69,6 +69,16 @@ const KINDS: readonly { kind: ProblemKind; status: (status: number) => boolean; 
 ];
 
 /**
+ * A 403 is a refusal of many things (a model the key can't use, a flagged input, a region), so its words decide; with
+ * none, or a key's words, it is the key.
+ */
+function refusedBy403(words: string, said: string | null): Problem {
+  const known = KINDS.find((entry) => entry.words.test(words));
+  if (known) return { kind: known.kind, said };
+  return { kind: said ? 'other' : 'key', said };
+}
+
+/**
  * A provider's error, from its status (null for an error inside a stream) and its body, parsed if it was JSON. The
  * status decides; when it doesn't (a 400, or a stream's error), the error's own type and words do.
  */
@@ -76,6 +86,7 @@ export function problemOf(status: number | null, body: unknown): Problem {
   const { codes, status: named, said } = errorIn(body);
   const words = `${codes} ${said ?? ''}`;
   if (NO_BROWSER.test(words)) return { kind: 'no-browser', said };
+  if (status === 403) return refusedBy403(words, said);
   const decided = status ?? named;
   const known =
     (decided === null ? undefined : KINDS.find((entry) => entry.status(decided))) ??
@@ -100,7 +111,9 @@ export function problemWords(problem: Problem, provider: ProblemProvider, model:
     case 'model':
       return `${name} has no model called ${model} that this key can use. Choose another.`;
     case 'too-long':
-      return `The prompt is longer than ${model} takes. Choose a model that reads more.`;
+      return provider.local
+        ? `The prompt is longer than ${model} takes as ${name} runs it. ${provider.local.start}`
+        : `The prompt is longer than ${model} takes. Choose a model that reads more.`;
     case 'unreachable':
       return provider.local
         ? `Can’t reach ${name}. ${provider.local.start} Your browser may ask to let this site reach apps on this device: allow it. Safari never does.`
