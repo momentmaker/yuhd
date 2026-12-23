@@ -14,7 +14,10 @@ export type Preset = {
   /** Where the visitor makes a key; null for a local server, which takes none. */
   keyPage: string | null;
   recommended: readonly string[];
-  /** A server on the visitor's own machine, and how to start one the page can reach. */
+  /**
+   * A server on the visitor's own machine, and how to start one the page can reach with room for the whole prompt:
+   * Ollama's default context can be shorter than the prompt, and it cuts a prompt silently.
+   */
   local?: { start: string };
 };
 
@@ -91,7 +94,9 @@ export const PRESETS: readonly Preset[] = [
     base: 'http://localhost:11434/v1',
     keyPage: null,
     recommended: [],
-    local: { start: 'Start Ollama with OLLAMA_ORIGINS=https://yuhd.com set, then try again.' },
+    local: {
+      start: 'Start Ollama with OLLAMA_ORIGINS=https://yuhd.com and OLLAMA_CONTEXT_LENGTH=16384 set, then try again.',
+    },
   },
   {
     id: 'lmstudio',
@@ -100,7 +105,10 @@ export const PRESETS: readonly Preset[] = [
     base: 'http://localhost:1234/v1',
     keyPage: null,
     recommended: [],
-    local: { start: 'Turn on Enable CORS in LM Studio’s server settings and start its server, then try again.' },
+    local: {
+      start:
+        'Turn on Enable CORS in LM Studio’s server settings, load the model with a context length of 16384 or more, and start its server, then try again.',
+    },
   },
 ];
 

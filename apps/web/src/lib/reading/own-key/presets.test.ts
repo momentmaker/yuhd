@@ -32,6 +32,13 @@ describe('the provider presets', () => {
     ]).toEqual([true, ['http://localhost:11434/v1', 'http://localhost:1234/v1'], true]);
   });
 
+  it("start the local servers with room for the whole prompt: Ollama's default context can be shorter, and it cuts silently", () => {
+    expect([presetById('ollama')?.local?.start, presetById('lmstudio')?.local?.start]).toEqual([
+      'Start Ollama with OLLAMA_ORIGINS=https://yuhd.com and OLLAMA_CONTEXT_LENGTH=16384 set, then try again.',
+      'Turn on Enable CORS in LM Studio’s server settings, load the model with a context length of 16384 or more, and start its server, then try again.',
+    ]);
+  });
+
   it('recommend at least one model each, but the local servers, whose models are whatever the visitor loaded', () => {
     expect(PRESETS.filter((preset) => !preset.local && preset.recommended.length === 0).map((p) => p.id)).toEqual([]);
   });
