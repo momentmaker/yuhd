@@ -9,7 +9,10 @@ export const swipe: Action<HTMLElement, (direction: 1 | -1) => void> = (node, in
   let onswipe = initial;
   let down: { x: number; y: number } | null = null;
   const start = (event: PointerEvent): void => {
-    down = event.pointerType === 'touch' ? { x: event.clientX, y: event.clientY } : null;
+    // A drag that starts in a field is the visitor's, in their own words: it never turns the page.
+    const inField =
+      event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]');
+    down = event.pointerType === 'touch' && !inField ? { x: event.clientX, y: event.clientY } : null;
   };
   const end = (event: PointerEvent): void => {
     if (!down) return;

@@ -33,6 +33,36 @@ const words = (text: string): string =>
   event('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } });
 const ENDED = `${event('message_delta', { type: 'message_delta', delta: { stop_reason: 'end_turn' } })}${event('message_stop', { type: 'message_stop' })}`;
 const ANSWER = 'Begin now: you inform, then act ⟦hd:type:manifestor⟧.';
+const BROKE = event('error', { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } });
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** A stand-in Anthropic whose answer the test finishes by hand, its first words sent at once. */
+function handHeld() {
+  const encoder = new TextEncoder();
+  let stream: ReadableStreamDefaultController<Uint8Array> | null = null;
+  const signals: (AbortSignal | null | undefined)[] = [];
+  const fetcher = async (_request: Request, init?: RequestInit): Promise<Response> => {
+    signals.push(init?.signal);
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        stream = controller;
+        controller.enqueue(encoder.encode(words('Begin now ⟦hd:type:manifestor⟧. ')));
+        init?.signal?.addEventListener('abort', () => controller.error(new DOMException('aborted', 'AbortError')));
+      },
+    });
+    return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
+  };
+  /** Ends the answer with these chunks; one already called off has nothing left to end. */
+  const finish = (chunk: string): void => {
+    try {
+      stream?.enqueue(encoder.encode(chunk));
+      stream?.close();
+    } catch {
+      // The answer was called off: its stream errored already.
+    }
+  };
+  return { fetcher, finish, signals };
+}
 
 /**
  * A stand-in Anthropic answering each question with these chunks, kept open after them when `holdOpen`, or refusing
@@ -238,6 +268,160 @@ describe("a reading's questions", () => {
     await openReading(profile, { fetch: anthropic().fetcher, store, engine });
     // #then its last page says why Ask waits for good
     await expect.element(page.getByText(/so it can't be asked about here\.$/)).toBeVisible();
+  });
+
+  it('calls an answer off and keeps nothing when the visitor deletes its reading meanwhile (the final review)', async () => {
+    // #given an answer being written
+    const profile = profileOf(EXACT);
+    const provider = handHeld();
+    const { store } = await openReading(profile, { fetch: provider.fetcher });
+    await box().fill('And now?');
+    await ask().click();
+    await expect.element(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+    // #when the visitor deletes the reading, and the answer would have ended
+    await page.getByRole('button', { name: 'Then and now', exact: true }).click();
+    await page.getByRole('button', { name: 'Delete this reading' }).click();
+    await page.getByRole('button', { name: 'Yes, delete this reading' }).click();
+    await expect.poll(async () => (await store.readings(profile.id)).length).toBe(0);
+    provider.finish(ENDED);
+    await sleep(300);
+    // #then the answer was called off, and the reading stays deleted
+    expect([provider.signals.at(-1)?.aborted, (await store.readings(profile.id)).length]).toEqual([true, 0]);
+  });
+
+  it('keeps nothing of an answer whose reading another tab deleted meanwhile', async () => {
+    const profile = profileOf(EXACT);
+    const provider = handHeld();
+    const { store } = await openReading(profile, { fetch: provider.fetcher });
+    await box().fill('And now?');
+    await ask().click();
+    await expect.element(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+    const [reading] = await store.readings(profile.id);
+    await store.removeReading(reading?.id ?? '');
+    provider.finish(ENDED);
+    await sleep(300);
+    expect(await store.readings(profile.id)).toEqual([]);
+  });
+
+  it('calls an answer off when the visitor turns to A new reading', async () => {
+    const profile = profileOf(EXACT);
+    const provider = handHeld();
+    const { store } = await openReading(profile, { fetch: provider.fetcher });
+    await box().fill('And now?');
+    await ask().click();
+    await expect.element(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+    await page.getByRole('button', { name: 'A new reading' }).click();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'A new reading' })).toBeVisible();
+    provider.finish(ENDED);
+    await sleep(300);
+    expect([provider.signals.at(-1)?.aborted, (await store.readings(profile.id))[0]?.thread]).toEqual([true, []]);
+  });
+
+  it('keeps the question in the box when its answer fails after the visitor turned a page and back', async () => {
+    const provider = handHeld();
+    await openReading(profileOf(EXACT), { fetch: provider.fetcher });
+    await box().fill('And now?');
+    await ask().click();
+    await expect.element(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+    await page.getByRole('button', { name: 'Then and now', exact: true }).click();
+    await page.getByRole('button', { name: 'Your questions', exact: true }).click();
+    provider.finish(BROKE);
+    await expect.element(page.getByText('Anthropic couldn’t answer just now. Try again in a minute.')).toBeVisible();
+    expect(asked()).toBe('And now?');
+  });
+
+  it('keeps a question typed but not asked across a page turn', async () => {
+    await openReading(profileOf(EXACT), { fetch: handHeld().fetcher });
+    await box().fill('A long question I am still writing');
+    await page.getByRole('button', { name: 'Then and now', exact: true }).click();
+    await page.getByRole('button', { name: 'Your questions', exact: true }).click();
+    expect(asked()).toBe('A long question I am still writing');
+  });
+
+  it('turns no page for a sideways drag that starts in the question box', async () => {
+    await openReading(profileOf(EXACT), { fetch: handHeld().fetcher });
+    await box().fill('A question I am still writing');
+    const field = box().element();
+    const touch = (type: string, x: number) =>
+      field.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', clientX: x, clientY: 300, bubbles: true }));
+    touch('pointerdown', 120);
+    touch('pointerup', 260);
+    await sleep(200);
+    expect([document.querySelector('#reading-page h2')?.textContent, asked()]).toEqual([
+      'Your questions',
+      'A question I am still writing',
+    ]);
+  });
+
+  it("draws an unchecked reading's answers as unchecked, never as not in your chart, and prints them", async () => {
+    // #given a reading with no IDs and a question answered, on a device whose engine can't start
+    const engine = fakeEngine();
+    engine.failNext(new EngineError('wasm-load-failed', 'blocked'));
+    const profile = profileOf(EXACT, { envelope: null });
+    const store = await storeWith([profile]);
+    await store.putReading({
+      ...KEPT(profile),
+      ids: null,
+      thread: [
+        { role: 'visitor', text: 'What about Saturn?', at: '2026-12-18T00:06:00.000Z' },
+        { role: 'reader', text: 'You begin things ⟦hd:type:manifestor⟧.', at: '2026-12-18T00:06:20.000Z' },
+      ],
+    });
+    await openReading(profile, { fetch: handHeld().fetcher, store, engine });
+    await expect.element(page.getByText('What about Saturn?').first()).toBeVisible();
+    // #then its marks are quiet rings, none flagged, and the keepsake carries the question
+    const marks = [...document.querySelectorAll('#reading-page .prose .pt')].map((mark) =>
+      mark.classList.contains('unchecked'),
+    );
+    const flags = document.querySelectorAll('#reading-page .prose .flag').length;
+    const keepsake = document.querySelector('.keepsake')?.textContent ?? '';
+    expect([marks, flags, keepsake.includes('What about Saturn?')]).toEqual([[true], 0, true]);
+  });
+
+  it('moves nothing between an answer ending and its being kept', async () => {
+    // #given an answer being written, and a store slow to keep it
+    const profile = profileOf(EXACT);
+    const memory = await storeWith([profile]);
+    await memory.putReading(KEPT(profile));
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let putting = false;
+    const store: ProfileStore = {
+      ...memory,
+      putReading: async (reading) => {
+        putting = true;
+        await gate;
+        await memory.putReading(reading);
+      },
+    };
+    const provider = handHeld();
+    await openReading(profile, { fetch: provider.fetcher, store });
+    await box().fill('And now?');
+    await ask().click();
+    await expect.poll(() => document.querySelector('#reading-page')?.textContent?.includes('Begin now')).toBe(true);
+    const top = box().element().getBoundingClientRect().top;
+    // #when the answer ends while its keeping is on its way
+    provider.finish(ENDED);
+    await expect.poll(() => putting).toBe(true);
+    await sleep(100);
+    const shown = document.querySelector('#reading-page')?.textContent?.includes('Begin now');
+    const moved = Math.round(box().element().getBoundingClientRect().top - top);
+    release();
+    // #then the answer stayed where it was, and so did the box
+    await expect.element(box()).toHaveValue('');
+    expect([shown, moved]).toEqual([true, 0]);
+  });
+
+  it("says an answer that ran out of room wasn't kept, in its own words, never as the provider being busy", async () => {
+    const cut = `${event('message_delta', { type: 'message_delta', delta: { stop_reason: 'max_tokens' } })}${event('message_stop', { type: 'message_stop' })}`;
+    await openReading(profileOf(EXACT), { fetch: anthropic({ chunks: [words('Begin '), cut] }).fetcher });
+    await box().fill('And now?');
+    await ask().click();
+    await expect
+      .element(page.getByText(/^The answer ran out of room before its end, so it wasn’t kept\./))
+      .toBeVisible();
   });
 
   it('says how to ask when no key is held', async () => {

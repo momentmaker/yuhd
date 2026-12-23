@@ -72,6 +72,14 @@ describe('shownText', () => {
     expect(shownText('Words.\n\n## Your gifts\n')).toBe('Words.\n\n## Your gifts\n');
   });
 
+  it('never takes a star after a letter or digit for the start of a run, so a kept reading keeps its words (the final review)', () => {
+    expect([shownText('Rated 4* by many'), shownText('2*3 is six'), shownText('***both')]).toEqual([
+      'Rated 4* by many',
+      '2*3 is six',
+      '***both***',
+    ]);
+  });
+
   it('leaves a closed run, and an earlier paragraph, as written', () => {
     const text = '**The first agreement is motion.** Human Design makes you an initiator.\n\nAnd so';
     expect(shownText(text)).toBe(text);

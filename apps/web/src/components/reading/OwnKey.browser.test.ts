@@ -212,6 +212,22 @@ describe('your own key, in the menu', () => {
     expect(link.element().querySelector('svg')).not.toBeNull();
   });
 
+  it("keeps the visitor's stored choice when they only look at another provider's models (the final review)", async () => {
+    const { onchoose } = await section({ choice: { preset: 'anthropic', model: 'claude-sonnet-5-5' } });
+    await choose('Ollama');
+    await expect.element(page.getByRole('button', { name: /^Model: / })).toBeVisible();
+    expect(onchoose).not.toHaveBeenCalled();
+  });
+
+  it('keeps the model it shows back from the OpenRouter sign-in, none chosen yet', async () => {
+    const storage = memoryStorage();
+    new KeyRing(storage).remember('openrouter', 'sk-or-v1-test');
+    const { onchoose } = await section({ storage, choice: { preset: 'openrouter', model: '' } });
+    await expect
+      .poll(() => onchoose.mock.calls.at(-1)?.[0])
+      .toEqual({ preset: 'openrouter', model: 'claude-opus-5-5' });
+  });
+
   it('lets the visitor choose another model, keeping the choice', async () => {
     const { onchoose } = await section();
     await choose('Anthropic');

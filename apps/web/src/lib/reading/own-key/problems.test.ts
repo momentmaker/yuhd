@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { problemOf, problemWords } from './problems.ts';
+import { answerWords, problemOf, problemWords } from './problems.ts';
 
 describe('problemOf', () => {
   it("reads a rejected key from the status or the provider's own error type", () => {
@@ -159,6 +159,30 @@ describe('problemWords', () => {
   it("adds the provider's own words to a problem yuhd has no name for", () => {
     expect(problemWords({ kind: 'other', said: 'Something odd.' }, anthropic, 'claude-opus-5-5')).toBe(
       'Anthropic couldn’t write this reading. It said: “Something odd.”',
+    );
+  });
+
+  it("says a follow-up's own endings and problems in words that fit an answer, never offering what the page can't do", () => {
+    expect([
+      answerWords({ kind: 'cut-short', said: null }, anthropic, 'claude-opus-5-5'),
+      answerWords({ kind: 'refused', said: null }, anthropic, 'claude-opus-5-5'),
+      answerWords({ kind: 'dropped', said: null }, anthropic, 'claude-opus-5-5'),
+      answerWords({ kind: 'model', said: null }, anthropic, 'claude-opus-5-5'),
+      answerWords({ kind: 'too-long', said: null }, anthropic, 'claude-opus-5-5'),
+      answerWords({ kind: 'other', said: null }, anthropic, 'claude-opus-5-5'),
+    ]).toEqual([
+      'The answer ran out of room before its end, so it wasn’t kept. Ask a narrower question.',
+      'Anthropic stopped the answer partway, so it wasn’t kept. Ask again, or put it another way.',
+      'The connection closed before the answer finished, so it wasn’t kept. Ask again.',
+      'Anthropic has no model called claude-opus-5-5 that this key can use, so it can’t answer this reading’s questions.',
+      'The reading and its questions so far are longer than claude-opus-5-5 takes, so it can’t answer more of them.',
+      'Anthropic couldn’t answer this question.',
+    ]);
+  });
+
+  it("says a follow-up's key and credit problems as a reading's are said", () => {
+    expect(answerWords({ kind: 'limit', said: null }, anthropic, 'claude-opus-5-5')).toBe(
+      problemWords({ kind: 'limit', said: null }, anthropic, 'claude-opus-5-5'),
     );
   });
 

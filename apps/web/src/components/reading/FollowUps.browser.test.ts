@@ -126,6 +126,30 @@ describe('Your questions', () => {
     ]);
   });
 
+  it('moves the focus to Stop as an answer starts, and back to the box, saying so, once it is kept (the final review)', async () => {
+    // #given the visitor pressing Ask
+    const { view } = await questions({ thread: [] });
+    await box().fill('And now?');
+    (ask().element() as HTMLButtonElement).focus();
+    // #when the answer starts
+    const answer = { question: 'And now?', at: '2026-12-23T10:05:00.000Z', text: 'Begin.', live: true, problem: null };
+    await view.rerender({ answer });
+    await expect.poll(() => document.activeElement?.textContent?.trim()).toBe('Stop');
+    // #when it is kept
+    await view.rerender({
+      thread: [
+        { role: 'visitor', text: 'And now?', at: '2026-12-23T10:05:00.000Z' },
+        { role: 'reader', text: 'Begin.', at: '2026-12-23T10:05:20.000Z' },
+      ],
+      answer: null,
+    });
+    // #then the box has the focus again, and a live line says the answer is kept
+    await expect.poll(() => document.activeElement === box().element()).toBe(true);
+    await expect
+      .element(page.getByRole('status').filter({ hasText: 'Answered, and kept with the reading.' }))
+      .toBeInTheDocument();
+  });
+
   it('keeps the box where it stands when an answer is kept (the motion review)', async () => {
     // #given an answer being written
     const answer = { question: 'And now?', at: '2026-12-23T10:05:00.000Z', text: 'Begin.', live: true, problem: null };

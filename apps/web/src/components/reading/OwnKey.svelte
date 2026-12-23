@@ -78,6 +78,8 @@ let keyInput = $state<HTMLInputElement | null>(null);
 let modelButton = $state<HTMLButtonElement | null>(null);
 let asking: AbortController | null = null;
 let typing: ReturnType<typeof setTimeout> | undefined;
+/** The provider a key was kept for on this visit: its listed model becomes the choice until the visitor picks one. */
+let keptFor: string | null = null;
 
 const preset = $derived(presetId ? (presetById(presetId) ?? null) : null);
 const held = $derived.by(() => {
@@ -115,9 +117,12 @@ async function listFor(chosen: Preset, key: string): Promise<void> {
     if (call.signal.aborted) return;
     if (listed.ok) {
       models = listed.models;
-      // The model shown is the visitor's choice until they pick another: kept, so a remembered key leads next time.
+      // A key kept on this visit, or brought back from OpenRouter's sign-in, makes the model shown the visitor's choice
+      // until they pick another, so a remembered key leads next time; only looking at a provider changes nothing.
       const shown = listed.models[0];
-      if (modelId === null && shown) onchoose({ preset: chosen.id, model: shown.id });
+      const fresh = keptFor === chosen.id || (choice?.preset === chosen.id && !choice.model);
+      keptFor = null;
+      if (!modelId && fresh && shown) onchoose({ preset: chosen.id, model: shown.id });
     } else listProblem = listed.problem;
   } catch (error) {
     if (!call.signal.aborted) {
@@ -147,6 +152,7 @@ function choosePreset(next: Preset): void {
 }
 
 function keep(chosen: Preset, key: string): void {
+  keptFor = chosen.id;
   keptNote = null;
   ringChanged += 1;
   problemPassed = true;

@@ -126,3 +126,36 @@ export function problemWords(problem: Problem, provider: ProblemProvider, model:
         : `${name} couldn’t write this reading. Try again, or choose another model.`;
   }
 }
+
+/** How a follow-up's answer ended before its end, besides a problem: words with nowhere to be kept (spec §7). */
+export type AnswerEnd = { kind: 'cut-short' | 'refused' | 'dropped'; said: null };
+
+/**
+ * A follow-up's problem, or how its answer ended early, in plain words that fit an answer and offer only what the page
+ * can do: a follow-up is asked with the reading's own model while its key is held, so there is no model to choose here.
+ */
+export function answerWords(problem: Problem | AnswerEnd, provider: ProblemProvider, model: string): string {
+  const { name } = provider;
+  switch (problem.kind) {
+    case 'cut-short':
+      return 'The answer ran out of room before its end, so it wasn’t kept. Ask a narrower question.';
+    case 'refused':
+      return `${name} stopped the answer partway, so it wasn’t kept. Ask again, or put it another way.`;
+    case 'dropped':
+      return 'The connection closed before the answer finished, so it wasn’t kept. Ask again.';
+    case 'no-browser':
+      return `${name} won’t take a call from a browser for this key’s organization, so it can’t answer here.`;
+    case 'model':
+      return `${name} has no model called ${model} that this key can use, so it can’t answer this reading’s questions.`;
+    case 'too-long':
+      return provider.local
+        ? `The reading and its questions so far are longer than ${model} takes as ${name} runs it. ${provider.local.start}`
+        : `The reading and its questions so far are longer than ${model} takes, so it can’t answer more of them.`;
+    case 'other':
+      return problem.said
+        ? `${name} couldn’t answer this question. It said: “${problem.said}”`
+        : `${name} couldn’t answer this question.`;
+    default:
+      return problemWords(problem, provider, model);
+  }
+}

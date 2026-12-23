@@ -32,22 +32,34 @@ export function shownText(text: string): string {
 function closeEmphasis(text: string): string {
   const start = text.lastIndexOf('\n\n') + 1;
   const bold = closeRun(text.slice(start), '**', (p) => p.match(/\*\*/g)?.length ?? 0);
-  // A single star counts unless it is half of a double, a list item's, or standing alone between spaces.
-  const singles = (p: string): number =>
-    p
-      .replace(/\*\*/g, '')
-      .replace(/^[ \t]*\* /gm, '')
-      .replace(/(^|\s)\*(?=\s|$)/g, '$1')
-      .match(/\*/g)?.length ?? 0;
+  // A single star opens a run only where Markdown would: a word follows it, and no letter or digit comes before it
+  // ("4*" and "2*3" are the reading's own words). A run is open when its last opener has no closer after it.
+  const singles = (p: string): number => {
+    const plain = p.replace(/\*\*/g, '').replace(/^[ \t]*\* /gm, '');
+    let open = false;
+    for (let i = plain.indexOf('*'); i !== -1; i = plain.indexOf('*', i + 1)) {
+      const before = plain[i - 1] ?? ' ';
+      const after = plain[i + 1] ?? ' ';
+      if (!open && !/\s/.test(after) && !/[\p{L}\p{N}]/u.test(before)) open = true;
+      else if (open && !/\s/.test(before)) open = false;
+    }
+    return open ? 1 : 0;
+  };
   return text.slice(0, start) + closeRun(bold, '*', singles);
 }
 
-/** Closes a run of `mark` left open, after its last word; an opening mark with nothing after it yet is left out. */
+/**
+ * Closes a run of `mark` left open, after its last word. An opening mark with nothing after it yet is left out, and half
+ * of a closing pair (a bold run's first star) is made whole.
+ */
 function closeRun(paragraph: string, mark: '**' | '*', count: (paragraph: string) => number): string {
   if (count(paragraph) % 2 === 0) return paragraph;
   const words = paragraph.trimEnd();
   const after = paragraph.slice(words.length);
-  return words.endsWith(mark) ? words.slice(0, -mark.length) + after : `${words}${mark}${after}`;
+  const alone = mark === '*' ? /(^|[^*])\*$/ : /(^|[^*])\*\*$/;
+  if (alone.test(words)) return words.slice(0, -mark.length) + after;
+  if (mark === '**' && /[^*]\*$/.test(words)) return `${words}*${after}`;
+  return `${words}${mark}${after}`;
 }
 
 /** The foot's tally while it writes: the words so far, and its whole tags checked against the chart (spec §7). */

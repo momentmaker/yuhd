@@ -228,6 +228,8 @@ let keyLeads = $state(false);
 /** The answer to a follow-up being written, or the last one's problem (spec §7, comps decision 11). */
 let followAnswer = $state.raw<Answering | null>(null);
 let followStop: AbortController | null = null;
+/** The question in "Your questions"' box, kept here so a page turn keeps it. */
+let followDraft = $state('');
 
 const today = $derived(localDate(now(), timeZone));
 const age = $derived(profile ? ageOn(profile.details.date, today) : 0);
@@ -265,8 +267,11 @@ const foundIn = (blocks: readonly Block[]): string[] =>
 const promptOf = (reading: ReadingRecord): string | null =>
   (reading.imported ? null : reading.prompt) ?? rebuilt.get(reading.id) ?? null;
 const openPrompt = $derived(open ? promptOf(open) : null);
-/** The reading's thread as a page, for the keepsake, its tags checked against the reading's IDs. */
-const openThread = $derived(open && openIds ? threadPage(open.thread, openIds, timeZone) : null);
+/**
+ * The reading's thread as a page, for the keepsake, its tags checked against the reading's IDs; for a reading this
+ * device couldn't check, against none, which the keepsake prints as unchecked.
+ */
+const openThread = $derived(open ? threadPage(open.thread, openIds ?? new Set(), timeZone) : null);
 const openFacts = $derived(
   open && openBook
     ? readingFacts(
@@ -354,11 +359,16 @@ function writingLine(current: Asking): string {
   return `${writingLive ? 'Being written' : 'Written'} by ${model.name}, ${by}.`;
 }
 
-function openReading(id: string, note: string | null = null): void {
-  // An answer being written belongs to the reading it was asked of.
+/** An answer being written, and a question being typed, belong to the reading they were asked of: leaving it ends them. */
+function leaveReading(): void {
   followStop?.abort();
   followStop = null;
   followAnswer = null;
+  followDraft = '';
+}
+
+function openReading(id: string, note: string | null = null): void {
+  leaveReading();
   openId = id;
   pasted = false;
   page = 0;
@@ -374,8 +384,10 @@ function startView(list: readonly ReadingRecord[]): void {
   const latest = list.find((r) => r.state === 'kept');
   const newest = list[0];
   const back = newest?.state === 'waiting' && now().getTime() - Date.parse(newest.createdAt) < WAITING_LEADS_MS;
-  if (!latest || back) openId = null;
-  else openReading(latest.id);
+  if (!latest || back) {
+    leaveReading();
+    openId = null;
+  } else openReading(latest.id);
 }
 
 /** The profile's readings as the store holds them, with any this browser refused to save. */
@@ -837,11 +849,19 @@ async function ask(question: string): Promise<void> {
   if (followStop !== stop) return;
   followStop = null;
   if (state.ended === 'done' && state.text.trim() !== '') {
-    followAnswer = null;
-    await save(withAnswer(reading, question, state.text, askedAt, now()));
+    // Kept on the record as it is now: one deleted meanwhile, here or in another tab, stays deleted, and a question
+    // another tab kept stays kept. The answer stays shown until the thread holds it, so nothing moves.
+    const current = store && profile ? (await store.readings(profile.id)).find((r) => r.id === reading.id) : undefined;
+    if (current) await save(withAnswer(current, question, state.text, askedAt, now()));
+    if (followAnswer?.at === at) followAnswer = null;
     return;
   }
-  const problem = state.ended === 'stopped' ? null : (state.problem ?? { kind: 'unavailable' as const, said: null });
+  const ended =
+    state.ended === 'cut-short' || state.ended === 'refused' || state.ended === 'dropped' ? state.ended : null;
+  const problem =
+    state.ended === 'stopped'
+      ? null
+      : (state.problem ?? (ended ? { kind: ended, said: null } : { kind: 'unavailable' as const, said: null }));
   followAnswer = { question, at, text: '', live: false, problem };
 }
 
@@ -903,9 +923,10 @@ async function refresh(): Promise<void> {
   try {
     const stored = await store.get(current.id);
     if (!stored) {
-      // Its profile gone, a reading being written is for no one: its reply is called off.
+      // Its profile gone, a reading being written is for no one: its reply is called off, and any answer with it.
       asking?.stop.abort();
       asking = null;
+      leaveReading();
       profile = null;
       readings = [];
       openId = null;
@@ -1006,6 +1027,8 @@ onMount(() => {
       onstop={() => followStop?.abort()}
       {timeZone}
       {still}
+      bind:draft={followDraft}
+      unchecked={open.ids === null}
     />
   {/if}
 {/snippet}
@@ -1159,6 +1182,7 @@ onMount(() => {
         }}
         onnew={() => {
           leaveWriting();
+          leaveReading();
           openId = null;
           void focusTitle();
         }}

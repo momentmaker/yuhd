@@ -1,10 +1,10 @@
 <script lang="ts">
-import { untrack } from 'svelte';
+import { tick, untrack } from 'svelte';
 import { parseReading } from '../../lib/reading/markdown';
 import { QUESTION_MAX } from '../../lib/reading/menu';
 import type { Place, PromptFact } from '../../lib/reading/notes';
 import { askedOn, type FollowUpWith } from '../../lib/reading/own-key/follow-ups';
-import { type Problem, problemWords } from '../../lib/reading/own-key/problems';
+import { type AnswerEnd, answerWords, type Problem } from '../../lib/reading/own-key/problems';
 import { shownText } from '../../lib/reading/own-key/writing';
 import type { ThreadTurn } from '../../lib/reading/record';
 import Prose from './Prose.svelte';
@@ -14,7 +14,13 @@ import Prose from './Prose.svelte';
  * asked, each answer with its marks checked against the reading's IDs, and a box to ask the next, the page's one
  * Ember. An answer being written ends at the writing point, with Stop.
  */
-export type Answering = { question: string; at: string; text: string; live: boolean; problem: Problem | null };
+export type Answering = {
+  question: string;
+  at: string;
+  text: string;
+  live: boolean;
+  problem: Problem | AnswerEnd | null;
+};
 type Props = {
   thread: readonly ThreadTurn[];
   ids: ReadonlySet<string>;
@@ -32,19 +38,43 @@ type Props = {
   timeZone: string;
   /** No motion (`?still` or reduced motion): an answer's writing point rests. */
   still: boolean;
+  /** The question in the box, held by the page so a page turn keeps it. */
+  draft?: string;
+  /** The reading's IDs couldn't be rebuilt on this device: its answers' tags are drawn, unchecked. */
+  unchecked?: boolean;
 };
-let { thread, ids, facts, place, href, asking, answer, waiting, onask, onstop, timeZone, still }: Props = $props();
+let {
+  thread,
+  ids,
+  facts,
+  place,
+  href,
+  asking,
+  answer,
+  waiting,
+  onask,
+  onstop,
+  timeZone,
+  still,
+  draft = $bindable(''),
+  unchecked = false,
+}: Props = $props();
 const uid = $props.id();
 
-let question = $state('');
 let box = $state<HTMLTextAreaElement>();
+let stopButton = $state<HTMLButtonElement>();
+/** Said to a screen reader as an answer is kept. */
+let said = $state('');
 /** Ask was pressed with nothing in the box: the page says a question comes first, until one is typed. */
 let empty = $state(false);
 let kept = untrack(() => thread.length);
 
 // The box clears once its question's answer is kept in the thread; a question that failed stays to be asked again.
 $effect(() => {
-  if (thread.length > kept) question = '';
+  if (thread.length > kept) {
+    draft = '';
+    said = 'Answered, and kept with the reading.';
+  }
   kept = thread.length;
 });
 
@@ -55,10 +85,32 @@ const pairs = $derived(
       : [],
   ),
 );
-const writing = $derived(answer?.live === true);
+/** The answer shown as written is in the thread now: the kept turn takes its place, so nothing moves. */
+const keptNow = $derived(
+  answer !== null &&
+    thread.some((turn) => turn.role === 'visitor' && turn.at === answer.at && turn.text === answer.question),
+);
+const writing = $derived(answer?.live === true && !keptNow);
+let wasWriting = untrack(() => writing);
+
+// Ask gives way to Stop as an answer starts, and Stop back to the box as it ends: the focus goes with them.
+$effect(() => {
+  const now = writing;
+  untrack(() => {
+    if (now && !wasWriting) {
+      said = '';
+      void tick().then(() => stopButton?.focus());
+    } else if (!now && wasWriting) {
+      void tick().then(() => {
+        if (!document.activeElement || document.activeElement === document.body) box?.focus();
+      });
+    }
+    wasWriting = now;
+  });
+});
 /** Ask stays lit at rest, the page's Ember (comps decision 11); it waits only while an answer is written, or the chart. */
 const canAsk = $derived(waiting === null && !writing && asking !== null);
-const emptyNow = $derived(empty && question.trim() === '');
+const emptyNow = $derived(empty && draft.trim() === '');
 
 const day = (at: string): string => askedOn(at, timeZone);
 
@@ -70,13 +122,13 @@ function askedWith(chosen: FollowUpWith): string {
 function submit(event: SubmitEvent): void {
   event.preventDefault();
   if (!canAsk) return;
-  if (question.trim() === '') {
+  if (draft.trim() === '') {
     empty = true;
     box?.focus();
     return;
   }
   empty = false;
-  onask(question.trim());
+  onask(draft.trim());
 }
 </script>
 
@@ -87,13 +139,13 @@ function submit(event: SubmitEvent): void {
 {#each pairs as pair, i (i)}
   <p class="turn-asked"><span class="turn-day">You asked, {day(pair.question.at)}</span><span>{pair.question.text}</span></p>
   {#if pair.answer}
-    <Prose blocks={parseReading(pair.answer.text, ids)} {facts} {place} {href} />
+    <Prose blocks={parseReading(pair.answer.text, ids)} {facts} {place} {href} {unchecked} />
   {/if}
 {/each}
 
-{#if answer && (answer.live || answer.text !== '')}
+{#if answer && !keptNow && (answer.live || answer.text !== '')}
   <p class="turn-asked"><span class="turn-day">You asked, {day(answer.at)}</span><span>{answer.question}</span></p>
-  <Prose blocks={parseReading(shownText(answer.text), ids)} {facts} {place} {href} writing={answer.live} {still} />
+  <Prose blocks={parseReading(shownText(answer.text), ids)} {facts} {place} {href} writing={answer.live} {still} {unchecked} />
 {/if}
 
 <form class="ask-box" aria-labelledby="{uid}-ask" onsubmit={submit}>
@@ -107,14 +159,14 @@ function submit(event: SubmitEvent): void {
       .join(' ')}
     readonly={writing}
     class:asked={writing}
-    bind:value={question}
+    bind:value={draft}
     bind:this={box}
   ></textarea>
   {#if asking}
     <!-- While an answer is written, Stop takes Ask's place, so nothing moves when the answer is kept. -->
     <div class="ask-act">
       {#if writing}
-        <button type="button" class="follow-stop" onclick={onstop}><i aria-hidden="true"></i>Stop</button>
+        <button type="button" class="follow-stop" bind:this={stopButton} onclick={onstop}><i aria-hidden="true"></i>Stop</button>
       {:else}
         <button type="submit" class="go" disabled={!canAsk}>
           Ask
@@ -125,7 +177,7 @@ function submit(event: SubmitEvent): void {
       {/if}
     </div>
     {#if answer?.problem && !answer.live}
-      <p class="follow-problem" role="alert">{problemWords(answer.problem, asking.preset, asking.model.id)}</p>
+      <p class="follow-problem" role="alert">{answerWords(answer.problem, asking.preset, asking.model.id)}</p>
     {/if}
     {#if emptyNow}
       <p class="ask-first" id="{uid}-first">Write your question first.</p>
@@ -139,6 +191,7 @@ function submit(event: SubmitEvent): void {
       To ask, write with your own key: choose a provider under A new reading, and come back to this page.
     </p>
   {/if}
+  <p class="visually-hidden" role="status">{said}</p>
 </form>
 
 <style>
