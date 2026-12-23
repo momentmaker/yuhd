@@ -155,7 +155,14 @@ test('finish-review captures of the own-key path: provider, problem, models, wri
   const folder = new URL('own-key/', REVIEW);
   mkdirSync(fileURLToPath(folder), { recursive: true });
   const name = info.project.name === 'desktop-chromium' ? 'desktop' : 'mobile';
+  /**
+   * The state as the visitor sees it, scrolled to it; then the whole page and its first viewport from the top, where the
+   * fixed sky band belongs (a full-page shot taken scrolled down paints the band over the page's middle). The site
+   * scrolls smoothly, so these scrolls are instant: a shot never lands mid-scroll.
+   */
   const shoot = async (state: string): Promise<void> => {
+    await page.screenshot({ path: fileURLToPath(new URL(`${name}-${state}-state-viewport.png`, folder)) });
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     await page.screenshot({ path: fileURLToPath(new URL(`${name}-${state}.png`, folder)), fullPage: true });
     await page.screenshot({ path: fileURLToPath(new URL(`${name}-${state}-first-viewport.png`, folder)) });
   };
@@ -179,6 +186,12 @@ test('finish-review captures of the own-key path: provider, problem, models, wri
   await shoot('models');
   await page.getByRole('button', { name: 'Write my reading' }).click();
   await expect(page.getByText(/\d+ words · \d+ marks/)).toBeVisible();
+  // The page being written from its heading, its last words below the screen, where a phone's foot must still hold
+  // the screen's bottom (comps decision 8).
+  await page
+    .getByRole('heading', { level: 2, name: 'Your gifts' })
+    .evaluate((heading) => heading.scrollIntoView({ behavior: 'instant' }));
+  await page.screenshot({ path: fileURLToPath(new URL(`${name}-writing-mid-viewport.png`, folder)) });
   await shoot('writing');
   await page.getByRole('button', { name: 'Stop' }).click();
   await expect(page.getByText(/^Stopped early/)).toBeVisible();
