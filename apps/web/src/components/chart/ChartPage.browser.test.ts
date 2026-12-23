@@ -233,6 +233,41 @@ describe('the chart page', () => {
       await expect.element(page.elementLocator(container.querySelector('[data-cited]') as Element)).toBeInViewport();
     });
 
+    it('jumps to the lit row at once, never by a smooth scroll its hold could outlast', async () => {
+      // #given a link to the type's row, far down the page
+      const profile = profileOf(EXACT);
+      const { container } = await openPage(profile, { hash: () => `#${profile.id}/hd:type:manifestor` });
+      // #when the page first moves to it
+      await expect.poll(() => scrollY, { interval: 5 }).toBeGreaterThan(0);
+      // #then it has landed on the row in that one step
+      const box = (container.querySelector('[data-cited]') as Element).getBoundingClientRect();
+      expect([box.top >= 0, box.bottom <= innerHeight]).toEqual([true, true]);
+    });
+
+    it('brings the lit row back at once when the page above it grows', async () => {
+      // #given a page that does not anchor its scroll, the lit row in view
+      document.documentElement.style.overflowAnchor = 'none';
+      const tall = document.createElement('div');
+      try {
+        const profile = profileOf(EXACT);
+        const { container } = await openPage(profile, { hash: () => `#${profile.id}/hd:type:manifestor` });
+        await expect.poll(() => cited(container)).toEqual(['hd.type']);
+        const row = page.elementLocator(container.querySelector('[data-cited]') as Element);
+        await expect.element(row).toBeInViewport();
+        const before = scrollY;
+        // #when something above it grows
+        tall.style.height = '2000px';
+        container.querySelector('main')?.prepend(tall);
+        // #then the first move brings the row back whole, not partway
+        await expect.poll(() => scrollY, { interval: 5 }).not.toBe(before);
+        const box = (container.querySelector('[data-cited]') as Element).getBoundingClientRect();
+        expect([box.top >= 0, box.bottom <= innerHeight]).toEqual([true, true]);
+      } finally {
+        tall.remove();
+        document.documentElement.style.overflowAnchor = '';
+      }
+    });
+
     it('keeps the lit row in view while the charts above it finish drawing', async () => {
       // #given a page that, like Safari, does not anchor its scroll, opened on a link to the type's row
       document.documentElement.style.overflowAnchor = 'none';

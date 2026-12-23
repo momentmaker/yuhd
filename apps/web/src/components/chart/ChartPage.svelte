@@ -675,7 +675,7 @@ const OWN_SCROLLS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
 function holdInView(row: Element): () => void {
   const observer = new ResizeObserver(() => {
     const box = row.getBoundingClientRect();
-    if (box.top < 0 || box.bottom > innerHeight) row.scrollIntoView({ block: 'center' });
+    if (box.top < 0 || box.bottom > innerHeight) row.scrollIntoView({ block: 'center', behavior: 'instant' });
     clearTimeout(quiet);
     quiet = setTimeout(release, LIT_QUIET_MS);
   });
@@ -703,7 +703,8 @@ $effect(() => {
       const row = document.querySelector('[data-cited]');
       if (!row || litShown === id) return;
       litShown = id;
-      row.scrollIntoView({ block: 'center' });
+      // Instant, as the site otherwise scrolls smoothly: the hold's quiet counts from here, so the row must land now.
+      row.scrollIntoView({ block: 'center', behavior: 'instant' });
       releaseLit = holdInView(row);
     });
 });
