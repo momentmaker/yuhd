@@ -10,6 +10,8 @@ import { frozenSvg, svgPng } from './chart-image';
 /** The night ground the charts are drawn on, as on the page. */
 const NIGHT = '#03050b';
 const SCALE = 2;
+/** Night around each figure, in its own units, so a frame drawn to its edge isn't cut at the image's. */
+const MARGIN = 8;
 const ignore = (): void => {};
 
 /** One chart drawn off the screen, at its own size, and saved as a PNG of its figure. */
@@ -27,7 +29,11 @@ async function imageOf<Props extends Record<string, unknown>>(
     const svg = host.querySelector('svg');
     if (!svg) throw new Error(`the ${name} chart drew nothing to save`);
     const [, , width = 0, height = 0] = (svg.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number);
-    const png = await svgPng(await frozenSvg(svg, NIGHT), { width, height, scale: SCALE });
+    const png = await svgPng(await frozenSvg(svg, NIGHT, MARGIN), {
+      width: width + MARGIN * 2,
+      height: height + MARGIN * 2,
+      scale: SCALE,
+    });
     return { name, bytes: new Uint8Array(await png.arrayBuffer()) };
   } finally {
     void unmount(app);

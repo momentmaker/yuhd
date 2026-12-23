@@ -34,10 +34,11 @@ const firstFamily = (family: string): string => (family.split(',')[0] ?? '').tri
 
 /**
  * A chart figure's SVG as a drawing of its own (spec §3.3: "drawn from the same SVG components the chart page shows,
- * with their fonts embedded"): each element's page style written into it, the night ground laid under it, and the
- * fonts its words are drawn in carried as `@font-face` rules, only the subsets they need.
+ * with their fonts embedded"): each element's page style written into it, the night ground laid under it and
+ * `margin` units around it, so nothing at the figure's edge is cut at the image's, and the fonts its words are drawn
+ * in carried as `@font-face` rules, only the subsets they need.
  */
-export async function frozenSvg(svg: SVGSVGElement, background: string): Promise<string> {
+export async function frozenSvg(svg: SVGSVGElement, background: string, margin = 0): Promise<string> {
   const copy = svg.cloneNode(true) as SVGSVGElement;
   const from = [svg, ...svg.querySelectorAll('*')];
   const to = [copy, ...copy.querySelectorAll('*')];
@@ -54,10 +55,14 @@ export async function frozenSvg(svg: SVGSVGElement, background: string): Promise
       runs.push({ family: firstFamily(computed.getPropertyValue('font-family')), text: element.textContent });
     }
   });
-  const [x = 0, y = 0, width = svg.clientWidth, height = svg.clientHeight] = (copy.getAttribute('viewBox') ?? '')
+  const [left = 0, top = 0, wide = svg.clientWidth, tall = svg.clientHeight] = (copy.getAttribute('viewBox') ?? '')
     .split(/[\s,]+/)
     .filter((part) => part !== '')
     .map(Number);
+  const [x, y, width, height] = [left - margin, top - margin, wide + margin * 2, tall + margin * 2];
+  copy.setAttribute('viewBox', `${x} ${y} ${width} ${height}`);
+  copy.setAttribute('width', String(width));
+  copy.setAttribute('height', String(height));
   const ground = document.createElementNS(NS, 'rect');
   for (const [name, value] of Object.entries({ x, y, width, height, fill: background })) {
     ground.setAttribute(name, String(value));

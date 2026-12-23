@@ -29,6 +29,37 @@ describe("the BaZi chart's image", () => {
 });
 
 describe("the download's chart images", () => {
+  it("leaves a margin of night around each chart, so nothing it draws is cut at the image's edge", async () => {
+    // #given the three images, the Jyotish chart's frame among them, drawn right up to its figure's edge
+    const images = await chartImages(EXACT, 'south');
+    // #then every pixel of each image's outer two rows and columns is the night ground (#03050b)
+    const edges = await Promise.all(
+      images.map(async (image) => {
+        const bitmap = await createImageBitmap(new Blob([new Uint8Array(image.bytes)], { type: 'image/png' }));
+        const canvas = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height });
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('this browser gave the test no canvas');
+        context.drawImage(bitmap, 0, 0);
+        const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+        let drawn = 0;
+        for (let y = 0; y < bitmap.height; y += 1) {
+          for (let x = 0; x < bitmap.width; x += 1) {
+            if (x > 1 && y > 1 && x < bitmap.width - 2 && y < bitmap.height - 2) continue;
+            const i = (y * bitmap.width + x) * 4;
+            if (Math.abs((data[i] ?? 0) - 3) + Math.abs((data[i + 1] ?? 0) - 5) + Math.abs((data[i + 2] ?? 0) - 11) > 6)
+              drawn += 1;
+          }
+        }
+        return [image.name, drawn];
+      }),
+    );
+    expect(edges).toEqual([
+      ['human-design.png', 0],
+      ['jyotish.png', 0],
+      ['bazi.png', 0],
+    ]);
+  });
+
   it('draws the three charts as PNGs at twice their size: the bodygraph, the D1 in the chosen style, the pillars', async () => {
     const images = await chartImages(EXACT, 'south');
     const sizes = await Promise.all(
@@ -37,10 +68,11 @@ describe("the download's chart images", () => {
         return [image.name, bitmap.width, bitmap.height];
       }),
     );
+    // each with 8 units of night around its figure
     expect(sizes).toEqual([
-      ['human-design.png', 1040, 1120],
-      ['jyotish.png', 960, 960],
-      ['bazi.png', 1280, 720],
+      ['human-design.png', 1072, 1152],
+      ['jyotish.png', 992, 992],
+      ['bazi.png', 1312, 752],
     ]);
   });
 
