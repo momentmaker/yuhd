@@ -16,12 +16,20 @@ type Props = {
   onnew: () => void;
   /** While a reading is written: the pages it was asked for that haven't begun, listed dimmed with nothing to turn to. */
   coming?: readonly string[];
+  /** A reading is being written: A new reading and the earlier readings wait, and Stop is the way out. */
+  writing?: boolean;
 };
-let { pages, current, visited, earlier, onMenu, onturn, onopen, onnew, coming = [] }: Props = $props();
+let { pages, current, visited, earlier, onMenu, onturn, onopen, onnew, coming = [], writing = false }: Props = $props();
 </script>
 
 <nav class="contents" aria-label="This reading">
-  <button type="button" class="new" aria-current={onMenu ? 'page' : undefined} onclick={onnew}>
+  <button
+    type="button"
+    class="new"
+    aria-current={onMenu ? 'page' : undefined}
+    aria-disabled={writing ? 'true' : undefined}
+    onclick={() => writing || onnew()}
+  >
     <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
       <path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.3"></path>
     </svg>A new reading
@@ -48,7 +56,7 @@ let { pages, current, visited, earlier, onMenu, onturn, onopen, onnew, coming = 
     <ul class="earlier">
       {#each earlier as entry (entry.id)}
         <li>
-          <button type="button" onclick={() => onopen(entry.id)}>
+          <button type="button" aria-disabled={writing ? 'true' : undefined} onclick={() => writing || onopen(entry.id)}>
             {entry.date}<span>{entry.what}</span><span class="by">{entry.by}</span>
           </button>
         </li>
@@ -88,6 +96,13 @@ let { pages, current, visited, earlier, onMenu, onturn, onopen, onnew, coming = 
   .new[aria-current='page'] {
     color: var(--ink);
     text-decoration-color: var(--arc);
+  }
+
+  .new[aria-disabled='true'],
+  .earlier button[aria-disabled='true'] {
+    color: var(--ink-3);
+    text-decoration: none;
+    cursor: default;
   }
 
   .sections {

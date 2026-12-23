@@ -4,7 +4,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Contents from './Contents.svelte';
 
-async function open(onMenu = false) {
+async function open(onMenu = false, writing = false) {
   const calls = { turn: vi.fn(), open: vi.fn(), new: vi.fn() };
   await render(Contents, {
     pages: ['The core', 'Your gifts', 'Then and now'],
@@ -15,6 +15,7 @@ async function open(onMenu = false) {
     onturn: calls.turn,
     onopen: calls.open,
     onnew: calls.new,
+    writing,
   });
   return calls;
 }
@@ -41,6 +42,23 @@ describe("a reading's contents", () => {
     await expect.element(earlier).toBeVisible();
     // Only the date shows, but the button still names what the reading read.
     await expect.element(earlier).toHaveAccessibleName(/straight talk · the masks/);
+  });
+
+  it('opens nothing else while a reading is written: A new reading and the earlier readings wait', async () => {
+    // #given a reading being written
+    const calls = await open(false, true);
+    // #when the visitor presses A new reading and an earlier reading (Playwright won't press a button that waits)
+    for (const entry of [
+      page.getByRole('button', { name: 'A new reading' }),
+      page.getByRole('button', { name: /^November 2, 2026/ }),
+    ]) {
+      (entry.element() as HTMLButtonElement).click();
+    }
+    // #then neither opens anything under the writing, and both say they wait
+    const waiting = [...document.querySelectorAll('.contents .new, .contents .earlier button')].map((b) =>
+      b.getAttribute('aria-disabled'),
+    );
+    expect([calls.open.mock.calls.length, calls.new.mock.calls.length, waiting]).toEqual([0, 0, ['true', 'true']]);
   });
 
   it('marks a new reading as the place while the menu is open', async () => {

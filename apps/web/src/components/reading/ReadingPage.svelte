@@ -788,6 +788,13 @@ async function keepRecord(current: Asking): Promise<void> {
   await focusTitle();
 }
 
+/** Leaves a reading that ended early, unkept, for another place in the contents; one still being written waits for Stop. */
+function leaveWriting(): void {
+  if (writingLive) return;
+  asking?.stop.abort();
+  asking = null;
+}
+
 function writeAgain(): void {
   if (asking) void write(asking.asked, asking.request);
 }
@@ -1116,15 +1123,18 @@ onMount(() => {
           timeZone,
         )}
         onMenu={!open && !asking}
+        writing={writingLive}
         onturn={(to) => {
           if (asking) writingPage = to;
           else void book?.turn(to);
         }}
         onopen={(id) => {
+          leaveWriting();
           openReading(id);
           void focusTitle();
         }}
         onnew={() => {
+          leaveWriting();
           openId = null;
           void focusTitle();
         }}
