@@ -189,3 +189,34 @@ test('the own-key section, opened with a key and its models, passes axe', async 
   const results = await new AxeBuilder({ page }).include('.path').analyze();
   expect(results.violations).toEqual([]);
 });
+
+test('asks a kept reading a follow-up with its key, and prints the answer in the keepsake', async ({ page }) => {
+  // #given a stand-in Anthropic: the reading first, then an answer to the question
+  const answer = 'Begin now: you inform, then act ⟦hd:type:manifestor⟧.';
+  const answering = [
+    event('content_block_delta', {
+      type: 'content_block_delta',
+      index: 0,
+      delta: { type: 'text_delta', text: answer },
+    }),
+    event('message_delta', { type: 'message_delta', delta: { stop_reason: 'end_turn' } }),
+    event('message_stop', { type: 'message_stop' }),
+  ].join('');
+  let replies = 0;
+  await standInAnthropic(page, (route) => {
+    replies += 1;
+    return route.fulfill(sse(replies === 1 ? ANTHROPIC_STREAM : answering));
+  });
+  await openTheMenu(page);
+  await pasteAnthropicKey(page);
+  await page.getByRole('button', { name: 'Write my reading' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'The Deer' })).toBeVisible();
+  // #when the visitor turns to Your questions and asks one
+  await page.getByRole('button', { name: 'Your questions', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Ask about this reading' }).fill('Should I begin now?');
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  // #then the answer is kept in the thread, and prints in the keepsake after the reading
+  await expect(page.getByText(/^You asked, /)).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.keepsake')).toContainText('Should I begin now?');
+});
