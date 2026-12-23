@@ -59,7 +59,10 @@ export async function* streamReply(
     return;
   }
   if (!response.ok) {
-    yield { kind: 'problem', problem: problemOf(response.status, await errorBody(response)) };
+    const body = await errorBody(response);
+    yield signal?.aborted
+      ? { kind: 'end', reason: 'stopped' }
+      : { kind: 'problem', problem: problemOf(response.status, body) };
     return;
   }
   if (!response.body) {

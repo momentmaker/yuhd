@@ -64,6 +64,18 @@ describe('streamReply', () => {
     ]);
   });
 
+  it('ends as stopped, with no problem shown, when Stop comes while a refusal is being read', async () => {
+    // #given a provider whose refusal's body is still arriving, as a real fetch's body errors when its signal aborts
+    const stop = new AbortController();
+    const fetcher = async (_request: Request, init?: RequestInit): Promise<Response> =>
+      new Response(sseBody([], init?.signal ?? undefined, true), { status: 400 });
+    // #when the visitor presses Stop before the body has come
+    const parts = streamReply(openai, endpoint, model, turns, { fetch: fetcher, signal: stop.signal });
+    setTimeout(() => stop.abort(), 20);
+    // #then the reply ends as stopped
+    expect(await partsOf(parts)).toEqual([{ kind: 'end', reason: 'stopped' }]);
+  });
+
   it('reads a refusal whose body is not JSON by its status alone', async () => {
     const fetcher = async (): Promise<Response> => new Response('<html>busy</html>', { status: 503 });
     expect(await partsOf(streamReply(openai, endpoint, model, turns, { fetch: fetcher }))).toEqual([
