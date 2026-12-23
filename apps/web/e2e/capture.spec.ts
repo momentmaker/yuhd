@@ -91,3 +91,105 @@ test('finish-review captures of the reading page: menu, a kept reading with a no
     await page.screenshot({ path: file('chart-nav-390.png'), clip: { x: 0, y: 0, width: 390, height: 160 } });
   }
 });
+
+const QUESTION = 'Should I wait for the right moment to start, or begin now?';
+const ANSWER =
+  'Begin. You were built to start things rather than wait to be asked ⟦hd:type:manifestor⟧, and what you truly want shows up in what you hear yourself say ⟦hd:authority:ego-manifested⟧: say the plan out loud first, then start.';
+
+/**
+ * A stand-in Anthropic inside the page, for the own-key captures: its models; a refused key; the first reply held open
+ * after its words, as a reading still being written is; then whole replies. It runs as an init script, so it holds only
+ * what it is given, and no request leaves the browser.
+ */
+function standInAnthropic({ reading, answer }: { reading: string; answer: string }): void {
+  const real = globalThis.fetch.bind(globalThis);
+  const event = (name: string, data: unknown): string => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+  const words = (text: string): string =>
+    event('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } });
+  const ended =
+    event('message_delta', { type: 'message_delta', delta: { stop_reason: 'end_turn' } }) +
+    event('message_stop', { type: 'message_stop' });
+  let replies = 0;
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (!url.startsWith('https://api.anthropic.com/')) return real(input, init);
+    const request = new Request(input, init);
+    if (request.headers.get('x-api-key') !== 'sk-ant-api03-capture') {
+      return Response.json(
+        { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } },
+        { status: 401 },
+      );
+    }
+    if (url.includes('/v1/models')) {
+      return Response.json({
+        data: [
+          { type: 'model', id: 'claude-opus-5-5', display_name: 'Claude Opus 5.5', max_tokens: 128000 },
+          { type: 'model', id: 'claude-sonnet-5-5', display_name: 'Claude Sonnet 5.5', max_tokens: 128000 },
+          { type: 'model', id: 'claude-haiku-5-5', display_name: 'Claude Haiku 5.5', max_tokens: 64000 },
+        ],
+      });
+    }
+    replies += 1;
+    const held = replies === 1;
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode(words(held ? reading : answer)));
+        if (!held) {
+          controller.enqueue(encoder.encode(ended));
+          controller.close();
+        }
+        request.signal.addEventListener('abort', () => controller.error(new DOMException('aborted', 'AbortError')));
+      },
+    });
+    return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
+  };
+}
+
+/** The own-key path's states for its finish review (spec 3b §7, comps docs/design/3b-own-key/), desktop and phone. */
+test('finish-review captures of the own-key path: provider, problem, models, writing, stopped early, questions, keepsake', async ({
+  page,
+}, info) => {
+  test.skip(!process.env['CAPTURE'], 'set CAPTURE=1 to write the finish-review captures');
+  test.skip(!['desktop-chromium', 'phone-chromium'].includes(info.project.name), 'one desktop and one phone');
+  const folder = new URL('own-key/', REVIEW);
+  mkdirSync(fileURLToPath(folder), { recursive: true });
+  const name = info.project.name === 'desktop-chromium' ? 'desktop' : 'mobile';
+  const shoot = async (state: string): Promise<void> => {
+    await page.screenshot({ path: fileURLToPath(new URL(`${name}-${state}.png`, folder)), fullPage: true });
+    await page.screenshot({ path: fileURLToPath(new URL(`${name}-${state}-first-viewport.png`, folder)) });
+  };
+  // The seeded reading, written partway: its first half, cut at a paragraph's end.
+  const seeded = String(keptSeed()['text']);
+  const partway = seeded.slice(0, seeded.indexOf('\n\n', Math.floor(seeded.length / 2)));
+  await page.addInitScript(standInAnthropic, { reading: partway, answer: ANSWER });
+  await seedProfile(page);
+  await page.goto(`/reading?still#${SEED_ID}`);
+  await expect(page.getByRole('button', { name: 'Copy prompt' })).toBeEnabled({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Anthropic', exact: true }).click();
+  await shoot('provider');
+  const key = page.getByLabel('Your Anthropic key');
+  await key.fill('sk-ant-api03-wrong');
+  await expect(page.getByText(/^Anthropic didn’t accept this key\./)).toBeVisible();
+  await shoot('problem');
+  await key.fill('sk-ant-api03-capture');
+  await page.getByRole('button', { name: /^Model: Claude Opus 5\.5/ }).click();
+  await page.getByRole('checkbox', { name: 'Remember on this device' }).click();
+  await expect(page.getByRole('group', { name: 'Models this key can use' })).toBeVisible();
+  await shoot('models');
+  await page.getByRole('button', { name: 'Write my reading' }).click();
+  await expect(page.getByText(/\d+ words · \d+ marks/)).toBeVisible();
+  await shoot('writing');
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(page.getByText(/^Stopped early/)).toBeVisible();
+  await shoot('stopped-early');
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'The Deer Who Builds a House' })).toBeVisible();
+  await page.getByRole('button', { name: 'Your questions', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Ask about this reading' }).fill(QUESTION);
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  await expect(page.getByText(/^You asked, /)).toBeVisible();
+  await shoot('your-questions');
+  await page.emulateMedia({ media: 'print' });
+  await shoot('keepsake');
+});
