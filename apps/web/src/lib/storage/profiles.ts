@@ -2,6 +2,7 @@ import type { BirthInput, ChartEnvelope, ConventionsOverride } from '@yuhd/engin
 import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
 import type { BirthDetails, Resolved } from '../birth/resolve.ts';
 import { conventionsMatch } from '../chart/conventions.ts';
+import type { OwnKeyChoice } from '../reading/own-key/choice.ts';
 import { newestFirst, type ReadingRecord, WAITING_KEPT } from '../reading/record.ts';
 
 export type Sex = 'female' | 'male';
@@ -16,7 +17,8 @@ export type Profile = {
   conventions: ConventionsOverride;
   envelope: ChartEnvelope | null;
 };
-export type Settings = { activeProfile: string | null; jyotishStyle: 'south' | 'north' };
+/** `ownKey` is read back through `ownKeyChoice`: a provider since taken out of the presets is no choice. */
+export type Settings = { activeProfile: string | null; jyotishStyle: 'south' | 'north'; ownKey: OwnKeyChoice };
 export type ProfileStore = {
   /** False when the browser refused storage: profiles then last only as long as this page. */
   readonly persistent: boolean;

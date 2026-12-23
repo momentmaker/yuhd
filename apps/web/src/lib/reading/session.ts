@@ -59,6 +59,28 @@ export function waitingRecord(made: PromptMade, request: ReadingRequest, prompt:
   };
 }
 
+/**
+ * A reading written with the visitor's own key, kept when its stream ends (spec §2.3 step 5): made and checked like a
+ * copied prompt, with what wrote it, and marked when it was stopped early (spec §7).
+ */
+export function ownKeyRecord(
+  made: PromptMade,
+  request: ReadingRequest,
+  prompt: string,
+  text: string,
+  source: { path: 'own-key'; provider: string; model: string },
+  { stoppedEarly, now }: { stoppedEarly: boolean; now: Date },
+): ReadingRecord {
+  return {
+    ...waitingRecord(made, request, prompt),
+    state: 'kept',
+    keptAt: now.toISOString(),
+    text,
+    source,
+    stoppedEarly,
+  };
+}
+
 /** A pasted reading, kept as the answer to its waiting prompt: the same record, with the prompt's checks. */
 export function answeredRecord(waiting: ReadingRecord, text: string, now: Date): ReadingRecord {
   return { ...waiting, state: 'kept', keptAt: now.toISOString(), text };

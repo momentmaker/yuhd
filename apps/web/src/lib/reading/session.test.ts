@@ -10,6 +10,7 @@ import {
   citationSummary,
   conventionsInUse,
   earlierLines,
+  ownKeyRecord,
   PASTE_MAX,
   type PromptMade,
   pastedRecord,
@@ -166,6 +167,43 @@ describe('earlierLines', () => {
       'December 18, 2026, 3:42 PM',
       'December 18, 2026, 9:05 AM',
       'November 2, 2026',
+    ]);
+  });
+});
+
+describe('ownKeyRecord', () => {
+  const source = { path: 'own-key', provider: 'anthropic', model: 'claude-opus-5-5' } as const;
+  const finished = new Date('2026-12-18T10:02:00.000Z');
+
+  it("keeps a reading written with the visitor's key, with its prompt, its IDs and what wrote it (spec §6.1)", () => {
+    const record = ownKeyRecord(MADE, REQUEST, 'the prompt', '# A reading', source, {
+      stoppedEarly: false,
+      now: finished,
+    });
+    expect([
+      record.state,
+      record.keptAt,
+      record.prompt,
+      record.text,
+      record.source,
+      record.ids,
+      record.stoppedEarly,
+      record.request,
+    ]).toEqual(['kept', '2026-12-18T10:02:00.000Z', 'the prompt', '# A reading', source, MADE.ids, false, REQUEST]);
+  });
+
+  it('marks a reading stopped early as so, keeping what came', () => {
+    const record = ownKeyRecord(MADE, REQUEST, 'the prompt', '# Half', source, { stoppedEarly: true, now: finished });
+    expect([record.text, record.stoppedEarly]).toEqual(['# Half', true]);
+  });
+
+  it('dates it from when the prompt was made, and its timing as of then, as a copied prompt is', () => {
+    const record = ownKeyRecord(MADE, REQUEST, 'the prompt', 'text', source, { stoppedEarly: false, now: finished });
+    expect([record.createdAt, record.promptDate, record.asOfUtc, record.promptVersion]).toEqual([
+      NOW.toISOString(),
+      '2026-12-18',
+      TIMING.asOfUtc,
+      PROMPT_VERSION,
     ]);
   });
 });
