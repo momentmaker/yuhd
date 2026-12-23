@@ -180,6 +180,17 @@ describe('the reading page', () => {
     await expect.poll(() => reload.mock.calls.length).toBe(1);
   });
 
+  it('opens a profile named after the # from the page that found no profile', async () => {
+    // #given the page opened on a profile this device doesn't hold
+    const profile = profileOf(EXACT);
+    const { reload, follow } = await openPage(profile, { hash: `#${crypto.randomUUID()}` });
+    await expect.element(page.getByRole('heading', { name: "There's no profile here to read." })).toBeVisible();
+    // #when the # is changed to a profile it holds
+    follow(`#${profile.id}`);
+    // #then the page loads afresh to open it
+    await expect.poll(() => reload.mock.calls.length).toBe(1);
+  });
+
   it('stays on the open profile when the # names none, as the skip link does, and keeps it in the address', async () => {
     // #given a profile's readings open
     const profile = profileOf(EXACT);

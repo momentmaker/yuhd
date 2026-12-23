@@ -623,15 +623,16 @@ $effect(() => {
 });
 
 /**
- * A link that changes only the fragment: one naming another profile loads the page afresh, so nothing of this
- * profile's charts, readings or waiting prompts is carried over; one naming none (the skip link's) leaves the page
- * as it is and puts the open profile back in the address, so a reload or a shared link still opens it.
+ * A link that changes only the fragment: one naming another profile, or any profile when none is open, loads the
+ * page afresh, so nothing of this profile's charts, readings or waiting prompts is carried over; one naming none (the
+ * skip link's) leaves the page as it is and puts the open profile back in the address, so a reload or a shared link
+ * still opens it.
  */
 function reopen(): void {
-  if (forgotten || !profile) return;
+  if (forgotten) return;
   const target = chartTarget(hash());
-  if (target.kind === 'profile' && target.id !== profile.id) reload();
-  else if (target.kind !== 'profile') replaceHash(`#${profile.id}`);
+  if (target.kind === 'profile' && target.id !== profile?.id) reload();
+  else if (target.kind !== 'profile' && profile) replaceHash(`#${profile.id}`);
 }
 
 onMount(() => {
