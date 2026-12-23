@@ -73,6 +73,25 @@ cspTest('download the prompt with the three charts, under the real headers', asy
   ]).toEqual([true, ['prompt.md', 'human-design.png', 'jyotish.png', 'bazi.png'], true, true, []]);
 });
 
+test('the skip link keeps the profile in the address, and a # naming another profile opens it', async ({ page }) => {
+  // #given two profiles, the seeded one's readings open
+  await seedProfile(page);
+  await seedRoughProfile(page);
+  await page.goto(`/reading#${SEED_ID}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'A new reading' })).toBeVisible();
+  // #when the skip link is followed
+  await page.getByRole('link', { name: 'Skip to the page' }).focus();
+  await page.keyboard.press('Enter');
+  // #then the address still names the profile
+  await expect(page).toHaveURL(new RegExp(`/reading#${SEED_ID}$`));
+  // #when the # is changed to the other profile's
+  await page.evaluate((id) => {
+    location.hash = id;
+  }, ROUGH_ID);
+  // #then that profile opens, its rough birth time noted
+  await expect(page.getByText('Your birth time is known only roughly')).toBeVisible();
+});
+
 test("a note's link opens the chart with its placement lit", async ({ page }) => {
   await seedKept(page);
   await page.goto(`/reading#${SEED_ID}`);

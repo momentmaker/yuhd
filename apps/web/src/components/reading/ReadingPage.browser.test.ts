@@ -41,13 +41,21 @@ async function openPage(
   const downloads: { name: string; file: Blob }[] = [];
   const printPage = vi.fn();
   const navigate = vi.fn();
+  const reload = vi.fn();
+  const replaceHash = vi.fn();
+  let address = options.hash ?? `#${profile.id}`;
+  /** Follows a link that changes only the fragment, as the browser does: the address, then `hashchange`. */
+  const follow = (fragment: string): void => {
+    address = fragment;
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  };
   await render(ReadingPage, {
     openStore: async () => store,
     engine,
     engineVersion: EXACT.engine.version,
     now: () => NOW,
     still: options.still ?? true,
-    hash: () => options.hash ?? `#${profile.id}`,
+    hash: () => address,
     afterLoad: async () => {},
     copyText: async (text: string) => {
       copied.push(text);
@@ -57,9 +65,11 @@ async function openPage(
     download: (name: string, file: Blob) => {
       downloads.push({ name, file });
     },
+    reload,
+    replaceHash,
     timeZone: 'UTC',
   });
-  return { store, engine, copied, downloads, printPage, navigate };
+  return { store, engine, copied, downloads, printPage, navigate, reload, replaceHash, follow };
 }
 
 const kept = (profile: Profile, title: string, createdAt: string) =>
@@ -155,6 +165,30 @@ describe('the reading page', () => {
     // #then its Jyotish image is the North Indian chart
     const north = (await chartImages(EXACT, 'north')).find((image) => image.name === 'jyotish.png');
     expect((await filesOf(downloads[0]?.file)).get('jyotish.png')).toEqual(north?.bytes);
+  });
+
+  it('opens another profile named after the #, by loading afresh', async () => {
+    // #given one profile's readings open, and a second profile on the device
+    const first = profileOf(EXACT);
+    const second = { ...profileOf(WINDOW), id: crypto.randomUUID() };
+    const { reload, follow } = await openPage(first, { store: await storeWith([first, second]) });
+    await expect.element(menuHeading()).toBeVisible();
+    // #when a link names the second profile after the #
+    follow(`#${second.id}`);
+    // #then the page loads afresh to open it
+    await expect.poll(() => reload.mock.calls.length).toBe(1);
+  });
+
+  it('stays on the open profile when the # names none, as the skip link does, and keeps it in the address', async () => {
+    // #given a profile's readings open
+    const profile = profileOf(EXACT);
+    const { reload, replaceHash, follow } = await openPage(profile);
+    await expect.element(menuHeading()).toBeVisible();
+    // #when the skip link changes the # to the page's own
+    follow('#reading-page');
+    // #then nothing reloads, and the address names the profile again, so a reload or a shared link opens it
+    await expect.poll(() => replaceHash.mock.calls).toEqual([[`#${profile.id}`]]);
+    expect(reload).not.toHaveBeenCalled();
   });
 
   it('opens on the latest kept reading, and opens an earlier one from the contents', async () => {

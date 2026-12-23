@@ -81,6 +81,9 @@ type Props = {
   navigate?: (url: string) => void;
   /** Hands a file to the browser as a download. */
   download?: (name: string, file: Blob) => void;
+  reload?: () => void;
+  /** Puts a fragment in the address without leaving the page or adding to its history. */
+  replaceHash?: (hash: string) => void;
   /** The visitor's time zone: the prompt's dates and today are theirs. */
   timeZone?: string;
 };
@@ -107,6 +110,8 @@ let {
   printPage = () => print(),
   navigate = (url: string) => location.assign(url),
   download = saveBlob,
+  reload = () => location.reload(),
+  replaceHash = (fragment: string) => history.replaceState(history.state, '', fragment),
   timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
 }: Props = $props();
 
@@ -541,7 +546,20 @@ $effect(() => {
   if (!visited.has(at)) visited = new Set([...visited, at]);
 });
 
+/**
+ * A link that changes only the fragment: one naming another profile loads the page afresh, so nothing of this
+ * profile's charts, readings or waiting prompts is carried over; one naming none (the skip link's) leaves the page
+ * as it is and puts the open profile back in the address, so a reload or a shared link still opens it.
+ */
+function reopen(): void {
+  if (forgotten || !profile) return;
+  const target = chartTarget(hash());
+  if (target.kind === 'profile' && target.id !== profile.id) reload();
+  else if (target.kind !== 'profile') replaceHash(`#${profile.id}`);
+}
+
 onMount(() => {
+  addEventListener('hashchange', reopen);
   const stop = onProfilesChange((change) => {
     if (forgotten) return;
     if (change.type === 'profiles-changed') {
@@ -553,7 +571,10 @@ onMount(() => {
     navigate('/#forgotten');
   });
   void load();
-  return stop;
+  return () => {
+    removeEventListener('hashchange', reopen);
+    stop();
+  };
 });
 </script>
 
