@@ -80,6 +80,15 @@ describe('followUpWith', () => {
     ]).toEqual(['openai', 'openai']);
   });
 
+  it("names a preset's own model as its provider names it, with no request (the finish review)", () => {
+    expect(followUpWith(ownKey, null, ring(['anthropic', 'sk-ant']))?.model.name).toBe('Claude Opus 5.5');
+  });
+
+  it('names a model outside the presets by its ID', () => {
+    const choice = { preset: 'openai', model: 'gpt-7-preview' };
+    expect(followUpWith(ownKey, choice, ring(['openai', 'sk-oa']))?.model.name).toBe('gpt-7-preview');
+  });
+
   it('is nothing to ask with when no key is held for either', () => {
     expect(followUpWith(ownKey, { preset: 'openai', model: 'gpt-6.2-sol' }, ring())).toBeNull();
   });

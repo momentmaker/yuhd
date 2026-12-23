@@ -16,6 +16,8 @@ export type Preset = {
   recommended: readonly string[];
   /** Why a recommended model is recommended, by its ID, where the comps give it a line (decision 4). */
   notes?: Readonly<Record<string, string>>;
+  /** The names the provider's own list gives its recommended models, so a reading can name one with no request. */
+  names?: Readonly<Record<string, string>>;
   /**
    * A server on the visitor's own machine, and how to start one the page can reach with room for the whole prompt:
    * Ollama's default context can be shorter than the prompt, and it cuts a prompt silently.
@@ -36,6 +38,7 @@ export const PRESETS: readonly Preset[] = [
       'claude-opus-5-5': 'the model these readings were tuned on',
       'claude-sonnet-5-5': 'tuned on too; quicker, and costs less',
     },
+    names: { 'claude-opus-5-5': 'Claude Opus 5.5', 'claude-sonnet-5-5': 'Claude Sonnet 5.5' },
   },
   {
     id: 'openai',
@@ -129,4 +132,9 @@ export function presetOrigins(): string[] {
 
 export function presetById(id: string): Preset | undefined {
   return PRESETS.find((preset) => preset.id === id);
+}
+
+/** A model's name as its provider lists it, where the preset knows it; otherwise its ID, as a reading keeps it. */
+export function modelName(preset: Preset, id: string): string {
+  return preset.names?.[id] ?? id;
 }

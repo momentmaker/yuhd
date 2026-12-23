@@ -4,7 +4,7 @@ import type { ReadingRecord, ThreadTurn } from '../record.ts';
 import type { Model } from './adapter.ts';
 import type { OwnKeyChoice } from './choice.ts';
 import type { KeyRing } from './keys.ts';
-import { type Preset, presetById } from './presets.ts';
+import { modelName, type Preset, presetById } from './presets.ts';
 
 /** What a follow-up is asked with: the provider, its model, and the key (empty for a server on this computer). */
 export type FollowUpWith = { preset: Preset; model: Model; key: string };
@@ -46,7 +46,7 @@ export function threadPage(thread: readonly ThreadTurn[], ids: ReadonlySet<strin
 /**
  * What a follow-up is asked with (spec §7): the reading's own provider and model when its key is held, or a server on
  * this computer; else the visitor's current choice when its key is held; else nothing, and the page says how to get a
- * key. The model is named by its ID, as the reading keeps it.
+ * key. The model is named as its provider names it where the preset knows it, else by its ID, as the reading keeps it.
  */
 export function followUpWith(record: ReadingRecord, choice: OwnKeyChoice | null, ring: KeyRing): FollowUpWith | null {
   const own = record.source.path === 'own-key' ? { preset: record.source.provider, model: record.source.model } : null;
@@ -54,7 +54,7 @@ export function followUpWith(record: ReadingRecord, choice: OwnKeyChoice | null,
     const preset = option ? presetById(option.preset) : undefined;
     if (!option || !preset || option.model === '') continue;
     const key = preset.local ? '' : ring.key(preset.id);
-    if (key !== undefined) return { preset, model: { id: option.model, name: option.model }, key };
+    if (key !== undefined) return { preset, model: { id: option.model, name: modelName(preset, option.model) }, key };
   }
   return null;
 }
