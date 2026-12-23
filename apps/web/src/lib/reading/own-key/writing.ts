@@ -58,9 +58,25 @@ export function tallyLine({ words, count }: { words: number; count: CitationCoun
   ].join(' · ');
 }
 
+/** The pages the menu names, as a reading titles them: they run into a sentence ("partway through your gifts"). */
+const MENU_PAGES: ReadonlySet<string> = new Set([
+  'The core',
+  'Your question',
+  ...ticksFor(false).map((tick) => tick.label),
+  ...ticksFor(true).map((tick) => tick.label),
+]);
+
+/**
+ * A page's title inside a sentence (own-key comps decision 9): one the menu names runs in lowercased ("your gifts");
+ * one the reading named itself keeps its own words, quoted.
+ */
+export function pageInSentence(title: string): string {
+  return MENU_PAGES.has(title) ? `${title.charAt(0).toLowerCase()}${title.slice(1)}` : `“${title}”`;
+}
+
 /** How a reading that ended before its end ended, and on which page, for the foot (own-key comps decision 9). */
 export function endedLine(reason: Exclude<EndReason, 'done'>, provider: string, where: string | null = null): string {
-  const partway = where ? ` partway through “${where}”` : '';
+  const partway = where ? ` partway through ${pageInSentence(where)}` : '';
   const how = where
     ? {
         stopped: `Stopped early,${partway}.`,

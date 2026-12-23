@@ -38,6 +38,7 @@ import { conversation, type Fetcher, streamReply } from '../../lib/reading/own-k
 import {
   endedLine,
   NOT_YET,
+  pageInSentence,
   plannedPages,
   shownText,
   tallyLine,
@@ -343,7 +344,7 @@ function subFor(record: ReadingRecord): string {
   const voice = record.request ? `${VOICES[record.request.voice].label.toLowerCase()} ` : '';
   const line = `A ${voice}reading of ${name}'s birth moment, kept ${keptOn(record)}.`;
   const last = openBook?.pages.at(-1)?.title;
-  return record.stoppedEarly && last ? `${line} Stopped early: it ends partway through “${last}”.` : line;
+  return record.stoppedEarly && last ? `${line} Stopped early: it ends partway through ${pageInSentence(last)}.` : line;
 }
 
 /** The line under a reading being written: what writes it, with whose key (comps decision 8). */
@@ -1046,7 +1047,12 @@ onMount(() => {
           <p class="then">What it wrote before it stopped is here: keep it, or write it again.</p>
         </div>
         <div class="ended-actions">
-          <button type="button" class="go" onclick={writeAgain}>Write it again</button>
+          <button type="button" class="go" onclick={writeAgain}>
+            Write it again
+            <svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">
+              <path d="M1 7h16M12 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"></path>
+            </svg>
+          </button>
           <button type="button" class="quiet" onclick={() => void keepWritten()}>Keep what came</button>
         </div>
       </div>
@@ -1056,7 +1062,12 @@ onMount(() => {
           {endedLine(state.ended, asking.asked.preset.name, writingBook?.pages.at(-1)?.title ?? null)}
         </p>
         <div class="ended-actions">
-          <button type="button" class="go" onclick={() => void keepWritten()}>Keep it</button>
+          <button type="button" class="go" onclick={() => void keepWritten()}>
+            Keep it
+            <svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">
+              <path d="M1 7h16M12 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"></path>
+            </svg>
+          </button>
           <button type="button" class="quiet" onclick={writeAgain}>Write it again</button>
         </div>
       </div>

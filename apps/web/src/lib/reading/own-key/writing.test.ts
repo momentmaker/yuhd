@@ -90,11 +90,17 @@ describe('tallyLine', () => {
 });
 
 describe('endedLine, with where it ended', () => {
-  it('says the page a reading ended on, as the comps word it', () => {
+  it("runs a page the menu named into the sentence, as comps decision 9 words it: 'partway through your gifts'", () => {
     expect([endedLine('stopped', 'Anthropic', 'Your gifts'), endedLine('dropped', 'Anthropic', 'The core')]).toEqual([
-      'Stopped early, partway through “Your gifts”. Keep it as it is, or write it again.',
-      'The connection closed partway through “The core”. Keep it as it is, or write it again.',
+      'Stopped early, partway through your gifts. Keep it as it is, or write it again.',
+      'The connection closed partway through the core. Keep it as it is, or write it again.',
     ]);
+  });
+
+  it('quotes a page the reading named itself, so its own words keep their capitals', () => {
+    expect(endedLine('stopped', 'Anthropic', 'Saturn Comes Home')).toBe(
+      'Stopped early, partway through “Saturn Comes Home”. Keep it as it is, or write it again.',
+    );
   });
 });
 

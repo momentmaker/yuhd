@@ -207,7 +207,7 @@ describe('the reading page, with your own key', () => {
     await write().click();
     await page.getByRole('button', { name: 'Stop' }).click();
     await expect.element(page.getByRole('status').filter({ hasText: 'Stopped early,' })).toBeVisible();
-    await expect.poll(() => document.activeElement?.textContent).toBe('Keep it');
+    await expect.poll(() => document.activeElement?.textContent?.trim()).toBe('Keep it');
   });
 
   it('keeps Stop and the tally on a phone screen while a long reading is written', async () => {
@@ -298,6 +298,25 @@ describe('the reading page, with your own key', () => {
     expect((await store.readings(profile.id)).filter((r) => r.state === 'kept')).toEqual([]);
   });
 
+  it("draws the Ember Pill's arrow on Keep it, as every Ember carries one", async () => {
+    const profile = profileOf(EXACT);
+    await openPage(profile, { fetch: anthropic({ chunks: [words(READING)], holdOpen: true }).fetcher });
+    await withAKey();
+    await write().click();
+    await page.getByRole('button', { name: 'Stop' }).click();
+    await expect.element(page.getByRole('button', { name: 'Keep it' })).toBeVisible();
+    expect(page.getByRole('button', { name: 'Keep it' }).element().querySelector('svg')).not.toBeNull();
+  });
+
+  it('draws the arrow on Write it again when a broken stream makes it the Ember', async () => {
+    const broke = event('error', { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } });
+    await openPage(profileOf(EXACT), { fetch: anthropic({ chunks: [words(READING), broke] }).fetcher });
+    await withAKey();
+    await write().click();
+    await expect.element(page.getByRole('button', { name: 'Keep what came' })).toBeVisible();
+    expect(page.getByRole('button', { name: 'Write it again' }).element().querySelector('svg')).not.toBeNull();
+  });
+
   it('stops when asked, and keeps what came, marked stopped early', async () => {
     // #given a reading still being written
     const profile = profileOf(EXACT);
@@ -310,11 +329,11 @@ describe('the reading page, with your own key', () => {
     // #when the visitor stops it and keeps it
     await page.getByRole('button', { name: 'Stop' }).click();
     await expect
-      .element(page.getByText('Stopped early, partway through “The core”. Keep it as it is, or write it again.'))
+      .element(page.getByText('Stopped early, partway through the core. Keep it as it is, or write it again.'))
       .toBeVisible();
     await page.getByRole('button', { name: 'Keep it' }).click();
     // #then it is kept as it was, marked stopped early, and its line says so
-    await expect.element(page.getByText(/Stopped early: it ends partway through “The core”\./)).toBeVisible();
+    await expect.element(page.getByText(/Stopped early: it ends partway through the core\./)).toBeVisible();
     const [kept] = (await store.readings(profile.id)).filter((r) => r.state === 'kept');
     expect([kept?.stoppedEarly, kept?.text]).toEqual([true, READING]);
   });
