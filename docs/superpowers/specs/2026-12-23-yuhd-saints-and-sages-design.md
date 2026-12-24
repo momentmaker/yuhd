@@ -30,6 +30,17 @@ The first three are Lahiri Mahasaya, Sri Yukteswar and Paramahansa Yogananda. La
 
 The "Not doing" line keeps "celebrity pages" and gains a sentence: "Saints & Sages pages, readings of masters from the series who have died, written about them rather than to a visitor, are not celebrity pages." The same sentence is the one exception to "readings framed as about another adult": a visitor's own reading is still always written to "you".
 
+### 1.3 Changes since approval
+
+Decided while building, each recorded in its plan's ledger:
+
+- **The core asks for "the person these charts describe"**, not "who he was" (§3), and the prompt says the model isn't told who he was and should set aside dates it recognizes (plan 1's final review): the blind decision (§1.1, 4) outranks §3's wording.
+- **Each master's data names the other names he went by** (`aliases`) for write:masters' "names him" check, and **his birthplace as his page names it** (`born.place.name`, "Ghurni, now Krishnanagar").
+- **Drafts go to one folder per run**, `.evals/saints-and-sages/<date>-<time>/`, so no run overwrites another's (§5).
+- **Each master's chart is saved beside his file** (`<slug>.chart.json`, written by `write:masters --charts` and `--keep`), and the pages read it (§6.2): Astro's bundled build can't load the engine's files. The data test rebuilds every chart and fails until they are written again after an engine change.
+- **Laozi and the Buddha close the index**, as skies that can't be drawn ("No dated birth, so there is no sky to read"), from `src/data/saints-and-sages-undated.json`: chosen by the maintainer with the comps (docs/design/saints-and-sages/, decision 6), where §1 named only the three.
+- **The index names the nodes as the site's band does** ("North Node", "South Node"), where the comps drew Rahu and Ketu.
+
 ## 2. The masters
 
 Dates are checked against each episode's ledger. Every exact birth date is graded reported there; none rests on a document the series has seen.

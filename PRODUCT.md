@@ -47,7 +47,7 @@ Success means:
 
 **v1.1:** astrocartography; the public reference library (one page per gate, nakshatra, day master and channel).
 
-**Not doing:** accounts; storing charts or readings on our servers; readings framed as about another adult (profiles may hold anyone's birth details, and a reading for another adult's profile is written to that person as "you"); payments in v1; celebrity pages.
+**Not doing:** accounts; storing charts or readings on our servers; readings framed as about another adult (profiles may hold anyone's birth details, and a reading for another adult's profile is written to that person as "you"); payments in v1; celebrity pages. Saints & Sages pages, readings of masters from the series who have died, written about them rather than to a visitor, are not celebrity pages; they are the one exception to readings framed as about another adult, and a visitor's own reading is still always written to "you".
 
 **Constraints:**
 
