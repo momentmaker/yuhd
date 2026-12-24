@@ -5,6 +5,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { FOLDS } from '../../lib/chart/fact-folds';
 import { chartFacts, type FactGroup } from '../../lib/chart/facts';
+import { loadMeanings } from '../../lib/chart/meanings';
 import { EXACT, WINDOW } from '../../lib/chart/testing';
 import FactsList from './FactsList.svelte';
 
@@ -77,14 +78,21 @@ describe('a facts list', () => {
     expect(container.querySelector('[data-fact="bz.month"] .c')?.textContent).toBe('⟦bz:pillar:month:wu-zi⟧');
   });
 
-  it('leaves every meaning slot empty until phase 3c writes one', async () => {
+  it('leaves a slot empty until its family arrives, then shows its meaning, with no placeholder before (3c spec §5)', async () => {
+    // #given the Human Design facts, no family of meanings yet loaded
     const { container } = await render(FactsList, {
-      group: groupOf(EXACT, 'jyotish'),
-      folds: FOLDS.jyotish,
+      group: groupOf(EXACT, 'human-design'),
+      folds: FOLDS['human-design'],
       lit: none,
     });
-    expect(container.querySelectorAll('.fact').length).toBeGreaterThan(0);
-    expect(container.querySelectorAll('.meaning')).toHaveLength(0);
+    const before = container.querySelectorAll('.meaning').length;
+    // #when the types' family arrives
+    await loadMeanings({
+      'hd-types.json': async () => ({ family: 'hd-types', meanings: { 'hd:type:manifestor': 'A test meaning.' } }),
+    });
+    // #then the type's row shows it, and only then
+    await expect.poll(() => container.querySelector('.meaning')?.textContent).toBe('A test meaning.');
+    expect(before).toBe(0);
   });
 
   it('marks the Han names in a window fact as Chinese', async () => {
