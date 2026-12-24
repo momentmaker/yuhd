@@ -1003,3 +1003,39 @@ On the word: push to main and watch the deploy; on yuhd.com, a chart's type, aut
 ## After the last task
 
 Every family approved and live; the overview and PRODUCT.md say 3c is built; the plan's ledger is kept with the plan's other records, and its workspace removed. Next: phase 5, the launch.
+
+## The build record (2026-12-24)
+
+Built natively. All 15 tasks complete; 24 families, 537 meanings, every one read and approved by the maintainer. The final review of the code (Tasks 1-6) ran on the most capable model; Tasks 7-15 added only content and these docs.
+
+**Rulings made while building it**, each with what it costs if wrong:
+
+- Task 3: the engine's tests live under packages/engine/test/, so the vocabulary export test is test/ids/vocab-export.test.ts. Cost: one moved file.
+- Task 3: the ids module may import only from ids/ (its no-WASM guard), so HD_CHANNELS moved into ids/vocab.ts and the vendored mechanics.ts takes CHANNELS from it. Cost: a vendored file edited, its MIT notice kept.
+- Task 5: PRODUCT.md principle 5 already named CC BY-SA 4.0 for written interpretation, so it gained the meanings in a clause. Cost: words.
+- Final: a row shows only its first ID's meaning (spec §3), so many element, nakshatra, house and condition meanings appear only in reading notes. Cost: rows can feel sparse.
+- Final: a vargottama graha's D9 row shows the vargottama meaning, since vargottama is itself a D9 fact. Cost: none.
+- Final: the now strip's pratyantar line shows only its lord's meaning (spec §3's fallback). Cost: a shallower line there.
+- Final: drafts stay untracked until approved; approval moves them with mv and git add (the plan's git mv of an untracked file would fail). Cost: none.
+- Final: the service worker precaches every family chunk, as its rule already does, so meanings work offline. Cost: a little more first-visit cache.
+- Final: the meanings LICENSE gives a short notice and the Creative Commons link, not the full legal code. Cost: the maintainer may add the legal code.
+- Final: banned-word false positives (invested, fertile ground) are written around, not allowed. Cost: a word swap now and then.
+- Final: the engine's pnpm check fails on vitest.config.ts; that predates this plan. Cost: none here.
+- Final: the footer called the meanings CC BY-SA 4.0 before any shipped; true of the folder already. Cost: none.
+- Final: the approval steps were amended to mv plus git add and the whole web suite. Cost: a slower approval step.
+- Group 4: Rahu and Ketu sign meanings claim no dignity, only what some schools hold, since the engine gives the nodes none. Cost: a few sentences to reword.
+- Group 8: each of the sixty pillars names its nayin image, from the traditional table, which the engine does not compute. Cost: one phrase per pillar to drop.
+- Tasks 9-15: each approval commit ran the content test; the whole web suite (230 files, 2948 tests) and repo lint ran once on the final tree, since the commits differ only in where JSON files sit. Cost: an intermediate commit failing a test no one ran.
+
+**Deferred minors** from the final review:
+
+- M1: Review Focus 5's test covers meaningLookup, which meaningFor does not call.
+- M2: all families arrive together, so one stalled chunk holds back the rest (the spec says each as it arrives).
+- M3: the load warning drops the reason, and nothing retries after a total failure until reload.
+- M4: the review page hides a stray key (the content test still catches it).
+- M5: five new files start with a path comment from the plan; the engine one names src/ids wrongly.
+- M7: the banned-topic list lacks health, sick, dead, died and fatal.
+- M8: no test ties the family table to the engine's ID shapes, or checks keys are unique across families.
+- M9: meaning-families casts the pillar to [never, never] where names.ts has Stem and Branch.
+- M10: spec §7 gives meanings:review with one family; the script takes an output path and several; the README does not list it.
+- M11: Review Focus 2's server test is implicit, and the node tests share module state.
