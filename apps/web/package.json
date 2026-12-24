@@ -15,7 +15,8 @@
     "checklist:own-key": "node --env-file-if-exists=../../.env scripts/own-key-check.ts",
     "write:masters": "node --env-file-if-exists=../../.env scripts/write-masters.ts",
     "update:disposable": "node scripts/disposable-domains.ts",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "meanings:review": "node scripts/meanings-review.ts"
   },
   "dependencies": {
     "@astrojs/svelte": "9.1.7",
