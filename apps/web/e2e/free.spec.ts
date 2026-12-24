@@ -69,7 +69,7 @@ test.describe('free readings, switched on against local stand-ins (free-reading 
       await page.getByLabel('The code').fill(await codeSentTo(request, email));
       await page.getByRole('button', { name: 'Write my reading' }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'The Deer' })).toBeVisible();
-      await expect(page.getByText(/written free by Claude Opus 5\.5/)).toBeVisible();
+      await expect(page.getByText(/written free by Claude Opus\s5\.5/)).toBeVisible();
       await page.getByRole('button', { name: 'Your questions', exact: true }).click();
       await page.getByRole('textbox', { name: 'Ask about this reading' }).fill('And Saturn?');
       await page.getByRole('button', { name: 'Ask', exact: true }).click();

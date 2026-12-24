@@ -246,12 +246,12 @@ describe('Your questions', () => {
     await expect.element(page.getByText(WAITS)).toBeVisible();
   });
 
-  it('says a free reading’s question is asked free of its model, and how many are left (free-reading spec §2 step 5)', async () => {
+  it('says a free reading’s question is asked of its model, free, and how many are left (free-reading spec §2 step 5)', async () => {
     await questions({ asking: FREE });
     await expect
       .element(
         page.getByText(
-          'Asked free of Claude Opus 5.5, with the prompt, the reading and these questions so far. 2 questions left.',
+          'Asked of Claude Opus 5.5, free, with the prompt, the reading and these questions so far. 2 questions left.',
         ),
       )
       .toBeVisible();

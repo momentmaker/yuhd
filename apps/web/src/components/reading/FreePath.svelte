@@ -60,6 +60,8 @@ let heldUntil = $state('');
 let busy = $state(false);
 let said = $state<string | null>(null);
 let again = $state(false);
+/** The code itself was wrong, so its field is marked and pointed at why; no other problem marks it. */
+let wrongCode = $state(false);
 let checkBox = $state<HTMLElement | null>(null);
 let emailInput = $state<HTMLInputElement | null>(null);
 let codeInput = $state<HTMLInputElement | null>(null);
@@ -129,6 +131,7 @@ async function send(event: SubmitEvent): Promise<void> {
 async function sendAgain(): Promise<void> {
   if (busy) return;
   busy = true;
+  wrongCode = false;
   try {
     again = await sendCode();
   } finally {
@@ -143,12 +146,14 @@ async function verify(event: SubmitEvent): Promise<void> {
   const digits = code.replace(/\s/g, '');
   if (!/^\d{6}$/.test(digits)) {
     said = NOT_SIX;
+    wrongCode = true;
     codeInput?.focus();
     return;
   }
   busy = true;
   try {
     const verified = await verifyCode(email.trim(), digits);
+    wrongCode = !verified.ok && verified.refusal.kind === 'wrong-code';
     if (verified.ok) onverified(verified.value);
     else said = verifyWords(verified.refusal);
   } finally {
@@ -159,6 +164,7 @@ async function verify(event: SubmitEvent): Promise<void> {
 async function another(): Promise<void> {
   stage = 'email';
   said = null;
+  wrongCode = false;
   await tick();
   emailInput?.focus();
 }
@@ -217,7 +223,7 @@ onDestroy(() => {
           {#if said}<p class="problem" role="alert">{said}</p>{/if}
         </form>
       {:else}
-        <p class="note" role="status">
+        <p class="note sent" role="status">
           If this address can have a free reading, a code is on its way to {email.trim()}, holding one for you until
           {openingTime(heldUntil, now(), timeZone)}. If it had one in the last 30 days, the email says when its next
           opens.
@@ -230,7 +236,9 @@ onDestroy(() => {
             inputmode="numeric"
             autocomplete="one-time-code"
             maxlength="7"
-            aria-invalid={said !== null}
+            aria-invalid={wrongCode}
+            aria-describedby={wrongCode ? `${uid}-code-problem` : undefined}
+            oninput={() => (wrongCode = false)}
             bind:value={code}
             bind:this={codeInput}
           />
@@ -240,7 +248,7 @@ onDestroy(() => {
               {#if !quiet}{@render arrow()}{/if}
             </button>
           </div>
-          {#if said}<p class="problem" role="alert">{said}</p>{/if}
+          {#if said}<p class="problem" id="{uid}-code-problem" role="alert">{said}</p>{/if}
           {#if again}<p class="note" role="status">Another code is on its way.</p>{/if}
           <p class="more-codes">
             <button type="button" class="quiet" disabled={busy} onclick={() => void sendAgain()}>Send another code</button>
@@ -306,6 +314,11 @@ onDestroy(() => {
     margin-top: 6px;
   }
 
+  /* The code's label sits as far under the line that sent it as the email's under its note. */
+  .note.sent {
+    margin-bottom: 22px;
+  }
+
   .line {
     display: block;
     width: 100%;
@@ -313,25 +326,31 @@ onDestroy(() => {
     padding: 6px 0;
     border: 0;
     border-bottom: 1px solid var(--ink-3);
+    border-radius: 0;
     background: transparent;
     font: inherit;
     font-size: 19px;
     color: var(--ink);
     outline: none;
+    -webkit-appearance: none;
+    appearance: none;
   }
 
+  /* Focus as DESIGN.md's inputs take it: the Arc Light rule and a faint wash, never a box (the finish review). */
   .line:focus {
     border-color: var(--arc);
+    background: rgb(255 226 180 / 0.06);
   }
 
   .line[aria-invalid='true'] {
     border-color: var(--error);
   }
 
+  /* Lining figures, so a 0 never reads as an o; room for a code typed as 123 456. */
   .line.code {
-    max-width: 9ch;
+    max-width: 11ch;
     letter-spacing: 0.24em;
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
   }
 
   .quiet {

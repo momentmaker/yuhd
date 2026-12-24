@@ -159,7 +159,14 @@ describe('the reading page, written free (free-reading spec §2)', () => {
   it('says the kept reading was written free, naming its model', async () => {
     await openPage(profileOf(EXACT), worker().fetcher);
     await askFree();
-    await expect.element(page.getByText(/written free by Claude Opus 5\.5/)).toBeVisible();
+    await expect.element(page.getByText(/written free by Claude Opus\s5\.5/)).toBeVisible();
+  });
+
+  it('keeps the model’s name on one line in the kept reading’s line (the finish review)', async () => {
+    await openPage(profileOf(EXACT), worker().fetcher);
+    await askFree();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'The Deer' })).toBeVisible();
+    expect(document.querySelector('#reading-page')?.textContent).toContain('written free by Claude Opus\u00a05.5');
   });
 
   it('names the model writing it, free, while it is written', async () => {
@@ -179,6 +186,12 @@ describe('the reading page, written free (free-reading spec §2)', () => {
     await page.getByRole('button', { name: 'Write it again' }).click();
     await expect.element(page.getByRole('heading', { level: 1, name: 'The Deer' })).toBeVisible();
     expect((await store.readings(profile.id)).filter((r) => r.state === 'kept')).toHaveLength(1);
+  });
+
+  it('comes back at the free path, Write it again in focus, when the reading couldn’t start (the motion review)', async () => {
+    await openPage(profileOf(EXACT), worker({ replies: [{ refuse: { status: 502, kind: 'failed' } }] }).fetcher);
+    await askFree();
+    await expect.element(page.getByRole('button', { name: 'Write it again' })).toHaveFocus();
   });
 
   it('says so, and holds nothing, when the reading was already written', async () => {

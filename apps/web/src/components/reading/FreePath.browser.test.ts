@@ -208,4 +208,27 @@ describe('the free path (free-reading spec §2)', () => {
     await userEvent.keyboard('ana@example.com{Enter}');
     await expect.element(page.getByLabelText('The code')).toHaveFocus();
   });
+
+  it('marks the code field only when the code itself was wrong, not when another code is refused (the finish review)', async () => {
+    await path({ code: [HELD, { ok: false, refusal: { kind: 'too-many' } }] });
+    await page.getByRole('button', { name: 'Ask for a free reading' }).click();
+    await page.getByLabelText('Your email').fill('ana@example.com');
+    await page.getByRole('button', { name: 'Send me a code' }).click();
+    await page.getByRole('button', { name: 'Send another code' }).click();
+    await expect.element(page.getByRole('alert')).toBeVisible();
+    await expect.element(page.getByLabelText('The code')).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  it('marks the code field, and points it at why, when the code was wrong', async () => {
+    await path({ verify: { ok: false, refusal: { kind: 'wrong-code', triesLeft: 4 } } });
+    await page.getByRole('button', { name: 'Ask for a free reading' }).click();
+    await page.getByLabelText('Your email').fill('ana@example.com');
+    await page.getByRole('button', { name: 'Send me a code' }).click();
+    await page.getByLabelText('The code').fill('000000');
+    await page.getByRole('button', { name: 'Write my reading' }).click();
+    await expect.element(page.getByLabelText('The code')).toHaveAttribute('aria-invalid', 'true');
+    await expect
+      .element(page.getByLabelText('The code'))
+      .toHaveAccessibleDescription('That isn’t the code. 4 tries left.');
+  });
 });

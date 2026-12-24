@@ -322,7 +322,7 @@ const openFacts = $derived(
 const openAsking = $derived(open ? followUpWith(open, ownChoice, keys) : null);
 /** A free reading's token and chart, while its questions are open on this device. */
 const openFree = $derived(open?.source.path === 'free' ? freeKeptFor(freeKept, open.id, now()) : null);
-/** A free reading's questions, asked free of its model while they last (spec §2 step 5). */
+/** A free reading's questions, asked of its model, free, while they last (spec §2 step 5). */
 const openFreeAsking = $derived<FreeAsking | null>(
   open && openFree
     ? {
@@ -400,13 +400,15 @@ function subFor(record: ReadingRecord): string {
   const voice = record.request ? `${VOICES[record.request.voice].label.toLowerCase()} ` : '';
   const free =
     record.source.path === 'free'
-      ? `, written free by ${freeModelName(record.source.provider, record.source.model)}`
+      ? `, written free by ${unbroken(freeModelName(record.source.provider, record.source.model))}`
       : '';
   const line = `A ${voice}reading of ${name}'s birth moment${free}, kept ${keptOn(record)}.`;
   const last = openBook?.pages.at(-1)?.title;
   return record.stoppedEarly && last ? `${line} Stopped early: it ends partway through ${pageInSentence(last)}.` : line;
 }
 
+/** A model's name with its version joined to it, so a line never breaks it as "Claude Opus / 5.5" (the finish review). */
+const unbroken = (name: string): string => name.replace(/ (?=\d)/g, '\u00a0');
 /** The model writing a reading, as its provider names it. */
 const writerModel = (writer: Writer): string =>
   writer.kind === 'own' ? writer.asked.model.name : freeModelName(writer.token.provider, writer.token.model);
@@ -421,8 +423,8 @@ function writingLine(current: Asking): string {
   const voice = VOICES[current.request.voice].label.toLowerCase();
   if (writer.kind === 'free') {
     return writingLive
-      ? `Being written by ${model}, free.`
-      : `A ${voice} reading of ${name}'s birth moment, written free by ${model}.`;
+      ? `Being written by ${unbroken(model)}, free.`
+      : `A ${voice} reading of ${name}'s birth moment, written free by ${unbroken(model)}.`;
   }
   const { preset } = writer.asked;
   const by = preset.local ? `with ${preset.name} on this computer` : `with your ${preset.name} key`;
@@ -851,8 +853,12 @@ async function write(writer: Writer, request: ReadingRequest): Promise<void> {
   if (shownText(state.text).trim() === '') {
     // No words came: back to the menu, saying why, unless the visitor's own Stop ended a reading with a key.
     asking = null;
-    if (writer.kind === 'free') freeDidntStart(writer.token, refusal, state);
-    else if (state.ended !== 'stopped') {
+    if (writer.kind === 'free') {
+      freeDidntStart(writer.token, refusal, state);
+      await focusFreeProblem();
+      return;
+    }
+    if (state.ended !== 'stopped') {
       const nothing =
         state.ended === 'done' ? { kind: 'other' as const, said: null } : { kind: 'unavailable' as const, said: null };
       ownProblem = { preset: writer.asked.preset.id, problem: state.problem ?? nothing };
@@ -1081,6 +1087,19 @@ async function remove(record: ReadingRecord): Promise<void> {
   }
   startView(readings);
   await focusTitle();
+}
+
+/**
+ * A free reading that couldn't start comes back where it was asked: its problem and Write it again in view at once,
+ * the focus on Write it again, never a scroll from the menu's top (the motion review).
+ */
+async function focusFreeProblem(): Promise<void> {
+  await tick();
+  const free = document.querySelector<HTMLElement>('#reading-page .path.free');
+  if (!free) return focusTitle();
+  free.scrollIntoView({ block: 'center', behavior: 'instant' });
+  const again = free.querySelector<HTMLElement>('.free-actions button:not(:disabled)');
+  (again ?? document.querySelector<HTMLElement>('#reading-page h1'))?.focus({ preventScroll: true });
 }
 
 /** After a change of view the visitor asked for, focus goes to its title, so a keyboard or a reader follows it. */

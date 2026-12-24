@@ -551,16 +551,21 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
     padding: 6px 0;
     border: 0;
     border-bottom: 1px solid var(--ink-3);
+    border-radius: 0;
     background: transparent;
     font: inherit;
     font-size: 19px;
     letter-spacing: 0.04em;
     color: var(--ink);
     outline: none;
+    -webkit-appearance: none;
+    appearance: none;
   }
 
+  /* Focus as DESIGN.md's inputs take it: the Arc Light rule and a faint wash, never a box (the finish review). */
   .line:focus {
     border-color: var(--arc);
+    background: rgb(255 226 180 / 0.06);
   }
 
   .line[aria-invalid='true'] {

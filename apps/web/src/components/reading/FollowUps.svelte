@@ -127,7 +127,7 @@ function askedWith(chosen: FollowUpWith | FreeAsking): string {
   if ('free' in chosen) {
     if (chosen.left <= 0) return 'That was this free reading’s last question.';
     const left = `${chosen.left} ${chosen.left === 1 ? 'question' : 'questions'} left`;
-    return `Asked free of ${chosen.name}, with the prompt, the reading and these questions so far. ${left}.`;
+    return `Asked of ${chosen.name}, free, with the prompt, the reading and these questions so far. ${left}.`;
   }
   const by = chosen.preset.local ? `${chosen.preset.name} on this computer` : `your ${chosen.preset.name} key`;
   return `Asked with ${by}, ${chosen.model.name}, with the prompt, the reading and these questions so far.`;
