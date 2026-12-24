@@ -3,7 +3,7 @@ import { conversation } from '../../src/lib/reading/own-key/reply.ts';
 import { headersFor } from '../headers.ts';
 import type { FreeConfig, FreeSecrets, Provider } from './config.ts';
 import { hmacHex, type ReadingToken, readToken, signToken, sixDigits } from './crypto.ts';
-import { cleanEmail, isDisposable } from './email.ts';
+import { addressOf, cleanEmail, isDisposable } from './email.ts';
 import type { BeginResult, HoldResult, LedgerStatus, VerifyResult } from './ledger.ts';
 import { failureOf, freeRequest, readAlong } from './providers.ts';
 import { bodyOf, codeBody, followUpBody, promptOf, readingBody, verifyBody } from './requests.ts';
@@ -83,7 +83,7 @@ async function turnstilePassed(deps: FreeDeps, secret: string, answer: string, i
   }
 }
 
-/** Sends the code by Resend to the address as the visitor typed it, so a `+tag` still reaches them. */
+/** Sends the code by Resend to the address as the visitor typed it, made plain, so a `+tag` still reaches them. */
 async function codeSent(deps: FreeDeps, key: string, to: string, code: string): Promise<boolean> {
   const text = [
     `Your code for a free yuhd reading: ${code}`,
@@ -115,8 +115,9 @@ async function status(deps: FreeDeps): Promise<Response> {
 async function code(request: Request, deps: FreeDeps, secrets: FreeSecrets): Promise<Response> {
   const body = codeBody(await bodyOf(request));
   if (!body) return refused(400, 'request');
+  const to = addressOf(body.email);
   const email = cleanEmail(body.email);
-  if (!email) return refused(422, 'email');
+  if (!to || !email) return refused(422, 'email');
   if (isDisposable(email)) return refused(422, 'disposable');
   const ip = request.headers.get('CF-Connecting-IP') ?? '';
   if (!(await turnstilePassed(deps, secrets.TURNSTILE_SECRET, body.turnstile, ip))) return refused(403, 'check');
@@ -132,7 +133,7 @@ async function code(request: Request, deps: FreeDeps, secrets: FreeSecrets): Pro
     if (held.kind === 'recent') return refused(403, 'recent', { again: held.again });
     return held.kind === 'too-many' ? refused(429, 'too-many') : refused(503, 'paused');
   }
-  if (!(await codeSent(deps, secrets.RESEND_API_KEY, body.email.trim(), digits))) {
+  if (!(await codeSent(deps, secrets.RESEND_API_KEY, to, digits))) {
     // A hold just made is let go; another code for a hold that lives keeps the hold, to be sent again.
     if (held.fresh) await deps.ledger.releaseHold({ email: emailKey, ip: ipKey, nowMs });
     return refused(502, 'send');

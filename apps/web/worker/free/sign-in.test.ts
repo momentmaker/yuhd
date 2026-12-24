@@ -74,6 +74,12 @@ describe('POST code (spec §2, §3)', () => {
     ]);
   });
 
+  it('sends the code to the plain address that full-width letters and a trailing dot stand for', async () => {
+    const h = freeHarness();
+    await h.call('code', { ...ASK, email: 'ａｎａ@example.com.' });
+    expect(h.sent[0]?.to).toEqual(['ana@example.com']);
+  });
+
   it('lets the slot go when the email couldn’t be sent', async () => {
     const h = freeHarness({ resendOk: false });
     const response = await h.call('code', ASK);

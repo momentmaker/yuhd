@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanEmail, isDisposable } from './email.ts';
+import { addressOf, cleanEmail, isDisposable } from './email.ts';
 
 describe('cleanEmail (spec §3)', () => {
   it('lowercases an address and trims the spaces around it', () => {
@@ -25,6 +25,43 @@ describe('cleanEmail (spec §3)', () => {
     expect(
       ['', 'ana', 'ana@', '@example.com', 'ana@example', 'a na@example.com', '+x@example.com'].map(cleanEmail),
     ).toEqual([null, null, null, null, null, null, null]);
+  });
+
+  it('gives nothing for an address wrapped in brackets, quotes or a comment, which mail reads as another address', () => {
+    expect(
+      [
+        '<ana@gmail.com>',
+        '"ana"@example.com',
+        'ana(x)@gmail.com',
+        'ana@gmail.com,bo',
+        '.ana@example.com',
+        'a..na@example.com',
+      ].map(cleanEmail),
+    ).toEqual([null, null, null, null, null, null]);
+  });
+
+  it('reads full-width letters and a trailing dot as the plain address they stand for', () => {
+    expect([cleanEmail('ａ.ｎａ@ｇｍａｉｌ.com'), cleanEmail('a.na@gmail.com.')]).toEqual([
+      'ana@gmail.com',
+      'ana@gmail.com',
+    ]);
+  });
+});
+
+describe('addressOf (the address the code is sent to)', () => {
+  it('keeps the address as typed, its case and +tag, without the spaces around it', () => {
+    expect(addressOf('  Ana+yuhd@Example.com ')).toBe('Ana+yuhd@Example.com');
+  });
+
+  it('sends to the plain address that full-width letters and a trailing dot stand for', () => {
+    expect([addressOf('ａｎａ@example.com'), addressOf('ana@example.com.')]).toEqual([
+      'ana@example.com',
+      'ana@example.com',
+    ]);
+  });
+
+  it('gives nothing for text that isn’t a plain address', () => {
+    expect(['<ana@gmail.com>', 'ana', 'ana@bücher.de'].map(addressOf)).toEqual([null, null, null]);
   });
 });
 
