@@ -51,7 +51,7 @@ One meaning per idea. A specific ID shows the most specific meaning that exists,
 | `bz-strength` | `bz:strength:<strength>` | 3 |
 | `bz-elements` | `bz:element:<strongest\|weakest\|missing>:<element>` | 15 |
 | `bz-favorable` | `bz:favorable:<element>` | 5 |
-| `bz-clashes` | `bz:clash:<x>-<y>` | 6 |
+| `bz-clashes` | `bz:clash:<pillar>-<pillar>` (the six pairs of year, month, day and hour, as the chart's clash IDs pair them) | 6 |
 
 Every key is spelled from the engine's vocabulary (`packages/engine/src/ids/vocab.ts`), in the order the chart's IDs use. Some keys (`hd:cross:rax`, `jy:nakshatra:mula`, `jy:house:3`, `jy:dignity:exalted`, `jy:retrograde`, `jy:vargottama`, `jy:pratyantar:moon`, `bz:pillar:jia-zi`, `bz:stem:jia`, `bz:ten-god:zheng-yin`) are meaning keys only: no chart fact carries them, and they are reached through §3.
 
@@ -67,9 +67,9 @@ Every key is spelled from the engine's vocabulary (`packages/engine/src/ids/voca
 
 | A chart or reading ID | Steps back to |
 |---|---|
-| `hd:<side>:<body>:<gate>.<line>` | `hd:gate:<gate>` |
+| `hd:<side>:<body>:<gate>.<line>`, `hd:gate:<gate>.<line>` | `hd:gate:<gate>` |
 | `hd:cross:<angle>:<gates>` | `hd:cross:<angle>` |
-| `jy:lagna:nakshatra:<n>:<pada>`, `jy:<graha>:nakshatra:<n>:<pada>` | `jy:nakshatra:<n>` |
+| `jy:lagna:nakshatra:<n>[:<pada>]`, `jy:<graha>:nakshatra:<n>[:<pada>]` | `jy:nakshatra:<n>` |
 | `jy:<graha>:house:<h>`, `jy:house:<h>:lord:<graha>` | `jy:house:<h>` |
 | `jy:<graha>:dignity:<d>` | `jy:dignity:<d>` |
 | `jy:<graha>:retrograde` | `jy:retrograde` |
