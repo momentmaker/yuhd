@@ -30,14 +30,17 @@ export type LhciConfig = {
  * on one build its blocking time swung from 358 to 583 ms across runners (scores 0.82 to 0.89) while first paint,
  * speed index and layout shift held within 2%. So CI fails the build on those steady metrics, with room above the
  * runners' 2.0 s first paint and 3.1 s speed index, and only warns on the score and on blocking time. The maintainer
- * amended the spec to this on 2026-12-21.
+ * amended the spec to this on 2026-12-21. Speed index moves with the CPU throttle, which this script sets from each
+ * runner's benchmark while the sky's drawing doesn't speed up with it: runners benchmarking 2,295 to 2,588 (throttled
+ * 2.19 to 2.39 times, against 2.07 before) held the unchanged page at 3.54 to 3.56 s, so its budget has the same room
+ * over that (the maintainer, 2026-12-24).
  */
 export const CI_HOME_BUDGETS: Record<string, Assertion> = {
   'categories:performance': ['warn', { minScore: 0.9 }],
   'total-blocking-time': ['warn', { maxNumericValue: 200 }],
   'first-contentful-paint': ['error', { maxNumericValue: 2400 }],
   'largest-contentful-paint': ['error', { maxNumericValue: 2500 }],
-  'speed-index': ['error', { maxNumericValue: 3400 }],
+  'speed-index': ['error', { maxNumericValue: 3900 }],
   'cumulative-layout-shift': ['error', { maxNumericValue: 0.1 }],
 };
 

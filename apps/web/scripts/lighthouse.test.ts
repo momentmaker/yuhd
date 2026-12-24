@@ -63,7 +63,7 @@ describe('the home run on CI', () => {
     expect(errors).toEqual([
       ['first-contentful-paint', 2400],
       ['largest-contentful-paint', 2500],
-      ['speed-index', 3400],
+      ['speed-index', 3900],
       ['cumulative-layout-shift', 0.1],
     ]);
   });
