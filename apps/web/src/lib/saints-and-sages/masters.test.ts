@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { indexPlaces } from '../places/places.ts';
-import { birthOf, type Master, parseMaster, rememberedOf } from './masters.ts';
+import { birthOf, type Master, parseChart, parseMaster, rememberedOf } from './masters.ts';
 
 const places = indexPlaces(JSON.parse(readFileSync(new URL('../../data/places.json', import.meta.url), 'utf8')));
 const NOW = Date.parse('2026-12-23T12:00:00Z');
@@ -161,5 +161,35 @@ describe('rememberedOf', () => {
       died: '1895-09-26',
       pronoun: 'he',
     });
+  });
+});
+
+describe('parseChart', () => {
+  const envelope = JSON.parse(readFileSync(new URL('../chart/fixtures/window.json', import.meta.url), 'utf8'));
+  const chart = { envelope, positions: { sun: { lon: 278.4, lat: 0 } }, moon: [327.1, 341.2] };
+
+  it('reads a chart as the tools wrote it', () => {
+    expect(parseChart(chart, 'yogananda')).toEqual(chart);
+  });
+
+  it('reads an exact birth time’s chart, whose Moon is a point', () => {
+    expect(parseChart({ ...chart, moon: null }, 'yogananda').moon).toBeNull();
+  });
+
+  it('names the file and the field that is missing', () => {
+    const { envelope: _, ...rest } = chart;
+    expect(() => parseChart(rest, 'yogananda')).toThrow('yogananda.chart.json: envelope is not a chart');
+  });
+
+  it('refuses a Moon that is not two longitudes', () => {
+    expect(() => parseChart({ ...chart, moon: [327.1] }, 'yogananda')).toThrow(
+      'yogananda.chart.json: moon is not null or two longitudes',
+    );
+  });
+
+  it('refuses positions with no Sun', () => {
+    expect(() => parseChart({ ...chart, positions: {} }, 'yogananda')).toThrow(
+      'yogananda.chart.json: positions has no Sun',
+    );
   });
 });

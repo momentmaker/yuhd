@@ -1,5 +1,6 @@
-import type { BirthInput } from '@yuhd/engine';
+import type { BirthInput, ChartEnvelope } from '@yuhd/engine';
 import { resolveBirth, type TimeMode } from '../birth/resolve.ts';
+import type { EclipticPositions } from '../chart/birth-sky.ts';
 import type { Place, PlaceIndex } from '../places/places.ts';
 import type { Pronoun, Remembered } from '../reading/remembered.ts';
 
@@ -33,6 +34,13 @@ export type Master = {
 };
 
 export type MasterBirth = { place: Place; input: BirthInput };
+
+/**
+ * A master's chart as the tools computed it from his birth and saved beside his file (`<slug>.chart.json`): the
+ * engine's chart, the birth sky's tropical positions the reading page's band draws, and the Moon's arc across the birth
+ * window (null for an exact time). The site's pages read it, so no engine runs at build or on the page.
+ */
+export type MasterChart = { envelope: ChartEnvelope; positions: EclipticPositions; moon: [number, number] | null };
 
 const GRADES: readonly Grade[] = ['record', 'reported'];
 const WIDTHS: readonly number[] = [15, 60, 180];
@@ -147,4 +155,28 @@ export function birthOf(master: Master, places: PlaceIndex, nowMs: number): Mast
 /** What the remembered prompt is told of him: the dates of his life and his pronoun, never his name. */
 export function rememberedOf(master: Master): Remembered {
   return { born: master.born.date, died: master.died.date, pronoun: master.pronoun };
+}
+
+/** Reads a master's saved chart (`file` is his slug), failing with the file and field named. */
+export function parseChart(raw: unknown, file: string): MasterChart {
+  const fail = (message: string): never => {
+    throw new Error(`${file}.chart.json: ${message}`);
+  };
+  if (!isFields(raw)) return fail('is not an object');
+  const envelope = raw['envelope'];
+  if (
+    !isFields(envelope) ||
+    !isFields(envelope['humanDesign']) ||
+    !isFields(envelope['jyotish']) ||
+    !isFields(envelope['bazi'])
+  )
+    fail('envelope is not a chart');
+  const positions = raw['positions'];
+  if (!isFields(positions)) return fail('positions is not an object');
+  const sun = positions['sun'];
+  if (!isFields(sun) || typeof sun['lon'] !== 'number') fail('positions has no Sun');
+  const moon = raw['moon'];
+  const arc = Array.isArray(moon) && moon.length === 2 && moon.every((lon) => typeof lon === 'number');
+  if (moon !== null && !arc) fail('moon is not null or two longitudes');
+  return raw as MasterChart;
 }
