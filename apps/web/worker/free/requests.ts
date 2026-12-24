@@ -119,11 +119,16 @@ export function promptOf(chart: PromptInput): string | null {
   }
 }
 
-/** A reading request's body: its token and its chart data. */
-export function readingBody(body: unknown): { token: string; chart: PromptInput } | null {
-  if (!isRecord(body) || !text(body['token'], 2048)) return null;
-  const chart = chartOf(body['chart']);
-  return chart ? { token: body['token'], chart } : null;
+/** The prompt from what a request sent as its chart, or null when it isn't chart data the builder can read. */
+export function promptFrom(value: unknown): string | null {
+  const chart = chartOf(value);
+  return chart ? promptOf(chart) : null;
+}
+
+/** A reading request's body: its token, and its chart, read only once the token is checked. */
+export function readingBody(body: unknown): { token: string; chart: Record<string, unknown> } | null {
+  if (!isRecord(body) || !text(body['token'], 2048) || !isRecord(body['chart'])) return null;
+  return { token: body['token'], chart: body['chart'] };
 }
 
 /**
@@ -142,14 +147,16 @@ function threadOf(value: unknown): ThreadTurn[] | null {
   return turns.length === value.length ? turns : null;
 }
 
-/** A follow-up request's body: its token, its chart data, and the reading, the thread and the new question. */
-export function followUpBody(body: unknown): { token: string; chart: PromptInput; follow: FollowUp } | null {
-  if (!isRecord(body) || !text(body['token'], 2048)) return null;
-  const chart = chartOf(body['chart']);
+/**
+ * A follow-up request's body: its token, its chart (read only once the token is checked), and the reading, the thread
+ * and the new question.
+ */
+export function followUpBody(
+  body: unknown,
+): { token: string; chart: Record<string, unknown>; follow: FollowUp } | null {
+  if (!isRecord(body) || !text(body['token'], 2048) || !isRecord(body['chart'])) return null;
   const thread = threadOf(body['thread']);
   const { reading, question } = body;
-  if (!chart || !thread || !text(reading, READING_MOST) || !text(question, QUESTION_MOST) || !question.trim()) {
-    return null;
-  }
-  return { token: body['token'], chart, follow: { reading, thread, question } };
+  if (!thread || !text(reading, READING_MOST) || !text(question, QUESTION_MOST) || !question.trim()) return null;
+  return { token: body['token'], chart: body['chart'], follow: { reading, thread, question } };
 }

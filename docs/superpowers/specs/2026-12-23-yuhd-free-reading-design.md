@@ -81,7 +81,7 @@ One Durable Object with SQLite storage; every change happens inside it, one at a
 
 ## 5. Calling the providers
 
-**The prompt** is built in the Worker by the same `buildPrompt` the browser uses (it is pure TypeScript and imports only types from the engine), and a follow-up by the same `conversation()` turns: the prompt, the reading, the earlier questions and answers, the new question. A chart the builder can't read is refused.
+**The prompt** is built in the Worker by the same `buildPrompt` the browser uses (it is pure TypeScript and imports only types from the engine), and a follow-up by the same `conversation()` turns: the prompt, the reading, the earlier questions and answers, the new question. The token is checked first, so no prompt is built for a request without one; a chart the builder can't read is refused as `chart`.
 
 **Claude** (`claude-opus-5-5`): streaming; 16,000 output tokens (what the evals ran with); `output_config.effort` set explicitly, at the level the evals choose (`medium` or `high`; the model's default is `medium`); thinking is always on with this model; server-side refusal fallbacks (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`), so a reading a classifier declines is finished by a fallback model rather than lost; and top-level `cache_control`, so a follow-up asked within 5 minutes reads the prompt from cache.
 

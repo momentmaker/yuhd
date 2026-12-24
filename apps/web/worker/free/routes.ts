@@ -6,7 +6,7 @@ import { hmacHex, type ReadingToken, readToken, signToken, sixDigits } from './c
 import { addressOf, cleanEmail, isDisposable } from './email.ts';
 import type { BeginResult, HoldResult, LedgerStatus, VerifyResult } from './ledger.ts';
 import { failureOf, freeRequest, readAlong } from './providers.ts';
-import { bodyOf, codeBody, followUpBody, promptOf, readingBody, verifyBody } from './requests.ts';
+import { bodyOf, codeBody, followUpBody, promptFrom, readingBody, verifyBody } from './requests.ts';
 import { utcDay } from './schedule.ts';
 
 type Awaitable<T> = T | Promise<T>;
@@ -219,10 +219,10 @@ async function tokenFrom(deps: FreeDeps, secrets: FreeSecrets, value: string): P
 async function reading(request: Request, deps: FreeDeps, secrets: FreeSecrets): Promise<Response> {
   const body = readingBody(await bodyOf(request));
   if (!body) return refused(400, 'request');
-  const prompt = promptOf(body.chart);
-  if (!prompt) return refused(400, 'chart');
   const token = await tokenFrom(deps, secrets, body.token);
   if (token instanceof Response) return token;
+  const prompt = promptFrom(body.chart);
+  if (!prompt) return refused(400, 'chart');
   const promptKey = await hmacHex(secrets.FREE_EMAIL_PEPPER, `prompt:${prompt}`);
   const begun = await deps.ledger.beginReading(token.reading, deps.now(), promptKey);
   if (!begun.ok) {
@@ -238,10 +238,10 @@ async function reading(request: Request, deps: FreeDeps, secrets: FreeSecrets): 
 async function followUp(request: Request, deps: FreeDeps, secrets: FreeSecrets): Promise<Response> {
   const body = followUpBody(await bodyOf(request));
   if (!body) return refused(400, 'request');
-  const prompt = promptOf(body.chart);
-  if (!prompt) return refused(400, 'chart');
   const token = await tokenFrom(deps, secrets, body.token);
   if (token instanceof Response) return token;
+  const prompt = promptFrom(body.chart);
+  if (!prompt) return refused(400, 'chart');
   const promptKey = await hmacHex(secrets.FREE_EMAIL_PEPPER, `prompt:${prompt}`);
   const begun = await deps.ledger.beginFollowUp(token.reading, deps.now(), promptKey);
   if (!begun.ok) {

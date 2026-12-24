@@ -45,7 +45,13 @@ describe('POST reading (spec §3, §5)', () => {
     const h = freeHarness();
     const token = await tokenOf(h);
     const response = await h.call('reading', { token, chart: { ...TOKYO_CHART, age: -1 } });
-    expect([response.status, await response.json(), h.asked.length]).toEqual([400, { kind: 'request' }, 0]);
+    expect([response.status, await response.json(), h.asked.length]).toEqual([400, { kind: 'chart' }, 0]);
+  });
+
+  it('checks the token before it reads the chart, so no prompt is built for a stranger', async () => {
+    const h = freeHarness();
+    const response = await h.call('reading', { token: 'not-a-token', chart: { ...TOKYO_CHART, age: -1 } });
+    expect([response.status, await response.json()]).toEqual([401, { kind: 'token' }]);
   });
 
   it('refuses a token it didn’t sign, and one past its expiry', async () => {
@@ -197,6 +203,15 @@ describe('POST follow-up (spec §2, §3)', () => {
       chart: { ...TOKYO_CHART, request: { ...TOKYO_CHART.request, ticks: ['chapter'] } },
     };
     const response = await h.call('follow-up', other);
+    expect([response.status, await response.json()]).toEqual([400, { kind: 'chart' }]);
+  });
+
+  it('refuses chart data the prompt builder can’t use, as a reading does', async () => {
+    const h = freeHarness();
+    const token = await tokenOf(h);
+    await (await h.call('reading', { token, chart: TOKYO_CHART })).text();
+    await h.settled();
+    const response = await h.call('follow-up', { ...follow(token), chart: { ...TOKYO_CHART, age: -1 } });
     expect([response.status, await response.json()]).toEqual([400, { kind: 'chart' }]);
   });
 
