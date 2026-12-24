@@ -19,12 +19,20 @@ import {
   supportSummary,
   VERDICT_SCHEMA,
 } from './eval/checks.ts';
+import { type EvalModel, evalModels, MAX_TOKENS, OPENAI_PRICES, openAiBody } from './eval/models.ts';
 
 /**
  * The reading evals (spec §8.1), run by hand, never in CI:
  *
  *   ant auth login   # or set ANTHROPIC_API_KEY, here or in the repo's git-ignored .env
- *   OPENROUTER_API_KEY=... pnpm --filter @yuhd/web eval:readings [--yes] [--only=<case>] [--openrouter=<id>,<id>]
+ *   pnpm --filter @yuhd/web eval:readings [--yes] [--only=<case>] [--anthropic=<ids>] [--effort=<levels>]
+ *     [--openai=<ids>] [--openrouter=<ids>]
+ *
+ * OpenAI's models are asked directly with OPENAI_API_KEY, as a free reading asks them (free-reading spec §9), and
+ * OpenRouter's with OPENROUTER_API_KEY. For the free path's choices:
+ *
+ *   pnpm --filter @yuhd/web eval:readings --anthropic=claude-opus-5-5 --effort=medium,high
+ *   pnpm --filter @yuhd/web eval:readings --anthropic=claude-opus-5-5 --openai=gpt-6.2-sol,gpt-6.3-astra
  *
  * It prints the estimated cost and asks before calling anything; the report goes to the git-ignored .evals/.
  */
@@ -39,11 +47,8 @@ const JUDGE = 'claude-haiku-5-5';
 const JUDGE_PRICE: Price = { input: 0.1, output: 0.5 };
 /** A guess at the judge's tokens per reading, for the estimate only. */
 const JUDGE_ESTIMATE = { input: 6_000, output: 6_000 };
-/** The GPT and Gemini models that stand in for the copy path's chat apps; chosen with the maintainer (spec §10). */
-const OPENROUTER_MODELS: readonly string[] = [];
 const OPENROUTER = 'https://openrouter.ai/api/v1';
-const EFFORT = 'medium';
-const MAX_TOKENS = 16_000;
+const OPENAI = 'https://api.openai.com/v1';
 /** A guess at a reading's output tokens, thinking included, for the estimate only. */
 const ESTIMATED_OUTPUT = 8_000;
 const AT_ONCE = 4;
@@ -55,12 +60,12 @@ const flag = (name: string): string | undefined =>
   process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
-async function askAnthropic(client: Anthropic, model: string, prompt: string): Promise<Answer> {
+async function askAnthropic(client: Anthropic, model: string, effort: string, prompt: string): Promise<Answer> {
   const response = await client.beta.messages.create({
     model,
     max_tokens: MAX_TOKENS,
     thinking: { type: 'adaptive' },
-    output_config: { effort: EFFORT },
+    output_config: { effort: effort as 'low' | 'medium' | 'high' | 'xhigh' | 'max' },
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
     messages: [{ role: 'user', content: prompt }],
@@ -118,14 +123,25 @@ async function openRouterPrices(): Promise<Map<string, Price>> {
   return prices;
 }
 
-async function askOpenRouter(key: string, model: string, prompt: string, price: Price | undefined): Promise<Answer> {
-  const response = await fetch(`${OPENROUTER}/chat/completions`, {
+/** Asks an OpenAI-compatible chat completion, not streamed, and reads its answer. */
+async function askChat(
+  where: { name: string; base: string; key: string },
+  model: string,
+  body: Record<string, unknown>,
+  price: Price | undefined,
+): Promise<Answer> {
+  const response = await fetch(`${where.base}/chat/completions`, {
     method: 'POST',
-    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ model, max_tokens: MAX_TOKENS, messages: [{ role: 'user', content: prompt }] }),
+    headers: { authorization: `Bearer ${where.key}`, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
   });
-  if (!response.ok) throw new Error(`OpenRouter answered ${response.status}: ${(await response.text()).slice(0, 300)}`);
-  const body: unknown = await response.json();
+  if (!response.ok)
+    throw new Error(`${where.name} answered ${response.status}: ${(await response.text()).slice(0, 300)}`);
+  const answer: unknown = await response.json();
+  return chatAnswer(answer, model, price);
+}
+
+function chatAnswer(body: unknown, model: string, price: Price | undefined): Answer {
   const choice = isRecord(body) && Array.isArray(body['choices']) ? body['choices'][0] : undefined;
   const message = isRecord(choice) && isRecord(choice['message']) ? choice['message'] : {};
   const usage = isRecord(body) && isRecord(body['usage']) ? body['usage'] : {};
@@ -158,10 +174,16 @@ async function inTurn<T, R>(items: readonly T[], limit: number, work: (item: T) 
 
 const only = flag('only');
 const cases = EVAL_CASES.filter((c) => !only || c.name === only);
-const openRouterModels = flag('openrouter')?.split(',').filter(Boolean) ?? OPENROUTER_MODELS;
+const models = evalModels(process.argv);
 const openRouterKey = process.env['OPENROUTER_API_KEY'];
+const openAiKey = process.env['OPENAI_API_KEY'];
 if (cases.length === 0) throw new Error(`No eval case is named ${only}.`);
-if (openRouterModels.length > 0 && !openRouterKey) throw new Error('Set OPENROUTER_API_KEY for the OpenRouter models.');
+if (models.length === 0) throw new Error('No model to ask: give --anthropic, --openai or --openrouter.');
+if (models.some((m) => m.provider === 'openrouter') && !openRouterKey) {
+  throw new Error('Set OPENROUTER_API_KEY for the OpenRouter models.');
+}
+if (models.some((m) => m.provider === 'openai') && !openAiKey)
+  throw new Error('Set OPENAI_API_KEY for the OpenAI models.');
 
 const runtime = await loadRuntime();
 const now = new Date();
@@ -186,17 +208,17 @@ const prepared = cases.map((evalCase) => {
   return { evalCase, prompt, ids: new Set(readingIds(envelope, report)) };
 });
 
-const prices = openRouterModels.length > 0 ? await openRouterPrices() : new Map<string, Price>();
-const models = [...Object.keys(ANTHROPIC_PRICES), ...openRouterModels];
-const jobs = prepared.flatMap((p) => models.map((model) => ({ ...p, model })));
-const priceOf = (model: string): Price | undefined => ANTHROPIC_PRICES[model] ?? prices.get(model);
+const prices = models.some((m) => m.provider === 'openrouter') ? await openRouterPrices() : new Map<string, Price>();
+const jobs = prepared.flatMap((p) => models.map((run) => ({ ...p, run })));
+const priceOf = ({ provider, model }: EvalModel): Price | undefined =>
+  provider === 'anthropic' ? ANTHROPIC_PRICES[model] : provider === 'openai' ? OPENAI_PRICES[model] : prices.get(model);
 const judging = (JUDGE_ESTIMATE.input * JUDGE_PRICE.input + JUDGE_ESTIMATE.output * JUDGE_PRICE.output) / 1e6;
 const estimate = jobs.reduce((sum, job) => {
-  const price = priceOf(job.model);
+  const price = priceOf(job.run);
   return price ? sum + ((job.prompt.length / 4) * price.input + ESTIMATED_OUTPUT * price.output) / 1e6 + judging : sum;
 }, 0);
-const unpriced = models.filter((model) => !priceOf(model));
-console.log(`${jobs.length} readings: ${cases.length} charts × ${models.join(', ')}.`);
+const unpriced = models.filter((m) => !priceOf(m)).map((m) => m.label);
+console.log(`${jobs.length} readings: ${cases.length} charts × ${models.map((m) => m.label).join(', ')}.`);
 console.log(
   `Estimated cost: about $${estimate.toFixed(2)}${unpriced.length ? ` plus ${unpriced.join(', ')} (no price found)` : ''}.`,
 );
@@ -210,26 +232,40 @@ if (!process.argv.includes('--yes')) {
 const client = new Anthropic();
 const runs = await inTurn(jobs, AT_ONCE, async (job): Promise<EvalRun> => {
   const started = performance.now();
-  const base = { caseName: job.evalCase.name, model: job.model };
+  const { run } = job;
+  const base = { caseName: job.evalCase.name, model: run.label };
   try {
-    const answer = ANTHROPIC_PRICES[job.model]
-      ? await askAnthropic(client, job.model, job.prompt)
-      : await askOpenRouter(openRouterKey ?? '', job.model, job.prompt, prices.get(job.model));
+    const answer =
+      run.provider === 'anthropic'
+        ? await askAnthropic(client, run.model, run.effort ?? 'medium', job.prompt)
+        : run.provider === 'openai'
+          ? await askChat(
+              { name: 'OpenAI', base: OPENAI, key: openAiKey ?? '' },
+              run.model,
+              openAiBody(run.model, job.prompt),
+              priceOf(run),
+            )
+          : await askChat(
+              { name: 'OpenRouter', base: OPENROUTER, key: openRouterKey ?? '' },
+              run.model,
+              { model: run.model, max_tokens: MAX_TOKENS, messages: [{ role: 'user', content: job.prompt }] },
+              priceOf(run),
+            );
     const seconds = (performance.now() - started) / 1000;
-    console.log(`${job.evalCase.name} · ${job.model}: ${answer.stop}, ${seconds.toFixed(0)} s`);
+    console.log(`${job.evalCase.name} · ${run.label}: ${answer.stop}, ${seconds.toFixed(0)} s`);
     const checks = checkReading(answer.text, job.ids);
     try {
       const judged = await judge(client, job.prompt, answer.text);
       return { ...base, ...answer, seconds, error: null, checks, support: judged.support, judgeCost: judged.cost };
     } catch (error) {
       // A failed judge leaves the reading and its other checks standing.
-      console.error(`${job.evalCase.name} · ${job.model}: the judge failed:`, error);
+      console.error(`${job.evalCase.name} · ${run.label}: the judge failed:`, error);
       return { ...base, ...answer, seconds, error: null, checks, support: null, judgeCost: null };
     }
   } catch (error) {
-    console.error(`${job.evalCase.name} · ${job.model} failed:`, error);
+    console.error(`${job.evalCase.name} · ${run.label} failed:`, error);
     const seconds = (performance.now() - started) / 1000;
-    const failure = { text: '', inputTokens: 0, outputTokens: 0, cost: null, stop: 'error', servedBy: job.model };
+    const failure = { text: '', inputTokens: 0, outputTokens: 0, cost: null, stop: 'error', servedBy: run.label };
     return {
       ...base,
       ...failure,
