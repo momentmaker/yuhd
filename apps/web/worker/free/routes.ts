@@ -1,9 +1,12 @@
+import type { Turn } from '../../src/lib/reading/own-key/adapter.ts';
+import { conversation } from '../../src/lib/reading/own-key/reply.ts';
 import { headersFor } from '../headers.ts';
 import type { FreeConfig, FreeSecrets, Provider } from './config.ts';
-import { hmacHex, signToken, sixDigits } from './crypto.ts';
+import { hmacHex, type ReadingToken, readToken, signToken, sixDigits } from './crypto.ts';
 import { cleanEmail, isDisposable } from './email.ts';
 import type { BeginResult, HoldResult, LedgerStatus, VerifyResult } from './ledger.ts';
-import { bodyOf, codeBody, verifyBody } from './requests.ts';
+import { failureOf, freeRequest, readAlong } from './providers.ts';
+import { bodyOf, codeBody, followUpBody, promptOf, readingBody, verifyBody } from './requests.ts';
 import { utcDay } from './schedule.ts';
 
 type Awaitable<T> = T | Promise<T>;
@@ -144,6 +147,86 @@ async function verify(request: Request, deps: FreeDeps, secrets: FreeSecrets): P
   return json(200, { token, provider, model, expires: iso(expires) });
 }
 
+/** What becomes of a reading or a follow-up once the provider has answered (spec §5). */
+type Outcomes = { started(): Awaitable<void>; failed(): Awaitable<void>; capped(): Awaitable<void> };
+
+/**
+ * Asks the token's provider for a reply with the server's key and passes its stream back unchanged, reading along
+ * to learn whether its words began; a refusal before the stream is a spend cap (the provider rests) or a failure.
+ */
+async function relay(
+  deps: FreeDeps,
+  secrets: FreeSecrets,
+  token: ReadingToken,
+  turns: readonly Turn[],
+  outcomes: Outcomes,
+): Promise<Response> {
+  const request = freeRequest(token.provider, token.model, turns, deps.config, secrets);
+  let response: Response;
+  try {
+    response = await deps.fetch(request);
+  } catch {
+    await outcomes.failed();
+    return refused(502, 'failed');
+  }
+  if (!response.ok || !response.body) {
+    const body: unknown = await response.json().catch(() => null);
+    if (failureOf(token.provider, response.status, body) === 'cap') {
+      await deps.ledger.pause(token.provider, deps.now());
+      await outcomes.capped();
+      return refused(503, 'paused');
+    }
+    await outcomes.failed();
+    return refused(502, 'failed');
+  }
+  const { stream, outcome } = readAlong(response.body, token.provider);
+  deps.waitUntil(outcome.then((said) => (said === 'started' ? outcomes.started() : outcomes.failed())));
+  const headers = headersFor('text/event-stream; charset=utf-8');
+  headers.set('Cache-Control', NO_STORE);
+  headers.set('X-Yuhd-Provider', token.provider);
+  return new Response(stream, { status: 200, headers });
+}
+
+/** A token signed by the Worker and not yet expired, or the refusal to give instead. */
+async function tokenFrom(deps: FreeDeps, secrets: FreeSecrets, value: string): Promise<ReadingToken | Response> {
+  const token = await readToken(secrets.FREE_TOKEN_SECRET, value);
+  if (!token) return refused(401, 'token');
+  return token.expires <= deps.now() ? refused(410, 'expired') : token;
+}
+
+async function reading(request: Request, deps: FreeDeps, secrets: FreeSecrets): Promise<Response> {
+  const body = readingBody(await bodyOf(request));
+  if (!body) return refused(400, 'request');
+  const prompt = promptOf(body.chart);
+  if (!prompt) return refused(400, 'chart');
+  const token = await tokenFrom(deps, secrets, body.token);
+  if (token instanceof Response) return token;
+  const begun = await deps.ledger.beginReading(token.reading, deps.now());
+  if (!begun.ok) return begun.kind === 'written' ? refused(409, 'written') : refused(401, 'token');
+  return relay(deps, secrets, token, conversation(prompt), {
+    started: () => deps.ledger.readingStarted(token.reading),
+    failed: () => deps.ledger.readingFailed(token.reading, deps.now()),
+    capped: () => deps.ledger.handBack(token.reading),
+  });
+}
+
+async function followUp(request: Request, deps: FreeDeps, secrets: FreeSecrets): Promise<Response> {
+  const body = followUpBody(await bodyOf(request));
+  if (!body) return refused(400, 'request');
+  const prompt = promptOf(body.chart);
+  if (!prompt) return refused(400, 'chart');
+  const token = await tokenFrom(deps, secrets, body.token);
+  if (token instanceof Response) return token;
+  const begun = await deps.ledger.beginFollowUp(token.reading, deps.now());
+  if (!begun.ok) return begun.kind === 'no-more' ? refused(403, 'no-more') : refused(401, 'token');
+  const giveBack = () => deps.ledger.followUpFailed(token.reading);
+  return relay(deps, secrets, token, conversation(prompt, body.follow), {
+    started: () => undefined,
+    failed: giveBack,
+    capped: giveBack,
+  });
+}
+
 /**
  * The free-reading API (spec §3), under /api/free/. Posts must come from the site itself; every refusal carries a
  * `kind` the page turns into words.
@@ -155,6 +238,8 @@ export async function handleFree(request: Request, deps: FreeDeps): Promise<Resp
   const posts: Record<string, (request: Request, deps: FreeDeps, secrets: FreeSecrets) => Promise<Response>> = {
     code,
     verify,
+    reading,
+    'follow-up': followUp,
   };
   const handler = posts[route];
   if (!handler) return refused(404, 'not-found');
