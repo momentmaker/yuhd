@@ -34,7 +34,7 @@ Free readings are for a visitor's own reading only: the menu's adult and child r
 4. **The finished reading** is kept on the device (`source: { path: 'free', provider, model }`); the book says it was a free reading and names its model ("written by Claude Opus 5.5").
 5. **Follow-ups.** "Your questions" on the last page allows 3 follow-ups, for 7 days, with a count ("2 questions left").
 6. **When things go wrong:**
-   - **A failure before any text:** the reading may be tried again with the same token for 10 minutes; if it isn't, or that fails too, the slot and the email's 30-day mark are handed back and the page says the visitor can ask for a new code.
+   - **A failure before any text:** the reading may be tried again with the same token for 10 minutes; if it isn't, or that fails too, the slot and the email's 30-day mark are handed back and the page says the visitor can ask for a new code. A reading begun but silent for 10 minutes (a hung stream, or the Worker cut off before any words) is handed back the same way.
    - **A drop partway:** the partial reading can be kept, marked as cut short, as own-key does; the slot counts as used.
    - **A spend cap reached:** the page says free readings are paused; no slot is used up.
    - **A code entered too late:** the hold lapses, the slot returns to the pool, and the page says so.
@@ -42,14 +42,14 @@ Free readings are for a visitor's own reading only: the menu's adult and child r
 
 ## 3. The Worker's API
 
-All under `/api/free/`, which already runs through the Worker first (`run_worker_first`). Requests are JSON POSTs (status is a GET) whose `Origin` must be the site's own; the API sends no CORS headers. Every refusal carries a `kind` the page turns into words.
+All under `/api/free/`, which already runs through the Worker first (`run_worker_first`). Requests are JSON POSTs (status is a GET) whose `Origin` must be the site's own; the API sends no CORS headers. Every refusal carries a `kind` the page turns into words; besides each endpoint's own, any post may be refused as `request` (a body the endpoint doesn't take), `origin` (not from the site) or `unavailable` (free readings switched off).
 
 | Endpoint | Takes | Gives |
 |---|---|---|
 | `GET status` | | `{ available, open, next, paused }`: whether free readings are configured, the slots open now, the next opening (ISO, or null), and whether neither provider can serve |
-| `POST code` | `{ email, turnstile }` | `{ heldUntil }`; or `none-open` (with `next`), `recent` (with `again`, the date it may have another), `disposable`, `email` (not an address), `check` (Turnstile failed), `too-many` (hold limits, §4), `paused`, `unavailable` |
+| `POST code` | `{ email, turnstile }` | `{ heldUntil }`; or `none-open` (with `next`), `recent` (with `again`, the date it may have another), `disposable`, `email` (not an address), `check` (Turnstile failed), `too-many` (hold limits, §4), `paused`, `send` (the email couldn't be sent; the hold is let go) |
 | `POST verify` | `{ email, code }` | `{ token, provider, model, expires }`; or `wrong-code` (with `triesLeft`), `lapsed` |
-| `POST reading` | `{ token, chart }` | the provider's own event stream, unchanged, with `X-Yuhd-Provider`; or `token`, `written` (already written), `paused`, `failed` (before any text; may retry, §2) |
+| `POST reading` | `{ token, chart }` | the provider's own event stream, unchanged, with `X-Yuhd-Provider`; or `token`, `expired`, `chart` (data the prompt builder can't read), `written` (already written), `paused`, `failed` (before any text; may retry, §2) |
 | `POST follow-up` | `{ token, chart, reading, thread, question }` | the provider's event stream; or `token`, `no-more`, `expired`, `paused`, `failed` |
 
 **The email, cleaned:** lowercased, any `+tag` dropped, and the dots dropped in Gmail addresses (`gmail.com`, `googlemail.com`), so one inbox can't pass as many.
