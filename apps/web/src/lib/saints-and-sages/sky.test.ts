@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest';
+import { indexSky, livesRuler, signLabels, skyX } from './sky.ts';
+
+const SKY = {
+  sun: { lon: 187, lat: 0 },
+  moon: { lon: 89, lat: 0 },
+  mercury: { lon: 204, lat: 0 },
+  venus: { lon: 141, lat: 0 },
+  mars: { lon: 291, lat: 0 },
+  jupiter: { lon: 225, lat: 0 },
+  saturn: { lon: 122, lat: 0 },
+  uranus: { lon: 298, lat: 0 },
+  'north-node': { lon: 197, lat: 0 },
+  'south-node': { lon: 17, lat: 0 },
+  earth: { lon: 7, lat: 0 },
+};
+const WIDE = { width: 1200, phone: false };
+
+describe('one zodiac for every sky (the comps’ decision 2)', () => {
+  it('puts 0° Aries at the left edge and runs the longitudes across the width', () => {
+    expect([skyX(0, 1200), skyX(90, 1200), skyX(359.9, 1200), skyX(-10, 1200)].map(Math.round)).toEqual([
+      0, 300, 1200, 1167,
+    ]);
+  });
+
+  it('ticks each sign’s start, twelve of them', () => {
+    expect(indexSky(SKY, null, [], WIDE).ticks).toHaveLength(12);
+  });
+
+  it('names the signs once, at the middle of each, in three letters on a phone', () => {
+    expect(
+      signLabels(1200, false)
+        .map((s) => s.text)
+        .slice(0, 2),
+    ).toEqual(['aries', 'taurus']);
+    expect(
+      signLabels(360, true)
+        .map((s) => s.text)
+        .slice(0, 2),
+    ).toEqual(['ari', 'tau']);
+    expect(Math.round(signLabels(1200, false)[0]?.x ?? 0)).toBe(50);
+  });
+});
+
+describe('a birth sky on the index (the comps’ decisions 1, 3 and 4)', () => {
+  it('draws the nine bodies of the comps, the Sun lit and named apart from the rest', () => {
+    const sky = indexSky(SKY, null, [], WIDE);
+    expect(sky.bodies.map((b) => b.body).sort()).toEqual(
+      ['jupiter', 'mars', 'mercury', 'moon', 'north-node', 'saturn', 'south-node', 'venus'].sort(),
+    );
+    expect(sky.sun.label.text).toBe('the Sun');
+  });
+
+  it('draws an exact time’s Moon as a point, and an unknown time’s as the arc of the day, labeled', () => {
+    expect(indexSky(SKY, null, [], WIDE).moon).toBeNull();
+    const arc = indexSky(SKY, [327, 341], [], WIDE).moon;
+    expect(arc?.word?.text).toBe('the Moon, somewhere that day');
+    expect(indexSky(SKY, [327, 341], [], { width: 360, phone: true }).moon?.word?.text).toBe('the Moon, that day');
+  });
+
+  it('leaves a tiny arc, two hours of the Moon, unlabeled', () => {
+    expect(indexSky(SKY, [88.05, 89.08], [], WIDE).moon?.word).toBeNull();
+  });
+
+  it('keeps the Moon’s word on the page at the right edge', () => {
+    const word = indexSky(SKY, [348, 359], [], WIDE).moon?.word;
+    expect(word).toMatchObject({ x: 1200, anchor: 'end' });
+  });
+
+  it('joins the bodies the reading leans on, in the order it cites them, woven over and under the path', () => {
+    // #given a reading that cites Mercury, then Jupiter, then Mars
+    const cited = [
+      { body: 'mercury' as const, n: 3 },
+      { body: 'jupiter' as const, n: 1 },
+      { body: 'mars' as const, n: 2 },
+    ];
+    const sky = indexSky(SKY, null, cited, WIDE);
+    // #then two arcs, the first over the path and the second under it, and the three named
+    expect(sky.arcs).toHaveLength(2);
+    const lifts = sky.arcs.map((d) => Number(d.split(' Q ')[1]?.split(' ')[1]));
+    expect(lifts[0]).toBeLessThan(lifts[1] ?? 0);
+    expect(sky.names.map((n) => n.text)).toEqual(['Mercury', 'Jupiter', 'Mars']);
+    expect(sky.bodies.find((b) => b.body === 'mercury')).toMatchObject({ cited: true });
+  });
+});
+
+describe('their lives on a ruler of years (the comps’ decision 5)', () => {
+  const lives = [
+    { slug: 'a', name: 'Lahiri Mahasaya', born: 1828, died: 1895 },
+    { slug: 'b', name: 'Paramahansa Yogananda', born: 1893, died: 1952 },
+  ];
+
+  it('runs from 1820 to 1960, marked every twenty years', () => {
+    expect(livesRuler(lives, 700, false).ticks.map((t) => t.label)).toEqual([
+      '1820',
+      '1840',
+      '1860',
+      '1880',
+      '1900',
+      '1920',
+      '1940',
+      '1960',
+    ]);
+  });
+
+  it('draws each life as a span from birth to death, its name before it, or over it on a phone', () => {
+    const wide = livesRuler(lives, 700, false).spans[0];
+    expect(wide?.x2).toBeGreaterThan(wide?.x1 ?? 0);
+    expect(wide?.label.anchor).toBe('end');
+    expect(livesRuler(lives, 360, true).spans[0]?.label.anchor).toBe('start');
+  });
+});

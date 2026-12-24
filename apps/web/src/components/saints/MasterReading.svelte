@@ -185,10 +185,10 @@ async function toDateNote(): Promise<void> {
       />
     </main>
     {#if constellation.all > 0}
-      <div class="aside">
+      <aside class="aside" aria-label="The reading's constellation">
         <ReadingConstellation {constellation} />
         <p class="caption">{starsLine}</p>
-      </div>
+      </aside>
     {/if}
   </div>
 </div>

@@ -1,6 +1,12 @@
 import type { APIRoute } from 'astro';
+import { masterPages } from '../lib/saints-and-sages/load';
 
-const PAGES: readonly string[] = ['https://yuhd.com/'];
+/** The pages search engines may index: the home page, and the Saints & Sages index and its masters' pages. */
+const PAGES: readonly string[] = [
+  'https://yuhd.com/',
+  'https://yuhd.com/saints-and-sages',
+  ...masterPages().map((page) => `https://yuhd.com/saints-and-sages/${page.master.slug}`),
+];
 
 export const GET: APIRoute = () =>
   new Response(

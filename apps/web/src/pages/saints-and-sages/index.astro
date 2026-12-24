@@ -1,0 +1,16 @@
+---
+import SiteFooter from '../../components/SiteFooter.astro';
+import SaintsIndex from '../../components/saints/SaintsIndex.svelte';
+import Base from '../../layouts/Base.astro';
+import { indexEntries } from '../../lib/saints-and-sages/index-entries';
+import { masterPages, undatedMasters } from '../../lib/saints-and-sages/load';
+---
+
+<Base
+  title="Saints & Sages · yuhd"
+  description="Readings of masters from the Saints & Sages series, each written blind from the sky he was born under."
+  path="/saints-and-sages"
+>
+  <SaintsIndex client:load entries={indexEntries(masterPages())} undated={undatedMasters()} />
+  <SiteFooter />
+</Base>
