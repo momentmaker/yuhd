@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { presetOrigins } from './reading/own-key/presets.ts';
-import { ANALYTICS_ORIGIN, contentSecurityPolicy, SECURITY_HEADERS } from './security-headers.ts';
+import { ANALYTICS_ORIGIN, contentSecurityPolicy, SECURITY_HEADERS, TURNSTILE_ORIGIN } from './security-headers.ts';
 
 describe('content security policy', () => {
   it('allows the engine, Umami and nothing inline by default', () => {
@@ -22,8 +22,19 @@ describe('content security policy', () => {
 
   it('quotes inline hashes into script-src and style-src', () => {
     const csp = contentSecurityPolicy({ scripts: ['sha256-abc='], styles: ['sha256-def='] });
-    expect(csp).toContain(`script-src 'self' 'wasm-unsafe-eval' ${ANALYTICS_ORIGIN} 'sha256-abc='`);
+    expect(csp).toContain(`script-src 'self' 'wasm-unsafe-eval' ${ANALYTICS_ORIGIN} ${TURNSTILE_ORIGIN} 'sha256-abc='`);
     expect(csp).toContain("style-src 'self' 'sha256-def='");
+  });
+
+  it('lets Turnstile’s script run and its check’s frame load, and no other frame (free-reading spec §6)', () => {
+    const rules = contentSecurityPolicy().split('; ');
+    expect([
+      rules
+        .find((rule) => rule.startsWith('script-src '))
+        ?.split(' ')
+        .includes(TURNSTILE_ORIGIN),
+      rules.find((rule) => rule.startsWith('frame-src ')),
+    ]).toEqual([true, `frame-src ${TURNSTILE_ORIGIN}`]);
   });
 
   it('sets HSTS without includeSubDomains and no referrer', () => {

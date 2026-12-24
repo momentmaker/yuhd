@@ -1,5 +1,7 @@
+import { TURNSTILE_ORIGIN } from '../../security-headers.ts';
+
 /** Turnstile's script, rendered explicitly: it loads only when the visitor opens the free path (free-reading spec §6). */
-export const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+export const TURNSTILE_SCRIPT = `${TURNSTILE_ORIGIN}/turnstile/v0/api.js?render=explicit`;
 
 /** Turnstile's API, as much of it as the page uses (Cloudflare's explicit rendering). */
 type TurnstileApi = {

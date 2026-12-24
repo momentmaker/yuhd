@@ -70,7 +70,8 @@ export function freeConfig(vars: FreeVars): FreeConfig {
   }
   return {
     enabled: vars.FREE_ENABLED === 'true',
-    perDay: whole('FREE_PER_DAY', vars.FREE_PER_DAY, 8, 1, 24),
+    // Up to one a minute: the end-to-end tests run that many, so a slot is open at almost any time of day.
+    perDay: whole('FREE_PER_DAY', vars.FREE_PER_DAY, 8, 1, 1440),
     followUps: whole('FREE_FOLLOW_UPS', vars.FREE_FOLLOW_UPS, 3, 0, 10),
     anthropic: {
       model: vars.FREE_ANTHROPIC_MODEL || 'claude-opus-5-5',

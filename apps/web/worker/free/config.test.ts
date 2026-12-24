@@ -31,9 +31,13 @@ describe('freeConfig', () => {
     expect([config.openai.model, config.anthropic.effort]).toEqual(['gpt-6.2-sol', 'high']);
   });
 
-  it('refuses a daily count that is not a whole number from 1 to 24, naming the variable', () => {
+  it('takes up to one slot a minute, as the end-to-end tests run it', () => {
+    expect(freeConfig({ FREE_PER_DAY: '1440' }).perDay).toBe(1440);
+  });
+
+  it('refuses a daily count that is not a whole number from 1 to 1440, naming the variable', () => {
     expect(() => freeConfig({ FREE_PER_DAY: '0' })).toThrow(
-      'FREE_PER_DAY is "0": it must be a whole number from 1 to 24',
+      'FREE_PER_DAY is "0": it must be a whole number from 1 to 1440',
     );
   });
 
