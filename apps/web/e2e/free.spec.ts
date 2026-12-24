@@ -94,3 +94,14 @@ test('shows no free path while free readings are switched off', async ({ page })
   await expect(page.getByRole('button', { name: 'Copy prompt' })).toBeEnabled(ENGINE);
   await expect(page.getByText('Or have it written here, free')).toHaveCount(0);
 });
+
+test('says in the footer that a chart leaves the device only for a free reading (free-reading spec §1.2)', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(
+    page.getByText(
+      'We count page visits with Umami, without cookies. Your birth details stay on your device unless you ask for a free reading; then your chart passes through our server to write it, and isn’t kept.',
+    ),
+  ).toBeVisible();
+});

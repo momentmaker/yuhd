@@ -261,7 +261,7 @@ A `BroadcastChannel` keeps open tabs in step when a profile is added, renamed or
 - **Caching:** `/engine/*` and `/_astro/*` are `public, max-age=31536000, immutable`; HTML revalidates on every visit.
 - A Cloudflare Compression Rule covers `*.se1` under `/engine/`.
 
-**Umami.** The existing script from `analytics.walktalkmeditate.org` with the existing website ID, deferred, with `data-exclude-search="true"`, `data-exclude-hash="true"` and `data-do-not-track="true"`. Page views only, no custom events. The site's data note says: "We count page visits with Umami, without cookies. Your birth details are never sent."
+**Umami.** The existing script from `analytics.walktalkmeditate.org` with the existing website ID, deferred, with `data-exclude-search="true"`, `data-exclude-hash="true"` and `data-do-not-track="true"`. Page views only, no custom events. The site's data note says: "We count page visits with Umami, without cookies. Your birth details stay on your device unless you ask for a free reading; then your chart passes through our server to write it, and isn't kept." (changed by the free-reading spec, 2026-12-23)
 
 ### 7.3 Deploys
 

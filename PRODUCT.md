@@ -19,7 +19,7 @@ Astro. The site builds to static output served by Cloudflare Workers with static
 
 ## Product Purpose
 
-yuhd reads a person's birth moment through three traditions at once: Jyotish (Vedic astrology), Human Design and BaZi (Four Pillars). The charts are computed in the visitor's browser and their data stays there. The AI reading is optional and runs through one of three paths: copy the prompt into any AI chat, use your own AI provider key, or one of a few free daily readings that yuhd pays for.
+yuhd reads a person's birth moment through three traditions at once: Jyotish (Vedic astrology), Human Design and BaZi (Four Pillars). The charts are computed in the visitor's browser and their data stays there, unless the visitor asks for a free reading: then the chart passes through yuhd's server to write it, and isn't kept. The AI reading is optional and runs through one of three paths: copy the prompt into any AI chat, use your own AI provider key, or one of a few free daily readings that yuhd pays for.
 
 Success means:
 
@@ -61,7 +61,7 @@ Success means:
 
 **Terminology:** _chart envelope_ (the versioned chart JSON), _conventions_, _sensitivity window_, _ticks_ (reading menu choices, at most 3), _voice_ (gentle, straight talk, poetic), _the three paths_ (copy, your own key, free reading), _follow-ups_ (a reading's questions and answers, on its last page "Your questions"), _stopped early_ (a reading kept before its end), _citation tags_ such as `⟦hd:gate:34.2⟧`, _paste-back_, _keepsake_, _profile_.
 
-**Undecided:** which "yu" glyph is the mark (ゆ, 宇 or 結; phase 2); Vimshottari year length and repository layout (phase 1); free-path effort level and output length (phase 4).
+**Undecided:** which "yu" glyph is the mark (ゆ, 宇 or 結; phase 2); Vimshottari year length and repository layout (phase 1); free-path effort level (phase 4: the evals set it before free readings are switched on).
 
 ## Brand Commitments
 

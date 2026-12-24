@@ -116,14 +116,14 @@ Only the operator changes these, as Worker configuration.
 | Name | Kind | Value |
 |---|---|---|
 | `FREE_ENABLED` | var | `"false"` until the setup (§10) is done; while false, status says unavailable, the page hides the free path and the API refuses |
-| `FREE_PER_DAY` | var | `"8"` |
+| `FREE_PER_DAY` | var | `"8"` (1 to 1440; the end-to-end tests run 1440, one a minute, so a slot is open whenever they start) |
 | `FREE_FOLLOW_UPS` | var | `"3"` |
 | `FREE_ANTHROPIC_MODEL` | var | `"claude-opus-5-5"` |
 | `FREE_ANTHROPIC_EFFORT` | var | `"medium"` or `"high"`, from the evals |
 | `FREE_OPENAI_MODEL` | var | `""` until the evals choose; then `"gpt-6.2-sol"` or `"gpt-6.3-astra"` |
 | `FREE_EMAIL_FROM` | var | the sender, on the verified domain (for example `yuhd <code@yuhd.com>`) |
 | `ANTHROPIC_BASE`, `OPENAI_BASE`, `RESEND_BASE`, `TURNSTILE_BASE` | var | the real endpoints by default; local stand-ins in end-to-end tests |
-| `PUBLIC_TURNSTILE_SITE_KEY` | build | Turnstile's site key (public) |
+| `TURNSTILE_SITE_KEY` | var | Turnstile's site key (public), set in `wrangler.jsonc`; the status gives it to the page, so switching on needs no rebuild (plan 4b's ruling, in place of a build-time `PUBLIC_TURNSTILE_SITE_KEY`) |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `TURNSTILE_SECRET`, `RESEND_API_KEY`, `FREE_TOKEN_SECRET`, `FREE_EMAIL_PEPPER` | secret | set with `wrangler secret put` |
 
 The Durable Object class is declared in `wrangler.jsonc`'s `exports`, with SQLite storage, and bound as `FREE_LEDGER`.
@@ -142,9 +142,9 @@ An extension of the reading book's world, not a new one: the free path joins the
 ## 10. Setup (the maintainer, outside the repository)
 
 1. **Resend:** an account; yuhd.com verified as a sending domain (its DNS records in Cloudflare); an API key.
-2. **Turnstile:** a widget for yuhd.com; its site key into the build, its secret as a Worker secret.
+2. **Turnstile:** a widget for yuhd.com; its site key as `TURNSTILE_SITE_KEY` in `wrangler.jsonc`'s vars, its secret as a Worker secret.
 3. **Provider keys:** an Anthropic key in a workspace with a $100 monthly spend limit; an OpenAI project key with a $100 monthly budget.
-4. **Secrets:** the six secrets of §7, each with `wrangler secret put`; then `FREE_ENABLED` to `"true"`.
+4. **Secrets:** the six secrets of §7, each with `wrangler secret put`; then `FREE_ENABLED` to `"true"` in `wrangler.jsonc`, deployed like any change.
 
 ## 11. Build order
 

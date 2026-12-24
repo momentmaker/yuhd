@@ -30,7 +30,7 @@ pnpm --filter @yuhd/web checklist:own-key  # the own-key checklist's terminal ha
 pnpm --filter @yuhd/web update:disposable  # refresh the disposable-email blocklist free readings refuse
 ```
 
-Free readings are switched off (`FREE_ENABLED` in `apps/web/wrangler.jsonc`) until their setup is done ([spec §10](docs/superpowers/specs/2026-12-23-yuhd-free-reading-design.md)): a Resend sending domain, a Turnstile widget, two provider keys with monthly caps, and six Worker secrets set with `wrangler secret put`. Locally, `wrangler dev` reads them from a git-ignored `apps/web/.dev.vars`.
+Free readings are switched off (`FREE_ENABLED` in `apps/web/wrangler.jsonc`) until their setup is done ([spec §10](docs/superpowers/specs/2026-12-23-yuhd-free-reading-design.md)): a Resend sending domain, a Turnstile widget (its public site key as `TURNSTILE_SITE_KEY` in `wrangler.jsonc`), two provider keys with monthly caps, and six Worker secrets set with `wrangler secret put`. The end-to-end tests run the free path against local stand-ins (`apps/web/e2e/free-stand-ins.ts`), on a second `wrangler dev` with free readings on. Locally, `wrangler dev` reads them from a git-ignored `apps/web/.dev.vars`.
 
 The design starts with the [v1 overview](docs/superpowers/specs/2026-12-17-yuhd-v1-overview-design.md); each phase has its own spec in [`docs/superpowers/specs`](docs/superpowers/specs).
 

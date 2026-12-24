@@ -182,14 +182,14 @@ The result is shown in plain words, for example: "your HD type holds if your bir
    - **Keys** are held in memory by default. "Remember on this device" is opt-in, with a warning.
    - **Follow-ups** are unlimited, on the reading's last page, "Your questions".
    - **Built** in phase 3b Part 2 (plans 2a to 2c, 2026-12-23): the reading streams into the book with Stop, a reading stopped early can be kept and is marked so, and each provider is checked with one real reading before it ships (`docs/superpowers/checklists/2026-12-23-readings-own-key.md`).
-3. **Free reading.**
-   - **Data note:** the chart passes through our Worker to Anthropic and is not stored. The Worker keeps a hashed email and a date.
-   - **Release schedule:** 3 readings a day, released one each at 00:00, 08:00 and 16:00 UTC. Up to 3 follow-ups each. One free reading per email per 30 days. Disposable email domains are blocked.
-   - **Sign-in:** a sign-in code goes out only after the Turnstile check passes and only when a slot is open. Otherwise the page shows the next opening time, which protects the Resend free tier.
-   - **Model:** Claude Opus 5.5, streaming, adaptive thinking, with server-side refusal fallbacks enabled. Effort is tuned with evals.
+3. **Free reading** (changed by the free-reading spec, `2026-12-23-yuhd-free-reading-design.md`, which governs).
+   - **Data note:** the chart passes through our Worker to Anthropic or OpenAI, which writes the reading under its API terms, and is not stored. The Worker keeps a hashed email and a date.
+   - **Release schedule:** 8 readings a day across two server keys, one Anthropic and one OpenAI, alternating; one slot every three hours from 00:00 UTC, each open until taken that day. Up to 3 follow-ups each, for 7 days. One free reading per email per 30 days. Disposable email domains are blocked.
+   - **Sign-in:** a sign-in code goes out only after the Turnstile check passes and only when a slot is open, and holds that slot for 10 minutes. Otherwise the page shows the next opening time, which protects the Resend free tier. Whether an address has had its free reading is told only to that address, by email.
+   - **Model:** Claude Opus 5.5, streaming, with server-side refusal fallbacks, its effort set by the evals; the OpenAI model is the one the evals choose. The Worker builds every prompt, so the keys can only ever write a yuhd reading.
    - **Follow-ups** are counted by a signed token. The browser re-sends the context, so the server stores no reading.
-   - **"Email me my reading"** is opt-in.
-   - **Who can change limits:** only the operator can change the limits, through Worker configuration. A monthly spend cap set in the Anthropic console backs them up.
+   - **"Email me my reading"** is left out: the reading is kept on the device and can be printed or copied.
+   - **Who can change limits:** only the operator can change the limits, through Worker configuration. A monthly spend cap in each provider's console backs them up.
 
 **Content Security Policy.** `connect-src` allows only:
 - the site's own origin;
