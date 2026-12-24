@@ -56,6 +56,11 @@ function worker(options: { status?: unknown; replies?: Reply[]; statusFailsAfter
   const fetcher = async (request: Request, init?: RequestInit): Promise<Response> => {
     const path = new URL(request.url).pathname.replace(/^\/api\/free\//, '');
     asked.push({ path, body: request.method === 'POST' ? await request.clone().json() : null });
+    if (request.url.endsWith('/models?limit=1000')) {
+      return Response.json({
+        data: [{ type: 'model', id: 'claude-opus-5-5', display_name: 'Claude Opus 5.5', max_tokens: 128000 }],
+      });
+    }
     if (path === 'status') {
       statuses += 1;
       if (options.statusFailsAfter !== undefined && statuses > options.statusFailsAfter) throw new TypeError('offline');
@@ -117,6 +122,16 @@ async function openPage(
 }
 
 const copyButton = () => page.getByRole('button', { name: 'Copy prompt' });
+/** The buttons holding the Ember, by name: DESIGN.md gives it to one at a time. */
+const embers = (): string[] =>
+  [...document.querySelectorAll<HTMLElement>('#reading-page button.go')].map((b) => b.textContent?.trim() ?? '');
+
+/** Chooses Anthropic, pastes a key, and waits for its models, as a visitor does before writing with a key. */
+async function withAKey(): Promise<void> {
+  await page.getByRole('button', { name: 'Anthropic', exact: true }).click();
+  await page.getByLabelText('Your Anthropic key').fill('sk-ant-api03-test');
+  await expect.element(page.getByRole('button', { name: /^Model: Claude Opus 5\.5/ })).toBeVisible();
+}
 
 /** Asks for a free reading as a visitor does: the email, the code from it, then Write my reading. */
 async function askFree(): Promise<void> {
@@ -209,7 +224,11 @@ describe('the reading page, written free (free-reading spec §2)', () => {
   it('says so, and holds nothing, when the reading was already written', async () => {
     await openPage(profileOf(EXACT), worker({ replies: [{ refuse: { status: 409, kind: 'written' } }] }).fetcher);
     await askFree();
-    await expect.element(page.getByRole('alert')).toHaveTextContent('This free reading has already been written.');
+    await expect
+      .element(page.getByRole('alert'))
+      .toHaveTextContent(
+        'This free reading had already begun, in another tab or just before it was stopped, so it can’t be written again.',
+      );
     await expect.element(page.getByRole('button', { name: 'Write it again' })).not.toBeInTheDocument();
   });
 
@@ -372,5 +391,48 @@ describe('the reading page, written free (free-reading spec §2)', () => {
     await openPage(profile, worker().fetcher, store);
     await expect.element(copyButton()).toBeEnabled();
     expect(await store.setting('freeReadings')).toEqual([]);
+  });
+
+  it('gives the Ember to the free path opened after a key’s models were listed (a deferred minor)', async () => {
+    // #given a key's models listed, Write my reading holding the Ember
+    await openPage(profileOf(EXACT), worker().fetcher);
+    await expect.element(copyButton()).toBeEnabled();
+    await withAKey();
+    // #when the visitor opens the free path
+    await page.getByRole('button', { name: 'Ask for a free reading' }).click();
+    // #then Send me a code holds it alone
+    await expect.poll(embers).toEqual(['Send me a code']);
+  });
+
+  it('gives the Ember to a key’s models listed after the free path was opened (a deferred minor)', async () => {
+    // #given the free path open, Send me a code holding the Ember
+    await openPage(profileOf(EXACT), worker().fetcher);
+    await expect.element(copyButton()).toBeEnabled();
+    await page.getByRole('button', { name: 'Ask for a free reading' }).click();
+    // #when the visitor lists a key's models
+    await withAKey();
+    // #then Write my reading holds it alone
+    await expect.poll(embers).toEqual(['Write my reading']);
+  });
+
+  it('sets no timer once the page has gone while the status was on its way (a deferred minor)', async () => {
+    // #given a status that answers only after the page has gone
+    let answer: (response: Response) => void = () => {};
+    const late = new Promise<Response>((resolve) => {
+      answer = resolve;
+    });
+    const fetcher = async (request: Request): Promise<Response> =>
+      request.url.endsWith('/api/free/status') ? late : Response.json({});
+    const { view } = await openPage(profileOf(EXACT), fetcher);
+    await expect.element(copyButton()).toBeEnabled();
+    view.unmount();
+    const timers = vi.spyOn(window, 'setTimeout');
+    // #when the status comes
+    answer(Response.json(OPEN));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    // #then nothing waits to ask it again
+    const later = timers.mock.calls.filter(([, ms]) => (ms ?? 0) >= 60_000);
+    timers.mockRestore();
+    expect(later).toEqual([]);
   });
 });

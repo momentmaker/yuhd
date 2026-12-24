@@ -59,7 +59,7 @@ type ReadingRow = {
   state: string;
   failures: number;
   follow_ups: number;
-  prompt_key: string | null;
+  chart_key: string | null;
 };
 
 /**
@@ -79,7 +79,7 @@ export class Ledger {
       'CREATE TABLE IF NOT EXISTS codes (email TEXT PRIMARY KEY, day TEXT, idx INTEGER, hash TEXT, tries INTEGER, expires INTEGER, sends INTEGER, last_sent INTEGER)',
       'CREATE TABLE IF NOT EXISTS emails (email TEXT PRIMARY KEY, day TEXT)',
       'CREATE TABLE IF NOT EXISTS holds (day TEXT, who TEXT, count INTEGER, PRIMARY KEY (day, who))',
-      'CREATE TABLE IF NOT EXISTS readings (id TEXT PRIMARY KEY, day TEXT, idx INTEGER, email TEXT, provider TEXT, model TEXT, state TEXT, failures INTEGER, retry_until INTEGER, follow_ups INTEGER, expires INTEGER, prompt_key TEXT)',
+      'CREATE TABLE IF NOT EXISTS readings (id TEXT PRIMARY KEY, day TEXT, idx INTEGER, email TEXT, provider TEXT, model TEXT, state TEXT, failures INTEGER, retry_until INTEGER, follow_ups INTEGER, expires INTEGER, chart_key TEXT)',
       'CREATE TABLE IF NOT EXISTS paused (provider TEXT PRIMARY KEY, until INTEGER)',
     ]) {
       sql.exec(table);
@@ -217,19 +217,19 @@ export class Ledger {
   }
 
   /**
-   * Lets a verified reading be written, once; again after a failure before any text (spec §2). `promptKey` is a keyed
-   * hash of the prompt it is written from, so its follow-ups can be held to the same chart; the prompt isn't kept.
+   * Lets a verified reading be written, once; again after a failure before any text (spec §2). `chartKey` is a keyed
+   * hash of the chart data it is written from, so its follow-ups can be held to the same chart; the chart isn't kept.
    */
-  beginReading(readingId: string, nowMs: number, promptKey: string): BeginResult {
+  beginReading(readingId: string, nowMs: number, chartKey: string): BeginResult {
     this.#tidy(nowMs);
     const row = this.#reading(readingId);
     if (!row) return { ok: false, kind: 'token' };
     if (row.state === 'begun') return { ok: false, kind: 'writing' };
     if (row.state === 'started') return { ok: false, kind: 'written' };
     this.#sql.exec(
-      "UPDATE readings SET state = 'begun', retry_until = ?, prompt_key = ? WHERE id = ?",
+      "UPDATE readings SET state = 'begun', retry_until = ?, chart_key = ? WHERE id = ?",
       nowMs + RETRY_MS,
-      promptKey,
+      chartKey,
       readingId,
     );
     return { ok: true };
@@ -274,13 +274,13 @@ export class Ledger {
 
   /**
    * Counts a follow-up against the reading's allowance, before it is asked; `followUpFailed` takes it back. A follow-up
-   * is answered only about the chart its reading was written from (`promptKey`).
+   * is answered only about the chart its reading was written from (`chartKey`).
    */
-  beginFollowUp(readingId: string, nowMs: number, promptKey: string): BeginResult {
+  beginFollowUp(readingId: string, nowMs: number, chartKey: string): BeginResult {
     this.#tidy(nowMs);
     const row = this.#reading(readingId);
     if (row?.state !== 'started') return { ok: false, kind: 'token' };
-    if (!sameText(row.prompt_key ?? '', promptKey)) return { ok: false, kind: 'chart' };
+    if (!sameText(row.chart_key ?? '', chartKey)) return { ok: false, kind: 'chart' };
     if (row.follow_ups >= this.#rules.followUps) return { ok: false, kind: 'no-more' };
     this.#sql.exec('UPDATE readings SET follow_ups = follow_ups + 1 WHERE id = ?', readingId);
     return { ok: true };

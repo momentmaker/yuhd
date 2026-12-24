@@ -6,7 +6,7 @@ import { hmacHex, type ReadingToken, readToken, signToken, sixDigits } from './c
 import { addressOf, cleanEmail, isDisposable } from './email.ts';
 import type { BeginResult, HoldResult, LedgerStatus, Recent, VerifyResult } from './ledger.ts';
 import { failureOf, freeRequest, readAlong } from './providers.ts';
-import { bodyOf, codeBody, followUpBody, promptFrom, readingBody, verifyBody } from './requests.ts';
+import { bodyOf, chartText, codeBody, followUpBody, promptFrom, readingBody, verifyBody } from './requests.ts';
 import { utcDay } from './schedule.ts';
 
 type Awaitable<T> = T | Promise<T>;
@@ -17,11 +17,11 @@ export type LedgerApi = {
   hold(input: { email: string; ip: string; codeHash: string; nowMs: number }): Awaitable<HoldResult>;
   releaseHold(input: { email: string; ip: string; nowMs: number }): Awaitable<void>;
   verify(input: { email: string; codeHash: string; readingId: string; nowMs: number }): Awaitable<VerifyResult>;
-  beginReading(readingId: string, nowMs: number, promptKey: string): Awaitable<BeginResult>;
+  beginReading(readingId: string, nowMs: number, chartKey: string): Awaitable<BeginResult>;
   readingStarted(readingId: string): Awaitable<void>;
   readingFailed(readingId: string, nowMs: number): Awaitable<void>;
   handBack(readingId: string): Awaitable<void>;
-  beginFollowUp(readingId: string, nowMs: number, promptKey: string): Awaitable<BeginResult>;
+  beginFollowUp(readingId: string, nowMs: number, chartKey: string): Awaitable<BeginResult>;
   followUpFailed(readingId: string): Awaitable<void>;
   pause(provider: Provider, nowMs: number): Awaitable<void>;
 };
@@ -265,8 +265,8 @@ async function reading(request: Request, deps: FreeDeps, secrets: FreeSecrets): 
   if (token instanceof Response) return token;
   const prompt = promptFrom(body.chart);
   if (!prompt) return refused(400, 'chart');
-  const promptKey = await hmacHex(secrets.FREE_EMAIL_PEPPER, `prompt:${prompt}`);
-  const begun = await deps.ledger.beginReading(token.reading, deps.now(), promptKey);
+  const chartKey = await hmacHex(secrets.FREE_EMAIL_PEPPER, `chart:${chartText(body.chart)}`);
+  const begun = await deps.ledger.beginReading(token.reading, deps.now(), chartKey);
   if (!begun.ok) {
     return begun.kind === 'written' || begun.kind === 'writing' ? refused(409, begun.kind) : refused(401, 'token');
   }
@@ -284,8 +284,8 @@ async function followUp(request: Request, deps: FreeDeps, secrets: FreeSecrets):
   if (token instanceof Response) return token;
   const prompt = promptFrom(body.chart);
   if (!prompt) return refused(400, 'chart');
-  const promptKey = await hmacHex(secrets.FREE_EMAIL_PEPPER, `prompt:${prompt}`);
-  const begun = await deps.ledger.beginFollowUp(token.reading, deps.now(), promptKey);
+  const chartKey = await hmacHex(secrets.FREE_EMAIL_PEPPER, `chart:${chartText(body.chart)}`);
+  const begun = await deps.ledger.beginFollowUp(token.reading, deps.now(), chartKey);
   if (!begun.ok) {
     if (begun.kind === 'no-more') return refused(403, 'no-more');
     return begun.kind === 'chart' ? refused(400, 'chart') : refused(401, 'token');

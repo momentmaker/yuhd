@@ -17,7 +17,11 @@ const FREE_VARS: Record<string, string> = {
   FREE_PER_DAY: '1440',
   // Cloudflare's always-passing test site key; the page's Turnstile is a stand-in too.
   TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
+  // Claude writes every free reading here, whatever models wrangler.jsonc names, and no request leaves the machine.
+  FREE_ANTHROPIC_MODEL: 'claude-opus-5-5',
+  FREE_OPENAI_MODEL: '',
   ANTHROPIC_BASE: `${STAND_INS}/anthropic`,
+  OPENAI_BASE: `${STAND_INS}/openai`,
   RESEND_BASE: STAND_INS,
   TURNSTILE_BASE: STAND_INS,
   ANTHROPIC_API_KEY: 'sk-ant-e2e',
@@ -35,6 +39,7 @@ export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
   retries: process.env['CI'] ? 1 : 0,
+  globalTeardown: './e2e/free-teardown.ts',
   // The keyboard test types a date in the order en-US date inputs expect.
   use: { baseURL: `http://localhost:${PORT}`, locale: 'en-US' },
   webServer: [

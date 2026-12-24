@@ -125,6 +125,19 @@ export function promptFrom(value: unknown): string | null {
   return chart ? promptOf(chart) : null;
 }
 
+/**
+ * Chart data in one spelling, its keys sorted: a free reading's questions are held to the chart it was written from by
+ * this, not by its prompt, so a change to the prompt builder's words leaves them open (spec §3).
+ */
+export function chartText(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(chartText).join(',')}]`;
+  if (isRecord(value)) {
+    const keys = Object.keys(value).sort();
+    return `{${keys.map((key) => `${JSON.stringify(key)}:${chartText(value[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
 /** A reading request's body: its token, and its chart, read only once the token is checked. */
 export function readingBody(body: unknown): { token: string; chart: Record<string, unknown> } | null {
   if (!isRecord(body) || !text(body['token'], 2048) || !isRecord(body['chart'])) return null;

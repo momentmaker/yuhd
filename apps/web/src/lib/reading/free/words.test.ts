@@ -82,7 +82,7 @@ describe('the words for a refusal', () => {
     ]).toEqual([
       'The reading couldn’t start. Try again: it stays held for you for 10 minutes.',
       'Free readings were paused before it could start, so none was used. Ask for a new code in an hour, or copy the prompt.',
-      'This free reading has already been written.',
+      'This free reading had already begun, in another tab or just before it was stopped, so it can’t be written again.',
     ]);
   });
 

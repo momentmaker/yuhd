@@ -126,7 +126,8 @@ import WritingBook from './WritingBook.svelte';
 /**
  * `/reading#<profile-id>` (spec §3): a profile's readings as a book, a new reading's menu and copy path, and paste-back.
  * The latest kept reading leads; before there is one, or when a copied prompt still waits for its reading, the menu
- * does. Everything is kept on the device; nothing is sent anywhere.
+ * does. Everything is kept on the device. A reading or answer written with the visitor's key goes from the browser to
+ * their provider; a free one sends the chart data through our Worker, which keeps none of it (free-reading spec §6).
  */
 type Props = {
   openStore?: () => Promise<ProfileStore>;
@@ -278,6 +279,11 @@ let freeHeld = $state.raw<FreeToken | null>(null);
 let freeProblem = $state<string | null>(null);
 /** The free path is open, so its button holds the Ember and Copy prompt turns quiet. */
 let freeActive = $state(false);
+/** The path the visitor turned to last, which holds the Ember when a key's models and the free path both show. */
+let lastTurned = $state<'own' | 'free'>('own');
+const freeShows = $derived(freeActive || freeHeld !== null);
+const ownLeads = $derived(ownReady && (lastTurned === 'own' || !freeShows));
+const freeLeads = $derived(freeShows && !ownLeads);
 /** Free readings' tokens and charts, kept on this device for their questions' 7 days (free-reading spec §2 step 5). */
 let freeKept = $state.raw<FreeKept[]>([]);
 
@@ -911,20 +917,24 @@ function freeDidntStart(token: FreeToken, refusal: FreeRefusal | null, state: Wr
   if (refusal) {
     // Only an answer that ends the reading's chance lets the token go; one that may pass keeps it (the final review).
     freeHeld = SPENT.has(refusal.kind) ? null : token;
+    lastTurned = 'free';
     freeProblem = readingWords(refusal);
     return;
   }
   freeHeld = token;
+  lastTurned = 'free';
   if (state.ended === 'stopped') freeProblem = 'Stopped before its first words. It stays held for you for 10 minutes.';
   else freeProblem = readingWords({ kind: state.problem?.kind === 'unreachable' ? 'unreachable' : 'failed' });
 }
 
 /** Asks the Worker how free readings stand, and again when the next slot opens, at least hourly (spec §2 step 1). */
 let freeTimer: ReturnType<typeof setTimeout> | undefined;
+/** The page has closed: a status still on its way when it did sets no timer after it (a deferred minor). */
+let gone = false;
 async function askFree(): Promise<void> {
   clearTimeout(freeTimer);
   const status = await freeStatus({ fetch: fetcher });
-  if (forgotten) return;
+  if (forgotten || gone) return;
   if (!status) {
     // Out of reach while the path shows, it keeps its last status, so a held reading or a code being entered stays, and
     // asks again in a minute; switched off from the start, it never shows and isn't asked again (the final review).
@@ -1241,6 +1251,7 @@ onMount(() => {
   void askFree();
   return () => {
     removeEventListener('hashchange', reopen);
+    gone = true;
     clearTimeout(freeTimer);
     stop();
   };
@@ -1316,8 +1327,11 @@ onMount(() => {
     {ready}
     leading={keyLeads}
     problem={ownProblem}
-    quiet={pasted || freeActive || freeHeld !== null}
-    onready={(ready) => (ownReady = ready)}
+    quiet={pasted || freeLeads}
+    onready={(ready) => {
+      ownReady = ready;
+      if (ready) lastTurned = 'own';
+    }}
     onwrite={(asked) => void write({ kind: 'own', asked }, request())}
     onconnect={(remember) => void connect(remember, request())}
     onchoose={(choice) => void chooseOwn(choice)}
@@ -1329,13 +1343,16 @@ onMount(() => {
     <FreePath
       status={freeNow}
       {ready}
-      quiet={pasted || ownReady}
+      quiet={pasted || ownLeads}
       held={freeHeld}
       problem={freeProblem}
       askCode={(email, answer) => askCode(email, answer, { fetch: fetcher })}
       verifyCode={(email, code) => verifyCode(email, code, { fetch: fetcher })}
       {check}
-      onactive={(active) => (freeActive = active)}
+      onactive={(active) => {
+        freeActive = active;
+        if (active) lastTurned = 'free';
+      }}
       onverified={(token) => void write({ kind: 'free', token }, request())}
       onwrite={() => {
         if (freeHeld) void write({ kind: 'free', token: freeHeld }, request());

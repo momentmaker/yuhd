@@ -98,7 +98,7 @@ export function readingWords(refusal: FreeRefusal): string {
     case 'writing':
       return 'This free reading is still being written, in another tab or from a moment ago. Try again in a moment.';
     case 'written':
-      return 'This free reading has already been written.';
+      return 'This free reading had already begun, in another tab or just before it was stopped, so it can’t be written again.';
     case 'token':
     case 'expired':
       return 'This free reading’s hold has run out. Ask for a new code.';

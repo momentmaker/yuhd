@@ -33,8 +33,8 @@ export class FreeLedger extends DurableObject<Env> {
   verify(input: { email: string; codeHash: string; readingId: string; nowMs: number }) {
     return this.#ledger.verify(input);
   }
-  beginReading(readingId: string, nowMs: number, promptKey: string) {
-    return this.#ledger.beginReading(readingId, nowMs, promptKey);
+  beginReading(readingId: string, nowMs: number, chartKey: string) {
+    return this.#ledger.beginReading(readingId, nowMs, chartKey);
   }
   readingStarted(readingId: string) {
     this.#ledger.readingStarted(readingId);
@@ -45,8 +45,8 @@ export class FreeLedger extends DurableObject<Env> {
   handBack(readingId: string) {
     this.#ledger.handBack(readingId);
   }
-  beginFollowUp(readingId: string, nowMs: number, promptKey: string) {
-    return this.#ledger.beginFollowUp(readingId, nowMs, promptKey);
+  beginFollowUp(readingId: string, nowMs: number, chartKey: string) {
+    return this.#ledger.beginFollowUp(readingId, nowMs, chartKey);
   }
   followUpFailed(readingId: string) {
     this.#ledger.followUpFailed(readingId);
