@@ -56,10 +56,10 @@ describe('constellationOf', () => {
   });
 
   it('keeps every name above the figure’s foot, clear of the caption under it, on each page of a master’s reading', () => {
-    // #given Yogananda's kept reading on the sky he was born under, whose Jupiter sits low beside Mars
-    const at = (file: string) => new URL(`../../data/saints-and-sages/${file}`, import.meta.url);
-    const text = readFileSync(at('yogananda.reading.md'), 'utf8');
-    const positions = JSON.parse(readFileSync(at('yogananda.chart.json'), 'utf8')).positions as EclipticPositions;
+    // #given Yogananda's kept reading on the sky he was born under (frozen as fixtures), whose Jupiter sits low beside Mars
+    const text = readFileSync(new URL('./fixtures/low-jupiter-reading.md', import.meta.url), 'utf8');
+    const sky = JSON.parse(readFileSync(new URL('./fixtures/low-jupiter-sky.json', import.meta.url), 'utf8'));
+    const positions = sky.positions as EclipticPositions;
     const book = bookOf(parseReading(text, new Set([...text.matchAll(/⟦([^⟧]*)⟧/g)].map((m) => m[1] ?? ''))));
     // #then no page's names run below the figure's 180, where its caption sits
     const outside = book.pages.flatMap((_, upTo) =>
@@ -72,9 +72,9 @@ describe('constellationOf', () => {
 
   it('never sets a name on another name, or under another star or its ring, on each page of a master’s reading', () => {
     // #given Yogananda's kept reading, whose Mars, Jupiter and north node crowd the foot of his sky
-    const at = (file: string) => new URL(`../../data/saints-and-sages/${file}`, import.meta.url);
-    const text = readFileSync(at('yogananda.reading.md'), 'utf8');
-    const positions = JSON.parse(readFileSync(at('yogananda.chart.json'), 'utf8')).positions as EclipticPositions;
+    const text = readFileSync(new URL('./fixtures/low-jupiter-reading.md', import.meta.url), 'utf8');
+    const sky = JSON.parse(readFileSync(new URL('./fixtures/low-jupiter-sky.json', import.meta.url), 'utf8'));
+    const positions = sky.positions as EclipticPositions;
     const book = bookOf(parseReading(text, new Set([...text.matchAll(/⟦([^⟧]*)⟧/g)].map((m) => m[1] ?? ''))));
     // #then each page's names keep clear of each other and of every other star as it is drawn
     const clashes = book.pages.flatMap((_, upTo) => {

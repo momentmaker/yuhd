@@ -133,10 +133,8 @@ describe('bandOf', () => {
   });
 
   it('keeps every name on a phone’s screen whole, a body at the edge named just inside it', () => {
-    // #given Lahiri Mahasaya's sky on a 390-pixel screen, nine bodies lit as his last page lights them
-    const chart = JSON.parse(
-      readFileSync(new URL('../../data/saints-and-sages/lahiri-mahasaya.chart.json', import.meta.url), 'utf8'),
-    );
+    // #given Lahiri Mahasaya's sky (frozen as a fixture) on a 390-pixel screen, nine bodies lit as his last page lights them
+    const chart = JSON.parse(readFileSync(new URL('./fixtures/crowded-sky.json', import.meta.url), 'utf8'));
     const many: SkyBody[] = ['earth', 'south-node', 'moon', 'saturn', 'venus', 'north-node', 'sun', 'jupiter', 'mars'];
     const band = bandOf(chart.positions, many, 390);
     // #then no name, at about 7 pixels a letter, runs off either side of the screen

@@ -233,9 +233,8 @@ describe('skyRing', () => {
   });
 
   describe('on a crowded sky: Lahiri Mahasaya’s, whose Sun, Mercury and Jupiter share one arc, lit as About this reading lights it', () => {
-    const chart = JSON.parse(
-      readFileSync(new URL('../../data/saints-and-sages/lahiri-mahasaya.chart.json', import.meta.url), 'utf8'),
-    );
+    // Frozen as a fixture, so a rewrite of his saved chart doesn't move this test.
+    const chart = JSON.parse(readFileSync(new URL('./fixtures/crowded-sky.json', import.meta.url), 'utf8'));
     const lit = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'north-node'] as const;
     const ring = skyRing(chart.positions, lit, { x: 330, y: 76, r: 62 }, { left: 0, right: 660 });
     type Name = NonNullable<(typeof ring)[number]['name']>;
