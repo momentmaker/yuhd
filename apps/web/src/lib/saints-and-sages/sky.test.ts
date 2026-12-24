@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { HD_BODY_NAMES } from '../chart/names.ts';
 import { indexEntries } from './index-entries.ts';
 import { masterPages } from './load.ts';
 import { indexSky, labelBox, livesRuler, signLabels, skyX } from './sky.ts';
@@ -106,6 +107,35 @@ describe('the constellation’s names, on every master’s sky (the finish revie
   const entries = indexEntries(masterPages());
   const meets = (a: ReturnType<typeof labelBox>, b: ReturnType<typeof labelBox>) =>
     a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+  it('joins and names only bodies the sky draws, never Earth, which a reading may cite but the index leaves out', () => {
+    // #given each master's sky, Lahiri's reading citing Earth twice
+    const astray = entries.flatMap((entry) => {
+      const sky = indexSky(entry.positions, entry.moon, entry.cited, { width: 1312, phone: false });
+      // An unknown time's Moon is drawn as its arc of the day, so an arc may end anywhere along it.
+      const moonArc = (sky.moon?.points ?? '')
+        .split(' ')
+        .filter(Boolean)
+        .map((p) => p.split(',').map(Number));
+      const dots = [...sky.bodies, sky.sun].map((d) => [d.x, d.y]).concat(moonArc as number[][]);
+      const drawn = new Set(sky.bodies.map((b) => HD_BODY_NAMES[b.body as keyof typeof HD_BODY_NAMES]));
+      if (sky.moon) drawn.add('Moon');
+      const ends = sky.arcs.flatMap((d) => {
+        const n = d.match(/-?[\d.]+/g)?.map(Number) ?? [];
+        return [
+          [n[0] ?? 0, n[1] ?? 0],
+          [n[4] ?? 0, n[5] ?? 0],
+        ];
+      });
+      const onDot = ([x, y]: number[]) => dots.some(([dx = 0, dy = 0]) => Math.hypot((x ?? 0) - dx, (y ?? 0) - dy) < 1);
+      return [
+        ...ends.filter((end) => !onDot(end)).map((end) => `${entry.slug}: an arc ends at ${end.join(' ')}`),
+        ...sky.names.filter((n) => !drawn.has(n.text)).map((n) => `${entry.slug}: ${n.text} is named`),
+      ];
+    });
+    // #then every arc ends on a dot and every name names one
+    expect(astray).toEqual([]);
+  });
 
   for (const box of [
     { width: 350, phone: true },

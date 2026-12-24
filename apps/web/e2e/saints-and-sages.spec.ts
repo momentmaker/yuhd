@@ -34,6 +34,9 @@ test('a master’s reading is in the page itself, for a browser that runs no scr
     .locator('section p')
     .evaluateAll((ps) => ps.slice(0, 4).map((p) => Number.parseFloat(getComputedStyle(p).marginBottom)));
   expect(gaps.every((gap) => gap >= 12)).toBe(true);
+  await expect(plain.getByText(/Claude Opus 5\.5 wrote this reading blind from his charts/)).toBeVisible();
+  await page.goto(`${baseURL}/saints-and-sages/lahiri-mahasaya`);
+  await expect(plain.getByText(/Ghurni isn't in the place list/)).toBeVisible();
   await context.close();
 });
 

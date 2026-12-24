@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { SkyBody } from '../chart/links.ts';
 import { EXACT } from '../chart/testing.ts';
 import { chapterOf, skyRing, yearArc, yearEvents } from './time-figures.ts';
 
@@ -271,6 +272,34 @@ describe('skyRing', () => {
         return Math.hypot(dx, dy) > 28 ? [b.body] : [];
       });
       expect(far).toEqual([]);
+    });
+  });
+
+  describe('on a phone’s narrow now ring, however the lit bodies bunch', () => {
+    const ring = { x: 261.3, y: 76, r: 62 };
+    const half = { left: 179, right: 358 };
+    const lit: SkyBody[] = ['sun', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'];
+    type Name = NonNullable<ReturnType<typeof skyRing>[number]['name']>;
+    const meets = (a: Name, b: Name) => {
+      const left = (n: Name) => (n.anchor === 'start' ? n.x : n.x - n.width);
+      return left(a) < left(b) + b.width && left(b) < left(a) + a.width && Math.abs(a.y - b.y) < 13;
+    };
+
+    it('never sets one name on another, six bodies a few degrees apart wherever they gather', () => {
+      // #given six lit bodies 3 or 6 degrees apart, their bunch set every 10 degrees around the ring
+      const clashes = [3, 6].flatMap((apart) =>
+        Array.from({ length: 36 }, (_, i) => i * 10).flatMap((start) => {
+          const sky = Object.fromEntries(lit.map((body, j) => [body, { lon: (start + j * apart) % 360, lat: 0 }]));
+          const names = skyRing(sky, lit, ring, half).flatMap((b) => (b.name ? [b.name] : []));
+          return names.flatMap((a, k) =>
+            names
+              .slice(k + 1)
+              .flatMap((b) => (meets(a, b) ? [`${apart}° from ${start}°: ${a.text} on ${b.text}`] : [])),
+          );
+        }),
+      );
+      // #then each name stands clear of every other
+      expect(clashes).toEqual([]);
     });
   });
 

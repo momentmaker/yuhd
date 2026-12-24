@@ -154,7 +154,10 @@ export function indexSky(
     };
   }
 
-  const order = cited.map((c) => c.body).filter((body) => lonOf(body) !== null);
+  // Only bodies the sky draws are joined and named: a reading may cite Earth or an outer planet, which the index leaves out.
+  const order = cited
+    .map((c) => c.body)
+    .filter((body) => (body === 'sun' || BODIES.includes(body)) && lonOf(body) !== null);
   const arcs: string[] = [];
   for (let i = 1; i < order.length; i++) {
     const p0 = at(order[i - 1] as SkyBody);

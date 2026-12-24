@@ -210,8 +210,12 @@ export type RingBody = {
 const NAME_LINE = 13;
 /** How far outside the ring a name starts, so it never sits on the ring or a body on it. */
 const NAME_OUT = 9;
-/** Where a name may sit, from where it would at its own body: there, a line down, a line up, then two. */
-const RING_NAME_STEPS = [0, NAME_LINE, -NAME_LINE, 2 * NAME_LINE, -2 * NAME_LINE];
+/**
+ * Where a name may sit, from where it would at its own body: there, a line down, a line up, then two, the near five;
+ * past them, further out a line at a time, for a crowd too thick for the near five.
+ */
+const RING_NAME_STEPS = Array.from({ length: 17 }, (_, i) => (i % 2 ? 1 : -1) * Math.ceil(i / 2) * NAME_LINE);
+const RING_NAME_NEAR = 5;
 /** Earth and the south node are the points opposite the Sun and the north node: a ring of the sky leaves them out. */
 const RING_BODIES = SKY_BODIES.filter((body) => body !== 'earth' && body !== 'south-node');
 
@@ -225,7 +229,8 @@ function ringNameBox(name: NonNullable<RingBody['name']>): RingBox {
  * One sky of "Then and now" (the comps' decision 2), and About this reading's (the Saints & Sages comps' decision 10):
  * its bodies around a ring by longitude, the ones the reading cites lit and named outside the ring, on their own side.
  * A name that would sit on another name or on a body moves a line down or up, still hugging the ring, so it stays by
- * its own body however the bodies crowd. Empty while the sky is still being worked out.
+ * its own body; where the near places are all taken it may touch a body, and past that it moves further out, but it
+ * never sits on another name. Empty while the sky is still being worked out.
  */
 export function skyRing(
   positions: EclipticPositions | null,
@@ -263,15 +268,21 @@ export function skyRing(
         width,
       };
     });
-    const clear = names.find((name) => {
+    type Name = (typeof names)[number];
+    const offNames = (name: Name): boolean => {
       const box = ringNameBox(name);
-      const meets = (o: RingBox) =>
-        box.left < o.right && o.left < box.right && box.top < o.bottom && o.top < box.bottom;
-      const covers = (o: { x: number; y: number }) =>
-        o.x >= box.left - 3 && o.x <= box.right + 3 && o.y >= box.top - 3 && o.y <= box.bottom + 3;
-      return !taken.some(meets) && !placed.some((o) => o.body !== body && covers(o));
-    });
-    const name = clear ?? (names[0] as (typeof names)[number]);
+      return !taken.some((o) => box.left < o.right && o.left < box.right && box.top < o.bottom && o.top < box.bottom);
+    };
+    const offBodies = (name: Name): boolean => {
+      const box = ringNameBox(name);
+      return !placed.some(
+        (o) =>
+          o.body !== body && o.x >= box.left - 3 && o.x <= box.right + 3 && o.y >= box.top - 3 && o.y <= box.bottom + 3,
+      );
+    };
+    const clear = (n: Name): boolean => offNames(n) && offBodies(n);
+    const [near, far] = [names.slice(0, RING_NAME_NEAR), names.slice(RING_NAME_NEAR)];
+    const name = near.find(clear) ?? near.find(offNames) ?? far.find(clear) ?? far.find(offNames) ?? (names[0] as Name);
     taken.push(ringNameBox(name));
     return { body, x, y, lit: true, name };
   });
