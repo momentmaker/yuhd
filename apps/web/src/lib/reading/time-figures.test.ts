@@ -231,6 +231,49 @@ describe('skyRing', () => {
     expect([name?.anchor, (name?.x ?? 0) - (name?.width ?? 0) >= 0]).toEqual(['end', true]);
   });
 
+  describe('on a crowded sky: Lahiri Mahasaya’s, whose Sun, Mercury and Jupiter share one arc, lit as About this reading lights it', () => {
+    const chart = JSON.parse(
+      readFileSync(new URL('../../data/saints-and-sages/lahiri-mahasaya.chart.json', import.meta.url), 'utf8'),
+    );
+    const lit = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'north-node'] as const;
+    const ring = skyRing(chart.positions, lit, { x: 330, y: 76, r: 62 }, { left: 0, right: 660 });
+    type Name = NonNullable<(typeof ring)[number]['name']>;
+    const box = (n: Name) => {
+      const left = n.anchor === 'start' ? n.x : n.x - n.width;
+      return { left, right: left + n.width, top: n.y - 10, bottom: n.y + 3 };
+    };
+
+    it('keeps each name off every other body and every other name', () => {
+      const clashes = ring.flatMap((b) => {
+        if (!b.name) return [];
+        const at = box(b.name);
+        const near = (x: number, y: number) =>
+          x >= at.left - 3 && x <= at.right + 3 && y >= at.top - 3 && y <= at.bottom + 3;
+        const bodies = ring.filter((o) => o !== b && near(o.x, o.y)).map((o) => `${b.body} on ${o.body}`);
+        const names = ring
+          .filter((o) => o !== b && o.name)
+          .filter((o) => {
+            const other = box(o.name as Name);
+            return at.left < other.right && other.left < at.right && at.top < other.bottom && other.top < at.bottom;
+          })
+          .map((o) => `${b.body} on ${o.body}'s name`);
+        return [...bodies, ...names];
+      });
+      expect(clashes).toEqual([]);
+    });
+
+    it('keeps each name beside its own body, within two lines of it', () => {
+      const far = ring.flatMap((b) => {
+        if (!b.name) return [];
+        const at = box(b.name);
+        const dx = Math.max(at.left - b.x, 0, b.x - at.right);
+        const dy = Math.max(at.top - b.y, 0, b.y - at.bottom);
+        return Math.hypot(dx, dy) > 28 ? [b.body] : [];
+      });
+      expect(far).toEqual([]);
+    });
+  });
+
   it('is empty while its sky is still being worked out', () => {
     expect(skyRing(null, ['jupiter'], { x: 100, y: 76, r: 62 })).toEqual([]);
   });

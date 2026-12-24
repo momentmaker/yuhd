@@ -105,27 +105,33 @@ export function bandOf(positions: EclipticPositions, lit: readonly SkyBody[], vi
       });
     }
   }
-  return { width: round(width), path: pathOf(width), dots, labels: labelsOf(dots), shift: round(shift), homes };
+  const labels = labelsOf(dots, { left: -shift, right: view - shift });
+  return { width: round(width), path: pathOf(width), dots, labels, shift: round(shift), homes };
 }
+
+/** How far inside the screen's edge a name at the edge is kept. */
+const EDGE = 4;
 
 /**
  * The lit bodies' names, west to east, each centered on its point: a name that would touch the one before it takes the
  * other side of the line, and a name with no room on either side is left off, its point still lit. Room is measured
- * by the names' own widths, so short names fit closer together than long ones.
+ * by the names' own widths, so short names fit closer together than long ones. A name near the screen's edge (`seen`,
+ * in the band's own x) comes in to stay whole, off its point's center.
  */
-function labelsOf(dots: readonly BandDot[]): BandLabel[] {
+function labelsOf(dots: readonly BandDot[], seen: { left: number; right: number }): BandLabel[] {
   const labels: BandLabel[] = [];
   const end: Record<BandLabel['side'], number> = { above: Number.NEGATIVE_INFINITY, below: Number.NEGATIVE_INFINITY };
   for (const dot of dots.filter((d) => d.lit).sort((a, b) => a.x - b.x)) {
     const name = HD_BODY_NAMES[dot.body];
     const half = (name.length * LETTER) / 2;
+    const x = Math.min(Math.max(dot.x, seen.left + EDGE + half), seen.right - EDGE - half);
     const preferred: BandLabel['side'] = labels.at(-1)?.side === 'above' ? 'below' : 'above';
     const other: BandLabel['side'] = preferred === 'above' ? 'below' : 'above';
-    const side = [preferred, other].find((s) => dot.x - half - end[s] >= GAP);
+    const side = [preferred, other].find((s) => x - half - end[s] >= GAP);
     if (!side) continue;
-    end[side] = dot.x + half;
+    end[side] = x + half;
     const y = side === 'above' ? dot.y - ABOVE : dot.y + BELOW;
-    labels.push({ body: dot.body, name, x: dot.x, y: round(y), side });
+    labels.push({ body: dot.body, name, x: round(x), y: round(y), side });
   }
   return labels;
 }

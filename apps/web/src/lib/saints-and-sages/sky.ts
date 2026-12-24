@@ -33,6 +33,18 @@ const SIGNS = [
 
 type Box = { width: number; phone: boolean };
 type Label = { x: number; y: number; anchor: 'start' | 'middle' | 'end'; text: string };
+
+/** Where a label's letters lie, its baseline at y, in the sky's italic: about half an em a letter. */
+export type LabelBox = { left: number; right: number; top: number; bottom: number };
+export function labelBox(label: Label, size = 13): LabelBox {
+  const width = label.text.length * size * 0.5;
+  const left = label.anchor === 'start' ? label.x : label.anchor === 'end' ? label.x - width : label.x - width / 2;
+  return { left, right: left + width, top: label.y - size * 0.75, bottom: label.y + size * 0.25 };
+}
+const meets = (a: LabelBox, b: LabelBox): boolean =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+/** Where a constellation's name may sit: under its body, as the comps place it, or over it when that is taken. */
+const NAME_SLOTS = [20, -12];
 export type IndexSky = {
   width: number;
   height: number;
@@ -62,10 +74,14 @@ function skyY(lon: number, phone: boolean): number {
   return height / 2 + 4 - (phone ? 9 : 12) * Math.sin(((lon + 40) / 360) * Math.PI * 2);
 }
 
+/**
+ * A drawn line along the path from one longitude to another, `from` within the circle. Its x runs on without wrapping,
+ * so the path ends at the right edge and a Moon arc crossing Aries runs past it, rather than either jumping back left.
+ */
 const pointsFrom = (from: number, to: number, step: number, box: Box): string => {
   const points: string[] = [];
   for (let lon = from; lon <= to + 1e-9; lon += step)
-    points.push(`${round(skyX(lon, box.width))},${round(skyY(lon, box.phone))}`);
+    points.push(`${round((lon / 360) * box.width)},${round(skyY(lon, box.phone))}`);
   return points.join(' ');
 };
 
@@ -149,14 +165,32 @@ export function indexSky(
     arcs.push(`M${p0.x} ${p0.y} Q ${round((p0.x + p1.x) / 2)} ${round((p0.y + p1.y) / 2 - lift * 2)} ${p1.x} ${p1.y}`);
   }
 
+  // Each name stays in his own sky, off the lines under it: under its body or over it, clear of the other names, the
+  // Sun's and the Moon's words and every body; a name with no room is left out, its body still drawn and joined.
+  const words = [labelBox(sun.label, 15), ...(drawnMoon?.word ? [labelBox(drawnMoon.word)] : [])];
+  const dots = [...bodies, { ...sunAt, r: 9 }];
   const names: Label[] = [];
   for (const body of order) {
     if (body === 'sun') continue;
     const p = at(body);
     if (!p) continue;
-    let y = p.y + 20;
-    while (names.some((n) => Math.abs(n.x - p.x) < 54 && Math.abs(n.y - y) < 13)) y += 13;
-    names.push({ x: p.x, y: round(y), anchor: 'middle', text: HD_BODY_NAMES[body as keyof typeof HD_BODY_NAMES] });
+    const text = HD_BODY_NAMES[body as keyof typeof HD_BODY_NAMES];
+    const half = labelBox({ x: 0, y: 0, anchor: 'middle', text }).right;
+    const x = round(Math.min(Math.max(p.x, half), box.width - half));
+    const name = NAME_SLOTS.map((dy) => ({ x, y: round(p.y + dy), anchor: 'middle' as const, text })).find((slot) => {
+      const at = labelBox(slot);
+      const onDot = dots.some(
+        (d) =>
+          d.x !== p.x && d.x + d.r > at.left && d.x - d.r < at.right && d.y + d.r > at.top && d.y - d.r < at.bottom,
+      );
+      return (
+        at.top >= 0 &&
+        at.bottom <= height + 4 &&
+        !onDot &&
+        ![...names.map((n) => labelBox(n)), ...words].some((o) => meets(at, o))
+      );
+    });
+    if (name) names.push(name);
   }
 
   return {

@@ -74,6 +74,54 @@ describe('the Saints & Sages index (the comps’ decisions 1 to 7)', () => {
     await expect.poll(() => container.querySelectorAll('.entry.arrived').length, { timeout: 4000 }).toBe(3);
   });
 
+  it('draws each sky’s path across as it arrives, its bodies coming in to their places', async () => {
+    // #given Yogananda's sky, the last to arrive, before it has
+    const { container } = await open(false);
+    const sky = () => container.querySelector('[data-slug="yogananda"]');
+    await expect.poll(() => sky()?.querySelector('.path')).toBeTruthy();
+    const path = sky()?.querySelector('.path') as SVGPolylineElement;
+    const body = sky()?.querySelector('.body') as SVGCircleElement;
+    // #then its path is not yet drawn and its bodies stand off their places
+    expect([getComputedStyle(path).strokeDashoffset, getComputedStyle(body).transform === 'none']).toEqual([
+      '1px',
+      false,
+    ]);
+    // #when it arrives, its path is drawn across and its bodies settle
+    await expect
+      .poll(() => [getComputedStyle(path).strokeDashoffset, getComputedStyle(body).transform], { timeout: 5000 })
+      .toEqual(['0px', 'none']);
+  });
+
+  it('keeps an entry’s constellation dark until its sky has arrived', async () => {
+    // #given the skies arriving, and Yogananda's, the last, hovered before it has come
+    const { container } = await open(false);
+    const sky = () => container.querySelector('[data-slug="yogananda"]');
+    await expect.poll(() => sky()?.querySelector('.arc')).toBeTruthy();
+    await userEvent.hover(page.getByRole('link', { name: /Paramahansa Yogananda/ }));
+    await expect.poll(() => sky()?.classList.contains('lit')).toBe(true);
+    // #then, past the time a lit constellation takes to show, it is still waiting for his sky (due at 1.55 s)
+    await new Promise((done) => setTimeout(done, 700));
+    const arc = sky()?.querySelector('.arc') as SVGPathElement;
+    expect({ arrived: sky()?.classList.contains('arrived'), shown: getComputedStyle(arc).opacity }).toEqual({
+      arrived: false,
+      shown: '0',
+    });
+  });
+
+  it('draws an entry’s constellation along its arcs as it lights, and lets it go as it goes out', async () => {
+    // #given the skies settled, Yogananda's constellation not drawn
+    const { container } = await open();
+    const arc = () => container.querySelector('[data-slug="yogananda"] .arc') as SVGPathElement;
+    await expect.poll(() => arc()).toBeTruthy();
+    expect(getComputedStyle(arc()).strokeDashoffset).toBe('1px');
+    // #when his entry lights, its arcs draw to their ends
+    await userEvent.hover(page.getByRole('link', { name: /Paramahansa Yogananda/ }));
+    await expect.poll(() => getComputedStyle(arc()).strokeDashoffset, { timeout: 3000 }).toBe('0px');
+    // #then, as it goes out, they fade
+    await userEvent.unhover(page.getByRole('link', { name: /Paramahansa Yogananda/ }));
+    await expect.poll(() => getComputedStyle(arc()).opacity, { timeout: 3000 }).toBe('0');
+  });
+
   it('names the signs in three letters and the Moon’s day shortly on a phone', async () => {
     const { container } = await open(true, 390);
     await expect.poll(() => [...container.querySelectorAll('.signs text')].map((s) => s.textContent)[0]).toBe('ari');

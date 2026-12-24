@@ -206,15 +206,26 @@ export type RingBody = {
   lit: boolean;
   name: { x: number; y: number; anchor: 'start' | 'end'; text: string; width: number } | null;
 };
-/** A lit name that would sit on another steps down this far, a line at a time. */
+/** A lit name that would sit on another body or name moves this far, a line at a time. */
 const NAME_LINE = 13;
+/** How far outside the ring a name starts, so it never sits on the ring or a body on it. */
+const NAME_OUT = 9;
+/** Where a name may sit, from where it would at its own body: there, a line down, a line up, then two. */
+const RING_NAME_STEPS = [0, NAME_LINE, -NAME_LINE, 2 * NAME_LINE, -2 * NAME_LINE];
 /** Earth and the south node are the points opposite the Sun and the north node: a ring of the sky leaves them out. */
 const RING_BODIES = SKY_BODIES.filter((body) => body !== 'earth' && body !== 'south-node');
 
+type RingBox = { left: number; right: number; top: number; bottom: number };
+function ringNameBox(name: NonNullable<RingBody['name']>): RingBox {
+  const left = name.anchor === 'start' ? name.x : name.x - name.width;
+  return { left, right: left + name.width, top: name.y - 10, bottom: name.y + 3 };
+}
+
 /**
- * One sky of "Then and now" (the comps' decision 2): its bodies around a ring by longitude, the ones whose moments the
- * reading cites lit and named outside the ring, on their own side, a name that would sit on another stepping down a
- * line. Empty while the sky is still being worked out.
+ * One sky of "Then and now" (the comps' decision 2), and About this reading's (the Saints & Sages comps' decision 10):
+ * its bodies around a ring by longitude, the ones the reading cites lit and named outside the ring, on their own side.
+ * A name that would sit on another name or on a body moves a line down or up, still hugging the ring, so it stays by
+ * its own body however the bodies crowd. Empty while the sky is still being worked out.
  */
 export function skyRing(
   positions: EclipticPositions | null,
@@ -223,28 +234,45 @@ export function skyRing(
   bounds: { left: number; right: number } = { left: Number.NEGATIVE_INFINITY, right: Number.POSITIVE_INFINITY },
 ): RingBody[] {
   if (!positions) return [];
-  const taken: { x: number; y: number }[] = [];
-  return RING_BODIES.flatMap((body): RingBody[] => {
+  const placed = RING_BODIES.flatMap((body) => {
     const at = positions[body];
     if (!at) return [];
     const t = ((at.lon - 90) * Math.PI) / 180;
-    const x = round(ring.x + ring.r * Math.cos(t));
-    const y = round(ring.y - ring.r * Math.sin(t));
-    if (!lit.includes(body)) return [{ body, x, y, lit: false, name: null }];
+    return [{ body, t, x: round(ring.x + ring.r * Math.cos(t)), y: round(ring.y - ring.r * Math.sin(t)) }];
+  });
+  const out = ring.r + NAME_OUT;
+  const taken: RingBox[] = [];
+  return placed.map(({ body, t, x, y }): RingBody => {
+    if (!lit.includes(body)) return { body, x, y, lit: false, name: null };
     const right = x > ring.x;
-    let nameY = y + 4;
-    while (taken.some((n) => Math.abs(n.x - x) < 40 && Math.abs(n.y - nameY) < NAME_LINE)) nameY += NAME_LINE;
-    taken.push({ x, y: nameY });
     const text = HD_BODY_NAMES[body];
-    const named = Math.ceil(nameWidth(text));
-    // A name runs outward from its body; at the figure's edge it comes back in, so it never runs past it.
-    const name = {
-      x: round(right ? Math.min(x + 9, bounds.right - named) : Math.max(x - 9, bounds.left + named)),
-      y: round(nameY),
-      anchor: right ? ('start' as const) : ('end' as const),
-      text,
-      width: named,
-    };
-    return [{ body, x, y, lit: true, name }];
+    const width = Math.ceil(nameWidth(text));
+    const names = RING_NAME_STEPS.map((step) => {
+      const baseline = ring.y - out * Math.sin(t) + 4 + step;
+      // Its letters' middle sits on a circle just outside the ring, so a moved name still hugs it.
+      const reach = Math.sqrt(Math.max(out * out - (baseline - 4 - ring.y) ** 2, 0));
+      // A name runs outward from its body; at the figure's edge it comes back in, so it never runs past it.
+      const nameX = right
+        ? Math.min(ring.x + reach, bounds.right - width)
+        : Math.max(ring.x - reach, bounds.left + width);
+      return {
+        x: round(nameX),
+        y: round(baseline),
+        anchor: right ? ('start' as const) : ('end' as const),
+        text,
+        width,
+      };
+    });
+    const clear = names.find((name) => {
+      const box = ringNameBox(name);
+      const meets = (o: RingBox) =>
+        box.left < o.right && o.left < box.right && box.top < o.bottom && o.top < box.bottom;
+      const covers = (o: { x: number; y: number }) =>
+        o.x >= box.left - 3 && o.x <= box.right + 3 && o.y >= box.top - 3 && o.y <= box.bottom + 3;
+      return !taken.some(meets) && !placed.some((o) => o.body !== body && covers(o));
+    });
+    const name = clear ?? (names[0] as (typeof names)[number]);
+    taken.push(ringNameBox(name));
+    return { body, x, y, lit: true, name };
   });
 }

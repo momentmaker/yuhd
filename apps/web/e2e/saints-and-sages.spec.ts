@@ -30,6 +30,10 @@ test('a master’s reading is in the page itself, for a browser that runs no scr
   await expect(plain.getByRole('heading', { level: 1, name: 'The Water That Learned Its Shape' })).toBeVisible();
   await expect(plain.getByText(/He was a man of depth before he was a man of display\./)).toBeVisible();
   await expect(plain.getByRole('heading', { level: 2, name: 'Purpose' })).toBeVisible();
+  const gaps = await plain
+    .locator('section p')
+    .evaluateAll((ps) => ps.slice(0, 4).map((p) => Number.parseFloat(getComputedStyle(p).marginBottom)));
+  expect(gaps.every((gap) => gap >= 12)).toBe(true);
   await context.close();
 });
 

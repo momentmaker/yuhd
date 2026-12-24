@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { indexSky, livesRuler, signLabels, skyX } from './sky.ts';
+import { indexEntries } from './index-entries.ts';
+import { masterPages } from './load.ts';
+import { indexSky, labelBox, livesRuler, signLabels, skyX } from './sky.ts';
 
 const SKY = {
   sun: { lon: 187, lat: 0 },
@@ -67,6 +69,22 @@ describe('a birth sky on the index (the comps’ decisions 1, 3 and 4)', () => {
     expect(word).toMatchObject({ x: 1200, anchor: 'end' });
   });
 
+  it('draws the Sun’s path once across, left to right, with no line back to where it began', () => {
+    const xs = indexSky(SKY, null, [], WIDE)
+      .path.split(' ')
+      .map((p) => Number(p.split(',')[0]));
+    expect({ forward: xs.every((x, i) => i === 0 || x >= (xs[i - 1] ?? 0)), ends: xs.at(-1) }).toEqual({
+      forward: true,
+      ends: 1200,
+    });
+  });
+
+  it('runs a Moon arc that crosses Aries on past the right edge, rather than jumping back to the left', () => {
+    const arc = indexSky(SKY, [355, 5], [], WIDE).moon?.points ?? '';
+    const xs = arc.split(' ').map((p) => Number(p.split(',')[0]));
+    expect(xs.every((x, i) => i === 0 || x >= (xs[i - 1] ?? 0))).toBe(true);
+  });
+
   it('joins the bodies the reading leans on, in the order it cites them, woven over and under the path', () => {
     // #given a reading that cites Mercury, then Jupiter, then Mars
     const cited = [
@@ -82,6 +100,33 @@ describe('a birth sky on the index (the comps’ decisions 1, 3 and 4)', () => {
     expect(sky.names.map((n) => n.text)).toEqual(['Mercury', 'Jupiter', 'Mars']);
     expect(sky.bodies.find((b) => b.body === 'mercury')).toMatchObject({ cited: true });
   });
+});
+
+describe('the constellation’s names, on every master’s sky (the finish review)', () => {
+  const entries = indexEntries(masterPages());
+  const meets = (a: ReturnType<typeof labelBox>, b: ReturnType<typeof labelBox>) =>
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+  for (const box of [
+    { width: 350, phone: true },
+    { width: 1312, phone: false },
+  ]) {
+    it(`keeps each name in its own sky, clear of the others and of the Sun’s and the Moon’s words, ${box.phone ? 'on a phone' : 'on a wide screen'}`, () => {
+      // #given each master's sky with his constellation lit
+      const clashes = entries.flatMap((entry) => {
+        const sky = indexSky(entry.positions, entry.moon, entry.cited, box);
+        const words = [sky.sun.label, ...(sky.moon?.word ? [sky.moon.word] : [])].map(labelBox);
+        return sky.names.flatMap((name, i) => {
+          const at = labelBox(name);
+          const out = at.left < 0 || at.right > sky.width || at.top < 0 || at.bottom > sky.height + 4;
+          const others = [...sky.names.filter((_, j) => j !== i).map(labelBox), ...words];
+          return out || others.some((other) => meets(at, other)) ? [`${entry.slug}: ${name.text}`] : [];
+        });
+      });
+      // #then none leaves his sky for the lines under it, or meets another
+      expect(clashes).toEqual([]);
+    });
+  }
 });
 
 describe('their lives on a ruler of years (the comps’ decision 5)', () => {

@@ -24,9 +24,13 @@ export type Constellation = {
 };
 
 /** The figure's own box is 220 by 180: the sky at birth drawn as an ellipse around its middle. */
+/** The figure's height, as ReadingConstellation's viewBox draws it: a name stays above its foot, off the caption. */
+const FIGURE_HEIGHT = 180;
 const CENTER = { x: 110, y: 90 };
 const RADIUS = { x: 92, y: 72 };
 const NAME_STEP = 13;
+/** How far past its radius the ring around a star of the page being read is drawn. */
+export const HERE_RING = 6;
 /** A name's width in the figure, at its 12px italic: about half an em a letter. */
 const LETTER = 6.2;
 
@@ -113,15 +117,24 @@ export function constellationOf(
     const t = ((placed.lon - 90) * Math.PI) / 180;
     return { x: round(CENTER.x + RADIUS.x * Math.cos(t)), y: round(CENTER.y - RADIUS.y * Math.sin(t)) };
   };
+  /** A star's radius: larger the more the reading cites it; a speck for one still to come. */
+  const radiusOf = (body: SkyBody): number =>
+    round(firsts.includes(body) ? 1.8 + Math.min(4, cited.filter((b) => b === body).length * 0.6) : 1.2);
   const points = firsts.flatMap((body) => at(body) ?? []);
   const lines = points.slice(1).map((p, i) => ({ x1: points[i]?.x ?? p.x, y1: points[i]?.y ?? p.y, x2: p.x, y2: p.y }));
+  /** Each star as it is drawn: its point and how far it reaches, its ring included when its page is being read. */
   const drawn = SKY_BODIES.filter(
     (body) => everything.includes(body) && (!options.ink || firsts.includes(body)),
-  ).flatMap((body) => at(body) ?? []);
+  ).flatMap((body) => {
+    const point = at(body);
+    return point ? [{ ...point, reach: radiusOf(body) + (here.has(body) ? HERE_RING : 0) }] : [];
+  });
   const taken: NameBox[] = [];
   /**
-   * A name at the first place near its point that sits clear of the names before it, of every other star, and of
-   * every line not drawn to its own star; with none clear, under its point.
+   * A name at the first place near its point, above the figure's foot, that sits clear of the names before it, of
+   * every other star and its ring, and of every line not drawn to its own star. With none clear, the first that keeps
+   * off the names and stars, crossing a line, then the first off the names. Names may run out past the figure's sides,
+   * into the margin beside it.
    */
   const nameFor = (body: SkyBody, point: { x: number; y: number }): Star['name'] => {
     const right = point.x > CENTER.x;
@@ -131,23 +144,23 @@ export function constellationOf(
       anchor: right ? ('start' as const) : ('end' as const),
       text: HD_BODY_NAMES[body],
     }));
-    const clear = placed.find((name) => {
-      const box = nameBox(name);
-      const own = (x: number, y: number): boolean => x === point.x && y === point.y;
-      return (
-        !taken.some((other) => meets(box, other)) &&
-        !drawn.some(
-          (o) =>
-            !own(o.x, o.y) &&
-            o.x >= box.left - 2 &&
-            o.x <= box.right + 2 &&
-            o.y >= box.top - 2 &&
-            o.y <= box.bottom + 2,
-        ) &&
-        !lines.some((line) => !own(line.x1, line.y1) && !own(line.x2, line.y2) && crosses(line, box))
-      );
-    });
-    const name = clear ?? placed[0];
+    const own = (x: number, y: number): boolean => x === point.x && y === point.y;
+    const offNames = (box: NameBox) => !taken.some((other) => meets(box, other));
+    const offStars = (box: NameBox) =>
+      !drawn.some((o) => {
+        const dx = Math.max(box.left - o.x, 0, o.x - box.right);
+        const dy = Math.max(box.top - o.y, 0, o.y - box.bottom);
+        return !own(o.x, o.y) && Math.hypot(dx, dy) < o.reach + 2;
+      });
+    const offLines = (box: NameBox) =>
+      !lines.some((line) => !own(line.x1, line.y1) && !own(line.x2, line.y2) && crosses(line, box));
+    const inside = placed.filter((name) => nameBox(name).bottom <= FIGURE_HEIGHT);
+    const first = (fits: (box: NameBox) => boolean) => inside.find((name) => fits(nameBox(name)));
+    const clear =
+      first((box) => offNames(box) && offStars(box) && offLines(box)) ??
+      first((box) => offNames(box) && offStars(box)) ??
+      first(offNames);
+    const name = clear ?? inside[0] ?? placed[0];
     if (name) taken.push(nameBox(name));
     return name ?? null;
   };
@@ -157,12 +170,11 @@ export function constellationOf(
     const point = at(body);
     if (!point) return [];
     const seen = firsts.includes(body);
-    const count = cited.filter((b) => b === body).length;
     return [
       {
         body,
         ...point,
-        r: round(seen ? 1.8 + Math.min(4, count * 0.6) : 1.2),
+        r: radiusOf(body),
         seen,
         here: here.has(body),
         name: seen ? nameFor(body, point) : null,

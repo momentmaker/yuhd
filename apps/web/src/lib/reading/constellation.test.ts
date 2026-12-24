@@ -55,6 +55,55 @@ describe('constellationOf', () => {
     expect(clashes).toEqual([]);
   });
 
+  it('keeps every name above the figure’s foot, clear of the caption under it, on each page of a master’s reading', () => {
+    // #given Yogananda's kept reading on the sky he was born under, whose Jupiter sits low beside Mars
+    const at = (file: string) => new URL(`../../data/saints-and-sages/${file}`, import.meta.url);
+    const text = readFileSync(at('yogananda.reading.md'), 'utf8');
+    const positions = JSON.parse(readFileSync(at('yogananda.chart.json'), 'utf8')).positions as EclipticPositions;
+    const book = bookOf(parseReading(text, new Set([...text.matchAll(/⟦([^⟧]*)⟧/g)].map((m) => m[1] ?? ''))));
+    // #then no page's names run below the figure's 180, where its caption sits
+    const outside = book.pages.flatMap((_, upTo) =>
+      constellationOf(book.pages, upTo, positions).stars.flatMap((star) =>
+        star.name && nameBox(star.name).bottom > 180 ? [`page ${upTo}: ${star.body}`] : [],
+      ),
+    );
+    expect(outside).toEqual([]);
+  });
+
+  it('never sets a name on another name, or under another star or its ring, on each page of a master’s reading', () => {
+    // #given Yogananda's kept reading, whose Mars, Jupiter and north node crowd the foot of his sky
+    const at = (file: string) => new URL(`../../data/saints-and-sages/${file}`, import.meta.url);
+    const text = readFileSync(at('yogananda.reading.md'), 'utf8');
+    const positions = JSON.parse(readFileSync(at('yogananda.chart.json'), 'utf8')).positions as EclipticPositions;
+    const book = bookOf(parseReading(text, new Set([...text.matchAll(/⟦([^⟧]*)⟧/g)].map((m) => m[1] ?? ''))));
+    // #then each page's names keep clear of each other and of every other star as it is drawn
+    const clashes = book.pages.flatMap((_, upTo) => {
+      const { stars } = constellationOf(book.pages, upTo, positions);
+      return stars.flatMap((star) => {
+        if (!star.name) return [];
+        const box = nameBox(star.name);
+        const names = stars
+          .filter((o) => o !== star && o.name)
+          .filter((o) => {
+            const other = nameBox(o.name as NonNullable<typeof o.name>);
+            return box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom;
+          })
+          .map((o) => `page ${upTo}: ${star.body} on ${o.body}'s name`);
+        const under = stars
+          .filter((o) => o !== star)
+          .filter((o) => {
+            const reach = o.r + (o.here ? 6 : 0);
+            const dx = Math.max(box.left - o.x, 0, o.x - box.right);
+            const dy = Math.max(box.top - o.y, 0, o.y - box.bottom);
+            return Math.hypot(dx, dy) < reach;
+          })
+          .map((o) => `page ${upTo}: ${star.body} under ${o.body}`);
+        return [...names, ...under];
+      });
+    });
+    expect(clashes).toEqual([]);
+  });
+
   it('joins the bodies the reading has cited so far, in the order it first cites them', () => {
     // #given the first page read
     const first = constellationOf(pages, 0, SKY);

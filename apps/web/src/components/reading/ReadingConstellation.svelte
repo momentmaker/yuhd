@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { Constellation } from '../../lib/reading/constellation';
+import { type Constellation, HERE_RING } from '../../lib/reading/constellation';
 
 /** A reading's constellation (the comps' decision 5), on the screen in light, or on the keepsake's cover in ink. */
 type Props = { constellation: Constellation; ink?: boolean };
@@ -11,7 +11,7 @@ let { constellation, ink = false }: Props = $props();
   {#each constellation.lines as line, i (i)}<line class="line" {...line}></line>{/each}
   {#each constellation.stars as star (star.body)}
     <circle class="star" class:seen={star.seen} cx={star.x} cy={star.y} r={star.r} data-star={star.body}></circle>
-    {#if star.here}<circle class="here" cx={star.x} cy={star.y} r={star.r + 6}></circle>{/if}
+    {#if star.here}<circle class="here" cx={star.x} cy={star.y} r={star.r + HERE_RING}></circle>{/if}
     {#if star.name}
       <text x={star.name.x} y={star.name.y} text-anchor={star.name.anchor}>{star.name.text}</text>
     {/if}

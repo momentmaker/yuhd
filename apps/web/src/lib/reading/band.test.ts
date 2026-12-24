@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { type EclipticPositions, eclipticPositions, skyMoment, skyRequest } from '../chart/birth-sky.ts';
 import type { SkyBody } from '../chart/links.ts';
@@ -129,6 +130,21 @@ describe('bandOf', () => {
   it('keeps every name inside the band, above the line or below it', () => {
     const band = bandOf(SKY, ['sun', 'mercury', 'saturn', 'moon', 'jupiter'], VIEW);
     expect(band.labels.every((l) => l.y >= 14 && l.y <= BAND_HEIGHT - 5)).toBe(true);
+  });
+
+  it('keeps every name on a phone’s screen whole, a body at the edge named just inside it', () => {
+    // #given Lahiri Mahasaya's sky on a 390-pixel screen, nine bodies lit as his last page lights them
+    const chart = JSON.parse(
+      readFileSync(new URL('../../data/saints-and-sages/lahiri-mahasaya.chart.json', import.meta.url), 'utf8'),
+    );
+    const many: SkyBody[] = ['earth', 'south-node', 'moon', 'saturn', 'venus', 'north-node', 'sun', 'jupiter', 'mars'];
+    const band = bandOf(chart.positions, many, 390);
+    // #then no name, at about 7 pixels a letter, runs off either side of the screen
+    const cut = band.labels.filter((l) => {
+      const half = (l.name.length * 7) / 2;
+      return l.x + band.shift - half < 0 || l.x + band.shift + half > 390;
+    });
+    expect(cut.map((l) => l.name)).toEqual([]);
   });
 });
 

@@ -383,16 +383,58 @@ onMount(() => {
     color: var(--ink-2);
   }
 
-  /* The skies arriving: an entry not yet arrived is a dark line; then its path draws and its bodies come in. */
-  .arriving .entry :global(.birth-sky) :global(:is(.path, .body, .sun, .sun-ring, .sun-word, .moon, .moon-word)) {
-    transition:
-      opacity 0.9s var(--ease-out),
-      transform 1.2s var(--ease-out);
+  /*
+   * The skies arriving (the comps' decision 7): an entry not yet arrived is a dark line; then its path draws across and
+   * its bodies gather to their places from around them, each from where its class (g0 to g5, IndexSky) sets it. His
+   * constellation waits for his sky, and a body lit before then still takes its light gently.
+   */
+  .arriving .entry :global(.birth-sky .path) {
+    stroke-dasharray: 1 1;
+    transition: stroke-dashoffset 1.6s var(--ease-out);
   }
 
-  .arriving .entry:not(.arrived) :global(.birth-sky) :global(:is(.path, .body, .sun, .sun-ring, .sun-word, .moon, .moon-word)) {
+  .arriving .entry:not(.arrived) :global(.birth-sky .path) {
+    stroke-dashoffset: 1;
+  }
+
+  .arriving .entry :global(.birth-sky) :global(:is(.body, .sun, .sun-ring, .sun-word, .moon, .moon-word)) {
+    transition:
+      opacity 0.9s var(--ease-out),
+      transform 1.4s var(--ease-out),
+      fill 0.6s var(--ease-out),
+      fill-opacity 0.6s var(--ease-out);
+  }
+
+  .arriving .entry:not(.arrived) :global(.birth-sky) :global(:is(.body, .sun, .sun-ring, .sun-word, .moon, .moon-word, .arc, .name)) {
     opacity: 0;
-    transform: translateY(6px);
+  }
+
+  .arriving .entry:not(.arrived) :global(.birth-sky .arc) {
+    stroke-dashoffset: 1;
+  }
+
+  .arriving .entry:not(.arrived) :global(.birth-sky .g0) {
+    transform: translate(-26px, 14px);
+  }
+
+  .arriving .entry:not(.arrived) :global(.birth-sky .g1) {
+    transform: translate(18px, -16px);
+  }
+
+  .arriving .entry:not(.arrived) :global(.birth-sky .g2) {
+    transform: translate(-12px, -18px);
+  }
+
+  .arriving .entry:not(.arrived) :global(.birth-sky .g3) {
+    transform: translate(28px, 10px);
+  }
+
+  .arriving .entry:not(.arrived) :global(.birth-sky .g4) {
+    transform: translate(-20px, -8px);
+  }
+
+  .arriving .entry:not(.arrived) :global(.birth-sky .g5) {
+    transform: translate(10px, 18px);
   }
 
   @media (max-width: 859.98px) {

@@ -28,6 +28,16 @@ describe("a master's page: his reading, read-only (the Saints & Sages comps' dec
     await expect.element(page.getByRole('heading', { level: 2, name: 'The core' })).toBeVisible();
   });
 
+  it('puts his name under the book’s figure, directly over the title, as the comps place it', async () => {
+    // #given his first page
+    const { container } = await open();
+    await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // #then the figure, his name and the title come in that order down the page
+    const box = (selector: string) => container.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+    const [figure, name, title] = [box('.figure'), box('.byline'), box('h1')];
+    expect([name.top >= figure.bottom, name.bottom <= title.top]).toEqual([true, true]);
+  });
+
   it('turns from the grade to About this reading, to where his dates come from', async () => {
     // #given his first page
     await open();

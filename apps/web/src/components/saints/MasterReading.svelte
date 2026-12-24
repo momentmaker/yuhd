@@ -340,9 +340,9 @@ async function toDateNote(): Promise<void> {
     }
   }
 
-  /* His page's first lines (the comps' decision 8): his name over the title, his dates and their grade, what it is. */
+  /* His page's first lines (the comps' decision 8): under the figure, his name over the title, his dates and their
+     grade, what it is. */
   .byline {
-    order: -1;
     margin: 0 0 10px;
     font-size: 24px;
     font-weight: 330;
