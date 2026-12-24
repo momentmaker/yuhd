@@ -13,6 +13,8 @@ export type FreeConfig = {
   emailFrom: string;
   resendBase: string;
   turnstileBase: string;
+  /** Turnstile's site key: public, given to the page with the status, so the page needs no rebuild (spec §7). */
+  turnstileSiteKey: string;
 };
 
 /** The Worker's free-reading variables, as wrangler.jsonc and the dashboard give them: every value a string. */
@@ -28,6 +30,7 @@ export type FreeVars = {
   OPENAI_BASE?: string;
   RESEND_BASE?: string;
   TURNSTILE_BASE?: string;
+  TURNSTILE_SITE_KEY?: string;
 };
 
 /** The Worker's free-reading secrets (spec §7), set with `wrangler secret put`. */
@@ -78,6 +81,7 @@ export function freeConfig(vars: FreeVars): FreeConfig {
     emailFrom: vars.FREE_EMAIL_FROM || 'yuhd <code@yuhd.com>',
     resendBase: vars.RESEND_BASE || 'https://api.resend.com',
     turnstileBase: vars.TURNSTILE_BASE || 'https://challenges.cloudflare.com',
+    turnstileSiteKey: vars.TURNSTILE_SITE_KEY || '',
   };
 }
 

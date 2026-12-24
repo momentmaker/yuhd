@@ -29,6 +29,7 @@ describe('GET status (spec §3)', () => {
       open: 4,
       next: '2026-12-24T12:00:00.000Z',
       paused: false,
+      siteKey: '1x00000000000000000000AA',
     });
   });
 

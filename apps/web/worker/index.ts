@@ -29,6 +29,8 @@ function freeDeps(env: Env, context: Context | undefined): FreeDeps {
   const config = freeConfig(env);
   if (config.enabled && !env.FREE_LEDGER) throw new Error('free readings need the FREE_LEDGER Durable Object binding');
   const secrets = config.enabled ? freeSecrets(env) : null;
+  if (config.enabled && !config.turnstileSiteKey)
+    throw new Error("free readings need TURNSTILE_SITE_KEY, Turnstile's site key");
   const ledger: LedgerApi =
     config.enabled && env.FREE_LEDGER ? env.FREE_LEDGER.get(env.FREE_LEDGER.idFromName('free-ledger')) : NO_LEDGER;
   return {

@@ -19,5 +19,5 @@
   // off until the operator's setup is done (§10). Secrets are set with wrangler secret put, never here.
   "durable_objects": { "bindings": [{ "name": "FREE_LEDGER", "class_name": "FreeLedger" }] },
   "exports": { "FreeLedger": { "type": "durable-object", "storage": "sqlite" } },
-  "vars": { "FREE_ENABLED": "false" }
+  "vars": { "FREE_ENABLED": "false", "TURNSTILE_SITE_KEY": "" }
 }

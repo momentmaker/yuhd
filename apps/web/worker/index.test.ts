@@ -39,6 +39,22 @@ describe('the free-reading API (free-reading spec §3)', () => {
     );
   });
 
+  it('fails with the problem named when free readings are switched on without Turnstile’s site key', async () => {
+    const { env } = fakeEnv();
+    const secrets = {
+      ANTHROPIC_API_KEY: 'a',
+      OPENAI_API_KEY: 'o',
+      TURNSTILE_SECRET: 't',
+      RESEND_API_KEY: 'r',
+      FREE_TOKEN_SECRET: 's',
+      FREE_EMAIL_PEPPER: 'p',
+    };
+    const on = { ...env, ...secrets, FREE_ENABLED: 'true', FREE_LEDGER: {} as NonNullable<Env['FREE_LEDGER']> };
+    await expect(handle(new Request('https://yuhd.com/api/free/status'), on)).rejects.toThrow(
+      'free readings need TURNSTILE_SITE_KEY',
+    );
+  });
+
   it('still answers the old site’s other API paths as gone', async () => {
     const { env } = fakeEnv();
     expect((await handle(navigate('/api/chat'), env)).status).toBe(410);

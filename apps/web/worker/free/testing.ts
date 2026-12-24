@@ -76,6 +76,8 @@ export function freeHarness(options: HarnessOptions = {}) {
   const config = freeConfig({
     FREE_ENABLED: options.enabled === false ? 'false' : 'true',
     FREE_OPENAI_MODEL: options.openaiModel ?? '',
+    // Cloudflare's always-passing test site key.
+    TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
   });
   const ledger = new Ledger(memorySql(), {
     perDay: config.perDay,

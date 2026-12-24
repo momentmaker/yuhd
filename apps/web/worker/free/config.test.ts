@@ -15,6 +15,7 @@ describe('freeConfig', () => {
       emailFrom: 'yuhd <code@yuhd.com>',
       resendBase: 'https://api.resend.com',
       turnstileBase: 'https://challenges.cloudflare.com',
+      turnstileSiteKey: '',
     });
   });
 

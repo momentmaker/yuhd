@@ -163,7 +163,7 @@ describe('POST reading (spec §3, §5)', () => {
     expect([response.status, await response.json(), await (await h.call('status')).json()]).toEqual([
       503,
       { kind: 'paused' },
-      { available: true, open: 0, next: '2026-12-24T12:00:00.000Z', paused: true },
+      { available: true, open: 0, next: '2026-12-24T12:00:00.000Z', paused: true, siteKey: '1x00000000000000000000AA' },
     ]);
     h.advance(60 * MIN);
     expect(await openNow(h)).toBe(4);

@@ -144,7 +144,8 @@ async function noteSent(deps: FreeDeps, key: string, to: string, recent: Recent)
 async function status(deps: FreeDeps): Promise<Response> {
   if (!deps.config.enabled || !deps.secrets) return json(200, { available: false, open: 0, next: null, paused: false });
   const now = await deps.ledger.status(deps.now());
-  return json(200, { available: true, open: now.open, next: iso(now.next), paused: now.paused });
+  const { turnstileSiteKey: siteKey } = deps.config;
+  return json(200, { available: true, open: now.open, next: iso(now.next), paused: now.paused, siteKey });
 }
 
 async function code(request: Request, deps: FreeDeps, secrets: FreeSecrets): Promise<Response> {
