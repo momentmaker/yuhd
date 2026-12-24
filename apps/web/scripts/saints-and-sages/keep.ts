@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { ChartEnvelope } from '@yuhd/engine';
 import { rememberedIds } from '../../src/lib/reading/remembered.ts';
-import type { Master } from '../../src/lib/saints-and-sages/masters.ts';
+import { type Master, parseMaster } from '../../src/lib/saints-and-sages/masters.ts';
 import { type DraftChecks, draftChecks } from './checks.ts';
 
 /** Where write:masters puts its drafts, one dated folder a run, and the data folder a kept draft goes to. */
@@ -54,9 +54,12 @@ export function keepDraft(master: Master, envelope: ChartEnvelope, paths: KeepPa
   if (!last.test(source))
     throw new Error(`${slug}.json: "reading" must be its last field, so a kept draft can fill it in`);
   const reading = JSON.stringify(meta, null, 2).replaceAll('\n', '\n  ');
+  const kept = source.replace(last, `"reading": ${reading}\n}\n`);
+  // The file as it will be is read as any master's file is before anything is written, so bad details never land.
+  parseMaster(JSON.parse(kept), slug);
   writeFileSync(new URL(`${slug}.reading.md`, paths.data), text);
   writeFileSync(new URL(`${slug}.prompt.md`, paths.data), prompt);
-  writeFileSync(file, source.replace(last, `"reading": ${reading}\n}\n`));
+  writeFileSync(file, kept);
   const title =
     text
       .split('\n')

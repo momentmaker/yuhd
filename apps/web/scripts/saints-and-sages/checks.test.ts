@@ -29,6 +29,10 @@ describe('yearsAfter', () => {
     expect(yearsAfter('The year turned ⟦bz:annual:2026:bing-wu⟧.', '1895-09-26')).toEqual([]);
   });
 
+  it('reads a decade after his death as its first year', () => {
+    expect(yearsAfter('In the 1960s his teachings spread.', '1952-03-07')).toEqual([1960]);
+  });
+
   it('counts the year of the death itself as his', () => {
     expect(yearsAfter('In 1895 he grew quiet.', '1895-09-26')).toEqual([]);
   });

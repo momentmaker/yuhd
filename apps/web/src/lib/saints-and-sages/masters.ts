@@ -37,6 +37,8 @@ export type MasterBirth = { place: Place; input: BirthInput };
 const GRADES: readonly Grade[] = ['record', 'reported'];
 const WIDTHS: readonly number[] = [15, 60, 180];
 const PARTS: readonly string[] = ['night', 'morning', 'afternoon', 'evening'];
+/** Where every episode page lives; a link anywhere else is a mistake in the file. */
+const SERIES = 'https://walktalkmeditate.com/saints-and-sages/';
 
 type Fields = Record<string, unknown>;
 const isFields = (v: unknown): v is Fields => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -76,8 +78,9 @@ export function parseMaster(raw: unknown, file: string): Master {
   const bornDate = date('born.date');
   const diedDate = date('died.date');
   if (diedDate <= bornDate) fail('died.date comes before born.date');
+  if (diedDate > new Date().toISOString().slice(0, 10)) fail('died.date is in the future');
   const url = text('episode.url');
-  if (!url.startsWith('https://')) fail('episode.url is not an https link');
+  if (!url.startsWith(SERIES)) fail(`episode.url is not a page under ${SERIES}`);
   const reading = at('reading');
   const aliases = at('aliases');
   if (!Array.isArray(aliases) || aliases.some((alias) => typeof alias !== 'string' || alias.trim() === ''))
@@ -114,7 +117,7 @@ export function parseMaster(raw: unknown, file: string): Master {
 /** The site's own birth-time modes (lib/birth/resolve.ts), or null for anything else. */
 function timeMode(value: unknown): TimeMode | null {
   if (!isFields(value)) return null;
-  const clock = typeof value['time'] === 'string' && /^\d{2}:\d{2}$/.test(value['time']);
+  const clock = typeof value['time'] === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value['time']);
   switch (value['kind']) {
     case 'unknown':
       return { kind: 'unknown' };

@@ -22,7 +22,7 @@ function draft(day: string, text: string): void {
   mkdirSync(dir, { recursive: true });
   writeFileSync(new URL('lahiri-mahasaya.md', dir), text);
   writeFileSync(new URL('lahiri-mahasaya.prompt.md', dir), `# A reading of one birth moment (${day})\n`);
-  writeFileSync(new URL('lahiri-mahasaya.json', dir), JSON.stringify({ ...META, written: day }));
+  writeFileSync(new URL('lahiri-mahasaya.json', dir), JSON.stringify({ ...META, written: day.slice(0, 10) }));
 }
 
 beforeEach(() => {
@@ -90,6 +90,18 @@ describe('keepDraft', () => {
     // #then keeping it fails, and his file is as it was
     expect(() => keepDraft(master(), CHART, { data, drafts })).toThrow(
       "lahiri-mahasaya: 1 of its 1 marks isn't in his chart, so this draft can't be kept",
+    );
+    expect(existsSync(new URL('lahiri-mahasaya.reading.md', data))).toBe(false);
+    expect(master().reading).toBeNull();
+  });
+
+  it('refuses a draft whose details are not a reading’s, and writes nothing', () => {
+    // #given a draft whose details file names no model
+    draft('2026-12-24', '# The quiet clerk\n\nHe kept his own counsel ⟦hd:type:manifestor⟧.\n');
+    writeFileSync(new URL('2026-12-24/lahiri-mahasaya.json', drafts), JSON.stringify({ hello: 1 }));
+    // #then keeping it fails on the missing field, and nothing is written
+    expect(() => keepDraft(master(), CHART, { data, drafts })).toThrow(
+      'lahiri-mahasaya.json: reading.model is missing',
     );
     expect(existsSync(new URL('lahiri-mahasaya.reading.md', data))).toBe(false);
     expect(master().reading).toBeNull();

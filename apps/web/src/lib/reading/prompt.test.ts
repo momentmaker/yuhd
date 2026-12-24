@@ -441,4 +441,10 @@ describe('the remembered prompt (Saints & Sages spec §3)', () => {
   it('gives the same text for the same input', () => {
     expect(buildRememberedPrompt(remembered())).toBe(buildRememberedPrompt(remembered()));
   });
+
+  it('refuses a part the adult menu has no reads for, rather than ask it with none', () => {
+    expect(() => buildRememberedPrompt(remembered({ ticks: ['gifts', 'renamed' as never] }))).toThrow(
+      'The adult menu has no reads for "renamed"',
+    );
+  });
 });

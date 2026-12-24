@@ -28,7 +28,8 @@ export function addressedAsYou(text: string): string[] {
 /** The years after a death on `died` (YYYY-MM-DD) that a reading's words name, its tags aside. */
 export function yearsAfter(text: string, died: string): number[] {
   const last = Number(died.slice(0, 4));
-  const years = [...text.replace(TAG, '').matchAll(/\b(1[0-9]{3}|2[0-9]{3})\b/g)].map((m) => Number(m[1]));
+  // A decade ("the 1960s") counts as its first year.
+  const years = [...text.replace(TAG, '').matchAll(/\b(1[0-9]{3}|2[0-9]{3})(?:s|['’]s)?\b/g)].map((m) => Number(m[1]));
   return [...new Set(years.filter((year) => year > last))].sort((a, b) => a - b);
 }
 

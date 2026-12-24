@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { REMEMBERED_PROMPT_VERSION } from '../../src/lib/reading/prompt.ts';
 import { type Master, parseMaster } from '../../src/lib/saints-and-sages/masters.ts';
 
 /** The Saints & Sages data folder (spec §4): `<slug>.json`, and once kept, `<slug>.reading.md` and `<slug>.prompt.md`. */
@@ -29,4 +30,21 @@ export function keptOf(master: Master, dir: URL = DATA): { text: string; prompt:
   if (!existsSync(text) || !existsSync(prompt))
     throw new Error(`${master.slug}: a kept reading needs both ${master.slug}.reading.md and ${master.slug}.prompt.md`);
   return { text: readFileSync(text, 'utf8'), prompt: readFileSync(prompt, 'utf8') };
+}
+
+/** What is wrong with a kept reading for the pages to show it: its title, its sections, its prompt version, its prompt. */
+export function keptProblems(
+  reading: NonNullable<Master['reading']>,
+  kept: { text: string; prompt: string },
+): string[] {
+  return [
+    ...(/^# \S/m.test(kept.text) ? [] : ['it has no "# " title']),
+    ...(/^## \S/m.test(kept.text) ? [] : ['it has no "## " sections']),
+    ...(reading.promptVersion > REMEMBERED_PROMPT_VERSION
+      ? [
+          `its prompt version ${reading.promptVersion} is newer than the remembered prompt here (${REMEMBERED_PROMPT_VERSION})`,
+        ]
+      : []),
+    ...(kept.prompt.trim() ? [] : ['its prompt is empty']),
+  ];
 }

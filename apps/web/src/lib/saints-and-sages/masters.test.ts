@@ -104,10 +104,25 @@ describe('parseMaster', () => {
     );
   });
 
-  it('refuses an episode link that is not https', () => {
-    const episode = { title: 'x', youtubeId: 'U73rphSiGJc', url: 'http://walktalkmeditate.com/x' };
-    expect(() => parseMaster(raw({ episode }), 'lahiri-mahasaya')).toThrow(
-      'lahiri-mahasaya.json: episode.url is not an https link',
+  it('refuses an episode link that is not a Saints & Sages page', () => {
+    for (const url of ['http://walktalkmeditate.com/saints-and-sages/x', 'https://example.com/saints-and-sages/x']) {
+      const episode = { title: 'x', youtubeId: 'U73rphSiGJc', url };
+      expect(() => parseMaster(raw({ episode }), 'lahiri-mahasaya')).toThrow(
+        'lahiri-mahasaya.json: episode.url is not a page under https://walktalkmeditate.com/saints-and-sages/',
+      );
+    }
+  });
+
+  it('refuses a death that has not happened yet', () => {
+    expect(() => parseMaster(raw({ died: { date: '2999-01-01', place: 'Benares' } }), 'lahiri-mahasaya')).toThrow(
+      'lahiri-mahasaya.json: died.date is in the future',
+    );
+  });
+
+  it('refuses a clock time that is not one', () => {
+    const time = { kind: 'rough', time: '25:99', widthMinutes: 60 };
+    expect(() => parseMaster(raw(born({ time })), 'lahiri-mahasaya')).toThrow(
+      'lahiri-mahasaya.json: born.time is not a birth time the site reads',
     );
   });
 });

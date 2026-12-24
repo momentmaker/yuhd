@@ -526,7 +526,8 @@ export function buildRememberedPrompt(input: RememberedInput): string {
   const born = longDate(`${remembered.born}T12:00:00Z`, 'UTC');
   const died = longDate(`${remembered.died}T12:00:00Z`, 'UTC');
   const parts = input.ticks.map((id) => {
-    const reads = adult.find((tick) => tick.id === id)?.reads ?? '';
+    const reads = adult.find((tick) => tick.id === id)?.reads;
+    if (reads === undefined) throw new Error(`The adult menu has no reads for "${id}"`);
     return `**${wording[id].label}.** ${wording[id].question} Read: ${reads}${missingNote(envelope, reads)} About 250 words.`;
   });
   const lines = [
