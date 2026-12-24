@@ -21,6 +21,30 @@ function fakeEnv(): { env: Env; fetched: string[] } {
 const navigate = (path: string): Request =>
   new Request(`https://yuhd.com${path}`, { headers: { 'Sec-Fetch-Mode': 'navigate' } });
 
+describe('the free-reading API (free-reading spec §3)', () => {
+  it('answers its status as unavailable while free readings are switched off, without reaching a ledger', async () => {
+    const { env } = fakeEnv();
+    const response = await handle(new Request('https://yuhd.com/api/free/status'), env);
+    expect([response.status, await response.json()]).toEqual([
+      200,
+      { available: false, open: 0, next: null, paused: false },
+    ]);
+  });
+
+  it('fails with the problem named when free readings are switched on without their secrets', async () => {
+    const { env } = fakeEnv();
+    const on = { ...env, FREE_ENABLED: 'true', FREE_LEDGER: {} as NonNullable<Env['FREE_LEDGER']> };
+    await expect(handle(new Request('https://yuhd.com/api/free/status'), on)).rejects.toThrow(
+      'free readings need these secrets set',
+    );
+  });
+
+  it('still answers the old site’s other API paths as gone', async () => {
+    const { env } = fakeEnv();
+    expect((await handle(navigate('/api/chat'), env)).status).toBe(410);
+  });
+});
+
 describe('routeFor', () => {
   it.each([
     ['/lives', 'gone'],

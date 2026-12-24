@@ -16,4 +16,6 @@ apps/web/test-results/
 apps/web/playwright-report/
 .env
 .env.*
+# Wrangler local development variables: free readings' test secrets (free-reading spec §6)
+.dev.vars
 !.env.example

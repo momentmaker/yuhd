@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "yuhd",
-  "main": "./worker/index.ts",
+  "main": "./worker/entry.ts",
   "compatibility_date": "2026-12-18",
   "workers_dev": false,
   "preview_urls": false,
@@ -14,5 +14,10 @@
     "html_handling": "auto-trailing-slash",
     // An explicit list turns off the navigate-header heuristic, so every unmatched path reaches the Worker.
     "run_worker_first": ["/api/*"]
-  }
+  },
+  // Free readings (docs/superpowers/specs/2026-12-23-yuhd-free-reading-design.md §7): their ledger, and their switch,
+  // off until the operator's setup is done (§10). Secrets are set with wrangler secret put, never here.
+  "durable_objects": { "bindings": [{ "name": "FREE_LEDGER", "class_name": "FreeLedger" }] },
+  "exports": { "FreeLedger": { "type": "durable-object", "storage": "sqlite" } },
+  "vars": { "FREE_ENABLED": "false" }
 }

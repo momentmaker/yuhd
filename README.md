@@ -27,7 +27,10 @@ pnpm --filter @yuhd/web lighthouse      # the pages' performance and accessibili
 pnpm --filter @yuhd/web eval:readings   # reading evals: calls a paid AI API with the key in .env
 pnpm --filter @yuhd/web write:masters   # Saints & Sages readings: drafts with a paid AI API, keeps the approved one
 pnpm --filter @yuhd/web checklist:own-key  # the own-key checklist's terminal half, with the keys in .env
+pnpm --filter @yuhd/web update:disposable  # refresh the disposable-email blocklist free readings refuse
 ```
+
+Free readings are switched off (`FREE_ENABLED` in `apps/web/wrangler.jsonc`) until their setup is done ([spec §10](docs/superpowers/specs/2026-12-23-yuhd-free-reading-design.md)): a Resend sending domain, a Turnstile widget, two provider keys with monthly caps, and six Worker secrets set with `wrangler secret put`. Locally, `wrangler dev` reads them from a git-ignored `apps/web/.dev.vars`.
 
 The design starts with the [v1 overview](docs/superpowers/specs/2026-12-17-yuhd-v1-overview-design.md); each phase has its own spec in [`docs/superpowers/specs`](docs/superpowers/specs).
 
