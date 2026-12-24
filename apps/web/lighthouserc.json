@@ -1,7 +1,7 @@
 {
   "ci": {
     "collect": {
-      "startServerCommand": "pnpm exec wrangler dev --port 4419 --ip 127.0.0.1",
+      "startServerCommand": "pnpm exec wrangler dev --port 4419 --ip 127.0.0.1 --var FREE_ENABLED:false",
       "startServerReadyPattern": "Ready on",
       "url": ["http://localhost:4419/", "http://localhost:4419/saints-and-sages/yogananda"],
       "numberOfRuns": 3,

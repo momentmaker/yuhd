@@ -44,7 +44,8 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${PORT}`, locale: 'en-US' },
   webServer: [
     {
-      command: `pnpm exec wrangler dev --port ${PORT} --ip 127.0.0.1`,
+      // Free readings off here, as wrangler.jsonc turns them on for the live site and this server has no secrets.
+      command: `pnpm exec wrangler dev --port ${PORT} --ip 127.0.0.1 --var FREE_ENABLED:false`,
       url: `http://localhost:${PORT}/`,
       reuseExistingServer: false,
       timeout: 60_000,
