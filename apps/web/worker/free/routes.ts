@@ -201,7 +201,7 @@ async function verify(request: Request, deps: FreeDeps, secrets: FreeSecrets): P
   }
   const { reading, provider, model, expires } = verified;
   const token = await signToken(secrets.FREE_TOKEN_SECRET, { reading, provider, model, expires });
-  return json(200, { token, provider, model, expires: iso(expires) });
+  return json(200, { token, provider, model, expires: iso(expires), questions: deps.config.followUps });
 }
 
 /** What becomes of a reading or a follow-up once the provider has answered (spec §5). */

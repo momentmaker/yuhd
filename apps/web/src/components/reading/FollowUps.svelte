@@ -1,5 +1,6 @@
 <script lang="ts">
 import { tick, untrack } from 'svelte';
+import type { FreeProvider } from '../../lib/reading/free/api';
 import { parseReading } from '../../lib/reading/markdown';
 import { QUESTION_MAX } from '../../lib/reading/menu';
 import type { Place, PromptFact } from '../../lib/reading/notes';
@@ -20,15 +21,19 @@ export type Answering = {
   text: string;
   live: boolean;
   problem: Problem | AnswerEnd | null;
+  /** A free question's problem, in the words the page gave it. */
+  words?: string | null;
 };
+/** A free reading's questions, asked through the Worker (free-reading spec §2 step 5): its model, and how many are left. */
+export type FreeAsking = { free: true; provider: FreeProvider; name: string; left: number };
 type Props = {
   thread: readonly ThreadTurn[];
   ids: ReadonlySet<string>;
   facts: ReadonlyMap<string, readonly PromptFact[]>;
   place: (id: string) => Place;
   href: (id: string) => string;
-  /** What the next question is asked with; null when no key is held, and the page says how to get one. */
-  asking: FollowUpWith | null;
+  /** What the next question is asked with: a key, or a free reading's token; null with neither, and the page says why. */
+  asking: FollowUpWith | FreeAsking | null;
   /** The answer being written, or the last one's problem. */
   answer: Answering | null;
   /** Why Ask waits: the chart this reading was written for is still being rebuilt, or couldn't be. Null once it can ask. */
@@ -42,6 +47,8 @@ type Props = {
   draft?: string;
   /** The reading's IDs couldn't be rebuilt on this device: its answers' tags are drawn, unchecked. */
   unchecked?: boolean;
+  /** Why this reading can't be asked about here, said in place of how to get a key: a free reading's questions closed. */
+  closed?: string | null;
 };
 let {
   thread,
@@ -58,6 +65,7 @@ let {
   still,
   draft = $bindable(''),
   unchecked = false,
+  closed = null,
 }: Props = $props();
 const uid = $props.id();
 
@@ -109,14 +117,27 @@ $effect(() => {
   });
 });
 /** Ask stays lit at rest, the page's Ember (comps decision 11); it waits only while an answer is written, or the chart. */
-const canAsk = $derived(waiting === null && !writing && asking !== null);
+const used = $derived(asking !== null && 'free' in asking && asking.left <= 0);
+const canAsk = $derived(waiting === null && !writing && asking !== null && !used);
 const emptyNow = $derived(empty && draft.trim() === '');
 
 const day = (at: string): string => askedOn(at, timeZone);
 
-function askedWith(chosen: FollowUpWith): string {
+function askedWith(chosen: FollowUpWith | FreeAsking): string {
+  if ('free' in chosen) {
+    if (chosen.left <= 0) return 'That was this free reading’s last question.';
+    const left = `${chosen.left} ${chosen.left === 1 ? 'question' : 'questions'} left`;
+    return `Asked free of ${chosen.name}, with the prompt, the reading and these questions so far. ${left}.`;
+  }
   const by = chosen.preset.local ? `${chosen.preset.name} on this computer` : `your ${chosen.preset.name} key`;
   return `Asked with ${by}, ${chosen.model.name}, with the prompt, the reading and these questions so far.`;
+}
+
+/** An answer's problem in words: a free one's as the page gave them, one asked with a key as its provider's. */
+function problemText(failed: Answering, chosen: FollowUpWith | FreeAsking): string {
+  if (failed.words) return failed.words;
+  if (!failed.problem || 'free' in chosen) return '';
+  return answerWords(failed.problem, chosen.preset, chosen.model.id);
 }
 
 function submit(event: SubmitEvent): void {
@@ -177,7 +198,7 @@ function submit(event: SubmitEvent): void {
       {/if}
     </div>
     {#if answer?.problem && !answer.live}
-      <p class="follow-problem" role="alert">{answerWords(answer.problem, asking.preset, asking.model.id)}</p>
+      <p class="follow-problem" role="alert">{problemText(answer, asking)}</p>
     {/if}
     {#if emptyNow}
       <p class="ask-first" id="{uid}-first">Write your question first.</p>
@@ -189,6 +210,8 @@ function submit(event: SubmitEvent): void {
   {:else if waiting}
     <!-- With no key held, why it can't be asked comes first: a key wouldn't help yet, or here. -->
     <p class="ask-waits" id="{uid}-with">{waiting}</p>
+  {:else if closed}
+    <p class="asked-with" id="{uid}-with">{closed}</p>
   {:else}
     <p class="asked-with" id="{uid}-with">
       To ask, paste your own key for a provider under A new reading, then come back to this page.

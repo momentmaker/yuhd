@@ -93,6 +93,7 @@ describe('askCode and verifyCode', () => {
       provider: 'anthropic',
       model: 'claude-opus-5-5',
       expires: '2026-12-31T10:30:00.000Z',
+      questions: 3,
     };
     const { seen, options } = server(() => Response.json(token));
     expect([await verifyCode('ana@example.com', '123456', options), seen[0]?.body]).toEqual([

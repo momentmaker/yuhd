@@ -15,8 +15,8 @@ export type FreeStatus = { open: number; next: string | null; paused: boolean; s
  * server it couldn't reach, and `unavailable` stands for an answer that isn't the API's.
  */
 export type FreeRefusal = { kind: string; next?: string; triesLeft?: number };
-/** A verified code's reading: its token, the provider and model that write it, and when its questions close. */
-export type FreeToken = { token: string; provider: FreeProvider; model: string; expires: string };
+/** A verified code's reading: its token, the provider and model that write it, when and how many its questions are. */
+export type FreeToken = { token: string; provider: FreeProvider; model: string; expires: string; questions: number };
 export type FreeAnswer<T> = { ok: true; value: T } | { ok: false; refusal: FreeRefusal };
 /** A part of a free reading's stream: the provider's own, or the Worker's refusal before it began. */
 export type FreePart = ReplyPart | { kind: 'refusal'; refusal: FreeRefusal };
@@ -106,13 +106,14 @@ export async function verifyCode(
   if (!answer.ok) return answer;
   const { value } = answer;
   if (!isRecord(value)) return UNAVAILABLE;
-  const { token, provider, model, expires } = value;
+  const { token, provider, model, expires, questions } = value;
   const shaped =
     typeof token === 'string' &&
     (provider === 'anthropic' || provider === 'openai') &&
     typeof model === 'string' &&
-    typeof expires === 'string';
-  return shaped ? { ok: true, value: { token, provider, model, expires } } : UNAVAILABLE;
+    typeof expires === 'string' &&
+    typeof questions === 'number';
+  return shaped ? { ok: true, value: { token, provider, model, expires, questions } } : UNAVAILABLE;
 }
 
 /**

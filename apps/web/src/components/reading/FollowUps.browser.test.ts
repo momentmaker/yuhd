@@ -14,12 +14,15 @@ const THREAD: ThreadTurn[] = [
   { role: 'reader', text: 'You begin things ⟦hd:type:manifestor⟧.', at: '2026-12-23T10:00:20.000Z' },
 ];
 
+const FREE = { free: true as const, provider: 'anthropic' as const, name: 'Claude Opus 5.5', left: 2 };
+
 type Over = Partial<{
   thread: ThreadTurn[];
-  asking: typeof WITH | null;
+  asking: typeof WITH | typeof FREE | null;
   answer: unknown;
   waiting: string | null;
   still: boolean;
+  closed: string | null;
 }>;
 async function questions(over: Over = {}) {
   const onask = vi.fn();
@@ -37,6 +40,7 @@ async function questions(over: Over = {}) {
     onask,
     onstop,
     timeZone: 'UTC',
+    closed: over.closed ?? null,
   });
   return { view, onask, onstop };
 }
@@ -240,5 +244,44 @@ describe('Your questions', () => {
   it('says why Ask waits, under it', async () => {
     await questions({ waiting: WAITS });
     await expect.element(page.getByText(WAITS)).toBeVisible();
+  });
+
+  it('says a free reading’s question is asked free of its model, and how many are left (free-reading spec §2 step 5)', async () => {
+    await questions({ asking: FREE });
+    await expect
+      .element(
+        page.getByText(
+          'Asked free of Claude Opus 5.5, with the prompt, the reading and these questions so far. 2 questions left.',
+        ),
+      )
+      .toBeVisible();
+  });
+
+  it('asks nothing more once a free reading’s questions are used, saying so', async () => {
+    await questions({ asking: { ...FREE, left: 0 } });
+    await expect.element(page.getByText('That was this free reading’s last question.')).toBeVisible();
+    await expect.element(ask()).toBeDisabled();
+  });
+
+  it('says what went wrong with a free question in the words the page gave', async () => {
+    const answer = {
+      question: 'And then?',
+      at: '2026-12-23T11:00:00.000Z',
+      text: '',
+      live: false,
+      problem: { kind: 'other', said: null },
+      words: 'Questions about a free reading close 7 days after it was written.',
+    };
+    await questions({ asking: FREE, answer });
+    await expect
+      .element(page.getByRole('alert'))
+      .toHaveTextContent('Questions about a free reading close 7 days after it was written.');
+  });
+
+  it('says why a free reading’s questions are closed, in place of how to get a key', async () => {
+    const closed =
+      'Questions about this free reading closed 7 days after it was written, or were asked on another device. To ask more, paste your own key under A new reading.';
+    await questions({ asking: null, closed });
+    await expect.element(page.getByText(closed)).toBeVisible();
   });
 });

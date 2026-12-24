@@ -12,6 +12,7 @@ const TOKEN: FreeToken = {
   provider: 'anthropic',
   model: 'claude-opus-5-5',
   expires: '2026-12-31T10:30:00.000Z',
+  questions: 3,
 };
 const HELD: FreeAnswer<{ heldUntil: string }> = { ok: true, value: { heldUntil: '2026-12-24T10:40:00.000Z' } };
 

@@ -188,12 +188,14 @@ describe('POST verify (spec §2, §3)', () => {
       provider: string;
       model: string;
       expires: string;
+      questions: number;
     };
     const token = await readToken(TEST_SECRETS.FREE_TOKEN_SECRET, body.token);
-    expect([body.provider, body.model, body.expires, token?.provider]).toEqual([
+    expect([body.provider, body.model, body.expires, body.questions, token?.provider]).toEqual([
       'anthropic',
       'claude-opus-5-5',
       '2026-12-31T10:30:00.000Z',
+      3,
       'anthropic',
     ]);
   });

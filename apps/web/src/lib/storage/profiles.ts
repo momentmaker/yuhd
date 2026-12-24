@@ -2,6 +2,7 @@ import type { BirthInput, ChartEnvelope, ConventionsOverride } from '@yuhd/engin
 import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
 import type { BirthDetails, Resolved } from '../birth/resolve.ts';
 import { conventionsMatch } from '../chart/conventions.ts';
+import type { FreeKept } from '../reading/free/kept.ts';
 import type { OwnKeyChoice } from '../reading/own-key/choice.ts';
 import { newestFirst, type ReadingRecord, WAITING_KEPT } from '../reading/record.ts';
 
@@ -18,7 +19,13 @@ export type Profile = {
   envelope: ChartEnvelope | null;
 };
 /** `ownKey` is read back through `ownKeyChoice`: a provider since taken out of the presets is no choice. */
-export type Settings = { activeProfile: string | null; jyotishStyle: 'south' | 'north'; ownKey: OwnKeyChoice };
+export type Settings = {
+  activeProfile: string | null;
+  jyotishStyle: 'south' | 'north';
+  ownKey: OwnKeyChoice;
+  /** Free readings' tokens and charts, for their questions' 7 days (free-reading spec §2 step 5). */
+  freeReadings: FreeKept[];
+};
 export type ProfileStore = {
   /** False when the browser refused storage: profiles then last only as long as this page. */
   readonly persistent: boolean;

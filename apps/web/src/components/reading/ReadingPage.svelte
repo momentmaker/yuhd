@@ -25,8 +25,15 @@ import {
   streamFree,
   verifyCode,
 } from '../../lib/reading/free/api';
+import { type FreeKept, freeKeptFor, keepFree, keptFrom } from '../../lib/reading/free/kept';
 import { type Check, turnstileCheck } from '../../lib/reading/free/turnstile';
-import { freeModelName, freeProblemWords, providerName, readingWords } from '../../lib/reading/free/words';
+import {
+  followUpWords,
+  freeModelName,
+  freeProblemWords,
+  providerName,
+  readingWords,
+} from '../../lib/reading/free/words';
 import { chartLight, type Frontis, frontispieces } from '../../lib/reading/frontis';
 import { type Block, parseReading } from '../../lib/reading/markdown';
 import {
@@ -44,7 +51,7 @@ import { followUpWith, QUESTIONS_TITLE, threadPage, withAnswer } from '../../lib
 import { KeyRing } from '../../lib/reading/own-key/keys';
 import { adapterFor, endpointFor, listModels } from '../../lib/reading/own-key/models';
 import { finishSignIn, signInCode, startSignIn } from '../../lib/reading/own-key/openrouter';
-import { type Problem, problemWords } from '../../lib/reading/own-key/problems';
+import { type AnswerEnd, answerWords, type Problem, problemWords } from '../../lib/reading/own-key/problems';
 import { conversation, type Fetcher, streamReply } from '../../lib/reading/own-key/reply';
 import {
   comingPages,
@@ -86,7 +93,7 @@ import EngineFailure from '../chart/EngineFailure.svelte';
 import Gather from '../chart/Gather.svelte';
 import BackMatter from './BackMatter.svelte';
 import Contents from './Contents.svelte';
-import FollowUps, { type Answering } from './FollowUps.svelte';
+import FollowUps, { type Answering, type FreeAsking } from './FollowUps.svelte';
 import FreePath from './FreePath.svelte';
 import FrontisChannels from './FrontisChannels.svelte';
 import FrontisChapter from './FrontisChapter.svelte';
@@ -175,6 +182,8 @@ const CANT_CHECK = "This device couldn't rebuild the chart this reading was writ
 const ASK_WAITS = 'Ask waits while this device rebuilds the chart this reading was written for.';
 const CANT_ASK =
   "This device couldn't rebuild the chart this reading was written for, so it can't be asked about here.";
+const FREE_CLOSED =
+  'A free reading’s questions can be asked for 7 days after it was written, on the device that asked for it. To ask more, paste your own key under A new reading.';
 /** How long a copied prompt keeps the menu in front: a visitor back within a day has come to paste its reading. */
 const WAITING_LEADS_MS = 86_400_000;
 const KEPT_NOTE =
@@ -255,6 +264,8 @@ let freeHeld = $state.raw<FreeToken | null>(null);
 let freeProblem = $state<string | null>(null);
 /** The free path is open, so its button holds the Ember and Copy prompt turns quiet. */
 let freeActive = $state(false);
+/** Free readings' tokens and charts, kept on this device for their questions' 7 days (free-reading spec §2 step 5). */
+let freeKept = $state.raw<FreeKept[]>([]);
 
 const today = $derived(localDate(now(), timeZone));
 const age = $derived(profile ? ageOn(profile.details.date, today) : 0);
@@ -309,6 +320,21 @@ const openFacts = $derived(
 );
 /** What the open reading's next question is asked with: its own key, or the visitor's choice; null with no key. */
 const openAsking = $derived(open ? followUpWith(open, ownChoice, keys) : null);
+/** A free reading's token and chart, while its questions are open on this device. */
+const openFree = $derived(open?.source.path === 'free' ? freeKeptFor(freeKept, open.id, now()) : null);
+/** A free reading's questions, asked free of its model while they last (spec §2 step 5). */
+const openFreeAsking = $derived<FreeAsking | null>(
+  open && openFree
+    ? {
+        free: true,
+        provider: openFree.provider,
+        name: freeModelName(openFree.provider, openFree.model),
+        left: Math.max(openFree.questions - open.thread.filter((turn) => turn.role === 'visitor').length, 0),
+      }
+    : null,
+);
+/** Why a free reading can't be asked about here, with no key either: its 7 days are over, or it was asked elsewhere. */
+const openClosed = $derived(open?.source.path === 'free' && !openFree && !openAsking ? FREE_CLOSED : null);
 /** Why the open reading can't be asked about yet, or on this device at all; null once its prompt and IDs are ready. */
 const openWaits = $derived(
   !open || (openPrompt !== null && open.ids !== null)
@@ -500,6 +526,7 @@ async function load(): Promise<void> {
     found = wanted ? ((await source.get(wanted)) ?? null) : await activeProfile(source);
     if (found) list = await source.readings(found.id);
     const stored = ownKeyChoice(await source.setting('ownKey'));
+    freeKept = keptFrom(await source.setting('freeReadings'), now());
     // Back from the sign-in, the section opens on OpenRouter, on the model last chosen there or its first.
     ownChoice = signedIn
       ? { preset: 'openrouter', model: stored?.preset === 'openrouter' ? stored.model : '' }
@@ -901,6 +928,7 @@ function writtenRecord(current: Asking): ReadingRecord {
 async function keepRecord(current: Asking): Promise<void> {
   const record = writtenRecord(current);
   await save(record);
+  await rememberFree(record, current);
   asking = null;
   openReading(record.id, KEPT_NOTE);
   await focusTitle();
@@ -915,11 +943,33 @@ async function leaveWriting(): Promise<void> {
   if (!current || writingLive || keeping) return;
   keeping = true;
   try {
-    await save(writtenRecord(current));
+    const record = writtenRecord(current);
+    await save(record);
+    await rememberFree(record, current);
   } finally {
     keeping = false;
   }
   if (asking === current) asking = null;
+}
+
+/**
+ * Keeps a free reading's token and the chart data it was written from on this device, for its questions' 7 days: the
+ * Worker answers a question only about that chart (spec §2 step 5). A browser that won't keep it loses only them.
+ */
+async function rememberFree(record: ReadingRecord, current: Asking): Promise<void> {
+  const { writer } = current;
+  if (writer.kind !== 'free' || forgotten) return;
+  const { token, provider, model, expires, questions } = writer.token;
+  freeKept = keepFree(
+    freeKept,
+    { reading: record.id, token, provider, model, expires, questions, chart: current.input },
+    now(),
+  );
+  try {
+    await store?.setSetting('freeReadings', freeKept);
+  } catch (error) {
+    console.warn('yuhd: a free reading’s questions could not be kept for another visit', error);
+  }
 }
 
 /** Writes it again with the key; a free reading is written once, its slot spent once its words began. */
@@ -929,19 +979,34 @@ function writeAgain(): void {
 
 /**
  * Asks the open reading a follow-up (spec §7): its prompt, the reading and its thread so far, then the question, sent
- * with the reading's own key or the visitor's choice. Written to its end, the answer is kept in the reading's thread;
- * a stopped or failed one is not, and its question waits in the box.
+ * with the reading's own key or the visitor's choice, or for a free reading through the Worker with its token and the
+ * chart it was written from (free-reading spec §2 step 5). Written to its end, the answer is kept in the reading's
+ * thread; a stopped or failed one is not, and its question waits in the box.
  */
 async function ask(question: string): Promise<void> {
   const reading = open;
+  const free = openFree;
   const asking = openAsking;
   const prompt = reading ? promptOf(reading) : null;
-  if (!reading || !asking || prompt === null || forgotten) return;
-  followStop?.abort();
+  if (!reading || prompt === null || forgotten) return;
   const stop = new AbortController();
+  const options = { signal: stop.signal, fetch: fetcher };
+  const turns = conversation(prompt, { reading: reading.text, thread: reading.thread, question });
+  const parts = free
+    ? streamFree(
+        'follow-up',
+        { token: free.token, chart: free.chart, reading: reading.text, thread: reading.thread, question },
+        options,
+      )
+    : asking
+      ? streamReply(adapterFor(asking.preset), endpointFor(asking.preset, asking.key), asking.model, turns, options)
+      : null;
+  if (!parts) return;
+  followStop?.abort();
   followStop = stop;
   const askedAt = now();
   let state = NOT_YET;
+  let refusal: FreeRefusal | null = null;
   let frame = 0;
   const at = askedAt.toISOString();
   followAnswer = { question, at, text: '', live: true, problem: null };
@@ -949,11 +1014,12 @@ async function ask(question: string): Promise<void> {
     frame = 0;
     if (followStop === stop) followAnswer = { question, at, text: state.text, live: true, problem: null };
   };
-  const turns = conversation(prompt, { reading: reading.text, thread: reading.thread, question });
-  const endpoint = endpointFor(asking.preset, asking.key);
-  const options = { signal: stop.signal, fetch: fetcher };
-  for await (const part of streamReply(adapterFor(asking.preset), endpoint, asking.model, turns, options)) {
+  for await (const part of parts) {
     if (followStop !== stop) return;
+    if (part.kind === 'refusal') {
+      refusal = part.refusal;
+      break;
+    }
     state = written(state, part);
     if (!frame) frame = requestAnimationFrame(show);
   }
@@ -970,11 +1036,27 @@ async function ask(question: string): Promise<void> {
   }
   const ended =
     state.ended === 'cut-short' || state.ended === 'refused' || state.ended === 'dropped' ? state.ended : null;
-  const problem =
-    state.ended === 'stopped'
+  const problem: Problem | AnswerEnd | null =
+    state.ended === 'stopped' && !refusal
       ? null
-      : (state.problem ?? (ended ? { kind: ended, said: null } : { kind: 'unavailable' as const, said: null }));
-  followAnswer = { question, at, text: '', live: false, problem };
+      : (state.problem ??
+        (ended ? { kind: ended, said: null } : { kind: refusal ? 'other' : ('unavailable' as const), said: null }));
+  const words = free && problem ? freeAnswerWords(refusal, state.problem, ended, free) : null;
+  followAnswer = { question, at, text: '', live: false, problem, words };
+}
+
+/** A free question's problem in words: the Worker's refusal, the server or provider's trouble, or an early end. */
+function freeAnswerWords(
+  refusal: FreeRefusal | null,
+  problem: Problem | null,
+  ended: AnswerEnd['kind'] | null,
+  free: FreeKept,
+): string {
+  if (refusal) return followUpWords(refusal);
+  if (problem) return freeProblemWords(problem, free.provider);
+  const provider = { name: providerName(free.provider), keyPage: null };
+  if (ended) return answerWords({ kind: ended, said: null }, provider, free.model);
+  return freeProblemWords({ kind: 'unavailable', said: null }, free.provider);
 }
 
 async function chooseOwn(choice: OwnKeyChoice): Promise<void> {
@@ -1134,7 +1216,7 @@ onMount(() => {
       facts={openFacts}
       {place}
       {href}
-      asking={openAsking}
+      asking={openFreeAsking ?? openAsking}
       answer={followAnswer}
       waiting={openWaits}
       onask={(question) => void ask(question)}
@@ -1143,6 +1225,7 @@ onMount(() => {
       {still}
       bind:draft={followDraft}
       unchecked={open.ids === null}
+      closed={openClosed}
     />
   {/if}
 {/snippet}

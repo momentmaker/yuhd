@@ -33,7 +33,13 @@ const words = (text: string): string =>
   event('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } });
 const ENDED = `${event('message_delta', { type: 'message_delta', delta: { stop_reason: 'end_turn' } })}${event('message_stop', { type: 'message_stop' })}`;
 const OPEN = { available: true, open: 2, next: '2026-12-18T15:00:00.000Z', paused: false, siteKey: 'site-key' };
-const TOKEN = { token: 't.sig', provider: 'anthropic', model: 'claude-opus-5-5', expires: '2026-12-25T12:00:00.000Z' };
+const TOKEN = {
+  token: 't.sig',
+  provider: 'anthropic',
+  model: 'claude-opus-5-5',
+  expires: '2026-12-25T12:00:00.000Z',
+  questions: 3,
+};
 
 type Reply = { chunks?: string[]; holdOpen?: boolean; refuse?: { status: number; kind: string } };
 
@@ -69,9 +75,13 @@ const check = async (): Promise<Check> => ({
   remove: () => {},
 });
 
-async function openPage(profile: Profile, fetcher: (request: Request, init?: RequestInit) => Promise<Response>) {
-  const store: ProfileStore = await storeWith([profile]);
-  await render(ReadingPage, {
+async function openPage(
+  profile: Profile,
+  fetcher: (request: Request, init?: RequestInit) => Promise<Response>,
+  existing?: ProfileStore,
+) {
+  const store: ProfileStore = existing ?? (await storeWith([profile]));
+  const view = await render(ReadingPage, {
     openStore: async () => store,
     engine: fakeEngine(),
     engineVersion: EXACT.engine.version,
@@ -91,7 +101,7 @@ async function openPage(profile: Profile, fetcher: (request: Request, init?: Req
     fetch: fetcher,
     check,
   });
-  return { store };
+  return { store, view };
 }
 
 const copyButton = () => page.getByRole('button', { name: 'Copy prompt' });
@@ -199,5 +209,63 @@ describe('the reading page, written free (free-reading spec §2)', () => {
     await expect
       .element(page.getByRole('alert'))
       .toHaveTextContent('Stopped before its first words. It stays held for you for 10 minutes.');
+  });
+
+  it('asks a free reading’s question through the Worker, with its token and the chart it was written from', async () => {
+    const profile = profileOf(EXACT);
+    const free = worker({ replies: [{}, { chunks: [words('Saturn waits.'), ENDED] }] });
+    const { store } = await openPage(profile, free.fetcher);
+    await askFree();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'The Deer' })).toBeVisible();
+    await page.getByRole('button', { name: 'Your questions', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Ask about this reading' }).fill('And Saturn?');
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await expect.element(page.getByRole('main').getByText('Saturn waits.')).toBeVisible();
+    const reading = free.asked.find((a) => a.path === 'reading')?.body as { chart: unknown };
+    const asked = free.asked.find((a) => a.path === 'follow-up')?.body as Record<string, unknown>;
+    const [kept] = (await store.readings(profile.id)).filter((r) => r.state === 'kept');
+    expect([asked['token'], asked['chart'], asked['reading'], asked['question'], kept?.thread.length]).toEqual([
+      't.sig',
+      reading.chart,
+      READING,
+      'And Saturn?',
+      2,
+    ]);
+  });
+
+  it('counts a free reading’s questions left', async () => {
+    const free = worker({ replies: [{}, { chunks: [words('Saturn waits.'), ENDED] }] });
+    await openPage(profileOf(EXACT), free.fetcher);
+    await askFree();
+    await page.getByRole('button', { name: 'Your questions', exact: true }).click();
+    await expect.element(page.getByText(/3 questions left\.$/)).toBeVisible();
+    await page.getByRole('textbox', { name: 'Ask about this reading' }).fill('And Saturn?');
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await expect.element(page.getByText(/2 questions left\.$/)).toBeVisible();
+  });
+
+  it('still asks free once the page is opened again, from what this device kept', async () => {
+    const profile = profileOf(EXACT);
+    const free = worker({ replies: [{}, { chunks: [words('Saturn waits.'), ENDED] }] });
+    const first = await openPage(profile, free.fetcher);
+    await askFree();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'The Deer' })).toBeVisible();
+    first.view.unmount();
+    await openPage(profile, free.fetcher, first.store);
+    await page.getByRole('button', { name: 'Your questions', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Ask about this reading' }).fill('And Saturn?');
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await expect.element(page.getByRole('main').getByText('Saturn waits.')).toBeVisible();
+    expect(free.asked.filter((a) => a.path === 'follow-up')).toHaveLength(1);
+  });
+
+  it('words a free question the Worker refused', async () => {
+    const free = worker({ replies: [{}, { refuse: { status: 403, kind: 'no-more' } }] });
+    await openPage(profileOf(EXACT), free.fetcher);
+    await askFree();
+    await page.getByRole('button', { name: 'Your questions', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Ask about this reading' }).fill('And Saturn?');
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await expect.element(page.getByRole('alert')).toHaveTextContent('That was this reading’s last question.');
   });
 });
