@@ -64,7 +64,8 @@ export function masterReading(
   };
 }
 
-const longDate = (iso: string): string =>
+/** A day as his page writes it: "January 5, 1893". */
+export const longDate = (iso: string): string =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',

@@ -38,6 +38,26 @@ describe("a master's page: his reading, read-only (the Saints & Sages comps' dec
     expect([name.top >= figure.bottom, name.bottom <= title.top]).toEqual([true, true]);
   });
 
+  it('opens on About this reading when its address names it, as its link leaves it before the script has come', async () => {
+    history.replaceState(null, '', '#about');
+    try {
+      await open();
+      await expect.element(page.getByRole('heading', { level: 2, name: 'About this reading' })).toBeVisible();
+    } finally {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  });
+
+  it('opens on where his dates come from when its address names the date note', async () => {
+    history.replaceState(null, '', '#date-note');
+    try {
+      await open();
+      await expect.poll(() => document.activeElement?.id).toBe('date-note');
+    } finally {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  });
+
   it('turns from the grade to About this reading, to where his dates come from', async () => {
     // #given his first page
     await open();

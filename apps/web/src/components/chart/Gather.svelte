@@ -11,6 +11,8 @@ let box = $state<HTMLDivElement | null>(null);
 let figure = $state<HTMLDivElement | null>(null);
 let canvas = $state<HTMLCanvasElement | null>(null);
 let started = $state(false);
+/** False on the server and until mounted: the figure waits unseen for the script that gathers it (see .waiting). */
+let mounted = $state(false);
 let gathered = $state(false);
 let progress = $state(0);
 let lift = $state(0);
@@ -21,6 +23,7 @@ const done = $derived(still || gathered);
 const opacity = $derived(done ? null : started ? Math.min(1, Math.max(0, figureAlpha(progress))) : 0);
 
 onMount(() => {
+  mounted = true;
   if (still || !box) return;
   const root = box;
   let frame = 0;
@@ -89,7 +92,7 @@ onMount(() => {
 </script>
 
 <div class="gather" bind:this={box} data-gather data-gathered={done ? '' : null}>
-  <div class="figure" bind:this={figure} style:opacity={opacity}>
+  <div class="figure" class:waiting={!mounted} bind:this={figure} style:opacity={opacity}>
     {@render children()}
   </div>
   {#if started && !done}
@@ -100,6 +103,20 @@ onMount(() => {
 <style>
   .gather {
     position: relative;
+  }
+
+  /*
+   * Rendered on the server, a figure waits unseen for the page's script, which then gathers it, rather than showing and
+   * vanishing as the script arrives. Under reduced motion it shows at once, as the script will leave it.
+   */
+  .waiting {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .waiting {
+      opacity: 1;
+    }
   }
 
   .dust {

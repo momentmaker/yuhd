@@ -108,6 +108,21 @@ describe('the constellation’s names, on every master’s sky (the finish revie
   const meets = (a: ReturnType<typeof labelBox>, b: ReturnType<typeof labelBox>) =>
     a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
+  it('names first the bodies the reading leans on most: each master’s most-cited body is named at every width', () => {
+    // #given each master's sky at a phone's, a tablet's and a wide screen's width
+    const unnamed = entries.flatMap((entry) =>
+      [350, 760, 1312].flatMap((width) => {
+        const sky = indexSky(entry.positions, entry.moon, entry.cited, { width, phone: width < 860 });
+        const drawn = new Set(sky.bodies.map((b) => b.body));
+        const top = [...entry.cited].filter((c) => drawn.has(c.body)).sort((a, b) => b.n - a.n)[0];
+        const name = top ? HD_BODY_NAMES[top.body as keyof typeof HD_BODY_NAMES] : '';
+        return sky.names.some((n) => n.text === name) ? [] : [`${entry.slug} at ${width}: ${name}`];
+      }),
+    );
+    // #then the body his reading cites most always has its name
+    expect(unnamed).toEqual([]);
+  });
+
   it('joins and names only bodies the sky draws, never Earth, which a reading may cite but the index leaves out', () => {
     // #given each master's sky, Lahiri's reading citing Earth twice
     const astray = entries.flatMap((entry) => {

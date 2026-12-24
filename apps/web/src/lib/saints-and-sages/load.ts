@@ -1,5 +1,5 @@
 import undatedJson from '../../data/saints-and-sages-undated.json';
-import { type Master, type MasterChart, parseChart, parseMaster } from './masters.ts';
+import { type Master, type MasterChart, parseChart, parseMaster, SERIES } from './masters.ts';
 import { type MasterReading, masterReading } from './reading.ts';
 
 /** A master's page, as the site builds it: his data, his kept reading and its prompt, his saved chart, his reading checked. */
@@ -7,7 +7,6 @@ export type MasterPage = { master: Master; text: string; prompt: string; chart: 
 /** A master of the series with no dated birth: the index names him under a sky that can't be drawn. */
 export type Undated = { name: string; era: string; episode: string };
 
-const SERIES = 'https://walktalkmeditate.com/saints-and-sages/';
 // Vite reads the data folder at build: the pages need no file system and no engine (spec §6.2).
 const JSON_FILES = import.meta.glob<unknown>('../../data/saints-and-sages/*.json', { eager: true, import: 'default' });
 const TEXTS = import.meta.glob<string>('../../data/saints-and-sages/*.md', {
@@ -20,19 +19,34 @@ const slugOf = (path: string, suffix: string): string => path.slice(path.lastInd
 
 /** Every master with a kept reading, oldest birth first; a master's file without one gets no page (spec §4). */
 export function masterPages(): MasterPage[] {
+  return masterPagesFrom(JSON_FILES, TEXTS);
+}
+
+/**
+ * The pages from the data folder's files, keyed by path as Vite reads them. The build stops on a kept reading it can't
+ * give a true page: its text, prompt or saved chart missing, or a mark his chart does not hold (spec §6.2).
+ */
+export function masterPagesFrom(jsonFiles: Record<string, unknown>, texts: Record<string, string>): MasterPage[] {
   const pages: MasterPage[] = [];
-  for (const [path, raw] of Object.entries(JSON_FILES)) {
+  for (const [path, raw] of Object.entries(jsonFiles)) {
     if (path.endsWith('.chart.json')) continue;
     const slug = slugOf(path, '.json');
     const master = parseMaster(raw, slug);
-    const text = TEXTS[`../../data/saints-and-sages/${slug}.reading.md`];
-    const prompt = TEXTS[`../../data/saints-and-sages/${slug}.prompt.md`];
-    const savedChart = JSON_FILES[`../../data/saints-and-sages/${slug}.chart.json`];
-    if (!master.reading || text === undefined || prompt === undefined) continue;
+    if (!master.reading) continue;
+    const at = (file: string) => `../../data/saints-and-sages/${file}`;
+    const text = texts[at(`${slug}.reading.md`)];
+    const prompt = texts[at(`${slug}.prompt.md`)];
+    const savedChart = jsonFiles[at(`${slug}.chart.json`)];
+    if (text === undefined) throw new Error(`${slug}: a kept reading has no ${slug}.reading.md`);
+    if (prompt === undefined) throw new Error(`${slug}: a kept reading has no ${slug}.prompt.md`);
     if (savedChart === undefined)
       throw new Error(`${slug}: a kept reading has no saved chart; run write:masters --charts`);
     const chart = parseChart(savedChart, slug);
-    pages.push({ master, text, prompt, chart, model: masterReading(master, { text, prompt }, chart) });
+    const model = masterReading(master, { text, prompt }, chart);
+    const { found, total } = model.count;
+    if (found < total)
+      throw new Error(`${slug}: ${total - found} of the reading’s ${total} marks are not in his chart`);
+    pages.push({ master, text, prompt, chart, model });
   }
   return pages.sort((a, b) => a.master.born.date.localeCompare(b.master.born.date));
 }

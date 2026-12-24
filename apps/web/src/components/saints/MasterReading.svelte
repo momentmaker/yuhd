@@ -1,5 +1,5 @@
 <script lang="ts">
-import { tick } from 'svelte';
+import { onMount, tick } from 'svelte';
 import type { SkyBody } from '../../lib/chart/links';
 import { PHONE_MAX_WIDTH } from '../../lib/chart/sky-view';
 import { MARK_PATHS, MARK_SUN, MARK_VIEW_BOX } from '../../lib/mark';
@@ -72,6 +72,13 @@ async function toDateNote(): Promise<void> {
   note?.scrollIntoView({ block: 'center', behavior: 'instant' });
   note?.focus({ preventScroll: true });
 }
+
+// The links to About this reading and the date note name real places: followed before the script has come, or shared,
+// their address opens the book where they lead.
+onMount(() => {
+  if (location.hash === '#about') void book?.turn(pages.length);
+  else if (location.hash === '#date-note') void toDateNote();
+});
 </script>
 
 {#snippet byline()}<p class="byline">{master.name}</p>{/snippet}

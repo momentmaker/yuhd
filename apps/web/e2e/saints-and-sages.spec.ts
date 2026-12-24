@@ -54,6 +54,42 @@ test('a master’s page turns as a book and keeps nothing in the visitor’s bro
   expect(kept).toEqual({ local: 0, databases: [] });
 });
 
+test.describe('as the page loads its script', () => {
+  // A service worker could hand over the script the test holds back, so this test keeps them out.
+  test.use({ serviceWorkers: 'block' });
+
+  test('a master’s first figure waits unseen for the page’s script, then gathers, rather than showing and vanishing', async ({
+    page,
+  }) => {
+    // #given the page's script held back until one moment, as on a slow phone (each file waiting for it, not in turn)
+    const release = Date.now() + 1500;
+    await page.route('**/_astro/*.js', async (route) => {
+      await new Promise((done) => setTimeout(done, Math.max(0, release - Date.now())));
+      await route.continue();
+    });
+    await page.goto('/saints-and-sages/yogananda', { waitUntil: 'commit' });
+    await expect(page.getByRole('heading', { level: 1, name: 'The Water That Learned Its Shape' })).toBeVisible();
+    // #then, before it hydrates, the figure is not shown
+    const before = await page.evaluate(() => ({
+      hydrated: document.querySelectorAll('astro-island[ssr]').length === 0,
+      shown: getComputedStyle(document.querySelector('.island .gather .figure') as Element).opacity,
+    }));
+    expect(before).toEqual({ hydrated: false, shown: '0' });
+    // #when it has hydrated, the figure gathers in
+    await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+    await expect
+      .poll(
+        async () =>
+          page
+            .locator('.island .gather .figure')
+            .first()
+            .evaluate((f) => getComputedStyle(f).opacity),
+        { timeout: 5000 },
+      )
+      .toBe('1');
+  });
+});
+
 test('the index and a master’s page pass axe', async ({ page }) => {
   await page.goto('/saints-and-sages?still');
   await expect(page.locator('.entry .birth-sky')).toHaveCount(3);

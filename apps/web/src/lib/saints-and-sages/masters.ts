@@ -49,7 +49,7 @@ const GRADES: readonly Grade[] = ['record', 'reported'];
 const WIDTHS: readonly number[] = [15, 60, 180];
 const PARTS: readonly string[] = ['night', 'morning', 'afternoon', 'evening'];
 /** Where every episode page lives; a link anywhere else is a mistake in the file. */
-const SERIES = 'https://walktalkmeditate.com/saints-and-sages/';
+export const SERIES = 'https://walktalkmeditate.com/saints-and-sages/';
 
 type Fields = Record<string, unknown>;
 const isFields = (v: unknown): v is Fields => typeof v === 'object' && v !== null && !Array.isArray(v);

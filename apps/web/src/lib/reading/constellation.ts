@@ -23,8 +23,10 @@ export type Constellation = {
   label: string;
 };
 
-/** The figure's own box is 220 by 180: the sky at birth drawn as an ellipse around its middle. */
-/** The figure's height, as ReadingConstellation's viewBox draws it: a name stays above its foot, off the caption. */
+/**
+ * The figure's own box is 220 by 180, the sky at birth drawn as an ellipse around its middle; a name stays above its
+ * foot, off the caption under it.
+ */
 const FIGURE_HEIGHT = 180;
 const CENTER = { x: 110, y: 90 };
 const RADIUS = { x: 92, y: 72 };

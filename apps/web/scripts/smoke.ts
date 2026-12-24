@@ -51,6 +51,12 @@ expect(missing.status === 404, `an unknown path answered ${missing.status}, not 
 const moved = await get('/bazi');
 expect(moved.status === 301 && (moved.headers.get('location') ?? '').endsWith('/#bazi'), '/bazi did not 301 to /#bazi');
 expect((await get('/sitemap.xml')).status === 200, '/sitemap.xml missing');
+const master = await get('/saints-and-sages/yogananda');
+const masterHtml = await master.text();
+expect(
+  master.status === 200 && masterHtml.includes('The Water That Learned Its Shape'),
+  `/saints-and-sages/yogananda answered ${master.status} without his reading's title`,
+);
 expect((await get('/robots.txt')).status === 200, '/robots.txt missing');
 
 if (dist) {

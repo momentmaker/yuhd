@@ -122,6 +122,37 @@ describe('the Saints & Sages index (the comps’ decisions 1 to 7)', () => {
     await expect.poll(() => getComputedStyle(arc()).opacity, { timeout: 3000 }).toBe('0');
   });
 
+  it('keeps a focused entry lit as the pointer passes over it and away', async () => {
+    // #given Sri Yukteswar's entry reached by keyboard
+    const { container } = await open();
+    const lit = () => container.querySelector('[data-slug="sri-yukteswar"]')?.classList.contains('lit');
+    (container.querySelector('[data-slug="sri-yukteswar"] a') as HTMLAnchorElement).focus();
+    await expect.poll(lit).toBe(true);
+    // #when the pointer passes over it and leaves for a part of the page that lights nothing
+    await userEvent.hover(page.getByRole('link', { name: /Sri Yukteswar/ }));
+    await userEvent.hover(page.getByRole('heading', { name: 'Also in the series' }));
+    await new Promise((done) => setTimeout(done, 150));
+    // #then it stays lit, as long as it holds the focus
+    expect(lit()).toBe(true);
+  });
+
+  it('names the signs at a contrast a reader can make out, 4.5 to 1 on the night ground', async () => {
+    const { container } = await open();
+    await expect.poll(() => container.querySelector('.signs text')).toBeTruthy();
+    const [r = 0, g = 0, b = 0, a = 1] = (
+      getComputedStyle(container.querySelector('.signs text') as Element).fill.match(/[\d.]+/g) ?? []
+    ).map(Number);
+    const ground = [5, 5, 7];
+    const channel = (c: number) => {
+      const v = c / 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = (rgb: number[]) =>
+      0.2126 * channel(rgb[0] ?? 0) + 0.7152 * channel(rgb[1] ?? 0) + 0.0722 * channel(rgb[2] ?? 0);
+    const mixed = [r, g, b].map((c, i) => a * c + (1 - a) * (ground[i] ?? 0));
+    expect((luminance(mixed) + 0.05) / (luminance(ground) + 0.05)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('names the signs in three letters and the Moon’s day shortly on a phone', async () => {
     const { container } = await open(true, 390);
     await expect.poll(() => [...container.querySelectorAll('.signs text')].map((s) => s.textContent)[0]).toBe('ari');

@@ -172,8 +172,10 @@ export function indexSky(
   // Sun's and the Moon's words and every body; a name with no room is left out, its body still drawn and joined.
   const words = [labelBox(sun.label, 15), ...(drawnMoon?.word ? [labelBox(drawnMoon.word)] : [])];
   const dots = [...bodies, { ...sunAt, r: 9 }];
-  const names: Label[] = [];
-  for (const body of order) {
+  // The bodies the reading leans on most take their places first; the names are then given in the order it cites them.
+  const placedNames = new Map<SkyBody, Label>();
+  const byWeight = [...order].sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0));
+  for (const body of byWeight) {
     if (body === 'sun') continue;
     const p = at(body);
     if (!p) continue;
@@ -190,11 +192,12 @@ export function indexSky(
         at.top >= 0 &&
         at.bottom <= height + 4 &&
         !onDot &&
-        ![...names.map((n) => labelBox(n)), ...words].some((o) => meets(at, o))
+        ![...[...placedNames.values()].map((n) => labelBox(n)), ...words].some((o) => meets(at, o))
       );
     });
-    if (name) names.push(name);
+    if (name) placedNames.set(body, name);
   }
+  const names = order.flatMap((body) => placedNames.get(body) ?? []);
 
   return {
     width: box.width,

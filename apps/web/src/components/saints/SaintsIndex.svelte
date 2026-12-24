@@ -29,6 +29,8 @@ let view = $state(0);
 let skyWidth = $state(0);
 let signsWidth = $state(0);
 let lit = $state<string | null>(null);
+/** The entry holding the keyboard's focus: it keeps its light when the pointer passes over it and leaves. */
+let focused: string | null = null;
 let arriving = $state(false);
 let arrived = $state.raw<ReadonlySet<string>>(new Set());
 let list = $state<HTMLOListElement | null>(null);
@@ -118,9 +120,15 @@ onMount(() => {
         <a
           href={`/saints-and-sages/${entry.slug}`}
           onmouseenter={() => (lit = entry.slug)}
-          onmouseleave={() => (lit = null)}
-          onfocus={() => (lit = entry.slug)}
-          onblur={() => (lit = null)}
+          onmouseleave={() => (lit = focused)}
+          onfocus={() => {
+            focused = entry.slug;
+            lit = entry.slug;
+          }}
+          onblur={() => {
+            focused = null;
+            lit = null;
+          }}
         >
           {#if i === 0}<span class="measure" bind:clientWidth={skyWidth}></span>{/if}
           {#if sky}<IndexSky {sky} label={skyLabel(entry)} />{:else}<span class="sky-room"></span>{/if}
@@ -247,7 +255,7 @@ onMount(() => {
     letter-spacing: 0.12em;
     text-transform: lowercase;
     text-anchor: middle;
-    fill: rgb(241 234 217 / 0.42);
+    fill: rgb(241 234 217 / 0.5);
   }
 
   .entries {

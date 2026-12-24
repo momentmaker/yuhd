@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { CitationCount } from '../../lib/reading/citations';
 import type { Master } from '../../lib/saints-and-sages/masters';
-import { modelWords } from '../../lib/saints-and-sages/reading';
+import { longDate, modelWords } from '../../lib/saints-and-sages/reading';
 
 /**
  * About this reading, in place of Then and now (the Saints & Sages comps' decision 10): what the model was told and what
@@ -11,16 +11,7 @@ type Props = { master: Master; count: CitationCount; prompt: string };
 let { master, count, prompt }: Props = $props();
 
 const reading = $derived(master.reading);
-const written = $derived(
-  reading
-    ? new Date(`${reading.written}T12:00:00Z`).toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        timeZone: 'UTC',
-      })
-    : '',
-);
+const written = $derived(reading ? longDate(reading.written) : '');
 </script>
 
 <div class="about">
