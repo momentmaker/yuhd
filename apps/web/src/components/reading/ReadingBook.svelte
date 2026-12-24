@@ -1,7 +1,7 @@
 <script lang="ts">
 import { type Snippet, tick } from 'svelte';
 import { BAND_HEIGHT } from '../../lib/reading/band';
-import { type BookPage, pageTitles } from '../../lib/reading/book';
+import { type BookPage, LAST_PAGE, pageTitles } from '../../lib/reading/book';
 import type { Place, PromptFact } from '../../lib/reading/notes';
 import { type Box, DISSOLVE_MS, type Grain, grainAt, grainsFrom } from '../../lib/reading/stardust';
 import Prose from './Prose.svelte';
@@ -14,11 +14,16 @@ import { swipe } from './swipe';
  */
 type Props = {
   title: string;
-  sub: string;
+  /** A line above the title, as a master's name sits over his reading's (the Saints & Sages comps' decision 8). */
+  byline?: Snippet;
+  /** The line under the title: words, or a snippet when it carries links. */
+  sub: string | Snippet;
   /** A line under the first page's title, such as the note after a reading is kept. */
   notice?: string | null;
   pages: readonly BookPage[];
   last: Snippet;
+  /** The last page's title: "Then and now" for a visitor's reading, "About this reading" for a master's. */
+  lastTitle?: string;
   /** One more page after the back matter, as the reading's questions are (own-key comps decision 11). */
   after?: { title: string; render: Snippet };
   /** The figure that opens a page, by its number ("Then and now" is the last). */
@@ -32,10 +37,12 @@ type Props = {
 };
 let {
   title,
+  byline,
   sub,
   notice = null,
   pages,
   last,
+  lastTitle = LAST_PAGE,
   after,
   figure,
   page = $bindable(0),
@@ -46,7 +53,7 @@ let {
   still,
 }: Props = $props();
 
-const titles = $derived([...pageTitles(pages), ...(after ? [after.title] : [])]);
+const titles = $derived([...pageTitles(pages, lastTitle), ...(after ? [after.title] : [])]);
 let heading = $state<HTMLElement | null>(null);
 let leaf = $state<HTMLElement | null>(null);
 let sheet = $state<HTMLElement | null>(null);
@@ -99,8 +106,9 @@ function key(event: KeyboardEvent): void {
   {#key page}
     <div class="sheet" bind:this={sheet}>
       {#if page === 0}
+        {@render byline?.()}
         <h1 tabindex="-1" bind:this={heading}>{title}</h1>
-        <p class="sub">{sub}</p>
+        {#if typeof sub === 'string'}<p class="sub">{sub}</p>{:else}{@render sub()}{/if}
         {#if notice}<p class="notice">{notice}</p>{/if}
         {#if pages[0]?.title}<h2>{pages[0].title}</h2>{/if}
       {:else}

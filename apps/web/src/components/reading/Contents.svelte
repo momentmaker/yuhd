@@ -1,7 +1,8 @@
 <script lang="ts">
 /**
  * The book's contents (the comps' decision 1): "A new reading", this reading's pages with the current one lit and the
- * read ones marked, and the profile's earlier readings, newest first. On a phone the pages wrap into a row.
+ * read ones marked, and the profile's earlier readings, newest first. On a phone the pages wrap into a row. A master's
+ * reading leads back to the Saints & Sages index instead, with no earlier readings.
  */
 type Entry = { id: string; date: string; what: string; by: string };
 type Props = {
@@ -18,11 +19,32 @@ type Props = {
   coming?: readonly string[];
   /** A reading is being written: A new reading and the earlier readings wait, and Stop is the way out. */
   writing?: boolean;
+  /** A way back in place of "A new reading", for a reading no one adds to, as a master's page leads back to the index. */
+  back?: { href: string; label: string };
 };
-let { pages, current, visited, earlier, onMenu, onturn, onopen, onnew, coming = [], writing = false }: Props = $props();
+let {
+  pages,
+  current,
+  visited,
+  earlier,
+  onMenu,
+  onturn,
+  onopen,
+  onnew,
+  coming = [],
+  writing = false,
+  back,
+}: Props = $props();
 </script>
 
 <nav class="contents" aria-label="This reading">
+  {#if back}
+    <a class="new" href={back.href}>
+      <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true">
+        <path d="M15 6H2M6.5 1.5 2 6l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.3"></path>
+      </svg>{back.label}
+    </a>
+  {:else}
   <button
     type="button"
     class="new"
@@ -34,6 +56,7 @@ let { pages, current, visited, earlier, onMenu, onturn, onopen, onnew, coming = 
       <path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.3"></path>
     </svg>A new reading
   </button>
+  {/if}
   {#if pages.length + coming.length > 0}
     <ol class="sections">
       {#each pages as title, i (i)}
@@ -91,6 +114,10 @@ let { pages, current, visited, earlier, onMenu, onturn, onopen, onnew, coming = 
     text-decoration-color: var(--ink-4);
     text-decoration-thickness: 1px;
     text-underline-offset: 0.22em;
+  }
+
+  a.new:hover {
+    text-decoration-color: var(--arc);
   }
 
   .new[aria-current='page'] {

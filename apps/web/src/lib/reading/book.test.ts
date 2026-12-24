@@ -74,3 +74,11 @@ describe('citationsOf', () => {
     ]);
   });
 });
+
+describe('pageTitles, with the last page named', () => {
+  it('ends with the title it is given, and with Then and now when given none', () => {
+    const pages = [{ title: 'The core', blocks: [] }];
+    expect(pageTitles(pages, 'About this reading')).toEqual(['The core', 'About this reading']);
+    expect(pageTitles(pages)).toEqual(['The core', 'Then and now']);
+  });
+});

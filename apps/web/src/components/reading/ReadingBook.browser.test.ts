@@ -219,4 +219,48 @@ describe('a kept reading, as a book', () => {
     await expect.element(page.getByText('The questions page.')).toBeVisible();
     await expect.element(page.getByText('4 of 4')).toBeVisible();
   });
+
+  it('names its last page as it is given, as a remembered reading names About this reading', async () => {
+    // #given a book whose last page is About this reading
+    await render(ReadingBook, {
+      title: 'The quiet clerk',
+      sub: 'A reading of his birth moment.',
+      pages: BOOK.pages,
+      last,
+      lastTitle: 'About this reading',
+      facts: new Map(),
+      place: () => 'here' as const,
+      href: (id: string) => id,
+      still: true,
+    });
+    // #when it is turned to its end
+    await next().click();
+    await expect.element(next()).toHaveAccessibleName('On to About this reading');
+    await next().click();
+    // #then the last page carries that title
+    await expect.element(page.getByRole('heading', { level: 2, name: 'About this reading' })).toBeVisible();
+  });
+
+  it('puts a byline above the title and its own line under it, links and all', async () => {
+    // #given a byline and a line under the title that carries a link
+    const byline = createRawSnippet(() => ({ render: () => '<p class="byline">Lahiri Mahasaya</p>' }));
+    const sub = createRawSnippet(() => ({
+      render: () => '<p class="born">Born 1828 <a href="#date-note">reported</a></p>',
+    }));
+    const { container } = await render(ReadingBook, {
+      title: 'The quiet clerk',
+      byline,
+      sub,
+      pages: BOOK.pages,
+      last,
+      facts: new Map(),
+      place: () => 'here' as const,
+      href: (id: string) => id,
+      still: true,
+    });
+    // #then the first page reads byline, title, line, in that order
+    const order = [...container.querySelectorAll('.sheet > *')].map((n) => (n.tagName === 'H1' ? 'H1' : n.className));
+    expect(order.slice(0, 3)).toEqual(['byline', 'H1', 'born']);
+    await expect.element(page.getByRole('link', { name: 'reported' })).toHaveAttribute('href', '#date-note');
+  });
 });

@@ -105,4 +105,24 @@ describe("a reading's contents", () => {
       document.querySelector('.unwritten')?.textContent,
     ]).toEqual([0, 'Your gifts, still to be written']);
   });
+
+  it('leads with a way back, in place of A new reading, for a reading no one can add to', async () => {
+    // #given a master's reading: no new reading, no earlier ones, the way back to the index
+    await render(Contents, {
+      pages: ['The core', 'His gifts', 'About this reading'],
+      current: 0,
+      visited: new Set([0]),
+      earlier: [],
+      onMenu: false,
+      onturn: () => {},
+      onopen: () => {},
+      onnew: () => {},
+      back: { href: '/saints-and-sages', label: 'Saints & Sages' },
+    });
+    // #then the way back leads, and there is no new reading to make
+    await expect
+      .element(page.getByRole('link', { name: 'Saints & Sages' }))
+      .toHaveAttribute('href', '/saints-and-sages');
+    expect(page.getByRole('button', { name: 'A new reading' }).elements()).toHaveLength(0);
+  });
 });
