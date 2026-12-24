@@ -11,7 +11,7 @@ const DAY = 86_400_000;
  */
 const HOLD_MS = 10 * MINUTE;
 const RETRY_MS = 10 * MINUTE;
-/** How long a provider rests after answering that its spend cap is reached (spec §5). */
+/** How long a provider rests after its spend cap, a refused key or an unknown model (spec §5). */
 const PAUSE_MS = 60 * MINUTE;
 /** How long a reading's follow-ups stay open (spec §2). */
 const READING_MS = 7 * DAY;
@@ -57,7 +57,7 @@ type ReadingRow = {
 
 /**
  * The free readings' ledger (spec §4): today's slots, the codes holding them, each email's last free reading, the
- * holds each email and IP has made today, the readings and their follow-ups, and a provider paused by its spend cap.
+ * holds each email and IP has made today, the readings and their follow-ups, and a provider resting (spec §5).
  * Every method runs to its end before the next begins (inside the Durable Object), so no slot is given twice.
  */
 export class Ledger {
@@ -284,7 +284,7 @@ export class Ledger {
     this.#sql.exec('UPDATE readings SET follow_ups = follow_ups - 1 WHERE id = ? AND follow_ups > 0', readingId);
   }
 
-  /** A provider answered that its spend cap is reached: it serves no slot for an hour. */
+  /** A provider answered that it can't serve (its spend cap, a refused key, an unknown model): no slot for an hour. */
   pause(provider: Provider, nowMs: number): void {
     this.#sql.exec('INSERT OR REPLACE INTO paused VALUES (?, ?)', provider, nowMs + PAUSE_MS);
   }

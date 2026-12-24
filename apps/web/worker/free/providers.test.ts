@@ -75,7 +75,7 @@ describe('failureOf (spec §5)', () => {
       failureOf('anthropic', 402, { error: { type: 'billing_error' } }),
       failureOf('anthropic', 429, { error: { type: 'rate_limit_error' } }),
       failureOf('anthropic', 529, { error: { type: 'overloaded_error' } }),
-    ]).toEqual(['cap', 'cap', 'failed', 'failed']);
+    ]).toEqual(['rest', 'rest', 'failed', 'failed']);
   });
 
   it('reads OpenAI’s exhausted quota as the cap, and a busy moment as a failure', () => {
@@ -83,7 +83,24 @@ describe('failureOf (spec §5)', () => {
       failureOf('openai', 429, { error: { code: 'insufficient_quota', type: 'insufficient_quota' } }),
       failureOf('openai', 429, { error: { code: 'rate_limit_exceeded' } }),
       failureOf('openai', 500, null),
-    ]).toEqual(['cap', 'failed', 'failed']);
+    ]).toEqual(['rest', 'failed', 'failed']);
+  });
+
+  it('rests a provider that refuses the server’s key or doesn’t know the model, as at its cap, since asking again won’t help', () => {
+    expect([
+      failureOf('anthropic', 401, { error: { type: 'authentication_error' } }),
+      failureOf('anthropic', 404, { error: { type: 'not_found_error' } }),
+      failureOf('openai', 401, { error: { code: 'invalid_api_key' } }),
+      failureOf('openai', 404, { error: { code: 'model_not_found' } }),
+    ]).toEqual(['rest', 'rest', 'rest', 'rest']);
+  });
+
+  it('doesn’t rest a provider for a refusal that may come from where the visitor is, or from one request', () => {
+    expect([
+      failureOf('anthropic', 403, { error: { type: 'permission_error' } }),
+      failureOf('openai', 403, { error: { code: 'unsupported_country_region_territory' } }),
+      failureOf('anthropic', 400, { error: { type: 'invalid_request_error' } }),
+    ]).toEqual(['failed', 'failed', 'failed']);
   });
 });
 

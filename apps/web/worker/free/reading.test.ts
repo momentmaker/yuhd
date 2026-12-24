@@ -160,6 +160,18 @@ describe('POST reading (spec §3, §5)', () => {
   });
 });
 
+describe('a provider that refuses the server’s key (spec §5)', () => {
+  it('rests it for an hour, as at its spend cap, handing the slot back', async () => {
+    const h = freeHarness({ provider: () => providerError(401, { error: { type: 'authentication_error' } }) });
+    const response = await h.call('reading', { token: await tokenOf(h), chart: TOKYO_CHART });
+    expect([response.status, await response.json(), (await (await h.call('status')).json()).paused]).toEqual([
+      503,
+      { kind: 'paused' },
+      true,
+    ]);
+  });
+});
+
 describe('POST follow-up (spec §2, §3)', () => {
   const follow = (token: string, question = 'And then?') => ({
     token,

@@ -69,7 +69,7 @@ One Durable Object with SQLite storage; every change happens inside it, one at a
 | `emails` | an HMAC of the cleaned email under a secret pepper, so the list can't be reversed by hashing guesses, with the date of its last free reading | 30 days |
 | `holds` | holds per cleaned-email HMAC and per IP hash (the IP under a salt that changes daily; an IPv6 address by its /64, one connection's range) | the UTC day |
 | `readings` | id, provider, model, whether text has started, retries, follow-ups used, expiry (7 days), and a keyed hash of the prompt it was written from (not the prompt), which its follow-ups must match | 7 days |
-| `paused` | a provider paused after a spend-cap answer, until when (an hour) | an hour |
+| `paused` | a provider paused after a spend-cap answer, a refused key or an unknown model, until when (an hour) | an hour |
 
 **The schedule** comes from configuration: `perDay` slots, evenly spaced from 00:00 UTC (8 a day: every three hours). A slot opens at its time and stays open that day. Even slots go to Anthropic; odd slots to OpenAI when an OpenAI model is set and OpenAI isn't paused, otherwise to Anthropic.
 
@@ -92,7 +92,7 @@ One Durable Object with SQLite storage; every change happens inside it, one at a
 **Reading along.** The Worker reads a copy of the stream:
 - **text started** (Anthropic's first `text_delta`, OpenAI's first non-empty `delta.content`): the slot is spent;
 - **an error or refusal before any text:** a retry is allowed for 10 minutes, then the slot and the 30-day mark go back (§2);
-- **a spend cap** (Anthropic: 429 with `error.details.error_code` `enforced_spend_limit_reached`, or 402 `billing_error`; OpenAI: 429 `insufficient_quota`): that provider pauses for an hour, and the slot and the mark go back;
+- **a spend cap** (Anthropic: 429 with `error.details.error_code` `enforced_spend_limit_reached`, or 402 `billing_error`; OpenAI: 429 `insufficient_quota`), **or a refusal no retry mends** (401, the server's key refused; 404, the model unknown): that provider pauses for an hour, and the slot and the mark go back. A 403 doesn't pause it: providers refuse some regions and the Worker asks from near the visitor, so one visitor's 403 would pause it for everyone;
 - a follow-up counts against the 3 only once its answer starts. A follow-up always goes to the reading's provider and model.
 
 A reading takes about 50 to 80 seconds; waiting on a provider's stream costs the Worker no CPU time.

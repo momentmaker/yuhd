@@ -166,11 +166,11 @@ async function verify(request: Request, deps: FreeDeps, secrets: FreeSecrets): P
 }
 
 /** What becomes of a reading or a follow-up once the provider has answered (spec §5). */
-type Outcomes = { started(): Awaitable<void>; failed(): Awaitable<void>; capped(): Awaitable<void> };
+type Outcomes = { started(): Awaitable<void>; failed(): Awaitable<void>; rested(): Awaitable<void> };
 
 /**
  * Asks the token's provider for a reply with the server's key and passes its stream back unchanged, reading along
- * to learn whether its words began; a refusal before the stream is a spend cap (the provider rests) or a failure.
+ * to learn whether its words began; a refusal before the stream rests the provider (spec §5) or is a failure.
  */
 async function relay(
   deps: FreeDeps,
@@ -193,9 +193,9 @@ async function relay(
   }
   if (!response.ok || !response.body) {
     const body: unknown = await response.json().catch(() => null);
-    if (failureOf(token.provider, response.status, body) === 'cap') {
+    if (failureOf(token.provider, response.status, body) === 'rest') {
       await deps.ledger.pause(token.provider, deps.now());
-      await outcomes.capped();
+      await outcomes.rested();
       return refused(503, 'paused');
     }
     await outcomes.failed();
@@ -231,7 +231,7 @@ async function reading(request: Request, deps: FreeDeps, secrets: FreeSecrets): 
   return relay(deps, secrets, token, conversation(prompt), {
     started: () => deps.ledger.readingStarted(token.reading),
     failed: () => deps.ledger.readingFailed(token.reading, deps.now()),
-    capped: () => deps.ledger.handBack(token.reading),
+    rested: () => deps.ledger.handBack(token.reading),
   });
 }
 
@@ -254,7 +254,7 @@ async function followUp(request: Request, deps: FreeDeps, secrets: FreeSecrets):
     secrets,
     token,
     conversation(prompt, body.follow),
-    { started: () => undefined, failed: giveBack, capped: giveBack },
+    { started: () => undefined, failed: giveBack, rested: giveBack },
     true,
   );
 }

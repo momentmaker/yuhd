@@ -36,10 +36,13 @@ export function freeRequest(
 }
 
 /**
- * Whether a provider's refusal of a request is its spend cap (spec §5), which rests that provider for an hour, or
- * another failure, which the reading may try again.
+ * Whether a provider's refusal of a request rests that provider for an hour (spec §5) or is a failure the reading may
+ * try again. It rests at its spend cap, and when it refuses the server's key (401) or doesn't know the model (404),
+ * which no retry mends. A 403 doesn't rest it: a provider refuses some regions, and the Worker asks from near the
+ * visitor, so one visitor's 403 would rest the provider for everyone.
  */
-export function failureOf(provider: Provider, status: number, body: unknown): 'cap' | 'failed' {
+export function failureOf(provider: Provider, status: number, body: unknown): 'rest' | 'failed' {
+  if (status === 401 || status === 404) return 'rest';
   const error = isRecord(body) && isRecord(body['error']) ? body['error'] : {};
   if (provider === 'anthropic') {
     const details = isRecord(error['details']) ? error['details'] : {};
@@ -47,10 +50,10 @@ export function failureOf(provider: Provider, status: number, body: unknown): 'c
       status === 402 ||
       error['type'] === 'billing_error' ||
       (status === 429 && details['error_code'] === 'enforced_spend_limit_reached');
-    return capped ? 'cap' : 'failed';
+    return capped ? 'rest' : 'failed';
   }
   return status === 429 && (error['code'] === 'insufficient_quota' || error['type'] === 'insufficient_quota')
-    ? 'cap'
+    ? 'rest'
     : 'failed';
 }
 
