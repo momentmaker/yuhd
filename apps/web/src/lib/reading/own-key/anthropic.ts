@@ -1,4 +1,13 @@
-import { type Adapter, type Endpoint, isRecord, type Model, parsed, type ReplyPart } from './adapter.ts';
+import {
+  type Adapter,
+  type Endpoint,
+  isRecord,
+  type Model,
+  parsed,
+  type ReplyPart,
+  type ReplySettings,
+  type Turn,
+} from './adapter.ts';
 import { problemOf } from './problems.ts';
 import type { SseEvent } from './sse.ts';
 
@@ -6,13 +15,25 @@ export const ANTHROPIC_VERSION = '2026-10-21';
 /** Room for a reading of about 1,800 words with its tags, and the model's thinking: what the evals ran with. */
 export const MAX_TOKENS = 16_000;
 
-function headers(endpoint: Endpoint, more: Record<string, string> = {}): Headers {
-  return new Headers({
-    ...more,
-    'x-api-key': endpoint.key,
-    'anthropic-version': ANTHROPIC_VERSION,
-    // Anthropic answers a browser's call only when it carries this header (spec §7).
-    'anthropic-dangerous-direct-browser-access': 'true',
+/** Refusal fallbacks are a beta (free-reading spec §5): `fallbacks: "default"` needs this header. */
+export const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
+
+function headers(endpoint: Endpoint, more: Record<string, string> = {}, fromServer = false): Headers {
+  const headers = new Headers({ ...more, 'x-api-key': endpoint.key, 'anthropic-version': ANTHROPIC_VERSION });
+  // Anthropic answers a browser's call only when it carries this header (spec §7); the Worker's needs none.
+  if (!fromServer) headers.set('anthropic-dangerous-direct-browser-access', 'true');
+  return headers;
+}
+
+function replyBody(model: Model, turns: readonly Turn[], settings: ReplySettings): string {
+  return JSON.stringify({
+    model: model.id,
+    max_tokens: Math.min(settings.maxTokens ?? MAX_TOKENS, model.maxOutput ?? MAX_TOKENS),
+    stream: true,
+    ...(settings.effort ? { output_config: { effort: settings.effort } } : {}),
+    ...(settings.fallbacks ? { fallbacks: 'default' } : {}),
+    ...(settings.cache ? { cache_control: { type: 'ephemeral' } } : {}),
+    messages: turns,
   });
 }
 
@@ -57,16 +78,15 @@ function models(body: unknown): Model[] {
 
 /** Anthropic's Messages API (spec §7): the prompt as the one user turn, the reply streamed as server-sent events. */
 export const anthropic: Adapter = {
-  replyRequest: (endpoint, model, turns) =>
+  replyRequest: (endpoint, model, turns, settings = {}) =>
     new Request(`${endpoint.base}/messages`, {
       method: 'POST',
-      headers: headers(endpoint, { 'content-type': 'application/json' }),
-      body: JSON.stringify({
-        model: model.id,
-        max_tokens: Math.min(MAX_TOKENS, model.maxOutput ?? MAX_TOKENS),
-        stream: true,
-        messages: turns,
-      }),
+      headers: headers(
+        endpoint,
+        { 'content-type': 'application/json', ...(settings.fallbacks ? { 'anthropic-beta': FALLBACK_BETA } : {}) },
+        settings.fromServer,
+      ),
+      body: replyBody(model, turns, settings),
     }),
   replyParts,
   modelsRequest: (endpoint) => new Request(`${endpoint.base}/models?limit=1000`, { headers: headers(endpoint) }),

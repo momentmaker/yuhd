@@ -91,11 +91,17 @@ function models(body: unknown): Model[] {
  * the reply streamed as server-sent events, ended by `[DONE]`.
  */
 export const openai: Adapter = {
-  replyRequest: (endpoint, model, turns) =>
+  replyRequest: (endpoint, model, turns, settings) =>
     new Request(`${endpoint.base}/chat/completions`, {
       method: 'POST',
       headers: headers(endpoint, { 'content-type': 'application/json' }),
-      body: JSON.stringify({ model: model.id, stream: true, messages: turns }),
+      body: JSON.stringify({
+        model: model.id,
+        stream: true,
+        // A free reading's cap (free-reading spec §5); a visitor's own-key request sends none.
+        ...(settings?.maxTokens ? { max_completion_tokens: settings.maxTokens } : {}),
+        messages: turns,
+      }),
     }),
   replyParts,
   modelsRequest: (endpoint) => new Request(`${endpoint.base}/models`, { headers: headers(endpoint) }),

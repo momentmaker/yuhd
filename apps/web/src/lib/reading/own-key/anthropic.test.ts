@@ -50,6 +50,30 @@ describe('the Anthropic adapter', () => {
     ]).toEqual(['sk-ant-test', ANTHROPIC_VERSION, 'true', 'application/json']);
   });
 
+  it('asks a free reading from the Worker with its effort, refusal fallbacks and caching, and no browser header', async () => {
+    // #given the free path's settings (free-reading spec §5)
+    const settings = { maxTokens: 16_000, effort: 'high', fallbacks: true, cache: true, fromServer: true };
+    const request = anthropic.replyRequest(endpoint, opus, [{ role: 'user', content: 'p' }], settings);
+    // #then the body carries them, and the headers the fallbacks' beta but not the browser's header
+    expect([
+      await request.json(),
+      request.headers.get('anthropic-beta'),
+      request.headers.has('anthropic-dangerous-direct-browser-access'),
+    ]).toEqual([
+      {
+        model: 'claude-opus-5-5',
+        max_tokens: 16_000,
+        stream: true,
+        output_config: { effort: 'high' },
+        fallbacks: 'default',
+        cache_control: { type: 'ephemeral' },
+        messages: [{ role: 'user', content: 'p' }],
+      },
+      'server-side-fallback-2026-07-01',
+      false,
+    ]);
+  });
+
   it('asks a model that writes less than the usual room for only what it can write', async () => {
     const small = { id: 'claude-small', name: 'Small', maxOutput: 4096 };
     const body = await anthropic.replyRequest(endpoint, small, [{ role: 'user', content: 'p' }]).json();

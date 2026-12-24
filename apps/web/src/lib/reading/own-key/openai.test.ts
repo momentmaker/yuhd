@@ -31,6 +31,16 @@ describe('the OpenAI-compatible adapter', () => {
     ]);
   });
 
+  it('caps a free reading’s answer, which a visitor’s own-key request leaves uncapped', async () => {
+    const request = openai.replyRequest(endpoint, model, [{ role: 'user', content: 'p' }], { maxTokens: 16_000 });
+    expect(await request.json()).toEqual({
+      model: 'openai/gpt-5.2',
+      stream: true,
+      max_completion_tokens: 16_000,
+      messages: [{ role: 'user', content: 'p' }],
+    });
+  });
+
   it('sends no key to a local server that takes none', () => {
     const local = { base: 'http://localhost:11434/v1', key: '' };
     const request = openai.replyRequest(local, { id: 'llama3.3', name: 'llama3.3' }, [{ role: 'user', content: 'p' }]);

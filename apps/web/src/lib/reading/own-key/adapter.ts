@@ -16,9 +16,22 @@ export type EndReason = 'done' | 'cut-short' | 'refused' | 'dropped' | 'stopped'
 export type ReplyPart =
   { kind: 'text'; text: string } | { kind: 'end'; reason: EndReason } | { kind: 'problem'; problem: Problem };
 
+/**
+ * What a free reading's request adds (free-reading spec §5), sent by the Worker with the server's key: an output cap,
+ * Claude's effort, refusal fallbacks and prompt caching. A visitor's own-key request sends none of them.
+ */
+export type ReplySettings = {
+  maxTokens?: number;
+  effort?: string;
+  fallbacks?: boolean;
+  cache?: boolean;
+  /** Sent from the Worker, not a browser: no browser-access header. */
+  fromServer?: boolean;
+};
+
 /** One provider API's shape: how to ask it for a streamed reply and for its models, and how to read its answers. */
 export type Adapter = {
-  replyRequest(endpoint: Endpoint, model: Model, turns: readonly Turn[]): Request;
+  replyRequest(endpoint: Endpoint, model: Model, turns: readonly Turn[], settings?: ReplySettings): Request;
   replyParts(events: AsyncIterable<SseEvent>): AsyncGenerator<ReplyPart>;
   modelsRequest(endpoint: Endpoint): Request;
   models(body: unknown): Model[];
