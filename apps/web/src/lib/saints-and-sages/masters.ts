@@ -21,8 +21,11 @@ export type Master = {
     time: TimeMode;
     /** The birth time in the source's own words, when it gives one ("about 9 in the morning"). */
     timeWords: string | null;
-    /** What to search the place list for, the state its label must name, and a note when the chart's place differs. */
-    place: { query: string; state: string; note: string | null };
+    /**
+     * What to search the place list for, the state its label must name, the birthplace as his page names it ("Ghurni,
+     * now Krishnanagar"), and a note when the chart's place differs.
+     */
+    place: { query: string; state: string; name: string; note: string | null };
     grade: Grade;
     /** Where the date comes from and what disputes it, as the episode's ledger gives them. */
     note: string;
@@ -103,7 +106,12 @@ export function parseMaster(raw: unknown, file: string): Master {
       date: bornDate,
       time: timeMode(at('born.time')) ?? fail('born.time is not a birth time the site reads'),
       timeWords: textOrNull('born.timeWords'),
-      place: { query: text('born.place.query'), state: text('born.place.state'), note: textOrNull('born.place.note') },
+      place: {
+        query: text('born.place.query'),
+        state: text('born.place.state'),
+        name: text('born.place.name'),
+        note: textOrNull('born.place.note'),
+      },
       grade: oneOf('born.grade', GRADES),
       note: text('born.note'),
     },

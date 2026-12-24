@@ -18,7 +18,12 @@ function raw(over: Record<string, unknown> = {}): Record<string, unknown> {
       date: '1828-09-30',
       time: { kind: 'rough', time: '09:00', widthMinutes: 60 },
       timeWords: 'about 9 in the morning',
-      place: { query: 'Krishnanagar', state: 'West Bengal', note: 'Born in Ghurni, now part of Krishnanagar.' },
+      place: {
+        query: 'Krishnanagar',
+        state: 'West Bengal',
+        name: 'Ghurni, now Krishnanagar',
+        note: 'Born in Ghurni, now part of Krishnanagar.',
+      },
       grade: 'reported',
       note: 'His own letter of 7 May 1891 gives "May 1826".',
     },
@@ -82,6 +87,13 @@ describe('parseMaster', () => {
   it('refuses other names that are not a list of names', () => {
     expect(() => parseMaster(raw({ aliases: 'Shyama Charan' }), 'lahiri-mahasaya')).toThrow(
       'lahiri-mahasaya.json: aliases is not a list of names',
+    );
+  });
+
+  it('names the file when the birthplace has no name for the page to give', () => {
+    const place = { query: 'Krishnanagar', state: 'West Bengal', note: null };
+    expect(() => parseMaster(raw(born({ place })), 'lahiri-mahasaya')).toThrow(
+      'lahiri-mahasaya.json: born.place.name is missing',
     );
   });
 
