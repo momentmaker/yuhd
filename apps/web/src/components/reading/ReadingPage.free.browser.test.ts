@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { EXACT, fakeEngine, NOW, profileOf, storeWith } from '../../lib/chart/testing';
+import type { FreeKept } from '../../lib/reading/free/kept';
 import type { Check } from '../../lib/reading/free/turnstile';
 import { KeyRing } from '../../lib/reading/own-key/keys';
 import { buildPrompt, type PromptInput } from '../../lib/reading/prompt';
@@ -441,7 +442,7 @@ describe('the reading page, written free (free-reading spec §2)', () => {
     const profile = profileOf(EXACT);
     const { store } = await openPage(profile, worker().fetcher);
     await expect.element(copyButton()).toBeEnabled();
-    const other = {
+    const other: FreeKept = {
       reading: 'from-another-tab',
       profile: profile.id,
       token: 'other.sig',
@@ -450,7 +451,8 @@ describe('the reading page, written free (free-reading spec §2)', () => {
       expires: '2026-12-25T12:00:00.000Z',
       questions: 3,
       used: 1,
-      chart: { from: 'another tab' },
+      // What the store keeps is checked only for its shape here, so any record stands for the chart.
+      chart: { from: 'another tab' } as unknown as PromptInput,
     };
     await store.setSetting('freeReadings', [other]);
     // #when this tab writes and keeps its own free reading
