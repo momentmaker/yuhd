@@ -188,3 +188,24 @@ export function parseChart(raw: unknown, file: string): MasterChart {
   if (moon !== null && !arc) fail('moon is not null or two longitudes');
   return raw as MasterChart;
 }
+
+/** The words a page uses of a master, from the pronoun in the data, so a master who is she needs no code (spec §9). */
+export function pronounWords(pronoun: Pronoun): { he: string; his: string; him: string; His: string } {
+  return pronoun === 'she'
+    ? { he: 'she', his: 'her', him: 'her', His: 'Her' }
+    : { he: 'he', his: 'his', him: 'him', His: 'His' };
+}
+
+/** The pronoun every master shares, for words about all of them together; null when they differ. */
+export function sharedPronoun(masters: readonly { pronoun: Pronoun }[]): Pronoun | null {
+  const all = new Set(masters.map((m) => m.pronoun));
+  const [only] = all;
+  return all.size === 1 && only ? only : null;
+}
+
+/** How the index speaks of all the masters' readings together: by the pronoun they share, or by none when they differ. */
+export function blindWords(pronoun: Pronoun | null): { sky: string; given: string } {
+  if (!pronoun) return { sky: 'the sky of the master’s birth', given: 'the master’s charts and dates, never a name' };
+  const w = pronounWords(pronoun);
+  return { sky: `the sky ${w.he} was born under`, given: `${w.his} charts and ${w.his} dates, never ${w.his} name` };
+}

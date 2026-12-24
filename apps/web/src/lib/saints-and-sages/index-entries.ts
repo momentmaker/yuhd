@@ -1,5 +1,6 @@
 import type { EclipticPositions } from '../chart/birth-sky.ts';
 import type { SkyBody } from '../chart/links.ts';
+import type { Pronoun } from '../reading/remembered.ts';
 import type { MasterPage } from './load.ts';
 
 /** One entry of the index: what it shows and what its sky draws, and nothing of the book (the comps' decision 1). */
@@ -14,6 +15,7 @@ export type IndexEntry = {
   positions: EclipticPositions;
   moon: [number, number] | null;
   cited: { body: SkyBody; n: number }[];
+  pronoun: Pronoun;
 };
 
 export function indexEntries(pages: readonly MasterPage[]): IndexEntry[] {
@@ -28,5 +30,6 @@ export function indexEntries(pages: readonly MasterPage[]): IndexEntry[] {
     positions: chart.positions,
     moon: chart.moon,
     cited: model.cited,
+    pronoun: master.pronoun,
   }));
 }

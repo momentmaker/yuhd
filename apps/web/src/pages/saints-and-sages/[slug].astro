@@ -4,6 +4,7 @@ import MasterReading from '../../components/saints/MasterReading.svelte';
 import Base from '../../layouts/Base.astro';
 import { articleOf, type Run } from '../../lib/saints-and-sages/article';
 import { type MasterPage, masterPages } from '../../lib/saints-and-sages/load';
+import { pronounWords } from '../../lib/saints-and-sages/masters';
 import { bornLine, modelWords } from '../../lib/saints-and-sages/reading';
 
 export function getStaticPaths() {
@@ -13,6 +14,7 @@ export function getStaticPaths() {
 const { page } = Astro.props as { page: MasterPage };
 const { master, text, prompt, chart, model } = page;
 const lines = bornLine(master);
+const words = pronounWords(master.pronoun);
 const writer = master.reading ? modelWords(master.reading.model) : 'A model';
 const article = articleOf(model);
 const kind = (run: Run): 'cite' | 'em' | 'strong' | 'plain' =>
@@ -21,7 +23,7 @@ const kind = (run: Run): 'cite' | 'em' | 'strong' | 'plain' =>
 
 <Base
   title={`${master.name}: ${model.title} · Saints & Sages · yuhd`}
-  description={`${model.opening} A reading of ${master.name}'s birth moment, written blind from his charts.`}
+  description={`${model.opening} A reading of ${master.name}'s birth moment, written blind from ${words.his} charts.`}
   path={`/saints-and-sages/${master.slug}`}
 >
   <noscript>
@@ -86,12 +88,12 @@ const kind = (run: Run): 'cite' | 'em' | 'strong' | 'plain' =>
       <section>
         <h2>About this reading</h2>
         <p>
-          {writer} wrote this reading blind from his charts and the dates of his birth and death, never his name or where
-          he was born. {master.born.note}
+          {writer} wrote this reading blind from {words.his} charts and the dates of {words.his} birth and death, never
+          {words.his} name or where {words.he} was born. {master.born.note}
         </p>
         {master.born.place.note && <p>{master.born.place.note}</p>}
         <p>
-          <a href={master.episode.url}>His episode, “{master.episode.title}”</a> ·
+          <a href={master.episode.url}>{words.His} episode, “{master.episode.title}”</a> ·
           <a href="/">Read your own birth moment</a>
         </p>
       </section>

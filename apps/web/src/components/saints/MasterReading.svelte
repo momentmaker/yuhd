@@ -7,7 +7,7 @@ import { bandOf, citedBodies } from '../../lib/reading/band';
 import { citationsOf, pageTitles } from '../../lib/reading/book';
 import { constellationOf } from '../../lib/reading/constellation';
 import { chartLight } from '../../lib/reading/frontis';
-import type { Master, MasterChart } from '../../lib/saints-and-sages/masters';
+import { type Master, type MasterChart, pronounWords } from '../../lib/saints-and-sages/masters';
 import { bornLine, masterReading, modelWords } from '../../lib/saints-and-sages/reading';
 import Gather from '../chart/Gather.svelte';
 import Contents from '../reading/Contents.svelte';
@@ -29,6 +29,8 @@ import AboutReading from './AboutReading.svelte';
  */
 type Props = { master: Master; text: string; prompt: string; chart: MasterChart; still?: boolean };
 let { master, text, prompt, chart, still = prefersStill() }: Props = $props();
+/** He or she, his or her, as his data says (a deferred minor: a master who is she needs no code). */
+const words = $derived(pronounWords(master.pronoun));
 
 const ABOUT = 'About this reading';
 const FIGURE_GATHER_MS = 1100;
@@ -100,7 +102,7 @@ onMount(() => {
     <span>{lines.died}</span>
   </p>
   <p class="what">
-    A reading of his birth moment, written by {modelWords(master.reading?.model ?? '')} from his charts, without his
+    A reading of {words.his} birth moment, written by {modelWords(master.reading?.model ?? '')} from {words.his} charts, without {words.his}
     name.
     <a
       class="quiet"
@@ -123,7 +125,7 @@ onMount(() => {
       <FrontisBorn
         positions={chart.positions}
         lit={leanedOn}
-        caption={view < 500 ? 'the sky he was born under' : 'the sky he was born under, as the reading drew on it'}
+        caption={view < 500 ? `the sky ${words.he} was born under` : `the sky ${words.he} was born under, as the reading drew on it`}
       />
     </Gather>
   {:else if shown}

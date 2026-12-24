@@ -115,3 +115,24 @@ describe("a master's page: his reading, read-only (the Saints & Sages comps' dec
     expect((await indexedDB.databases()).map((d) => d.name)).toEqual(before);
   });
 });
+
+describe("a master's page for a master who is she (a deferred minor)", () => {
+  const her = { ...master, pronoun: 'she' as const };
+
+  it('says her charts and where she was born, not his', async () => {
+    await render(MasterReading, { master: her, text, prompt, chart, still: true });
+    await expect
+      .element(page.getByText(/written by Claude Opus 5\.5 from her charts, without her\s+name/))
+      .toBeVisible();
+  });
+
+  it('tells in About this reading that the model wasn’t told her name, or where she was born', async () => {
+    history.replaceState(null, '', '#about');
+    try {
+      await render(MasterReading, { master: her, text, prompt, chart, still: true });
+      await expect.element(page.getByText(/It was not told her name, or where she was born\./)).toBeVisible();
+    } finally {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  });
+});

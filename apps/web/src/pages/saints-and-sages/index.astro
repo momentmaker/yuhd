@@ -4,11 +4,14 @@ import SaintsIndex from '../../components/saints/SaintsIndex.svelte';
 import Base from '../../layouts/Base.astro';
 import { indexEntries } from '../../lib/saints-and-sages/index-entries';
 import { masterPages, undatedMasters } from '../../lib/saints-and-sages/load';
+import { blindWords, sharedPronoun } from '../../lib/saints-and-sages/masters';
+
+const blind = blindWords(sharedPronoun(masterPages().map((page) => page.master)));
 ---
 
 <Base
   title="Saints & Sages · yuhd"
-  description="Readings of masters from the Saints & Sages series, each written blind from the sky he was born under."
+  description={`Readings of masters from the Saints & Sages series, each written blind from ${blind.sky}.`}
   path="/saints-and-sages"
 >
   <SaintsIndex client:load entries={indexEntries(masterPages())} undated={undatedMasters()} />

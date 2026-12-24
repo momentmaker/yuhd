@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { masterPages, masterPagesFrom, parseUndated, undatedMasters } from './load.ts';
 
@@ -19,8 +19,15 @@ function filesOf(slug: string): { json: Record<string, unknown>; texts: Record<s
 }
 
 describe('masterPages', () => {
-  it('gives a page to every master with a kept reading, oldest birth first', () => {
-    expect(masterPages().map((p) => p.master.slug)).toEqual(['lahiri-mahasaya', 'sri-yukteswar', 'yogananda']);
+  it('gives a page to every master with a kept reading, oldest birth first, whoever the data folder holds', () => {
+    // #given every kept reading in the data folder, by its slug (a deferred minor: no slugs named here)
+    const kept = readdirSync(new URL('../../data/saints-and-sages/', import.meta.url))
+      .filter((file) => file.endsWith('.reading.md'))
+      .map((file) => file.replace('.reading.md', ''));
+    const pages = masterPages();
+    // #then each has a page, born in order
+    const born = pages.map((p) => p.master.born.date);
+    expect([pages.map((p) => p.master.slug).sort(), born]).toEqual([kept.sort(), [...born].sort()]);
   });
 
   it('carries each page’s kept reading, its prompt, its saved chart and its reading checked', () => {
@@ -56,8 +63,15 @@ describe('the undated masters', () => {
     expect(undatedMasters().map((u) => u.name)).toEqual(['Laozi', 'The Buddha']);
   });
 
+  it('reads each one’s pronoun, so the index words her episode or his (a deferred minor)', () => {
+    const episode = 'https://walktalkmeditate.com/saints-and-sages/x';
+    expect(parseUndated([{ name: 'X', era: 'x', episode, pronoun: 'she' }])[0]?.pronoun).toBe('she');
+  });
+
   it('refuses an entry whose episode is not a Saints & Sages page', () => {
-    expect(() => parseUndated([{ name: 'Laozi', era: 'x', episode: 'https://example.com/laozi' }])).toThrow(
+    expect(() =>
+      parseUndated([{ name: 'Laozi', era: 'x', episode: 'https://example.com/laozi', pronoun: 'he' }]),
+    ).toThrow(
       'saints-and-sages-undated.json: entry 1 has no episode under https://walktalkmeditate.com/saints-and-sages/',
     );
   });

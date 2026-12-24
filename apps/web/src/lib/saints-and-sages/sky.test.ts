@@ -193,6 +193,29 @@ describe('their lives on a ruler of years (the comps’ decision 5)', () => {
     ]);
   });
 
+  it('stretches to hold a life before 1820 or after 1960, still marked every twenty years (a deferred minor)', () => {
+    const longer = [...lives, { slug: 'c', name: 'A fourth master', born: 1791, died: 1974 }];
+    const ruler = livesRuler(longer, 700, false);
+    expect([ruler.ticks[0]?.label, ruler.ticks.at(-1)?.label, ruler.ticks.length]).toEqual(['1780', '1980', 11]);
+  });
+
+  it('gives every life its own row above the years, however many there are (a deferred minor)', () => {
+    const four = [
+      ...lives,
+      { slug: 'c', name: 'Sri Yukteswar', born: 1855, died: 1936 },
+      { slug: 'd', name: 'A fourth master', born: 1863, died: 1950 },
+    ];
+    for (const phone of [false, true]) {
+      const ruler = livesRuler(four, phone ? 360 : 700, phone);
+      const rows = ruler.spans.map((s) => s.y);
+      expect([new Set(rows).size, Math.max(...rows) < ruler.base, ruler.height >= ruler.base + 14]).toEqual([
+        4,
+        true,
+        true,
+      ]);
+    }
+  });
+
   it('draws each life as a span from birth to death, its name before it, or over it on a phone', () => {
     const wide = livesRuler(lives, 700, false).spans[0];
     expect(wide?.x2).toBeGreaterThan(wide?.x1 ?? 0);

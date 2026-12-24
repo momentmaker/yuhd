@@ -223,20 +223,30 @@ export function signLabels(width: number, phone: boolean): { x: number; text: st
 
 type Life = { slug: string; name: string; born: number; died: number };
 
-/** Their lives as overlapping spans on a ruler of years, 1820 to 1960 (the comps' decision 5). */
+/** The ruler's years: out to the twenty-year marks around every life (1820 to 1960 for the first three masters). */
+const MARK = 20;
+
+/**
+ * Their lives as overlapping spans on a ruler of years (the comps' decision 5), its years and rows taken from the lives,
+ * so another master needs no code (a deferred minor).
+ */
 export function livesRuler(lives: readonly Life[], width: number, phone: boolean) {
-  const from = 1820;
-  const to = 1960;
+  const from = lives.length > 0 ? Math.floor(Math.min(...lives.map((l) => l.born)) / MARK) * MARK : 1820;
+  const to = lives.length > 0 ? Math.ceil(Math.max(...lives.map((l) => l.died)) / MARK) * MARK : 1960;
   const x = (year: number): number => round(8 + ((year - from) / (to - from)) * (width - 16));
   const gap = phone ? 24 : 18;
   const rowY = (i: number): number => (phone ? 20 : 16) + i * gap;
   const base = rowY(Math.max(0, lives.length - 1)) + 22;
   return {
-    height: phone ? 104 : 92,
+    // Room for the year labels under the base: 104 and 92 for three lives, as the comps drew it.
+    height: Math.max(phone ? 104 : 92, base + (phone ? 14 : 18)),
     base,
     from: x(from),
     to: x(to),
-    ticks: Array.from({ length: 8 }, (_, i) => ({ x: x(from + i * 20), label: String(from + i * 20) })),
+    ticks: Array.from({ length: (to - from) / MARK + 1 }, (_, i) => ({
+      x: x(from + i * MARK),
+      label: String(from + i * MARK),
+    })),
     spans: lives.map((life, i) => {
       const x1 = x(life.born);
       const y = rowY(i);

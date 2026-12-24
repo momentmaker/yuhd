@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { indexPlaces } from '../places/places.ts';
-import { birthOf, type Master, parseChart, parseMaster, rememberedOf } from './masters.ts';
+import { birthOf, type Master, parseChart, parseMaster, pronounWords, rememberedOf, sharedPronoun } from './masters.ts';
 
 const places = indexPlaces(JSON.parse(readFileSync(new URL('../../data/places.json', import.meta.url), 'utf8')));
 const NOW = Date.parse('2026-12-23T12:00:00Z');
@@ -203,5 +203,22 @@ describe('parseChart', () => {
     expect(() => parseChart({ ...chart, positions: {} }, 'yogananda')).toThrow(
       'yogananda.chart.json: positions has no Sun',
     );
+  });
+});
+
+describe('the words a page uses of a master (a deferred minor)', () => {
+  it('gives his words for a master who is he, and hers for one who is she', () => {
+    expect([pronounWords('he'), pronounWords('she')]).toEqual([
+      { he: 'he', his: 'his', him: 'him', His: 'His' },
+      { he: 'she', his: 'her', him: 'her', His: 'Her' },
+    ]);
+  });
+
+  it('speaks of all the masters together by the pronoun they share, and by none when they differ', () => {
+    expect([
+      sharedPronoun([{ pronoun: 'he' }, { pronoun: 'he' }]),
+      sharedPronoun([{ pronoun: 'she' }]),
+      sharedPronoun([{ pronoun: 'he' }, { pronoun: 'she' }]),
+    ]).toEqual(['he', 'she', null]);
   });
 });

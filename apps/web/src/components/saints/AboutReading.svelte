@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { CitationCount } from '../../lib/reading/citations';
-import type { Master } from '../../lib/saints-and-sages/masters';
+import { type Master, pronounWords } from '../../lib/saints-and-sages/masters';
 import { longDate, modelWords } from '../../lib/saints-and-sages/reading';
 
 /**
@@ -11,6 +11,7 @@ type Props = { master: Master; count: CitationCount; prompt: string };
 let { master, count, prompt }: Props = $props();
 
 const reading = $derived(master.reading);
+const words = $derived(pronounWords(master.pronoun));
 const written = $derived(reading ? longDate(reading.written) : '');
 </script>
 
@@ -18,16 +19,17 @@ const written = $derived(reading ? longDate(reading.written) : '');
   {#if reading}
     <p>
       {modelWords(reading.model)} wrote this reading on {written}, from yuhd's remembered prompt, version
-      {reading.promptVersion}. It was given his three charts, computed from the sky at his birth, his sex and the dates
-      of his birth and death. It was not told his name, or where he was born.
+      {reading.promptVersion}. It was given {words.his} three charts, computed from the sky at {words.his} birth,
+      {words.his} sex and the dates of {words.his} birth and death.
+      It was not told {words.his} name, or where {words.he} was born.
     </p>
   {/if}
   <p>
     Every claim that rests on the charts ends in a mark: {count.total} of them, {count.found === count.total
       ? 'all'
-      : count.found} in his chart.
+      : count.found} in {words.his} chart.
   </p>
-  <h3>Where his dates come from</h3>
+  <h3>Where {words.his} dates come from</h3>
   <p class="date-note" id="date-note" tabindex="-1"><span class="grade">{master.born.grade}</span> · {master.born.note}</p>
   {#if master.born.place.note}<p class="date-note">{master.born.place.note}</p>{/if}
   <details class="prompt">
@@ -35,7 +37,7 @@ const written = $derived(reading ? longDate(reading.written) : '');
     <pre>{prompt}</pre>
   </details>
   <p class="onward">
-    His episode, “{master.episode.title}”:
+    {words.His} episode, “{master.episode.title}”:
     <a class="quiet" href={master.episode.url}>watch it on Saints &amp; Sages</a> or
     <a class="quiet" href={`https://www.youtube.com/watch?v=${master.episode.youtubeId}`}>on YouTube</a>.
   </p>

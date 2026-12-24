@@ -1,11 +1,12 @@
 import undatedJson from '../../data/saints-and-sages-undated.json';
+import type { Pronoun } from '../reading/remembered.ts';
 import { type Master, type MasterChart, parseChart, parseMaster, SERIES } from './masters.ts';
 import { type MasterReading, masterReading } from './reading.ts';
 
 /** A master's page, as the site builds it: his data, his kept reading and its prompt, his saved chart, his reading checked. */
 export type MasterPage = { master: Master; text: string; prompt: string; chart: MasterChart; model: MasterReading };
 /** A master of the series with no dated birth: the index names him under a sky that can't be drawn. */
-export type Undated = { name: string; era: string; episode: string };
+export type Undated = { name: string; era: string; episode: string; pronoun: Pronoun };
 
 // Vite reads the data folder at build: the pages need no file system and no engine (spec §6.2).
 const JSON_FILES = import.meta.glob<unknown>('../../data/saints-and-sages/*.json', { eager: true, import: 'default' });
@@ -63,7 +64,8 @@ export function parseUndated(raw: unknown): Undated[] {
       typeof e[key] === 'string' && (e[key] as string).trim() ? (e[key] as string) : fail(`has no ${key}`);
     const episode = text('episode');
     if (!episode.startsWith(SERIES)) fail(`has no episode under ${SERIES}`);
-    return { name: text('name'), era: text('era'), episode };
+    const pronoun = e['pronoun'] === 'he' || e['pronoun'] === 'she' ? e['pronoun'] : fail('has no pronoun, he or she');
+    return { name: text('name'), era: text('era'), episode, pronoun };
   });
 }
 

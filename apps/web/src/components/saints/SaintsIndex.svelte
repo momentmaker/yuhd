@@ -4,6 +4,7 @@ import { HD_BODY_NAMES } from '../../lib/chart/names';
 import { MARK_PATHS, MARK_SUN, MARK_VIEW_BOX } from '../../lib/mark';
 import type { IndexEntry } from '../../lib/saints-and-sages/index-entries';
 import type { Undated } from '../../lib/saints-and-sages/load';
+import { blindWords, pronounWords, sharedPronoun } from '../../lib/saints-and-sages/masters';
 import { indexSky, signLabels } from '../../lib/saints-and-sages/sky';
 import IndexSky from './IndexSky.svelte';
 import LivesRuler from './LivesRuler.svelte';
@@ -42,9 +43,12 @@ const skies = $derived(
 );
 const signs = $derived(signsWidth > 0 ? signLabels(signsWidth, phone) : []);
 
+/** The lede speaks of all the masters together by the pronoun they share, or by none (a deferred minor). */
+const blind = $derived(blindWords(sharedPronoun(entries)));
+
 function skyLabel(entry: IndexEntry): string {
   const most = [...entry.cited].sort((a, b) => b.n - a.n).slice(0, 3);
-  return `The sky at ${entry.name}'s birth, the Sun lit; his reading leans most on ${most.map((c) => HD_BODY_NAMES[c.body as keyof typeof HD_BODY_NAMES]).join(', ')}.`;
+  return `The sky at ${entry.name}'s birth, the Sun lit; ${pronounWords(entry.pronoun).his} reading leans most on ${most.map((c) => HD_BODY_NAMES[c.body as keyof typeof HD_BODY_NAMES]).join(', ')}.`;
 }
 
 onMount(() => {
@@ -98,7 +102,7 @@ onMount(() => {
       <h1>Saints &amp; Sages</h1>
       <p class="lede">
         Readings of masters from the <a class="quiet" href="https://walktalkmeditate.com/saints-and-sages">Saints &amp; Sages</a>
-        series, each written blind from the sky he was born under. The model was given his charts and his dates, never his name.
+        series, each written blind from {blind.sky}. The model was given {blind.given}.
       </p>
     </div>
     <LivesRuler lives={entries.map((e) => ({ slug: e.slug, name: e.name, born: e.born, died: e.died }))} {lit} {phone} />
@@ -137,7 +141,7 @@ onMount(() => {
               <b>{entry.name}</b>
               <span class="dates">{entry.born} – {entry.died} · {entry.count.total} marks, {entry.count.found === entry.count.total
                   ? 'all'
-                  : entry.count.found} in his chart</span>
+                  : entry.count.found} in {pronounWords(entry.pronoun).his} chart</span>
             </span>
             <span class="what">
               <span class="title">{entry.title}</span>
@@ -160,7 +164,7 @@ onMount(() => {
           <b>{master.name}</b>
           <p>
             {master.era}. No dated birth, so there is no sky to read.
-            <a class="quiet" href={master.episode}>His episode<span class="visually-hidden"> ({master.name})</span></a>
+            <a class="quiet" href={master.episode}>{pronounWords(master.pronoun).His} episode<span class="visually-hidden"> ({master.name})</span></a>
           </p>
         </li>
       {/each}

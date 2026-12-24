@@ -161,3 +161,14 @@ describe('the Saints & Sages index (the comps’ decisions 1 to 7)', () => {
     );
   });
 });
+
+describe('the index with a master who is she (a deferred minor)', () => {
+  it('counts the marks in her chart, and speaks of all the masters without his', async () => {
+    // #given the masters, one of them she
+    const entries = indexEntries(masterPages()).map((e, i) => (i === 0 ? { ...e, pronoun: 'she' as const } : e));
+    render(SaintsIndex, { entries, undated: undatedMasters(), still: true });
+    // #then her entry counts marks in her chart, and the lede names no one's pronoun
+    await expect.element(page.getByText(/in her chart$/).first()).toBeVisible();
+    await expect.element(page.getByText(/each written blind from the sky of the master’s birth/)).toBeVisible();
+  });
+});

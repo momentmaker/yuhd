@@ -2,11 +2,13 @@
   {
     "name": "Laozi",
     "era": "6th century BCE, by the old telling",
-    "episode": "https://walktalkmeditate.com/saints-and-sages/laozi"
+    "episode": "https://walktalkmeditate.com/saints-and-sages/laozi",
+    "pronoun": "he"
   },
   {
     "name": "The Buddha",
     "era": "c. 480 BCE",
-    "episode": "https://walktalkmeditate.com/saints-and-sages/the-buddha"
+    "episode": "https://walktalkmeditate.com/saints-and-sages/the-buddha",
+    "pronoun": "he"
   }
 ]

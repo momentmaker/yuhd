@@ -1,5 +1,15 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+
+const DATA = new URL('../src/data/saints-and-sages/', import.meta.url);
+/** Every master with a kept reading, oldest birth first, as the data folder holds them: no slugs named (spec §9). */
+const MASTERS = readdirSync(DATA)
+  .filter((file) => file.endsWith('.reading.md'))
+  .map((file) => file.replace('.reading.md', ''))
+  .map((slug) => ({ slug, born: JSON.parse(readFileSync(new URL(`${slug}.json`, DATA), 'utf8')).born.date as string }))
+  .sort((a, b) => a.born.localeCompare(b.born))
+  .map((master) => master.slug);
 
 // The Saints & Sages pages (spec §8): the index, a master's page with and without script, and what neither may do.
 
@@ -8,13 +18,11 @@ test('the index lists the masters oldest first, each opening his reading, and cl
 }) => {
   await page.goto('/saints-and-sages?still');
   const links = page.locator('.entry a');
-  await expect(links).toHaveCount(3);
-  expect(await links.evaluateAll((all) => all.map((a) => a.getAttribute('href')))).toEqual([
-    '/saints-and-sages/lahiri-mahasaya',
-    '/saints-and-sages/sri-yukteswar',
-    '/saints-and-sages/yogananda',
-  ]);
-  await expect(page.locator('.entry .birth-sky')).toHaveCount(3);
+  await expect(links).toHaveCount(MASTERS.length);
+  expect(await links.evaluateAll((all) => all.map((a) => a.getAttribute('href')))).toEqual(
+    MASTERS.map((slug) => `/saints-and-sages/${slug}`),
+  );
+  await expect(page.locator('.entry .birth-sky')).toHaveCount(MASTERS.length);
   await expect(page.getByRole('heading', { name: 'Also in the series' })).toBeVisible();
 });
 
@@ -106,12 +114,7 @@ test('every page’s footer leads to the index, and the sitemap lists it and eac
     '/saints-and-sages',
   );
   const sitemap = await (await request.get('/sitemap.xml')).text();
-  for (const path of [
-    'saints-and-sages',
-    'saints-and-sages/lahiri-mahasaya',
-    'saints-and-sages/sri-yukteswar',
-    'saints-and-sages/yogananda',
-  ]) {
+  for (const path of ['saints-and-sages', ...MASTERS.map((slug) => `saints-and-sages/${slug}`)]) {
     expect(sitemap).toContain(`<loc>https://yuhd.com/${path}</loc>`);
   }
 });
