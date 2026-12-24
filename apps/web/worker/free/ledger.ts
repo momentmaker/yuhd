@@ -22,6 +22,8 @@ const RESEND_GAP_MS = MINUTE;
 /** A reading that fails before any text may be begun again once; a second failure hands its slot back. */
 const FAILURES = 2;
 const EMAIL_DAYS = 30;
+/** The hash kept for the code of an email within its 30 days: no code's hash is empty, so none matches it (spec §4). */
+const NO_CODE = '';
 const HOLDS_PER_EMAIL = 1;
 const HOLDS_PER_IP = 2;
 
@@ -29,11 +31,15 @@ const HOLDS_PER_IP = 2;
 export type LedgerRules = { perDay: number; followUps: number; anthropicModel: string; openaiModel: string | null };
 
 export type LedgerStatus = { open: number; next: number; paused: boolean };
+/** An email within its 30 days: the day of its free reading, and the day its next opens. */
+export type Recent = { day: string; again: string };
 export type HoldResult =
-  /** `fresh` is false for another code sent for a hold that already lives. */
-  | { ok: true; heldUntil: number; fresh: boolean }
+  /**
+   * `fresh` is false for another code sent for a hold that already lives. `recent` is set for an email within its 30
+   * days, held a slot like any other but sent a note in place of a code, which nothing verifies (spec §4).
+   */
+  | { ok: true; heldUntil: number; fresh: boolean; recent: Recent | null }
   | { ok: false; kind: 'none-open'; next: number }
-  | { ok: false; kind: 'recent'; again: string }
   | { ok: false; kind: 'too-many' }
   | { ok: false; kind: 'paused' };
 export type VerifyResult =
@@ -90,15 +96,15 @@ export class Ledger {
 
   /**
    * Holds the earliest open slot for a code, for 10 minutes. An email asking again while its hold lives gets a new
-   * code for the same slot and time, which isn't another hold.
+   * code for the same slot and time, which isn't another hold. An email within its 30 days is held a slot all the
+   * same, its code matching nothing, so its answer tells no one else it has had a free reading (spec §4).
    */
   hold(input: { email: string; ip: string; codeHash: string; nowMs: number }): HoldResult {
-    const { email, ip, codeHash, nowMs } = input;
+    const { email, ip, nowMs } = input;
     const r = this.#tidy(nowMs);
     if (!this.#serves('anthropic') && !this.#serves('openai')) return { ok: false, kind: 'paused' };
-    const last = this.#sql.exec<{ day: string }>('SELECT day FROM emails WHERE email = ?', email).toArray()[0];
-    if (last)
-      return { ok: false, kind: 'recent', again: utcDay(Date.parse(`${last.day}T00:00:00Z`) + EMAIL_DAYS * DAY) };
+    const recent = this.#recent(email);
+    const codeHash = recent ? NO_CODE : input.codeHash;
     const live = this.#sql
       .exec<{ expires: number; sends: number; last_sent: number }>(
         'SELECT expires, sends, last_sent FROM codes WHERE email = ?',
@@ -113,7 +119,7 @@ export class Ledger {
         nowMs,
         email,
       );
-      return { ok: true, heldUntil: live.expires, fresh: false };
+      return { ok: true, heldUntil: live.expires, fresh: false, recent };
     }
     if (this.#holds(r.day, `e:${email}`) >= HOLDS_PER_EMAIL || this.#holds(r.day, `i:${ip}`) >= HOLDS_PER_IP) {
       return { ok: false, kind: 'too-many' };
@@ -144,7 +150,7 @@ export class Ledger {
         who,
       );
     }
-    return { ok: true, heldUntil, fresh: true };
+    return { ok: true, heldUntil, fresh: true, recent };
   }
 
   /** Lets a hold go when its code couldn't be sent: the slot reopens and the hold isn't counted. */
@@ -314,6 +320,13 @@ export class Ledger {
     this.#sql.exec('DELETE FROM readings WHERE expires <= ?', nowMs);
     this.#sql.exec('DELETE FROM paused WHERE until <= ?', nowMs);
     return r;
+  }
+
+  /** The day of an email's last free reading and the day its next opens, while it is within its 30 days. */
+  #recent(email: string): Recent | null {
+    const last = this.#sql.exec<{ day: string }>('SELECT day FROM emails WHERE email = ?', email).toArray()[0];
+    if (!last) return null;
+    return { day: last.day, again: utcDay(Date.parse(`${last.day}T00:00:00Z`) + EMAIL_DAYS * DAY) };
   }
 
   #serves(provider: Provider): boolean {

@@ -37,14 +37,17 @@ describe('status', () => {
 describe('holding a slot for a code (spec §2, §4)', () => {
   it('holds the earliest open slot for 10 minutes', () => {
     const l = ledger();
-    expect([hold(l, 'a', T), l.status(T).open]).toEqual([{ ok: true, heldUntil: T + 10 * MIN, fresh: true }, 3]);
+    expect([hold(l, 'a', T), l.status(T).open]).toEqual([
+      { ok: true, heldUntil: T + 10 * MIN, fresh: true, recent: null },
+      3,
+    ]);
   });
 
   it('gives an email asking again while its hold lives a new code for the same slot and time, not another hold', () => {
     const l = ledger();
     hold(l, 'a', T, 'ip', 'first');
     expect([hold(l, 'a', T + MIN, 'ip', 'second'), l.status(T + MIN).open]).toEqual([
-      { ok: true, heldUntil: T + 10 * MIN, fresh: false },
+      { ok: true, heldUntil: T + 10 * MIN, fresh: false, recent: null },
       3,
     ]);
     expect(verify(l, 'a', T + MIN, 'second').ok).toBe(true);
@@ -111,10 +114,38 @@ describe('verifying a code (spec §2, §4)', () => {
     ]);
   });
 
-  it('starts the email’s 30 days: asking again before then is refused, with the date it may', () => {
+  it('holds a slot for an email within its 30 days as for any other, naming the day of its reading and of its next', () => {
     const l = ledger();
     written(l, 'a', T);
-    expect(hold(l, 'a', at('2027-01-10T10:00:00Z'))).toEqual({ ok: false, kind: 'recent', again: '2027-01-23' });
+    const later = at('2027-01-10T10:00:00Z');
+    expect([hold(l, 'a', later), l.status(later).open]).toEqual([
+      { ok: true, heldUntil: later + 10 * MIN, fresh: true, recent: { day: '2026-12-24', again: '2027-01-23' } },
+      3,
+    ]);
+  });
+
+  it('gives an email within its 30 days a hold no code verifies, its tries counting down as a wrong code’s do', () => {
+    const l = ledger();
+    written(l, 'a', T);
+    const later = at('2027-01-10T10:00:00Z');
+    hold(l, 'a', later);
+    hold(l, 'a', later + 2 * MIN, 'ip-a', 'second');
+    expect([verify(l, 'a', later + 3 * MIN), verify(l, 'a', later + 3 * MIN, 'second')]).toEqual([
+      { ok: false, kind: 'wrong-code', triesLeft: 4 },
+      { ok: false, kind: 'wrong-code', triesLeft: 3 },
+    ]);
+  });
+
+  it('counts the hold of an email within its 30 days against its own and its IP’s, as any other', () => {
+    const l = ledger();
+    written(l, 'a', T);
+    const later = at('2027-01-10T10:00:00Z');
+    hold(l, 'a', later, 'shared');
+    hold(l, 'b', later, 'shared');
+    expect([hold(l, 'c', later, 'shared'), hold(l, 'a', later + 11 * MIN, 'other')]).toEqual([
+      { ok: false, kind: 'too-many' },
+      { ok: false, kind: 'too-many' },
+    ]);
   });
 
   it('gives the email another free reading 30 days on', () => {

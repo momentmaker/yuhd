@@ -1,9 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { readToken } from './crypto.ts';
-import { freeHarness, TEST_SECRETS } from './testing.ts';
+import { freeHarness, TEST_SECRETS, TOKYO_CHART } from './testing.ts';
 
 const MIN = 60_000;
 const ASK = { email: 'Ana+yuhd@Example.com', turnstile: 'passed' };
+
+/** Ana's free reading, written, then 17 days on: her address is within its 30 days. */
+async function readSeventeenDaysAgo(h: ReturnType<typeof freeHarness>): Promise<void> {
+  await h.call('code', ASK);
+  const { token } = (await (await h.call('verify', { email: ASK.email, code: h.lastCode() })).json()) as {
+    token: string;
+  };
+  await (await h.call('reading', { token, chart: TOKYO_CHART })).text();
+  await h.settled();
+  h.advance(17 * 86_400_000);
+}
 
 describe('GET status (spec §3)', () => {
   it('says free readings are unavailable while they are switched off', async () => {
@@ -78,6 +89,44 @@ describe('POST code (spec §2, §3)', () => {
     const h = freeHarness();
     await h.call('code', { ...ASK, email: 'ａｎａ@example.com.' });
     expect(h.sent[0]?.to).toEqual(['ana@example.com']);
+  });
+
+  it('answers an address that had a free reading in the last 30 days as any other, and emails it a note in place of a code', async () => {
+    const h = freeHarness();
+    await readSeventeenDaysAgo(h);
+    const response = await h.call('code', ASK, { 'CF-Connecting-IP': '203.0.113.9' });
+    expect([response.status, await response.json(), h.sent.length, h.sent[1]?.to, h.sent[1]?.subject]).toEqual([
+      200,
+      { heldUntil: '2027-01-10T10:40:00.000Z' },
+      2,
+      ['Ana+yuhd@Example.com'],
+      'Your free yuhd reading',
+    ]);
+  });
+
+  it('says in the note the day of its free reading and the day its next opens, with no code in it', async () => {
+    const h = freeHarness();
+    await readSeventeenDaysAgo(h);
+    await h.call('code', ASK, { 'CF-Connecting-IP': '203.0.113.9' });
+    const note = h.sent[1]?.text ?? '';
+    expect([note.includes('December 24, 2026'), note.includes('January 23, 2027'), /\d{6}/.test(note)]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it('sends that note once: asking again while its hold lives answers the same and sends nothing more', async () => {
+    const h = freeHarness();
+    await readSeventeenDaysAgo(h);
+    await h.call('code', ASK, { 'CF-Connecting-IP': '203.0.113.9' });
+    h.advance(2 * MIN);
+    const again = await h.call('code', ASK, { 'CF-Connecting-IP': '203.0.113.9' });
+    expect([again.status, await again.json(), h.sent.length]).toEqual([
+      200,
+      { heldUntil: '2027-01-10T10:40:00.000Z' },
+      2,
+    ]);
   });
 
   it('lets the slot go when the email couldn’t be sent', async () => {

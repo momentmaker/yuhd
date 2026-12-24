@@ -4,7 +4,7 @@ import { headersFor } from '../headers.ts';
 import type { FreeConfig, FreeSecrets, Provider } from './config.ts';
 import { hmacHex, type ReadingToken, readToken, signToken, sixDigits } from './crypto.ts';
 import { addressOf, cleanEmail, isDisposable } from './email.ts';
-import type { BeginResult, HoldResult, LedgerStatus, VerifyResult } from './ledger.ts';
+import type { BeginResult, HoldResult, LedgerStatus, Recent, VerifyResult } from './ledger.ts';
 import { failureOf, freeRequest, readAlong } from './providers.ts';
 import { bodyOf, codeBody, followUpBody, promptFrom, readingBody, verifyBody } from './requests.ts';
 import { utcDay } from './schedule.ts';
@@ -106,6 +106,41 @@ async function codeSent(deps: FreeDeps, key: string, to: string, code: string): 
   }
 }
 
+/** A UTC day as the note says it: "December 24, 2026". */
+const dayWords = (day: string): string =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+/**
+ * Sends an address within its 30 days the note it gets in place of a code (spec §2): only its inbox learns that it has
+ * had a free reading, and when the next opens.
+ */
+async function noteSent(deps: FreeDeps, key: string, to: string, recent: Recent): Promise<boolean> {
+  const text = [
+    `You asked for a code for a free yuhd reading. This address had its free reading on ${dayWords(recent.day)}, and its next one opens on ${dayWords(recent.again)}.`,
+    '',
+    'Until then you can still have a reading: copy the prompt on the reading page into a chat, or write it with your own key.',
+    '',
+    "If you didn't ask for a code, you can ignore this email.",
+  ].join('\n');
+  try {
+    const response = await deps.fetch(
+      new Request(`${deps.config.resendBase}/emails`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ from: deps.config.emailFrom, to: [to], subject: 'Your free yuhd reading', text }),
+      }),
+    );
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function status(deps: FreeDeps): Promise<Response> {
   if (!deps.config.enabled || !deps.secrets) return json(200, { available: false, open: 0, next: null, paused: false });
   const now = await deps.ledger.status(deps.now());
@@ -130,10 +165,13 @@ async function code(request: Request, deps: FreeDeps, secrets: FreeSecrets): Pro
   const held = await deps.ledger.hold({ email: emailKey, ip: ipKey, codeHash, nowMs });
   if (!held.ok) {
     if (held.kind === 'none-open') return refused(409, 'none-open', { next: iso(held.next) });
-    if (held.kind === 'recent') return refused(403, 'recent', { again: held.again });
     return held.kind === 'too-many' ? refused(429, 'too-many') : refused(503, 'paused');
   }
-  if (!(await codeSent(deps, secrets.RESEND_API_KEY, to, digits))) {
+  // An address within its 30 days is answered as any other; its note goes once, with the hold it comes with.
+  const sent = held.recent
+    ? !held.fresh || (await noteSent(deps, secrets.RESEND_API_KEY, to, held.recent))
+    : await codeSent(deps, secrets.RESEND_API_KEY, to, digits);
+  if (!sent) {
     // A hold just made is let go; another code for a hold that lives keeps the hold, to be sent again.
     if (held.fresh) await deps.ledger.releaseHold({ email: emailKey, ip: ipKey, nowMs });
     return refused(502, 'send');
