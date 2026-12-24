@@ -26,6 +26,14 @@ export type Settings = {
   /** Free readings' tokens and charts, for their questions' 7 days (free-reading spec §2 step 5). */
   freeReadings: FreeKept[];
 };
+
+/**
+ * The free readings' kept tokens and charts without a removed profile's: its birth details go with it (free-reading
+ * spec §6, the final review).
+ */
+function othersKept(kept: unknown, profileId: string): FreeKept[] {
+  return Array.isArray(kept) ? kept.filter((entry: FreeKept) => entry.profile !== profileId) : [];
+}
 export type ProfileStore = {
   /** False when the browser refused storage: profiles then last only as long as this page. */
   readonly persistent: boolean;
@@ -155,6 +163,7 @@ export function memoryProfileStore(): ProfileStore {
     remove: async (id) => {
       profiles.delete(id);
       for (const reading of readingsOf(id)) readings.delete(reading.id);
+      settings.set('freeReadings', othersKept(settings.get('freeReadings'), id));
     },
     readings: async (profileId) =>
       readingsOf(profileId)
@@ -204,10 +213,12 @@ function idbStore(db: IDBPDatabase<YuhdDb>): ProfileStore {
       }
     },
     remove: async (id) => {
-      const tx = db.transaction(['profiles', 'readings'], 'readwrite');
+      const tx = db.transaction(['profiles', 'readings', 'settings'], 'readwrite');
       const readings = tx.objectStore('readings');
+      const settings = tx.objectStore('settings');
       await tx.objectStore('profiles').delete(id);
       for (const key of await readings.index('profile').getAllKeys(id)) await readings.delete(key);
+      await settings.put(othersKept(await settings.get('freeReadings'), id), 'freeReadings');
       await tx.done;
     },
     readings: async (profileId) => (await db.getAllFromIndex('readings', 'profile', profileId)).sort(newestFirst),

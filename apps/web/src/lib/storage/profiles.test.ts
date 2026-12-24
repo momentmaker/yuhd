@@ -243,6 +243,27 @@ describe.each([
     expect([(await store.readings(mine.id)).length, (await store.readings(theirs.id)).length]).toEqual([0, 1]);
   });
 
+  it("forgets a profile's free readings' tokens and charts with the profile, and no one else's (the final review)", async () => {
+    const store = await open();
+    const mine = make('Me', '2026-12-18T01:00:00Z');
+    const theirs = make('Them', '2026-12-18T02:00:00Z');
+    await store.putMany([mine, theirs], []);
+    const kept = (reading: string, profile: string) => ({
+      reading,
+      profile,
+      token: 't',
+      provider: 'anthropic' as const,
+      model: 'claude-opus-5-5',
+      expires: '2027-01-01T00:00:00.000Z',
+      questions: 3,
+      used: 0,
+      chart: {} as never,
+    });
+    await store.setSetting('freeReadings', [kept('r1', mine.id), kept('r2', theirs.id)]);
+    await store.remove(mine.id);
+    expect((await store.setting('freeReadings'))?.map((entry) => entry.reading)).toEqual(['r2']);
+  });
+
   it('writes profiles and readings all or nothing', async () => {
     // #given a profile and a reading without an id
     const store = await open();

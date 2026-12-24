@@ -25,7 +25,16 @@ import {
   streamFree,
   verifyCode,
 } from '../../lib/reading/free/api';
-import { type FreeKept, freeKeptFor, keepFree, keptFrom } from '../../lib/reading/free/kept';
+import {
+  asked as askedOnce,
+  type FreeKept,
+  freeKeptFor,
+  freeLeft,
+  keepFree,
+  keptFrom,
+  usedUp,
+  without,
+} from '../../lib/reading/free/kept';
 import { type Check, turnstileCheck } from '../../lib/reading/free/turnstile';
 import {
   followUpWords,
@@ -55,6 +64,7 @@ import { type AnswerEnd, answerWords, type Problem, problemWords } from '../../l
 import { conversation, type Fetcher, streamReply } from '../../lib/reading/own-key/reply';
 import {
   comingPages,
+  endedHow,
   endedLine,
   NOT_YET,
   pageInSentence,
@@ -182,6 +192,10 @@ const CANT_CHECK = "This device couldn't rebuild the chart this reading was writ
 const ASK_WAITS = 'Ask waits while this device rebuilds the chart this reading was written for.';
 const CANT_ASK =
   "This device couldn't rebuild the chart this reading was written for, so it can't be asked about here.";
+const MINUTE_MS = 60_000;
+const HOUR_MS = 3_600_000;
+/** The Worker's answers that end a free reading's chance to be written: anything else may pass, and its token is held. */
+const SPENT: ReadonlySet<string> = new Set(['written', 'token', 'expired', 'paused', 'chart', 'request', 'origin']);
 const FREE_CLOSED =
   'A free reading’s questions can be asked for 7 days after it was written, on the device that asked for it. To ask more, paste your own key under A new reading.';
 /** How long a copied prompt keeps the menu in front: a visitor back within a day has come to paste its reading. */
@@ -322,14 +336,17 @@ const openFacts = $derived(
 const openAsking = $derived(open ? followUpWith(open, ownChoice, keys) : null);
 /** A free reading's token and chart, while its questions are open on this device. */
 const openFree = $derived(open?.source.path === 'free' ? freeKeptFor(freeKept, open.id, now()) : null);
-/** A free reading's questions, asked of its model, free, while they last (spec §2 step 5). */
+/**
+ * A free reading's questions, asked of its model, free, while they last (spec §2 step 5), counted as the Worker counts
+ * them; once they are used, a key the visitor holds asks the next (the final review).
+ */
 const openFreeAsking = $derived<FreeAsking | null>(
-  open && openFree
+  openFree && (freeLeft(openFree) > 0 || !openAsking)
     ? {
         free: true,
         provider: openFree.provider,
         name: freeModelName(openFree.provider, openFree.model),
-        left: Math.max(openFree.questions - open.thread.filter((turn) => turn.role === 'visitor').length, 0),
+        left: freeLeft(openFree),
       }
     : null,
 );
@@ -528,7 +545,10 @@ async function load(): Promise<void> {
     found = wanted ? ((await source.get(wanted)) ?? null) : await activeProfile(source);
     if (found) list = await source.readings(found.id);
     const stored = ownKeyChoice(await source.setting('ownKey'));
-    freeKept = keptFrom(await source.setting('freeReadings'), now());
+    const keptBefore = await source.setting('freeReadings');
+    freeKept = keptFrom(keptBefore, now());
+    // What was kept past its 7 days, or in another shape, is let go on the device too (the final review).
+    if (Array.isArray(keptBefore) && keptBefore.length !== freeKept.length) void keepFreeList(freeKept);
     // Back from the sign-in, the section opens on OpenRouter, on the model last chosen there or its first.
     ownChoice = signedIn
       ? { preset: 'openrouter', model: stored?.preset === 'openrouter' ? stored.model : '' }
@@ -865,7 +885,14 @@ async function write(writer: Writer, request: ReadingRequest): Promise<void> {
     }
     await focusTitle();
   } else if (state.ended === 'done') await keepWritten();
-  else {
+  else if (writer.kind === 'free') {
+    // A free reading can't be written again, so one that ended early is kept at once, saying why (the final review).
+    const where = writingBook?.pages.at(-1)?.title ?? null;
+    const why = state.problem
+      ? freeProblemWords(state.problem, writer.token.provider)
+      : endedHow(state.ended ?? 'dropped', providerName(writer.token.provider), where);
+    await keepWritten(`${why} ${KEPT_NOTE}`);
+  } else {
     // Ended early with words: focus goes to Keep it, or to Write it again after a problem (comps decision 9).
     await tick();
     const go = document.querySelector<HTMLElement>('#reading-page .own-foot .go');
@@ -882,7 +909,8 @@ async function write(writer: Writer, request: ReadingRequest): Promise<void> {
  */
 function freeDidntStart(token: FreeToken, refusal: FreeRefusal | null, state: Writing): void {
   if (refusal) {
-    freeHeld = refusal.kind === 'failed' ? token : null;
+    // Only an answer that ends the reading's chance lets the token go; one that may pass keeps it (the final review).
+    freeHeld = SPENT.has(refusal.kind) ? null : token;
     freeProblem = readingWords(refusal);
     return;
   }
@@ -897,22 +925,28 @@ async function askFree(): Promise<void> {
   clearTimeout(freeTimer);
   const status = await freeStatus({ fetch: fetcher });
   if (forgotten) return;
+  if (!status) {
+    // Out of reach while the path shows, it keeps its last status, so a held reading or a code being entered stays, and
+    // asks again in a minute; switched off from the start, it never shows and isn't asked again (the final review).
+    if (freeNow) freeTimer = setTimeout(() => void askFree(), MINUTE_MS);
+    return;
+  }
   freeNow = status;
-  if (!status?.next) return;
-  const wait = Math.max(Date.parse(status.next) - now().getTime(), 0) + 1000;
-  freeTimer = setTimeout(() => void askFree(), Math.min(wait, 3_600_000));
+  const wait = status.next ? Date.parse(status.next) - now().getTime() + 1000 : HOUR_MS;
+  // At least a minute apart, so a device clock past the next opening never asks every second (the final review).
+  freeTimer = setTimeout(() => void askFree(), Math.min(Math.max(wait, MINUTE_MS), HOUR_MS));
 }
 
 /** Keeps the reading as it was written, marked stopped early unless it was written to its end (spec §7). */
 /** Keep it pressed twice before the first keeps keeps one reading. */
 let keeping = false;
 
-async function keepWritten(): Promise<void> {
+async function keepWritten(note: string = KEPT_NOTE): Promise<void> {
   const current = asking;
   if (!current || keeping) return;
   keeping = true;
   try {
-    await keepRecord(current);
+    await keepRecord(current, note);
   } finally {
     keeping = false;
   }
@@ -931,12 +965,12 @@ function writtenRecord(current: Asking): ReadingRecord {
   return ownKeyRecord(current.made, current.request, current.prompt, text, source, { stoppedEarly: !done, now: now() });
 }
 
-async function keepRecord(current: Asking): Promise<void> {
+async function keepRecord(current: Asking, note: string = KEPT_NOTE): Promise<void> {
   const record = writtenRecord(current);
   await save(record);
   await rememberFree(record, current);
   asking = null;
-  openReading(record.id, KEPT_NOTE);
+  openReading(record.id, note);
   await focusTitle();
 }
 
@@ -966,13 +1000,16 @@ async function rememberFree(record: ReadingRecord, current: Asking): Promise<voi
   const { writer } = current;
   if (writer.kind !== 'free' || forgotten) return;
   const { token, provider, model, expires, questions } = writer.token;
-  freeKept = keepFree(
-    freeKept,
-    { reading: record.id, token, provider, model, expires, questions, chart: current.input },
-    now(),
-  );
+  const entry = { reading: record.id, profile: record.profileId, token, provider, model, expires, questions, used: 0 };
+  await keepFreeList(keepFree(freeKept, { ...entry, chart: current.input }, now()));
+}
+
+/** Keeps the free readings' list in the device's settings; a browser that won't keep it loses only their questions. */
+async function keepFreeList(list: FreeKept[]): Promise<void> {
+  freeKept = list;
+  if (forgotten) return;
   try {
-    await store?.setSetting('freeReadings', freeKept);
+    await store?.setSetting('freeReadings', list);
   } catch (error) {
     console.warn('yuhd: a free reading’s questions could not be kept for another visit', error);
   }
@@ -991,7 +1028,7 @@ function writeAgain(): void {
  */
 async function ask(question: string): Promise<void> {
   const reading = open;
-  const free = openFree;
+  const free = openFree && freeLeft(openFree) > 0 ? openFree : null;
   const asking = openAsking;
   const prompt = reading ? promptOf(reading) : null;
   if (!reading || prompt === null || forgotten) return;
@@ -1020,11 +1057,17 @@ async function ask(question: string): Promise<void> {
     frame = 0;
     if (followStop === stop) followAnswer = { question, at, text: state.text, live: true, problem: null };
   };
+  let counted = false;
   for await (const part of parts) {
     if (followStop !== stop) return;
     if (part.kind === 'refusal') {
       refusal = part.refusal;
       break;
+    }
+    // The Worker counts a free question once its answer begins, so the page counts it then too (the final review).
+    if (free && !counted && part.kind === 'text') {
+      counted = true;
+      void keepFreeList(askedOnce(freeKept, reading.id));
     }
     state = written(state, part);
     if (!frame) frame = requestAnimationFrame(show);
@@ -1032,6 +1075,7 @@ async function ask(question: string): Promise<void> {
   cancelAnimationFrame(frame);
   if (followStop !== stop) return;
   followStop = null;
+  if (free && refusal?.kind === 'no-more') void keepFreeList(usedUp(freeKept, reading.id));
   if (state.ended === 'done' && state.text.trim() !== '') {
     // Kept on the record as it is now: one deleted meanwhile, here or in another tab, stays deleted, and a question
     // another tab kept stays kept. The answer stays shown until the thread holds it, so nothing moves.
@@ -1078,6 +1122,8 @@ async function remove(record: ReadingRecord): Promise<void> {
   if (forgotten || !store || !profile) return;
   try {
     await store.removeReading(record.id);
+    // A deleted free reading's token and chart, with its birth details, go with it (the final review).
+    if (freeKept.some((entry) => entry.reading === record.id)) await keepFreeList(without(freeKept, record.id));
     announce({ type: 'profiles-changed' });
     readings = withHeld(await store.readings(profile.id));
   } catch (error) {

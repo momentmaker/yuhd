@@ -2,7 +2,7 @@
 import { onDestroy, tick } from 'svelte';
 import type { FreeAnswer, FreeStatus, FreeToken } from '../../lib/reading/free/api';
 import type { Check } from '../../lib/reading/free/turnstile';
-import { codeWords, openingTime, statusLine, verifyWords } from '../../lib/reading/free/words';
+import { codeWords, openingTime, resendWords, statusLine, verifyWords } from '../../lib/reading/free/words';
 
 /**
  * "Or have it written here, free" (free-reading spec §2, §8): its live status; opened, what passes through the server,
@@ -105,7 +105,9 @@ async function sendCode(): Promise<boolean> {
   const asked = await askCode(email.trim(), answer);
   checked.renew();
   if (!asked.ok) {
-    said = codeWords(asked.refusal, now(), timeZone);
+    // Asked again while a code holds the reading, too many is a minute too soon or past the third, not a day's end.
+    const resend = stage === 'code' && asked.refusal.kind === 'too-many';
+    said = resend ? resendWords(heldUntil, now(), timeZone) : codeWords(asked.refusal, now(), timeZone);
     return false;
   }
   heldUntil = asked.value.heldUntil;

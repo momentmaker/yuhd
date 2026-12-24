@@ -231,4 +231,17 @@ describe('the free path (free-reading spec §2)', () => {
       .element(page.getByLabelText('The code'))
       .toHaveAccessibleDescription('That isn’t the code. 4 tries left.');
   });
+
+  it('says, when another code is asked for too soon, that the one sent still works (the final review)', async () => {
+    await path({ code: [HELD, { ok: false, refusal: { kind: 'too-many' } }] });
+    await page.getByRole('button', { name: 'Ask for a free reading' }).click();
+    await page.getByLabelText('Your email').fill('ana@example.com');
+    await page.getByRole('button', { name: 'Send me a code' }).click();
+    await page.getByRole('button', { name: 'Send another code' }).click();
+    await expect
+      .element(page.getByRole('alert'))
+      .toHaveTextContent(
+        'Another code can be sent a minute after the last, up to three in all. The one already sent works until 5:40 am.',
+      );
+  });
 });

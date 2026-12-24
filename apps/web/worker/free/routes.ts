@@ -168,9 +168,10 @@ async function code(request: Request, deps: FreeDeps, secrets: FreeSecrets): Pro
     if (held.kind === 'none-open') return refused(409, 'none-open', { next: iso(held.next) });
     return held.kind === 'too-many' ? refused(429, 'too-many') : refused(503, 'paused');
   }
-  // An address within its 30 days is answered as any other; its note goes once, with the hold it comes with.
+  // An address within its 30 days is answered as any other, its note sent each time a code would be, so neither the
+  // answer nor its timing tells anyone else it has had a free reading (the final review).
   const sent = held.recent
-    ? !held.fresh || (await noteSent(deps, secrets.RESEND_API_KEY, to, held.recent))
+    ? await noteSent(deps, secrets.RESEND_API_KEY, to, held.recent)
     : await codeSent(deps, secrets.RESEND_API_KEY, to, digits);
   if (!sent) {
     // A hold just made is let go; another code for a hold that lives keeps the hold, to be sent again.

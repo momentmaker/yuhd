@@ -41,19 +41,30 @@ const TOKEN = {
   questions: 3,
 };
 
-type Reply = { chunks?: string[]; holdOpen?: boolean; refuse?: { status: number; kind: string } };
+type Reply = {
+  chunks?: string[];
+  holdOpen?: boolean;
+  refuse?: { status: number; kind: string };
+  unreachable?: boolean;
+};
 
 /** A stand-in for the Worker's free API: its status, codes, and each reading streamed as `replies` give them in turn. */
-function worker(options: { status?: unknown; replies?: Reply[] } = {}) {
+function worker(options: { status?: unknown; replies?: Reply[]; statusFailsAfter?: number } = {}) {
   const asked: { path: string; body: unknown }[] = [];
   const replies = [...(options.replies ?? [{}])];
+  let statuses = 0;
   const fetcher = async (request: Request, init?: RequestInit): Promise<Response> => {
     const path = new URL(request.url).pathname.replace(/^\/api\/free\//, '');
     asked.push({ path, body: request.method === 'POST' ? await request.clone().json() : null });
-    if (path === 'status') return Response.json(options.status ?? OPEN);
+    if (path === 'status') {
+      statuses += 1;
+      if (options.statusFailsAfter !== undefined && statuses > options.statusFailsAfter) throw new TypeError('offline');
+      return Response.json(options.status ?? OPEN);
+    }
     if (path === 'code') return Response.json({ heldUntil: '2026-12-18T12:10:00.000Z' });
     if (path === 'verify') return Response.json(TOKEN);
     const reply = replies.shift() ?? {};
+    if (reply.unreachable) throw new TypeError('offline');
     if (reply.refuse) return Response.json({ kind: reply.refuse.kind }, { status: reply.refuse.status });
     const encoder = new TextEncoder();
     const body = new ReadableStream<Uint8Array>({
@@ -79,6 +90,7 @@ async function openPage(
   profile: Profile,
   fetcher: (request: Request, init?: RequestInit) => Promise<Response>,
   existing?: ProfileStore,
+  keys: KeyRing = new KeyRing(memoryStorage()),
 ) {
   const store: ProfileStore = existing ?? (await storeWith([profile]));
   const view = await render(ReadingPage, {
@@ -97,7 +109,7 @@ async function openPage(
     reload: vi.fn(),
     replaceHash: vi.fn(),
     timeZone: 'UTC',
-    keys: new KeyRing(memoryStorage()),
+    keys,
     fetch: fetcher,
     check,
   });
@@ -201,17 +213,18 @@ describe('the reading page, written free (free-reading spec §2)', () => {
     await expect.element(page.getByRole('button', { name: 'Write it again' })).not.toBeInTheDocument();
   });
 
-  it('offers only to keep a free reading stopped partway, as one is written once', async () => {
-    await openPage(profileOf(EXACT), worker({ replies: [{ chunks: [words(READING)], holdOpen: true }] }).fetcher);
+  it('keeps a free reading stopped partway at once, marked stopped early, as it can’t be written again (the final review)', async () => {
+    const profile = profileOf(EXACT);
+    const free = worker({ replies: [{ chunks: [words(READING)], holdOpen: true }] });
+    const { store } = await openPage(profile, free.fetcher);
     await askFree();
     await page.getByRole('button', { name: 'Stop' }).click();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'The Deer' })).toBeVisible();
+    const [kept] = (await store.readings(profile.id)).filter((r) => r.state === 'kept');
+    expect([kept?.stoppedEarly, kept?.source.path]).toEqual([true, 'free']);
     await expect
-      .element(
-        page.getByText('Stopped early, partway through the core. Keep it as it is: a free reading is written once.'),
-      )
+      .element(page.getByText(/^Stopped early, partway through the core\. Kept on this device/))
       .toBeVisible();
-    await expect.element(page.getByRole('button', { name: 'Keep it' })).toBeVisible();
-    await expect.element(page.getByRole('button', { name: 'Write it again' })).not.toBeInTheDocument();
   });
 
   it('holds the reading to be tried again when the visitor stops before its first words', async () => {
@@ -280,5 +293,84 @@ describe('the reading page, written free (free-reading spec §2)', () => {
     await page.getByRole('textbox', { name: 'Ask about this reading' }).fill('And Saturn?');
     await page.getByRole('button', { name: 'Ask', exact: true }).click();
     await expect.element(page.getByRole('alert')).toHaveTextContent('That was this reading’s last question.');
+  });
+
+  it('keeps the reading held when the server can’t be reached, even for its status (the final review)', async () => {
+    await openPage(profileOf(EXACT), worker({ statusFailsAfter: 1, replies: [{ unreachable: true }] }).fetcher);
+    await askFree();
+    await expect.element(page.getByRole('button', { name: 'Write it again' })).toBeVisible();
+  });
+
+  it('keeps the reading held when the Worker says it is still being written (the final review)', async () => {
+    await openPage(profileOf(EXACT), worker({ replies: [{ refuse: { status: 409, kind: 'writing' } }] }).fetcher);
+    await askFree();
+    await expect.element(page.getByRole('button', { name: 'Write it again' })).toBeVisible();
+  });
+
+  it('asks the status at most once a minute, even when the device’s clock is past the next opening (the final review)', async () => {
+    const free = worker({ status: { ...OPEN, next: '2026-12-18T11:00:00.000Z' } });
+    await openPage(profileOf(EXACT), free.fetcher);
+    await expect.element(copyButton()).toBeEnabled();
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    expect(free.asked.filter((a) => a.path === 'status')).toHaveLength(1);
+  });
+
+  it('counts a question whose answer began, even when it is stopped, as the Worker does (the final review)', async () => {
+    const free = worker({ replies: [{}, { chunks: [words('Saturn')], holdOpen: true }] });
+    await openPage(profileOf(EXACT), free.fetcher);
+    await askFree();
+    await page.getByRole('button', { name: 'Your questions', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Ask about this reading' }).fill('And Saturn?');
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await page.getByRole('button', { name: 'Stop' }).click();
+    await expect.element(page.getByText(/2 questions left\.$/)).toBeVisible();
+  });
+
+  it('asks with the visitor’s own key once the Worker says a free reading’s questions are used (the final review)', async () => {
+    const profile = profileOf(EXACT);
+    const free = worker({ replies: [{}, { refuse: { status: 403, kind: 'no-more' } }] });
+    const first = await openPage(profile, free.fetcher);
+    await askFree();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'The Deer' })).toBeVisible();
+    first.view.unmount();
+    await first.store.setSetting('ownKey', { preset: 'anthropic', model: 'claude-opus-5-5' });
+    const keys = new KeyRing(memoryStorage());
+    keys.hold('anthropic', 'sk-ant-api03-test');
+    await openPage(profile, free.fetcher, first.store, keys);
+    await page.getByRole('button', { name: 'Your questions', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Ask about this reading' }).fill('And Saturn?');
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await expect.element(page.getByText(/^Asked with your Anthropic key, Claude Opus 5\.5/)).toBeVisible();
+  });
+
+  it('forgets a free reading’s token and chart on this device when the reading is deleted (the final review)', async () => {
+    const free = worker();
+    const { store } = await openPage(profileOf(EXACT), free.fetcher);
+    await askFree();
+    await page.getByRole('button', { name: 'Then and now' }).click();
+    await page.getByRole('button', { name: 'Delete this reading' }).click();
+    await page.getByRole('button', { name: 'Yes, delete this reading' }).click();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'A new reading' })).toBeVisible();
+    expect(await store.setting('freeReadings')).toEqual([]);
+  });
+
+  it('lets go of tokens and charts past their 7 days when the page opens (the final review)', async () => {
+    const profile = profileOf(EXACT);
+    const store = await storeWith([profile]);
+    const old = {
+      reading: 'r',
+      profile: profile.id,
+      token: 't',
+      provider: 'anthropic' as const,
+      model: 'm',
+      expires: '2026-12-01T00:00:00.000Z',
+      questions: 3,
+      used: 0,
+      chart: {} as never,
+    };
+    await store.setSetting('freeReadings', [old]);
+    await openPage(profile, worker().fetcher, store);
+    await expect.element(copyButton()).toBeEnabled();
+    expect(await store.setting('freeReadings')).toEqual([]);
   });
 });

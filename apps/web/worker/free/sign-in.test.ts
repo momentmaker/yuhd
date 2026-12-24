@@ -117,16 +117,17 @@ describe('POST code (spec §2, §3)', () => {
     ]);
   });
 
-  it('sends that note once: asking again while its hold lives answers the same and sends nothing more', async () => {
+  it('sends the note again when asked again, as a code would be, so the two can’t be told apart (the final review)', async () => {
     const h = freeHarness();
     await readSeventeenDaysAgo(h);
     await h.call('code', ASK, { 'CF-Connecting-IP': '203.0.113.9' });
     h.advance(2 * MIN);
     const again = await h.call('code', ASK, { 'CF-Connecting-IP': '203.0.113.9' });
-    expect([again.status, await again.json(), h.sent.length]).toEqual([
+    expect([again.status, await again.json(), h.sent.length, h.sent[2]?.subject]).toEqual([
       200,
       { heldUntil: '2027-01-10T10:40:00.000Z' },
-      2,
+      3,
+      'Your free yuhd reading',
     ]);
   });
 

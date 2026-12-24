@@ -31,6 +31,13 @@ describe('the free path’s status (free-reading spec §2 step 1)', () => {
     expect(openingTime('2026-12-25T00:00:00.000Z', NOW, 'Asia/Tokyo')).toBe('tomorrow at 9:00 am');
   });
 
+  it('says the next opens tomorrow, not at tomorrow, when it falls on the visitor’s next day (the final review)', () => {
+    expect([
+      statusLine({ open: 0, next: '2026-12-25T00:00:00.000Z', paused: false }, NOW, 'Asia/Tokyo'),
+      codeWords({ kind: 'none-open', next: '2026-12-25T00:00:00.000Z' }, NOW, 'Asia/Tokyo'),
+    ]).toEqual(['The next opens tomorrow at 9:00 am.', 'None is open just now. The next opens tomorrow at 9:00 am.']);
+  });
+
   it('says free readings are paused while both providers rest', () => {
     expect(statusLine({ open: 0, next: '2026-12-24T12:00:00.000Z', paused: true }, NOW, NY)).toBe(
       'Free readings are paused for now.',
@@ -107,5 +114,13 @@ describe('freeModelName', () => {
       'Claude Opus 5.5',
       'gpt-6.2-sol',
     ]);
+  });
+});
+
+describe('a reading still being written', () => {
+  it('says to try again in a moment, as it may be the one just stopped (the final review)', () => {
+    expect(readingWords({ kind: 'writing' })).toBe(
+      'This free reading is still being written, in another tab or from a moment ago. Try again in a moment.',
+    );
   });
 });

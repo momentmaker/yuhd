@@ -25,11 +25,22 @@ export function openingTime(iso: string, now: Date, timeZone: string): string {
   return localDate(at, timeZone) === localDate(now, timeZone) ? time : `tomorrow at ${time}`;
 }
 
+/** When the next slot opens, as a sentence finishes it: "at 7:00 am", or "tomorrow at 9:00 am" (the final review). */
+function opens(iso: string, now: Date, timeZone: string): string {
+  const time = openingTime(iso, now, timeZone);
+  return time.startsWith('tomorrow') ? time : `at ${time}`;
+}
+
 /** The free path's live status (free-reading spec §2 step 1). */
 export function statusLine(status: Omit<FreeStatus, 'siteKey'>, now: Date, timeZone: string): string {
   if (status.paused) return 'Free readings are paused for now.';
   if (status.open > 0) return 'A free reading is open now.';
-  return status.next ? `The next opens at ${openingTime(status.next, now, timeZone)}.` : NOT_NOW;
+  return status.next ? `The next opens ${opens(status.next, now, timeZone)}.` : NOT_NOW;
+}
+
+/** Another code asked for too soon, or past the third, while the first still holds the reading (the final review). */
+export function resendWords(heldUntil: string, now: Date, timeZone: string): string {
+  return `Another code can be sent a minute after the last, up to three in all. The one already sent works until ${openingTime(heldUntil, now, timeZone)}.`;
 }
 
 /** A code request's refusal (spec §3). */
@@ -37,7 +48,7 @@ export function codeWords(refusal: FreeRefusal, now: Date, timeZone: string): st
   switch (refusal.kind) {
     case 'none-open':
       return refusal.next
-        ? `None is open just now. The next opens at ${openingTime(refusal.next, now, timeZone)}.`
+        ? `None is open just now. The next opens ${opens(refusal.next, now, timeZone)}.`
         : 'None is open just now.';
     case 'email':
       return 'That doesn’t look like an email address. Check it and try again.';
@@ -85,7 +96,7 @@ export function readingWords(refusal: FreeRefusal): string {
     case 'paused':
       return 'Free readings were paused before it could start, so none was used. Ask for a new code in an hour, or copy the prompt.';
     case 'writing':
-      return 'This free reading is being written in another tab or window.';
+      return 'This free reading is still being written, in another tab or from a moment ago. Try again in a moment.';
     case 'written':
       return 'This free reading has already been written.';
     case 'token':
