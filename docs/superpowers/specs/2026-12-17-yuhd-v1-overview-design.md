@@ -35,7 +35,7 @@ yuhd reads a person's birth moment through three traditions at once: **Jyotish**
 
 | | Included |
 |---|---|
-| **v1** | Sky engine for the three systems, birth-time sensitivity, stated conventions; birth details with time-zone confirmation; chart pages with plain-language meanings; profiles on the device with export, import and "forget everything"; the reading menu, voice options and child mode; the shared prompt builder; three AI paths (copy, your own key with many providers, free Opus); every sentence linked to the sky, with fact-checking and paste-back; print keepsake; live-sky design |
+| **v1** | Sky engine for the three systems, birth-time sensitivity, stated conventions; birth details with time-zone confirmation; chart pages with plain-language meanings (built in phase 3c, 2026-12-24); profiles on the device with export, import and "forget everything"; the reading menu, voice options and child mode; the shared prompt builder; three AI paths (copy, your own key with many providers, free Opus); every sentence linked to the sky, with fact-checking and paste-back; print keepsake; live-sky design |
 | **v1.1** | Astrocartography with three-tradition geography; the reference library (one public page per gate, nakshatra, day master and channel) |
 | **Later** | Gallery of notable people who have passed away, read through the exact public pipeline; Pairs (two charts across three systems); your sigil share card; chart as sound; turning-points calendar export; "Ask the three"; engine on npm plus an MCP server; donations (sliding-scale); translations |
 | **Not doing** | Accounts; storing charts or readings on our servers; readings framed as about another adult (profiles may hold anyone's birth details, and a reading for another adult's profile is written to that person as "you"); payments in v1; celebrity pages. Saints & Sages pages, readings of masters from the series who have died, written about them rather than to a visitor, are not celebrity pages; they are the one exception to readings framed as about another adult, and a visitor's own reading is still always written to "you". |
@@ -212,6 +212,7 @@ Adding a provider means a pull request. Arbitrary custom endpoints are not allow
 ### 4.6 Content
 
 - **Plain-language meanings** for every placement the chart page shows, written in our own voice: written by Claude in the working session, with no API calls, and read and approved by the maintainer family by family (phase 3c, `2026-12-24-yuhd-meanings-3c-design.md`). We never adapt copyrighted texts (Jovian Archive, the Rave I'Ching). Licensed CC BY-SA 4.0.
+   - **Built** in phase 3c (plan `2026-12-24-yuhd-meanings-3c.md`, 2026-12-24): all 537 meanings in 24 families, each family read and approved by the maintainer, load after the chart page itself, so a chart never waits for them.
 - **v1 coverage** is what the chart page needs. The set grows into the v1.1 reference library.
 - **Print keepsake:** a print stylesheet, so the browser can save the reading as a PDF.
 

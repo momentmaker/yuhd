@@ -43,7 +43,7 @@ Success means:
 
 ## Capabilities and Constraints
 
-**v1:** sky engine for the three systems with birth-time sensitivity and stated conventions; birth details with time-zone confirmation; chart pages with plain-language meanings; profiles on the device with export, import and "forget everything"; the reading menu, voice options and child mode; one shared prompt builder; three AI paths; citations with fact-checking and paste-back; print keepsake; live-sky design.
+**v1:** sky engine for the three systems with birth-time sensitivity and stated conventions; birth details with time-zone confirmation; chart pages with plain-language meanings (built, 2026-12-24); profiles on the device with export, import and "forget everything"; the reading menu, voice options and child mode; one shared prompt builder; three AI paths; citations with fact-checking and paste-back; print keepsake; live-sky design.
 
 **v1.1:** astrocartography; the public reference library (one page per gate, nakshatra, day master and channel).
 
