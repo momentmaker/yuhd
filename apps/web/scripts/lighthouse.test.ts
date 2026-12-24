@@ -73,6 +73,40 @@ describe('the home run on CI', () => {
   });
 });
 
+describe('a master’s page in the home run (the Saints & Sages pages, spec §8)', () => {
+  const config = JSON.parse(readFileSync(new URL('../lighthouserc.json', import.meta.url), 'utf8')) as LhciConfig & {
+    ci: { collect: { url: string[] } };
+  };
+  const master = (c: LhciConfig) =>
+    c.ci.assert.assertMatrix.find((entry) => entry.matchingUrlPattern === '.*/saints-and-sages/.*')?.assertions;
+
+  it('is scored with the home page, from a cold cache, as a visitor from an episode arrives', () => {
+    expect(config.ci.collect.url).toContain('http://localhost:4419/saints-and-sages/yogananda');
+  });
+
+  it('keeps the 0.9 floor and the layout budget on the reference machine', () => {
+    expect(master(ciConfigFor(config, false, CI_HOME))).toEqual({
+      'categories:performance': ['error', { minScore: 0.9, aggregationMethod: 'median' }],
+      'cumulative-layout-shift': ['error', { maxNumericValue: 0.1, aggregationMethod: 'median' }],
+    });
+  });
+
+  it('holds it to its own paint and layout budgets on a runner, set from its medians with the home page’s room', () => {
+    // #given its medians on the reference machine (1.84 s, 1.84 s, 2.03 s, 0.045)
+    const errors = Object.fromEntries(
+      Object.entries(master(ciConfigFor(config, true, CI_HOME)) ?? {})
+        .filter(([, [level]]) => level === 'error')
+        .map(([audit, [, options]]) => [audit, options['maxNumericValue']]),
+    );
+    expect(errors).toEqual({
+      'first-contentful-paint': 2400,
+      'largest-contentful-paint': 2500,
+      'speed-index': 2800,
+      'cumulative-layout-shift': 0.1,
+    });
+  });
+});
+
 describe('the seeded run on CI', () => {
   const config = JSON.parse(
     readFileSync(new URL('../lighthouserc.seeded.json', import.meta.url), 'utf8'),

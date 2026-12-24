@@ -24,10 +24,12 @@ test('a master’s reading is in the page itself, for a browser that runs no scr
   const page = await context.newPage();
   // #when Yogananda's page opens
   await page.goto(`${baseURL}/saints-and-sages/yogananda`);
-  // #then his reading reads as text, its marks named
-  await expect(page.getByRole('heading', { level: 1, name: 'The Water That Learned Its Shape' })).toBeVisible();
-  await expect(page.getByText(/He was a man of depth before he was a man of display\./)).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Purpose' })).toBeVisible();
+  // #then the book, which can't turn, gives way to his reading as plain text
+  const plain = page.locator('article.plain');
+  await expect(page.locator('.island')).toBeHidden();
+  await expect(plain.getByRole('heading', { level: 1, name: 'The Water That Learned Its Shape' })).toBeVisible();
+  await expect(plain.getByText(/He was a man of depth before he was a man of display\./)).toBeVisible();
+  await expect(plain.getByRole('heading', { level: 2, name: 'Purpose' })).toBeVisible();
   await context.close();
 });
 

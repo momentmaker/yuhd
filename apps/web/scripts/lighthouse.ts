@@ -73,7 +73,25 @@ export const CI_READING_BUDGETS: Record<string, Assertion> = {
 
 /** Each scored page's CI budgets, by the URL pattern its assertions match in its run's config. */
 export type CiBudgets = Readonly<Record<string, Record<string, Assertion>>>;
-export const CI_HOME: CiBudgets = { 'http://localhost:4419/$': CI_HOME_BUDGETS };
+/**
+ * What CI holds a master's page to in place of its performance score (the Saints & Sages pages, spec §8: "budgets set
+ * from local medians as /reading's were"). It runs with the home page, from a cold cache, as a visitor from an episode
+ * arrives. Its medians on the reference machine, its book rendered on the server, were a 1.84 s first paint, a 1.84 s
+ * largest paint, a 2.03 s speed index and a 0.045 layout shift (score 0.98); these leave it the home page's room.
+ */
+export const CI_MASTER_BUDGETS: Record<string, Assertion> = {
+  'categories:performance': ['warn', { minScore: 0.9, aggregationMethod: 'median' }],
+  'total-blocking-time': ['warn', { maxNumericValue: 200, aggregationMethod: 'median' }],
+  'first-contentful-paint': ['error', { maxNumericValue: 2400, aggregationMethod: 'median' }],
+  'largest-contentful-paint': ['error', { maxNumericValue: 2500, aggregationMethod: 'median' }],
+  'speed-index': ['error', { maxNumericValue: 2800, aggregationMethod: 'median' }],
+  'cumulative-layout-shift': ['error', { maxNumericValue: 0.1, aggregationMethod: 'median' }],
+};
+
+export const CI_HOME: CiBudgets = {
+  'http://localhost:4419/$': CI_HOME_BUDGETS,
+  '.*/saints-and-sages/.*': CI_MASTER_BUDGETS,
+};
 export const CI_SEEDED: CiBudgets = { '.*/chart.*': CI_CHART_BUDGETS, '.*/reading.*': CI_READING_BUDGETS };
 
 /**
@@ -127,7 +145,7 @@ if (import.meta.main) {
   const onCi = Boolean(process.env['CI']);
   if (onCi) {
     console.log(
-      'On CI, without a GPU: holding /, /chart and /reading to paint and layout budgets, and warning on their scores and blocking time.',
+      'On CI, without a GPU: holding /, a master’s page, /chart and /reading to paint and layout budgets, and warning on their scores and blocking time.',
     );
   }
   const throttle = `--collect.settings.throttling.cpuSlowdownMultiplier=${slowdown}`;

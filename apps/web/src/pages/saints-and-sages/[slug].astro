@@ -24,6 +24,14 @@ const kind = (run: Run): 'cite' | 'em' | 'strong' | 'plain' =>
   path={`/saints-and-sages/${master.slug}`}
 >
   <noscript>
+    <!-- With no script the book can't turn: it gives way to his reading as plain text. -->
+    <style is:inline>
+      .island {
+        display: none;
+      }
+    </style>
+  </noscript>
+  <noscript>
     <!-- His reading as plain text, for a browser that runs no script: the book takes its place when one does. -->
     <article class="plain">
       <p><a href="/saints-and-sages">Saints &amp; Sages</a></p>
@@ -87,7 +95,7 @@ const kind = (run: Run): 'cite' | 'em' | 'strong' | 'plain' =>
     </article>
   </noscript>
   <div class="island">
-    <MasterReading client:only="svelte" {master} {text} {prompt} {chart} />
+    <MasterReading client:load {master} {text} {prompt} {chart} />
   </div>
   <SiteFooter />
 </Base>

@@ -33,7 +33,9 @@ let { master, text, prompt, chart, still = prefersStill() }: Props = $props();
 const ABOUT = 'About this reading';
 const FIGURE_GATHER_MS = 1100;
 
+/** Rendered on the server, where nothing moves; the browser asks again as the page hydrates. */
 function prefersStill(): boolean {
+  if (typeof window === 'undefined') return true;
   return new URLSearchParams(location.search).has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 

@@ -3,7 +3,7 @@
     "collect": {
       "startServerCommand": "pnpm exec wrangler dev --port 4419 --ip 127.0.0.1",
       "startServerReadyPattern": "Ready on",
-      "url": ["http://localhost:4419/"],
+      "url": ["http://localhost:4419/", "http://localhost:4419/saints-and-sages/yogananda"],
       "numberOfRuns": 3,
       "settings": {
         "throttlingMethod": "devtools",
@@ -17,6 +17,13 @@
         {
           "matchingUrlPattern": "http://localhost:4419/$",
           "assertions": { "categories:performance": ["error", { "minScore": 0.9 }] }
+        },
+        {
+          "matchingUrlPattern": ".*/saints-and-sages/.*",
+          "assertions": {
+            "categories:performance": ["error", { "minScore": 0.9, "aggregationMethod": "median" }],
+            "cumulative-layout-shift": ["error", { "maxNumericValue": 0.1, "aggregationMethod": "median" }]
+          }
         },
         { "matchingUrlPattern": ".*", "assertions": { "categories:accessibility": ["error", { "minScore": 0.95 }] } }
       ]
