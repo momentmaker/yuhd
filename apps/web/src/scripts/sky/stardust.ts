@@ -38,13 +38,14 @@ export function seeded(seed: number): () => number {
 /** One grain per target, starting somewhere in the area, faint as far-off dust; one seed always scatters one way. */
 export function scatterDust(
   targets: readonly Point[],
-  area: { width: number; top: number; bottom: number },
+  area: { left?: number; width: number; top: number; bottom: number },
   seed: number,
   glow = 0.3,
 ): Dust[] {
   const rnd = seeded(seed);
+  const left = area.left ?? 0;
   return targets.map((to) => ({
-    from: { x: rnd() * area.width, y: area.top + rnd() * (area.bottom - area.top) },
+    from: { x: left + rnd() * area.width, y: area.top + rnd() * (area.bottom - area.top) },
     to: { x: to.x, y: to.y },
     delay: rnd() * 0.35,
     twinkle: rnd() * TAU,
@@ -52,13 +53,24 @@ export function scatterDust(
   }));
 }
 
-/** A chart's grains start inside the figure's own box, over half as bright as they arrive: the box is never empty. */
+/**
+ * A chart's grains start inside the figure's own box, over half as bright as they arrive: the box is never empty. Across
+ * they start only a little past the figure's own sides, so a narrow figure in a wide box gathers in place rather than
+ * sweeping in from the side (a deferred minor).
+ */
 export function scatterInBox(
   targets: readonly Point[],
   box: { width: number; top: number; height: number },
   seed: number,
 ): Dust[] {
-  return scatterDust(targets, { width: box.width, top: box.top, bottom: box.top + box.height }, seed, 0.5);
+  const xs = targets.map((p) => p.x);
+  const low = xs.length > 0 ? Math.min(...xs) : 0;
+  const high = xs.length > 0 ? Math.max(...xs) : box.width;
+  const margin = Math.max(32, (high - low) * 0.3);
+  const left = Math.max(0, low - margin);
+  const right = Math.min(box.width, high + margin);
+  const area = { left, width: Math.max(0, right - left), top: box.top, bottom: box.top + box.height };
+  return scatterDust(targets, area, seed, 0.5);
 }
 
 /** Where a grain is at progress u (1 once every grain has arrived), how bright it is, and how far it has settled. */

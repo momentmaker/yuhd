@@ -87,6 +87,17 @@ describe('stardust', () => {
       }
     });
 
+    it('start around a narrow figure, not across a box far wider than it, so they gather in place (a deferred minor)', () => {
+      // #given a figure 165 px wide in a 1000 px box, as a bodygraph in a page's figure row
+      const narrow = Array.from({ length: 40 }, (_, i) => ({ x: 400 + (i * 165) / 39, y: 250 + (i % 7) * 20 }));
+      const wide = { width: 1000, top: 200, height: 300 };
+      // #then every grain starts within a little of the figure's own sides
+      for (const grain of scatterInBox(narrow, wide, 7)) {
+        expect(grain.from.x).toBeGreaterThanOrEqual(400 - 60);
+        expect(grain.from.x).toBeLessThanOrEqual(565 + 60);
+      }
+    });
+
     it('are at least half as bright before they move as when they arrive', () => {
       for (const grain of grains) {
         expect(dustAt(grain, 0, 1234).alpha).toBeGreaterThanOrEqual(dustAt(grain, 1, 1234).alpha / 2);
