@@ -435,4 +435,30 @@ describe('the reading page, written free (free-reading spec §2)', () => {
     timers.mockRestore();
     expect(later).toEqual([]);
   });
+
+  it('keeps another tab’s free reading on the device when this tab keeps its own (a deferred minor)', async () => {
+    // #given the page open, and another tab keeping a free reading's token after this page loaded
+    const profile = profileOf(EXACT);
+    const { store } = await openPage(profile, worker().fetcher);
+    await expect.element(copyButton()).toBeEnabled();
+    const other = {
+      reading: 'from-another-tab',
+      profile: profile.id,
+      token: 'other.sig',
+      provider: 'anthropic',
+      model: 'claude-opus-5-5',
+      expires: '2026-12-25T12:00:00.000Z',
+      questions: 3,
+      used: 1,
+      chart: { from: 'another tab' },
+    };
+    await store.setSetting('freeReadings', [other]);
+    // #when this tab writes and keeps its own free reading
+    await askFree();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'The Deer' })).toBeVisible();
+    // #then the device keeps both
+    await expect
+      .poll(async () => ((await store.setting('freeReadings')) as { reading: string }[] | undefined)?.length)
+      .toBe(2);
+  });
 });

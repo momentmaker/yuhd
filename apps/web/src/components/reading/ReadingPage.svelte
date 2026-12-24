@@ -556,7 +556,7 @@ async function load(): Promise<void> {
     const keptBefore = await source.setting('freeReadings');
     freeKept = keptFrom(keptBefore, now());
     // What was kept past its 7 days, or in another shape, is let go on the device too (the final review).
-    if (Array.isArray(keptBefore) && keptBefore.length !== freeKept.length) void keepFreeList(freeKept);
+    if (Array.isArray(keptBefore) && keptBefore.length !== freeKept.length) void changeFreeList((list) => list);
     // Back from the sign-in, the section opens on OpenRouter, on the model last chosen there or its first.
     ownChoice = signedIn
       ? { preset: 'openrouter', model: stored?.preset === 'openrouter' ? stored.model : '' }
@@ -1015,13 +1015,23 @@ async function rememberFree(record: ReadingRecord, current: Asking): Promise<voi
   if (writer.kind !== 'free' || forgotten) return;
   const { token, provider, model, expires, questions } = writer.token;
   const entry = { reading: record.id, profile: record.profileId, token, provider, model, expires, questions, used: 0 };
-  await keepFreeList(keepFree(freeKept, { ...entry, chart: current.input }, now()));
+  await changeFreeList((list) => keepFree(list, { ...entry, chart: current.input }, now()));
 }
 
-/** Keeps the free readings' list in the device's settings; a browser that won't keep it loses only their questions. */
-async function keepFreeList(list: FreeKept[]): Promise<void> {
-  freeKept = list;
+/**
+ * Changes the free readings' list as the device keeps it now, so a change another tab made meanwhile stays (a deferred
+ * minor); a browser that won't read or keep it loses only their questions.
+ */
+async function changeFreeList(change: (list: FreeKept[]) => FreeKept[]): Promise<void> {
   if (forgotten) return;
+  let stored = freeKept;
+  try {
+    if (store) stored = keptFrom(await store.setting('freeReadings'), now());
+  } catch (error) {
+    console.warn('yuhd: the free readings this device keeps could not be read again', error);
+  }
+  const list = change(stored);
+  freeKept = list;
   try {
     await store?.setSetting('freeReadings', list);
   } catch (error) {
@@ -1081,7 +1091,7 @@ async function ask(question: string): Promise<void> {
     // The Worker counts a free question once its answer begins, so the page counts it then too (the final review).
     if (free && !counted && part.kind === 'text') {
       counted = true;
-      void keepFreeList(askedOnce(freeKept, reading.id));
+      void changeFreeList((list) => askedOnce(list, reading.id));
     }
     state = written(state, part);
     if (!frame) frame = requestAnimationFrame(show);
@@ -1089,7 +1099,7 @@ async function ask(question: string): Promise<void> {
   cancelAnimationFrame(frame);
   if (followStop !== stop) return;
   followStop = null;
-  if (free && refusal?.kind === 'no-more') void keepFreeList(usedUp(freeKept, reading.id));
+  if (free && refusal?.kind === 'no-more') void changeFreeList((list) => usedUp(list, reading.id));
   if (state.ended === 'done' && state.text.trim() !== '') {
     // Kept on the record as it is now: one deleted meanwhile, here or in another tab, stays deleted, and a question
     // another tab kept stays kept. The answer stays shown until the thread holds it, so nothing moves.
@@ -1137,7 +1147,7 @@ async function remove(record: ReadingRecord): Promise<void> {
   try {
     await store.removeReading(record.id);
     // A deleted free reading's token and chart, with its birth details, go with it (the final review).
-    if (freeKept.some((entry) => entry.reading === record.id)) await keepFreeList(without(freeKept, record.id));
+    if (freeKept.some((entry) => entry.reading === record.id)) await changeFreeList((list) => without(list, record.id));
     announce({ type: 'profiles-changed' });
     readings = withHeld(await store.readings(profile.id));
   } catch (error) {
