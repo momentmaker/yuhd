@@ -13,7 +13,8 @@ let { positions, lit, caption }: Props = $props();
 let width = $state(660);
 const r = $derived(Math.min(62, width / 5.2));
 const ring = $derived({ x: width / 2, y: 76, r });
-const bodies = $derived(skyRing(positions, lit, ring, { left: 0, right: width }));
+/** Names stay above the caption: 157 is the lowest baseline clear of its capitals, which start at about 160. */
+const bodies = $derived(skyRing(positions, lit, ring, { left: 0, right: width, bottom: 157 }));
 </script>
 
 {#if positions}

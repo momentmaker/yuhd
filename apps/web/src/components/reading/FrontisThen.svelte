@@ -42,7 +42,7 @@ const shown = $derived(rings.filter((ring) => ring.sky !== null));
       {#each shown as ring (ring.key)}
         <g data-ring={ring.key}>
           <circle class="ring" cx={ring.x} cy="76" {r}></circle>
-          {#each skyRing(ring.sky, lit, { x: ring.x, y: 76, r }, ring) as body (body.body)}
+          {#each skyRing(ring.sky, lit, { x: ring.x, y: 76, r }, { ...ring, bottom: 157 }) as body (body.body)}
             <circle class="body" class:lit={body.lit} cx={body.x} cy={body.y} r={body.lit ? 3.6 : 2}></circle>
             {#if body.name}
               <text class="name" x={body.name.x} y={body.name.y} text-anchor={body.name.anchor}>{body.name.text}</text>

@@ -232,6 +232,44 @@ describe('skyRing', () => {
     expect([name?.anchor, (name?.x ?? 0) - (name?.width ?? 0) >= 0]).toEqual(['end', true]);
   });
 
+  it('keeps every name above the caption under the ring, where a crowded foot would push one into it (a deferred minor)', () => {
+    // #given Yogananda's sky (frozen), whose Mars, Jupiter and north node crowd the ring's foot, lit as his About page
+    const sky = JSON.parse(readFileSync(new URL('./fixtures/low-jupiter-sky.json', import.meta.url), 'utf8'));
+    const lit = ['saturn', 'mercury', 'jupiter', 'mars', 'north-node'] as const;
+    // #when its ring is drawn above a caption whose letters start at 158
+    const ring = skyRing(sky.positions, lit, { x: 330, y: 76, r: 62 }, { left: 0, right: 660, bottom: 156 });
+    // #then no name's baseline falls below 156
+    expect(ring.filter((b) => b.name && b.name.y > 156).map((b) => b.body)).toEqual([]);
+  });
+
+  describe('on Sri Yukteswar’s sky (frozen), whose Sun, Mercury, Mars and north node stand within 7°', () => {
+    const sky = JSON.parse(readFileSync(new URL('./fixtures/crowded-node-sky.json', import.meta.url), 'utf8'));
+    const lit = ['sun', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'north-node'] as const;
+    // 157: the lowest baseline whose letters keep above the caption's 11px capitals, which start at about 160.
+    const ring = skyRing(sky.positions, lit, { x: 330, y: 76, r: 62 }, { left: 0, right: 660, bottom: 157 });
+
+    it('names Mars and the north node, 0.7° apart, once together (a deferred minor)', () => {
+      expect(ring.filter((b) => b.body === 'mars' || b.body === 'north-node').map((b) => b.name?.text ?? null)).toEqual(
+        ['Mars, North Node', null],
+      );
+    });
+
+    it('sets every name nearer its own dot than any dot it doesn’t name (a deferred minor)', () => {
+      const named = ring.filter((b) => b.name);
+      const centre = (b: (typeof ring)[number]) => {
+        const n = b.name as NonNullable<typeof b.name>;
+        return { x: n.anchor === 'start' ? n.x + n.width / 2 : n.x - n.width / 2, y: n.y - 4 };
+      };
+      const astray = named.filter((b) => {
+        const c = centre(b);
+        const own = Math.hypot(c.x - b.x, c.y - b.y);
+        // Another dot counts only when clearly nearer, by more than a dot's width: dots a few pixels apart are one point.
+        return ring.some((o) => o.lit && o.name && o !== b && Math.hypot(c.x - o.x, c.y - o.y) < own - 4);
+      });
+      expect(astray.map((b) => b.body)).toEqual([]);
+    });
+  });
+
   describe('on a crowded sky: Lahiri Mahasaya’s, whose Sun, Mercury and Jupiter share one arc, lit as About this reading lights it', () => {
     // Frozen as a fixture, so a rewrite of his saved chart doesn't move this test.
     const chart = JSON.parse(readFileSync(new URL('./fixtures/crowded-sky.json', import.meta.url), 'utf8'));

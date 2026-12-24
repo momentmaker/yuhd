@@ -1,7 +1,8 @@
 import type { ChartEnvelope } from '@yuhd/engine';
 import { type EclipticPositions, skyMoment } from '../chart/birth-sky.ts';
 import { SKY_BODIES, type SkyBody } from '../chart/links.ts';
-import { BRANCHES, GRAHA_NAMES, HD_BODY_NAMES, isKey, SIGN_NAMES, STEMS } from '../chart/names.ts';
+import { BRANCHES, GRAHA_NAMES, isKey, SIGN_NAMES, STEMS } from '../chart/names.ts';
+import { sharedNames } from './shared-names.ts';
 
 /** One dated turn of the year a reading was written for, as its prompt gave it, named short by its tag. */
 export type YearEvent = { date: string; id: string; label: string };
@@ -230,13 +231,17 @@ function ringNameBox(name: NonNullable<RingBody['name']>): RingBox {
  * its bodies around a ring by longitude, the ones the reading cites lit and named outside the ring, on their own side.
  * A name that would sit on another name or on a body moves a line down or up, still hugging the ring, so it stays by
  * its own body; where the near places are all taken it may touch a body, and past that it moves further out, but it
- * never sits on another name. Empty while the sky is still being worked out.
+ * never sits on another name, nor below `bounds.bottom`, the lowest baseline above the figure's caption (a deferred
+ * minor). Empty while the sky is still being worked out.
  */
 export function skyRing(
   positions: EclipticPositions | null,
   lit: readonly SkyBody[],
   ring: { x: number; y: number; r: number },
-  bounds: { left: number; right: number } = { left: Number.NEGATIVE_INFINITY, right: Number.POSITIVE_INFINITY },
+  bounds: { left: number; right: number; bottom?: number } = {
+    left: Number.NEGATIVE_INFINITY,
+    right: Number.POSITIVE_INFINITY,
+  },
 ): RingBody[] {
   if (!positions) return [];
   const placed = RING_BODIES.flatMap((body) => {
@@ -247,13 +252,20 @@ export function skyRing(
   });
   const out = ring.r + NAME_OUT;
   const taken: RingBox[] = [];
+  // Lit bodies on one point share one name, carried by the first of them (a deferred minor).
+  const shared = sharedNames(
+    RING_BODIES.filter((body) => lit.includes(body)),
+    (body) => positions[body]?.lon ?? null,
+  );
   return placed.map(({ body, t, x, y }): RingBody => {
     if (!lit.includes(body)) return { body, x, y, lit: false, name: null };
+    const text = shared.get(body);
+    if (!text) return { body, x, y, lit: true, name: null };
     const right = x > ring.x;
-    const text = HD_BODY_NAMES[body];
     const width = Math.ceil(nameWidth(text));
     const names = RING_NAME_STEPS.map((step) => {
-      const baseline = ring.y - out * Math.sin(t) + 4 + step;
+      // A place under the lowest baseline is drawn up to it, so the name stays above the figure's caption.
+      const baseline = Math.min(ring.y - out * Math.sin(t) + 4 + step, bounds.bottom ?? Number.POSITIVE_INFINITY);
       // Its letters' middle sits on a circle just outside the ring, so a moved name still hugs it.
       const reach = Math.sqrt(Math.max(out * out - (baseline - 4 - ring.y) ** 2, 0));
       // A name runs outward from its body; at the figure's edge it comes back in, so it never runs past it.

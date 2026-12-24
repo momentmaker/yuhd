@@ -70,38 +70,58 @@ describe('constellationOf', () => {
     expect(outside).toEqual([]);
   });
 
-  it('never sets a name on another name, or under another star or its ring, on each page of a master’s reading', () => {
-    // #given Yogananda's kept reading, whose Mars, Jupiter and north node crowd the foot of his sky
-    const text = readFileSync(new URL('./fixtures/low-jupiter-reading.md', import.meta.url), 'utf8');
-    const sky = JSON.parse(readFileSync(new URL('./fixtures/low-jupiter-sky.json', import.meta.url), 'utf8'));
-    const positions = sky.positions as EclipticPositions;
-    const book = bookOf(parseReading(text, new Set([...text.matchAll(/⟦([^⟧]*)⟧/g)].map((m) => m[1] ?? ''))));
-    // #then each page's names keep clear of each other and of every other star as it is drawn
-    const clashes = book.pages.flatMap((_, upTo) => {
-      const { stars } = constellationOf(book.pages, upTo, positions);
-      return stars.flatMap((star) => {
-        if (!star.name) return [];
-        const box = nameBox(star.name);
-        const names = stars
-          .filter((o) => o !== star && o.name)
-          .filter((o) => {
-            const other = nameBox(o.name as NonNullable<typeof o.name>);
-            return box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom;
-          })
-          .map((o) => `page ${upTo}: ${star.body} on ${o.body}'s name`);
-        const under = stars
-          .filter((o) => o !== star)
-          .filter((o) => {
-            const reach = o.r + (o.here ? 6 : 0);
-            const dx = Math.max(box.left - o.x, 0, o.x - box.right);
-            const dy = Math.max(box.top - o.y, 0, o.y - box.bottom);
-            return Math.hypot(dx, dy) < reach;
-          })
-          .map((o) => `page ${upTo}: ${star.body} under ${o.body}`);
-        return [...names, ...under];
+  // Yogananda's Mars, Jupiter and north node crowd the foot of his sky; Sri Yukteswar's north node sits on his Sun and
+  // Mars (the last added as a deferred minor, when the aside set his north node's name over his Sun's).
+  for (const [who, fixture] of [
+    ['Yogananda', 'low-jupiter'],
+    ['Sri Yukteswar', 'crowded-node'],
+  ] as const) {
+    it(`never sets a name on another name, or under another star or its ring, on each page of ${who}’s reading`, () => {
+      // #given his kept reading on his sky, frozen as fixtures
+      const text = readFileSync(new URL(`./fixtures/${fixture}-reading.md`, import.meta.url), 'utf8');
+      const sky = JSON.parse(readFileSync(new URL(`./fixtures/${fixture}-sky.json`, import.meta.url), 'utf8'));
+      const positions = sky.positions as EclipticPositions;
+      const book = bookOf(parseReading(text, new Set([...text.matchAll(/⟦([^⟧]*)⟧/g)].map((m) => m[1] ?? ''))));
+      // #then each page's names keep clear of each other and of every other star as it is drawn
+      const clashes = book.pages.flatMap((_, upTo) => {
+        const { stars } = constellationOf(book.pages, upTo, positions);
+        return stars.flatMap((star) => {
+          if (!star.name) return [];
+          const box = nameBox(star.name);
+          const names = stars
+            .filter((o) => o !== star && o.name)
+            .filter((o) => {
+              const other = nameBox(o.name as NonNullable<typeof o.name>);
+              return (
+                box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom
+              );
+            })
+            .map((o) => `page ${upTo}: ${star.body} on ${o.body}'s name`);
+          const under = stars
+            .filter((o) => o !== star)
+            .filter((o) => {
+              const reach = o.r + (o.here ? 6 : 0);
+              const dx = Math.max(box.left - o.x, 0, o.x - box.right);
+              const dy = Math.max(box.top - o.y, 0, o.y - box.bottom);
+              return Math.hypot(dx, dy) < reach;
+            })
+            .map((o) => `page ${upTo}: ${star.body} under ${o.body}`);
+          return [...names, ...under];
+        });
       });
+      expect(clashes).toEqual([]);
     });
-    expect(clashes).toEqual([]);
+  }
+
+  it('names Sri Yukteswar’s Mars and north node, 0.7° apart, once together, as his ring does (a deferred minor)', () => {
+    const text = readFileSync(new URL('./fixtures/crowded-node-reading.md', import.meta.url), 'utf8');
+    const sky = JSON.parse(readFileSync(new URL('./fixtures/crowded-node-sky.json', import.meta.url), 'utf8'));
+    const book = bookOf(parseReading(text, new Set([...text.matchAll(/⟦([^⟧]*)⟧/g)].map((m) => m[1] ?? ''))));
+    const { stars } = constellationOf(book.pages, book.pages.length, sky.positions as EclipticPositions);
+    expect(stars.filter((s) => s.body === 'mars' || s.body === 'north-node').map((s) => s.name?.text ?? null)).toEqual([
+      'Mars, North Node',
+      null,
+    ]);
   });
 
   it('joins the bodies the reading has cited so far, in the order it first cites them', () => {

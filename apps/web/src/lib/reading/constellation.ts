@@ -2,6 +2,7 @@ import type { EclipticPositions } from '../chart/birth-sky.ts';
 import { bodyOfId, SKY_BODIES, type SkyBody } from '../chart/links.ts';
 import { HD_BODY_NAMES } from '../chart/names.ts';
 import { type BookPage, citationsOf } from './book.ts';
+import { sharedNames } from './shared-names.ts';
 
 export type Star = {
   body: SkyBody;
@@ -45,7 +46,24 @@ export function nameBox(name: { x: number; y: number; anchor: 'start' | 'end'; t
 }
 
 /** Where a name may sit, from its point's baseline, nearest first: under the point, over it, then further out. */
-const NAME_OFFSETS = [14, -6, 14 + NAME_STEP, -6 - NAME_STEP, 14 + 2 * NAME_STEP, -6 - 2 * NAME_STEP];
+/**
+ * A name's places, nearest first: just under its star, just over it, then a line further each way; past those, further
+ * up and down, for a crowd of stars in one place (Sri Yukteswar's Sun, Mercury, Mars and north node: a deferred minor).
+ */
+const NAME_OFFSETS = [
+  14,
+  -6,
+  14 + NAME_STEP,
+  -6 - NAME_STEP,
+  14 + 2 * NAME_STEP,
+  -6 - 2 * NAME_STEP,
+  -6 - 3 * NAME_STEP,
+  14 + 3 * NAME_STEP,
+  -6 - 4 * NAME_STEP,
+];
+
+/** How far beside its star a name starts: 8, or further out when the stars crowd round it. */
+const NAME_SHIFTS = [8, 18, 28];
 
 type Segment = { x1: number; y1: number; x2: number; y2: number };
 
@@ -133,19 +151,27 @@ export function constellationOf(
   });
   const taken: NameBox[] = [];
   /**
-   * A name at the first place near its point, above the figure's foot, that sits clear of the names before it, of
-   * every other star and its ring, and of every line not drawn to its own star. With none clear, the first that keeps
-   * off the names and stars, crossing a line, then the first off the names. Names may run out past the figure's sides,
-   * into the margin beside it.
+   * A name at the first place near its point, inside the figure, that sits clear of the names before it, of every
+   * other star and its ring, and of every line not drawn to its own star; with none clear, the first that keeps off the
+   * names and stars, crossing a line. Only when no near place will do does it go further out, then to the inner side;
+   * past all of those, the first off the names. Names may run out past the figure's sides, into the margin beside it.
    */
-  const nameFor = (body: SkyBody, point: { x: number; y: number }): Star['name'] => {
+  const nameFor = (point: { x: number; y: number }, text: string): Star['name'] => {
     const right = point.x > CENTER.x;
-    const placed = NAME_OFFSETS.map((dy) => ({
-      x: right ? point.x + 8 : point.x - 8,
-      y: round(point.y + dy),
-      anchor: right ? ('start' as const) : ('end' as const),
-      text: HD_BODY_NAMES[body],
-    }));
+    // On its own side, outward, beside its star first, then a step and two further out, clear of a crowd around it;
+    // past every place there, on the inner side, where a crowd's other names have filled the outer one.
+    const side = (outward: boolean, dx: number) =>
+      NAME_OFFSETS.map((dy) => {
+        const toRight = outward === right;
+        return {
+          x: toRight ? point.x + dx : point.x - dx,
+          y: round(point.y + dy),
+          anchor: toRight ? ('start' as const) : ('end' as const),
+          text,
+        };
+      });
+    const [near, ...further] = NAME_SHIFTS;
+    const tiers = [side(true, near ?? 8), further.flatMap((dx) => side(true, dx)), side(false, near ?? 8)];
     const own = (x: number, y: number): boolean => x === point.x && y === point.y;
     const offNames = (box: NameBox) => !taken.some((other) => meets(box, other));
     const offStars = (box: NameBox) =>
@@ -156,22 +182,34 @@ export function constellationOf(
       });
     const offLines = (box: NameBox) =>
       !lines.some((line) => !own(line.x1, line.y1) && !own(line.x2, line.y2) && crosses(line, box));
-    const inside = placed.filter((name) => nameBox(name).bottom <= FIGURE_HEIGHT);
-    const first = (fits: (box: NameBox) => boolean) => inside.find((name) => fits(nameBox(name)));
-    const clear =
-      first((box) => offNames(box) && offStars(box) && offLines(box)) ??
-      first((box) => offNames(box) && offStars(box)) ??
-      first(offNames);
-    const name = clear ?? inside[0] ?? placed[0];
+    const inside = (list: (typeof tiers)[number]) =>
+      list.filter((name) => nameBox(name).bottom <= FIGURE_HEIGHT && nameBox(name).top >= 0);
+    // Each tier in turn, nearest first: a place clear of everything, else one that only crosses a line; a name moves
+    // further out, or to the inner side, only when the nearer places sit on a star or a name.
+    let name: (typeof tiers)[number][number] | undefined;
+    for (const tier of tiers.map(inside)) {
+      name =
+        tier.find((n) => offNames(nameBox(n)) && offStars(nameBox(n)) && offLines(nameBox(n))) ??
+        tier.find((n) => offNames(nameBox(n)) && offStars(nameBox(n)));
+      if (name) break;
+    }
+    const all = tiers.flatMap(inside);
+    name ??= all.find((n) => offNames(nameBox(n))) ?? all[0] ?? tiers[0]?.[0];
     if (name) taken.push(nameBox(name));
     return name ?? null;
   };
+  // Stars on one point share one name, carried by the first of them, as the ring's do (a deferred minor).
+  const shared = sharedNames(
+    SKY_BODIES.filter((body) => firsts.includes(body)),
+    (body) => positions[body]?.lon ?? null,
+  );
   const stars = SKY_BODIES.filter(
     (body) => everything.includes(body) && (!options.ink || firsts.includes(body)),
   ).flatMap((body): Star[] => {
     const point = at(body);
     if (!point) return [];
     const seen = firsts.includes(body);
+    const text = shared.get(body);
     return [
       {
         body,
@@ -179,7 +217,7 @@ export function constellationOf(
         r: radiusOf(body),
         seen,
         here: here.has(body),
-        name: seen ? nameFor(body, point) : null,
+        name: seen && text ? nameFor(point, text) : null,
       },
     ];
   });
