@@ -85,7 +85,7 @@ Success means:
 2. **Local-first, with honest data notes.** The charts stay on the device, and one prompt builder produces the same text for every AI path, so what we send is what you can copy.
 3. **Every claim cites the chart.** Citation tags are machine-checked and drive the interface.
 4. **Conventions are explicit.** Ayanamsa, node, day rollover and engine version are stated on every chart and switchable for practitioners.
-5. **Open by default.** Code is AGPL-3.0, written interpretation content is CC BY-SA 4.0, and fixes found upstream go back upstream.
+5. **Open by default.** Code is AGPL-3.0, written interpretation content is CC BY-SA 4.0 (the chart meanings among it: yuhd's own words, each read by the maintainer before it ships), and fixes found upstream go back upstream.
 
 ## Accessibility & Inclusion
 

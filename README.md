@@ -36,4 +36,4 @@ The design starts with the [v1 overview](docs/superpowers/specs/2026-12-17-yuhd-
 
 ## License
 
-[AGPL-3.0](LICENSE)
+[AGPL-3.0](LICENSE). The chart meanings in `apps/web/src/content/meanings/` are CC BY-SA 4.0 (their [LICENSE](apps/web/src/content/meanings/LICENSE)).

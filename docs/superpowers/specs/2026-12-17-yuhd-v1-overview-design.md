@@ -211,7 +211,7 @@ Adding a provider means a pull request. Arbitrary custom endpoints are not allow
 
 ### 4.6 Content
 
-- **Plain-language meanings** for every placement the chart page shows, written in our own voice: AI-drafted from our own prompts, then edited by a person. We never adapt copyrighted texts (Jovian Archive, the Rave I'Ching). Licensed CC BY-SA 4.0.
+- **Plain-language meanings** for every placement the chart page shows, written in our own voice: written by Claude in the working session, with no API calls, and read and approved by the maintainer family by family (phase 3c, `2026-12-24-yuhd-meanings-3c-design.md`). We never adapt copyrighted texts (Jovian Archive, the Rave I'Ching). Licensed CC BY-SA 4.0.
 - **v1 coverage** is what the chart page needs. The set grows into the v1.1 reference library.
 - **Print keepsake:** a print stylesheet, so the browser can save the reading as a PDF.
 

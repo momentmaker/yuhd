@@ -136,7 +136,7 @@ test('the keyboard alone fills and confirms the form', async ({ page }, info) =>
 test("the footer's license and source sentences are apart", async ({ page }) => {
   await page.goto('/gone');
   await expect(page.getByRole('contentinfo')).toContainText(
-    /Licensed AGPL-3\.0\. (This site runs (v\S+( and \d+ changes? since)?, )?commit|Read the source)/,
+    /Licensed AGPL-3\.0; its meanings CC BY-SA 4\.0\. (This site runs (v\S+( and \d+ changes? since)?, )?commit|Read the source)/,
   );
 });
 
