@@ -205,6 +205,12 @@ describe('writing the reading (spec §2)', () => {
     expect([l.status(T + 11 * MIN).open, hold(l, 'a', T + 11 * MIN).ok]).toEqual([4, true]);
   });
 
+  it('forgets the email’s hash on a reading once its words have come, as nothing after needs it (spec §6)', () => {
+    const sql = memorySql();
+    const id = written(new Ledger(sql, RULES), 'a', T);
+    expect(sql.exec('SELECT email FROM readings WHERE id = ?', id).toArray()).toEqual([{ email: null }]);
+  });
+
   it('spends the slot once the reading’s words have come, whatever happens after', () => {
     const l = ledger();
     const id = verified(l, 'a', T);

@@ -46,7 +46,8 @@ type ReadingRow = {
   id: string;
   day: string;
   idx: number;
-  email: string;
+  /** Null once the reading's words have come: only handing a slot back needs it. */
+  email: string | null;
   provider: string;
   model: string;
   state: string;
@@ -228,9 +229,9 @@ export class Ledger {
     return { ok: true };
   }
 
-  /** The reading's first words have come: its slot is spent. */
+  /** The reading's first words have come: its slot is spent, and its email's hash is no longer kept with it. */
   readingStarted(readingId: string): void {
-    this.#sql.exec("UPDATE readings SET state = 'started' WHERE id = ? AND state = 'begun'", readingId);
+    this.#sql.exec("UPDATE readings SET state = 'started', email = NULL WHERE id = ? AND state = 'begun'", readingId);
   }
 
   /** The reading failed before any text: it may be begun again for 10 minutes, once; then its slot goes back. */

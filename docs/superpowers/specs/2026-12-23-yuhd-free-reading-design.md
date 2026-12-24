@@ -68,7 +68,7 @@ One Durable Object with SQLite storage; every change happens inside it, one at a
 | `codes` | a hash of each code, its hold, its tries (5) and its expiry (10 minutes) | until used or expired |
 | `emails` | an HMAC of the cleaned email under a secret pepper, so the list can't be reversed by hashing guesses, with the date of its last free reading | 30 days |
 | `holds` | holds per cleaned-email HMAC and per IP hash (the IP under a salt that changes daily; an IPv6 address by its /64, one connection's range) | the UTC day |
-| `readings` | id, provider, model, whether text has started, retries, follow-ups used, expiry (7 days), and a keyed hash of the prompt it was written from (not the prompt), which its follow-ups must match | 7 days |
+| `readings` | id, provider, model, whether text has started, retries, follow-ups used, expiry (7 days), a keyed hash of the prompt it was written from (not the prompt), which its follow-ups must match, and the email's HMAC only until text has started (a slot handed back needs it) | 7 days |
 | `paused` | a provider paused after a spend-cap answer, a refused key or an unknown model, until when (an hour) | an hour |
 
 **The schedule** comes from configuration: `perDay` slots, evenly spaced from 00:00 UTC (8 a day: every three hours). A slot opens at its time and stays open that day. Even slots go to Anthropic; odd slots to OpenAI when an OpenAI model is set and OpenAI isn't paused, otherwise to Anthropic.
