@@ -108,6 +108,7 @@ async function openPage(
     hash: () => `#${profile.id}`,
     search: () => '',
     afterLoad: async () => {},
+    meanings: () => {},
     copyText: async () => {},
     printPage: vi.fn(),
     navigate: vi.fn(),

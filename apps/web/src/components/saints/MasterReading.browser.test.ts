@@ -1,5 +1,5 @@
 import '../../styles/global.css';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import chartJson from '../../data/saints-and-sages/yogananda.chart.json';
@@ -11,7 +11,7 @@ import MasterReading from './MasterReading.svelte';
 
 const master = parseMaster(masterJson, 'yogananda');
 const chart = parseChart(chartJson, 'yogananda');
-const open = () => render(MasterReading, { master, text, prompt, chart, still: true });
+const open = () => render(MasterReading, { master, text, prompt, chart, still: true, meanings: () => {} });
 
 describe("a master's page: his reading, read-only (the Saints & Sages comps' decisions 8 to 10)", () => {
   it('opens on the reading: his name above its title, his dates and their grade, and what it is', async () => {
@@ -120,7 +120,7 @@ describe("a master's page for a master who is she (a deferred minor)", () => {
   const her = { ...master, pronoun: 'she' as const };
 
   it('says her charts and where she was born, not his', async () => {
-    await render(MasterReading, { master: her, text, prompt, chart, still: true });
+    await render(MasterReading, { master: her, text, prompt, chart, still: true, meanings: () => {} });
     await expect
       .element(page.getByText(/written by Claude Opus 5\.5 from her charts, without her\s+name/))
       .toBeVisible();
@@ -129,10 +129,18 @@ describe("a master's page for a master who is she (a deferred minor)", () => {
   it('tells in About this reading that the model wasn’t told her name, or where she was born', async () => {
     history.replaceState(null, '', '#about');
     try {
-      await render(MasterReading, { master: her, text, prompt, chart, still: true });
+      await render(MasterReading, { master: her, text, prompt, chart, still: true, meanings: () => {} });
       await expect.element(page.getByText(/It was not told her name, or where she was born\./)).toBeVisible();
     } finally {
       history.replaceState(null, '', location.pathname + location.search);
     }
+  });
+});
+
+describe("the chart meanings on a master's page (3c spec §5, the final review)", () => {
+  it('starts loading them once the page has mounted, before any note is opened', async () => {
+    const meanings = vi.fn();
+    await render(MasterReading, { master, text, prompt, chart, still: true, meanings });
+    await expect.poll(() => meanings.mock.calls.length).toBe(1);
   });
 });

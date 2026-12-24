@@ -7,6 +7,7 @@ import { chartLights, chartTarget, litHref } from '../../lib/chart/chart-link';
 import { openChart, skyAt, skyPositions, timingNow } from '../../lib/chart/chart-session';
 import { birthDate } from '../../lib/chart/header-text';
 import type { SkyBody } from '../../lib/chart/links';
+import { startMeanings } from '../../lib/chart/meanings';
 import { PHONE_MAX_WIDTH } from '../../lib/chart/sky-view';
 import { engineFailureMessage } from '../../lib/engine/engine-messages';
 import { type EngineHandle, engineHandle } from '../../lib/engine/engine-store';
@@ -137,6 +138,8 @@ type Props = {
   still?: boolean;
   hash?: () => string;
   afterLoad?: () => Promise<void>;
+  /** Starts loading the chart meanings once the page has drawn (3c spec §5); tests pass a stand-in. */
+  meanings?: () => void;
   copyText?: (text: string) => Promise<void>;
   printPage?: () => void;
   navigate?: (url: string) => void;
@@ -175,6 +178,7 @@ let {
   still = prefersStill(),
   hash = () => location.hash,
   afterLoad = whenLoaded,
+  meanings = startMeanings,
   copyText = (text: string) => navigator.clipboard.writeText(text),
   printPage = () => print(),
   navigate = (url: string) => location.assign(url),
@@ -1259,6 +1263,7 @@ function reopen(): void {
 }
 
 onMount(() => {
+  meanings();
   addEventListener('hashchange', reopen);
   const stop = onProfilesChange((change) => {
     if (forgotten) return;

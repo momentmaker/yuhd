@@ -42,3 +42,10 @@ describe.each(FILES.length > 0 ? FILES : [{ file: '(none yet)', approved: false,
     });
   },
 );
+
+describe('the meanings’ LICENSE (3c spec §4)', () => {
+  it('names CC BY-SA 4.0 and spells license the American way, as the site does (the final review)', () => {
+    const text = readFileSync(new URL('LICENSE', ROOT), 'utf8');
+    expect([text.includes('CC BY-SA 4.0'), /licence/i.test(text)]).toEqual([true, false]);
+  });
+});

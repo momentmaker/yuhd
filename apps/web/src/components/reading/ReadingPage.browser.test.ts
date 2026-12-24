@@ -33,6 +33,7 @@ async function openPage(
     store?: ProfileStore;
     hash?: string;
     still?: boolean;
+    meanings?: () => void;
   } = {},
 ) {
   const store = options.store ?? (await storeWith([profile]));
@@ -69,9 +70,18 @@ async function openPage(
     reload,
     replaceHash,
     timeZone: 'UTC',
+    meanings: options.meanings ?? (() => {}),
   });
   return { store, engine, copied, downloads, printPage, navigate, reload, replaceHash, follow };
 }
+
+describe('the chart meanings on the reading page (3c spec §5, the final review)', () => {
+  it('starts loading them once the page has mounted, before any note is opened', async () => {
+    const meanings = vi.fn();
+    await openPage(profileOf(EXACT), { meanings });
+    await expect.poll(() => meanings.mock.calls.length).toBe(1);
+  });
+});
 
 const kept = (profile: Profile, title: string, createdAt: string) =>
   readingOf({

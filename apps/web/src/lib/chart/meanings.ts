@@ -23,14 +23,20 @@ function afterLoad(run: () => void): void {
 }
 
 /**
+ * Starts loading the approved families once the page has drawn (3c spec §5): each page that shows meanings calls it on
+ * mount, so a reading's notes are ready before the first is opened. Once only; nothing where no browser runs.
+ */
+export function startMeanings(files: Record<string, () => Promise<MeaningFile>> = MEANING_FILES): void {
+  if (started || typeof window === 'undefined') return;
+  started = true;
+  afterLoad(() => void loadMeanings(files));
+}
+
+/**
  * The meaning for a chart or reading ID: its exact meaning, or the general one it steps back to (3c spec §3); null until
- * its family has loaded, and always where no browser runs. Its first call in a browser starts the loading.
+ * its family has loaded. It starts nothing itself, so a component shows only what a page started or a test loaded.
  */
 export function meaningFor(id: string): string | null {
-  if (!started && typeof window !== 'undefined') {
-    started = true;
-    afterLoad(() => void loadMeanings());
-  }
   subscribe();
   for (const key of meaningKeys(id)) {
     const text = known.get(key);

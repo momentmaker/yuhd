@@ -805,7 +805,7 @@ git commit -m "feat(web): a review page for families of meanings
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
-### Task 5: Licence and words
+### Task 5: License and words
 
 **Files:**
 - Create: `apps/web/src/content/meanings/LICENSE`
@@ -821,21 +821,21 @@ In `home.spec.ts`, the footer test's pattern becomes
 Run: `cd apps/web && pnpm build && pnpm exec playwright test e2e/home.spec.ts -g "license and source" --project desktop-chromium`
 Expected: FAIL (the footer still reads "Licensed AGPL-3.0.").
 
-- [ ] **Step 3: Write the licence, the footer line and the documents**
+- [ ] **Step 3: Write the license, the footer line and the documents**
 
 `apps/web/src/content/meanings/LICENSE`:
 
 ```text
 The meanings in this folder (the JSON files here and in drafts/) are written for yuhd and licensed under the
-Creative Commons Attribution-ShareAlike 4.0 International licence (CC BY-SA 4.0):
+Creative Commons Attribution-ShareAlike 4.0 International license (CC BY-SA 4.0):
 https://creativecommons.org/licenses/by-sa/4.0/
 
-You may share and adapt them, for any purpose, if you credit yuhd (https://yuhd.com), link the licence, say
-what you changed, and share what you make from them under the same licence. The rest of yuhd's code is
+You may share and adapt them, for any purpose, if you credit yuhd (https://yuhd.com), link the license, say
+what you changed, and share what you make from them under the same license. The rest of yuhd's code is
 AGPL-3.0 (see the repository's LICENSE).
 ```
 
-In `SiteFooter.astro`, `Licensed AGPL-3.0.{' '}` becomes `Licensed AGPL-3.0; its meanings CC BY-SA 4.0.{' '}`. In `README.md`'s licence section add: "The chart meanings in `apps/web/src/content/meanings/` are CC BY-SA 4.0 (its `LICENSE`)." In `PRODUCT.md`'s v1 line, keep "chart pages with plain-language meanings" and add after the product principles: "Meanings are yuhd's own words, read by the maintainer, CC BY-SA 4.0." In the overview §4.6 first bullet add: "Phase 3c (spec `2026-12-24-yuhd-meanings-3c-design.md`): written in the working session and read by the maintainer, family by family."
+In `SiteFooter.astro`, `Licensed AGPL-3.0.{' '}` becomes `Licensed AGPL-3.0; its meanings CC BY-SA 4.0.{' '}`. In `README.md`'s license section add: "The chart meanings in `apps/web/src/content/meanings/` are CC BY-SA 4.0 (its `LICENSE`)." In `PRODUCT.md`'s v1 line, keep "chart pages with plain-language meanings" and add after the product principles: "Meanings are yuhd's own words, read by the maintainer, CC BY-SA 4.0." In the overview §4.6 first bullet add: "Phase 3c (spec `2026-12-24-yuhd-meanings-3c-design.md`): written in the working session and read by the maintainer, family by family."
 
 - [ ] **Step 4: Run it to see it pass**
 
@@ -890,16 +890,18 @@ Read the claude-artifacts guide's `pages` topic before the session's first publi
 
 Read them with `read_comments`; rewrite each entry commented on in its draft, run Step 2's test, rebuild and republish the page. Repeat until the maintainer approves the group (or some of its families: approve those, keep revising the rest).
 
-- [ ] **Step 5: Approve: move the files out of drafts, and commit**
+- [ ] **Step 5: Approve: move the files out of drafts, prove the site, and commit**
+
+Drafts are never committed, so each approved family moves with a plain `mv` (the final review's amendment; `git mv` of an untracked file fails):
 
 ```bash
-git mv apps/web/src/content/meanings/drafts/hd-types.json apps/web/src/content/meanings/hd-types.json
+mv apps/web/src/content/meanings/drafts/hd-types.json apps/web/src/content/meanings/hd-types.json
 ```
 
-(one `git mv` per approved family), then run `cd apps/web && pnpm exec vitest run --project node src/lib/chart/meanings-content.test.ts` — Expected: PASS, the approved families complete — and commit:
+(one `mv` per approved family). Then run the whole web suite, not only the content test, so a component test that leaned on a family's absence shows up here and not in CI: `cd apps/web && pnpm test` — Expected: PASS. At this first approval also add an e2e test to `e2e/chart.spec.ts` that a seeded profile's `/chart` shows a `.meaning` under its type row once the page has loaded (`seedProfile`, then `expect(page.locator('[data-fact="hd.type"] .meaning')).toBeVisible()`), run it (Expected: PASS), and run `pnpm build && pnpm lighthouse` once (Expected: every assertion passes, meanings loading after the page). Commit:
 
 ```bash
-git add -A apps/web/src/content/meanings
+git add -A apps/web/src/content/meanings apps/web/e2e/chart.spec.ts
 git commit -m "content(meanings): the headline facts, approved by the maintainer
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
@@ -917,7 +919,7 @@ On the word: push to main and watch the deploy; on yuhd.com, a chart's type, aut
 - [ ] **Step 2: Hold them to the rules** — Run: `cd apps/web && pnpm exec vitest run --project node src/lib/chart/meanings-content.test.ts`; Expected: PASS.
 - [ ] **Step 3: Build the review page and publish it privately** — `pnpm --filter @yuhd/web meanings:review <scratchpad>/meanings-group-2.html hd-centers hd-channels`; publish as "yuhd meanings: centers and channels"; give the link.
 - [ ] **Step 4: Revise on the maintainer's comments** — as Task 7 Step 4.
-- [ ] **Step 5: Approve** — `git mv` each approved draft out of `drafts/`, run the content test (PASS), commit "content(meanings): centers and channels, approved by the maintainer".
+- [ ] **Step 5: Approve** — `mv` each approved draft out of `drafts/` (drafts are untracked), run `cd apps/web && pnpm test` (PASS), commit "content(meanings): centers and channels, approved by the maintainer".
 - [ ] **Step 6: Push at the maintainer's word.**
 
 ### Task 9: Family group 3 — gates (64)
@@ -928,7 +930,7 @@ On the word: push to main and watch the deploy; on yuhd.com, a chart's type, aut
 - [ ] **Step 2: Hold it to the rules** — the content test; Expected: PASS.
 - [ ] **Step 3: Review page** — `meanings:review <scratchpad>/meanings-group-3.html hd-gates`; publish as "yuhd meanings: the 64 gates".
 - [ ] **Step 4: Revise on the comments.**
-- [ ] **Step 5: Approve** — `git mv`, content test, commit "content(meanings): the 64 gates, approved by the maintainer".
+- [ ] **Step 5: Approve** — `mv` out of `drafts/`, `cd apps/web && pnpm test`, commit "content(meanings): the 64 gates, approved by the maintainer".
 - [ ] **Step 6: Push at the maintainer's word.**
 
 ### Task 10: Family group 4 — grahas in signs (108)
@@ -939,7 +941,7 @@ On the word: push to main and watch the deploy; on yuhd.com, a chart's type, aut
 - [ ] **Step 2: Hold it to the rules** — the content test; Expected: PASS.
 - [ ] **Step 3: Review page** — `meanings:review <scratchpad>/meanings-group-4.html jy-grahas-in-signs`; publish as "yuhd meanings: grahas in signs".
 - [ ] **Step 4: Revise on the comments.**
-- [ ] **Step 5: Approve** — `git mv`, content test, commit "content(meanings): grahas in signs, approved by the maintainer".
+- [ ] **Step 5: Approve** — `mv` out of `drafts/`, `cd apps/web && pnpm test`, commit "content(meanings): grahas in signs, approved by the maintainer".
 - [ ] **Step 6: Push at the maintainer's word.**
 
 ### Task 11: Family group 5 — nakshatras (27)
@@ -950,7 +952,7 @@ On the word: push to main and watch the deploy; on yuhd.com, a chart's type, aut
 - [ ] **Step 2: Hold it to the rules** — the content test; Expected: PASS.
 - [ ] **Step 3: Review page** — `meanings:review <scratchpad>/meanings-group-5.html jy-nakshatras`; publish as "yuhd meanings: the 27 nakshatras".
 - [ ] **Step 4: Revise on the comments.**
-- [ ] **Step 5: Approve** — `git mv`, content test, commit "content(meanings): the 27 nakshatras, approved by the maintainer".
+- [ ] **Step 5: Approve** — `mv` out of `drafts/`, `cd apps/web && pnpm test`, commit "content(meanings): the 27 nakshatras, approved by the maintainer".
 - [ ] **Step 6: Push at the maintainer's word.**
 
 ### Task 12: Family group 6 — houses and conditions (21)
@@ -961,7 +963,7 @@ On the word: push to main and watch the deploy; on yuhd.com, a chart's type, aut
 - [ ] **Step 2: Hold them to the rules** — the content test; Expected: PASS.
 - [ ] **Step 3: Review page** — `meanings:review <scratchpad>/meanings-group-6.html jy-houses jy-conditions`; publish as "yuhd meanings: houses and conditions".
 - [ ] **Step 4: Revise on the comments.**
-- [ ] **Step 5: Approve** — `git mv`, content test, commit "content(meanings): houses and conditions, approved by the maintainer".
+- [ ] **Step 5: Approve** — `mv` out of `drafts/`, `cd apps/web && pnpm test`, commit "content(meanings): houses and conditions, approved by the maintainer".
 - [ ] **Step 6: Push at the maintainer's word.**
 
 ### Task 13: Family group 7 — antardashas and pratyantars (90)
@@ -972,7 +974,7 @@ On the word: push to main and watch the deploy; on yuhd.com, a chart's type, aut
 - [ ] **Step 2: Hold them to the rules** — the content test; Expected: PASS.
 - [ ] **Step 3: Review page** — `meanings:review <scratchpad>/meanings-group-7.html jy-antardashas jy-pratyantars`; publish as "yuhd meanings: dasha periods".
 - [ ] **Step 4: Revise on the comments.**
-- [ ] **Step 5: Approve** — `git mv`, content test, commit "content(meanings): dasha periods, approved by the maintainer".
+- [ ] **Step 5: Approve** — `mv` out of `drafts/`, `cd apps/web && pnpm test`, commit "content(meanings): dasha periods, approved by the maintainer".
 - [ ] **Step 6: Push at the maintainer's word.**
 
 ### Task 14: Family group 8 — pillars, stems, ten gods and clashes (86)
@@ -983,7 +985,7 @@ On the word: push to main and watch the deploy; on yuhd.com, a chart's type, aut
 - [ ] **Step 2: Hold them to the rules** — the content test; Expected: PASS.
 - [ ] **Step 3: Review page** — `meanings:review <scratchpad>/meanings-group-8.html bz-pillars bz-stems bz-ten-gods bz-clashes`; publish as "yuhd meanings: pillars, stems, ten gods and clashes".
 - [ ] **Step 4: Revise on the comments.**
-- [ ] **Step 5: Approve** — `git mv`, content test, commit "content(meanings): pillars, stems, ten gods and clashes, approved by the maintainer".
+- [ ] **Step 5: Approve** — `mv` out of `drafts/`, `cd apps/web && pnpm test`, commit "content(meanings): pillars, stems, ten gods and clashes, approved by the maintainer".
 - [ ] **Step 6: Push at the maintainer's word.**
 
 ### Task 15: Family group 9 — cross angles (3), and 3c done
@@ -994,7 +996,7 @@ On the word: push to main and watch the deploy; on yuhd.com, a chart's type, aut
 - [ ] **Step 2: Hold it to the rules** — the content test; Expected: PASS.
 - [ ] **Step 3: Review page** — `meanings:review <scratchpad>/meanings-group-9.html hd-cross-angles`; publish as "yuhd meanings: cross angles".
 - [ ] **Step 4: Revise on the comments.**
-- [ ] **Step 5: Approve** — `git mv`, content test (all 24 families now complete), commit "content(meanings): cross angles, approved by the maintainer; all 24 families done".
+- [ ] **Step 5: Approve** — `mv` out of `drafts/`, `cd apps/web && pnpm test` (all 24 families now complete), commit "content(meanings): cross angles, approved by the maintainer; all 24 families done".
 - [ ] **Step 6: Mark 3c built** — in the overview §3 v1 line and §4.6, and PRODUCT.md, say meanings are built (spec §9); commit "docs: phase 3c built".
 - [ ] **Step 7: Push at the maintainer's word.**
 

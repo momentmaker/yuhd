@@ -18,6 +18,7 @@ import { FOLDS } from '../../lib/chart/fact-folds';
 import { chartFacts, type FactGroup } from '../../lib/chart/facts';
 import { birthLine, recomputedLine, skyLabel, warningLines } from '../../lib/chart/header-text';
 import { bodyLinks, bodyOfId, type SkyBody } from '../../lib/chart/links';
+import { startMeanings } from '../../lib/chart/meanings';
 import { nowStrip } from '../../lib/chart/now';
 import { type ChartStyle, VARGAS, type Varga } from '../../lib/chart/rasi-geometry';
 import { chartMetas, readingsFor, readingsTitle } from '../../lib/chart/readings';
@@ -63,6 +64,8 @@ type Props = {
   still?: boolean;
   hash?: () => string;
   afterLoad?: () => Promise<void>;
+  /** Starts loading the chart meanings once the page has drawn (3c spec §5); tests pass a stand-in. */
+  meanings?: () => void;
   download?: (name: string, text: string) => void;
   navigate?: (url: string) => void;
 };
@@ -90,6 +93,7 @@ let {
   still = prefersStill(),
   hash = () => location.hash,
   afterLoad = whenLoaded,
+  meanings = startMeanings,
   download = saveFile,
   navigate = (url: string) => location.assign(url),
 }: Props = $props();
@@ -710,6 +714,7 @@ $effect(() => {
 });
 
 onMount(() => {
+  meanings();
   hidden = document.hidden;
   let frame = 0;
   const scroll = (): void => {

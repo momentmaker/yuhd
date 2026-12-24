@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { litHref } from '../../lib/chart/chart-link';
+import { loadMeanings } from '../../lib/chart/meanings';
 import { EXACT, EXACT_ID } from '../../lib/chart/testing';
 import EXACT_PROMPT from '../../lib/reading/__prompts__/exact.md?raw';
 import { readingIds } from '../../lib/reading/citations';
@@ -60,6 +61,23 @@ describe('a page of a reading', () => {
     await expect.element(moon()).toHaveAttribute('aria-expanded', 'true');
     await moon().click();
     await expect.element(note).not.toBeInTheDocument();
+  });
+
+  it('shows a note’s meaning in place of its “what this is” line once the family arrives, the note left open (the final review)', async () => {
+    // #given the Manifestor's note open, no meaning loaded for it
+    await draw();
+    await page.getByRole('button', { name: /^Human Design: Type: Manifestor/ }).click();
+    const note = page.getByRole('note');
+    await expect.element(note).toMatchTextContent(/Your type is the broad way you meet the world/);
+    // #when the types' family arrives
+    await loadMeanings({
+      'hd-types.json': async () => ({
+        family: 'hd-types',
+        meanings: { 'hd:type:manifestor': 'A test meaning of the Manifestor.' },
+      }),
+    });
+    // #then the open note shows the meaning
+    await expect.element(note).toMatchTextContent(/A test meaning of the Manifestor\./);
   });
 
   it('keeps one note open at a time', async () => {

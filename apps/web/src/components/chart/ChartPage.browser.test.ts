@@ -39,6 +39,7 @@ async function openPage(
     download?: (name: string, text: string) => void;
     afterLoad?: () => Promise<void>;
     hash?: () => string;
+    meanings?: () => void;
   } = {},
 ) {
   const store = options.store ?? (await storeWith([profile]));
@@ -52,9 +53,18 @@ async function openPage(
     hash: options.hash ?? (() => `#${profile.id}`),
     afterLoad: options.afterLoad ?? (async () => {}),
     download: options.download ?? (() => {}),
+    meanings: options.meanings ?? (() => {}),
   });
   return { ...rendered, store, engine };
 }
+
+describe('the chart meanings on the chart page (3c spec §5, the final review)', () => {
+  it('starts loading them once the page has mounted', async () => {
+    const meanings = vi.fn();
+    await openPage(profileOf(EXACT), { meanings });
+    await expect.poll(() => meanings.mock.calls.length).toBe(1);
+  });
+});
 
 /** Runs `before` ahead of every job the engine is given, as another tab or a slow engine would. */
 function engineThat(before: () => Promise<void>): FakeEngine {
@@ -448,6 +458,7 @@ describe('the chart page', () => {
       still: true,
       hash: () => '#00000000-0000-4000-8000-0000000000ff',
       afterLoad: async () => {},
+      meanings: () => {},
     });
     await expect
       .element(page.getByRole('heading', { name: "We couldn't find that chart on this device." }))

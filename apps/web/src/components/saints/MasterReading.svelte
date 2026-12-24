@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount, tick } from 'svelte';
 import type { SkyBody } from '../../lib/chart/links';
+import { startMeanings } from '../../lib/chart/meanings';
 import { PHONE_MAX_WIDTH } from '../../lib/chart/sky-view';
 import { MARK_PATHS, MARK_SUN, MARK_VIEW_BOX } from '../../lib/mark';
 import { bandOf, citedBodies } from '../../lib/reading/band';
@@ -27,8 +28,16 @@ import AboutReading from './AboutReading.svelte';
  * with his name and dates on the first page and About this reading last. Everything it draws comes from his saved
  * chart and kept reading, so no engine runs; it keeps nothing in the visitor's browser.
  */
-type Props = { master: Master; text: string; prompt: string; chart: MasterChart; still?: boolean };
-let { master, text, prompt, chart, still = prefersStill() }: Props = $props();
+type Props = {
+  master: Master;
+  text: string;
+  prompt: string;
+  chart: MasterChart;
+  still?: boolean;
+  /** Starts loading the chart meanings once the page has drawn (3c spec §5); tests pass a stand-in. */
+  meanings?: () => void;
+};
+let { master, text, prompt, chart, still = prefersStill(), meanings = startMeanings }: Props = $props();
 /** He or she, his or her, as his data says (a deferred minor: a master who is she needs no code). */
 const words = $derived(pronounWords(master.pronoun));
 
@@ -78,6 +87,7 @@ async function toDateNote(): Promise<void> {
 // The links to About this reading and the date note name real places: followed before the script has come, or shared,
 // their address opens the book where they lead.
 onMount(() => {
+  meanings();
   if (location.hash === '#about') void book?.turn(pages.length);
   else if (location.hash === '#date-note') void toDateNote();
 });

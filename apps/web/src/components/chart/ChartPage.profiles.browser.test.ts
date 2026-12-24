@@ -43,6 +43,7 @@ function renderPage(
     now: () => NOW,
     still: true,
     afterLoad: async () => {},
+    meanings: () => {},
     ...extra,
   });
 }

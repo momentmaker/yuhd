@@ -126,6 +126,7 @@ async function openReading(
     hash: () => `#${profile.id}`,
     search: () => '',
     afterLoad: async () => {},
+    meanings: () => {},
     copyText: async () => {},
     printPage: vi.fn(),
     navigate,
