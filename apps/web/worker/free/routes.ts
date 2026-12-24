@@ -14,7 +14,7 @@ type Awaitable<T> = T | Promise<T>;
 /** The ledger as the routes reach it: the Durable Object's stub in the Worker, the ledger itself in tests. */
 export type LedgerApi = {
   status(nowMs: number): Awaitable<LedgerStatus>;
-  hold(input: { email: string; ip: string; codeHash: string; nowMs: number }): Awaitable<HoldResult>;
+  hold(input: { email: string; ip: string; codeHash: string; nowMs: number; replaces?: string }): Awaitable<HoldResult>;
   releaseHold(input: { email: string; ip: string; nowMs: number }): Awaitable<void>;
   verify(input: { email: string; codeHash: string; readingId: string; nowMs: number }): Awaitable<VerifyResult>;
   beginReading(readingId: string, nowMs: number, chartKey: string): Awaitable<BeginResult>;
@@ -163,7 +163,10 @@ async function code(request: Request, deps: FreeDeps, secrets: FreeSecrets): Pro
   const ipKey = await hmacHex(pepper, `ip:${utcDay(nowMs)}:${ipBucket(ip)}`);
   const digits = sixDigits();
   const codeHash = await hmacHex(pepper, `code:${emailKey}:${digits}`);
-  const held = await deps.ledger.hold({ email: emailKey, ip: ipKey, codeHash, nowMs });
+  // The address this visitor asked for before and has corrected, whose hold may go (a deferred minor).
+  const mistake = body.replaces ? cleanEmail(body.replaces) : null;
+  const replaces = mistake && mistake !== email ? await hmacHex(pepper, `email:${mistake}`) : undefined;
+  const held = await deps.ledger.hold({ email: emailKey, ip: ipKey, codeHash, nowMs, ...(replaces ? { replaces } : {}) });
   if (!held.ok) {
     if (held.kind === 'none-open') return refused(409, 'none-open', { next: iso(held.next) });
     return held.kind === 'too-many' ? refused(429, 'too-many') : refused(503, 'paused');

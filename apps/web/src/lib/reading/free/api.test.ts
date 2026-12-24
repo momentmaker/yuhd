@@ -68,6 +68,12 @@ describe('askCode and verifyCode', () => {
     ]);
   });
 
+  it('names the address it asked for before, when the visitor corrects it, so its hold can go (a deferred minor)', async () => {
+    const { seen, options } = server(() => Response.json({ heldUntil: '2026-12-24T10:40:00.000Z' }));
+    await askCode('ana@example.com', 't', { ...options, replaces: 'anna@example.com' });
+    expect(seen[0]?.body).toEqual({ email: 'ana@example.com', turnstile: 't', replaces: 'anna@example.com' });
+  });
+
   it('reads a refusal’s kind and what it carries', async () => {
     const { options } = server(() =>
       Response.json({ kind: 'none-open', next: '2026-12-24T12:00:00.000Z' }, { status: 409 }),

@@ -29,7 +29,7 @@ type Options = {
 async function path(options: Options = {}) {
   const asked: { email: string; turnstile: string }[] = [];
   const codes = [...(options.code ?? [HELD])];
-  const askCode = vi.fn(async (email: string, turnstile: string) => {
+  const askCode = vi.fn(async (email: string, turnstile: string, _replaces?: string) => {
     asked.push({ email, turnstile });
     return codes.shift() ?? HELD;
   });
@@ -255,4 +255,19 @@ describe('the free path (free-reading spec §2)', () => {
         'Another code can be sent a minute after the last, up to three in all. The one already sent works until 5:40 am.',
       );
   });
+
+  it('names the mistyped address when the visitor uses another, so its hold can go (a deferred minor)', async () => {
+    // #given a code sent to a mistyped address
+    const { askCode } = await path();
+    await page.getByRole('button', { name: 'Ask for a free reading' }).click();
+    await page.getByLabelText('Your email').fill('anna@example.com');
+    await page.getByRole('button', { name: 'Send me a code' }).click();
+    // #when the visitor uses another address
+    await page.getByRole('button', { name: 'Use another address' }).click();
+    await page.getByLabelText('Your email').fill('ana@example.com');
+    await page.getByRole('button', { name: 'Send me a code' }).click();
+    // #then the new request names the address it replaces
+    await expect.poll(() => askCode.mock.calls.at(-1)?.[2]).toBe('anna@example.com');
+  });
 });
+

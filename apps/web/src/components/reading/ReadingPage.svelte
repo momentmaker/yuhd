@@ -1373,7 +1373,7 @@ onMount(() => {
       quiet={pasted || ownLeads}
       held={freeHeld}
       problem={freeProblem}
-      askCode={(email, answer) => askCode(email, answer, { fetch: fetcher })}
+      askCode={(email, answer, replaces) => askCode(email, answer, { fetch: fetcher, ...(replaces ? { replaces } : {}) })}
       verifyCode={(email, code) => verifyCode(email, code, { fetch: fetcher })}
       {check}
       onactive={(active) => {

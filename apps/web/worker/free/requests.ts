@@ -50,9 +50,15 @@ export async function bodyOf(request: Request): Promise<unknown> {
 const text = (value: unknown, most: number): value is string => typeof value === 'string' && value.length <= most;
 
 /** A code request's body: the email as typed and Turnstile's answer. */
-export function codeBody(body: unknown): { email: string; turnstile: string } | null {
+export function codeBody(body: unknown): { email: string; turnstile: string; replaces?: string } | null {
   if (!isRecord(body) || !text(body['email'], 320) || !text(body['turnstile'], 4096)) return null;
-  return { email: body['email'], turnstile: body['turnstile'] };
+  const replaces = body['replaces'];
+  return {
+    email: body['email'],
+    turnstile: body['turnstile'],
+    // An address asked for before by mistake, now corrected; one that isn't text is left out, not refused.
+    ...(text(replaces, 320) ? { replaces } : {}),
+  };
 }
 
 /** A verify request's body: the email and the six-digit code. */

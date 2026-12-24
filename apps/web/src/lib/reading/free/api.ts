@@ -86,9 +86,11 @@ async function asked(path: string, body: unknown, options: FreeOptions): Promise
 export async function askCode(
   email: string,
   turnstile: string,
-  options: FreeOptions = {},
+  options: FreeOptions & { replaces?: string } = {},
 ): Promise<FreeAnswer<{ heldUntil: string }>> {
-  const answer = await asked('code', { email, turnstile }, options);
+  // The address asked for before, which the visitor has corrected, so its hold can go (a deferred minor).
+  const body = options.replaces ? { email, turnstile, replaces: options.replaces } : { email, turnstile };
+  const answer = await asked('code', body, options);
   if (!answer.ok) return answer;
   const { value } = answer;
   return isRecord(value) && typeof value['heldUntil'] === 'string'

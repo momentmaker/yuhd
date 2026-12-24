@@ -76,7 +76,7 @@ export class Ledger {
     this.#rules = rules;
     for (const table of [
       'CREATE TABLE IF NOT EXISTS slots (day TEXT, idx INTEGER, state TEXT, provider TEXT, held_until INTEGER, PRIMARY KEY (day, idx))',
-      'CREATE TABLE IF NOT EXISTS codes (email TEXT PRIMARY KEY, day TEXT, idx INTEGER, hash TEXT, tries INTEGER, expires INTEGER, sends INTEGER, last_sent INTEGER)',
+      'CREATE TABLE IF NOT EXISTS codes (email TEXT PRIMARY KEY, day TEXT, idx INTEGER, hash TEXT, tries INTEGER, expires INTEGER, sends INTEGER, last_sent INTEGER, who TEXT)',
       'CREATE TABLE IF NOT EXISTS emails (email TEXT PRIMARY KEY, day TEXT)',
       'CREATE TABLE IF NOT EXISTS holds (day TEXT, who TEXT, count INTEGER, PRIMARY KEY (day, who))',
       'CREATE TABLE IF NOT EXISTS readings (id TEXT PRIMARY KEY, day TEXT, idx INTEGER, email TEXT, provider TEXT, model TEXT, state TEXT, failures INTEGER, retry_until INTEGER, follow_ups INTEGER, expires INTEGER, chart_key TEXT)',
@@ -84,6 +84,10 @@ export class Ledger {
     ]) {
       sql.exec(table);
     }
+    // A codes table made before it kept the IP that asked (plan 4a) gains the column, so a corrected address can free
+    // a mistake's hold (a deferred minor).
+    const columns = sql.exec<{ name: string }>('PRAGMA table_info(codes)').toArray();
+    if (!columns.some((column) => column.name === 'who')) sql.exec('ALTER TABLE codes ADD COLUMN who TEXT');
   }
 
   /** How many slots are open now, when the next opens, and whether neither provider can serve. */
@@ -99,10 +103,11 @@ export class Ledger {
    * code for the same slot and time, which isn't another hold. An email within its 30 days is held a slot all the
    * same, its code matching nothing, so its answer tells no one else it has had a free reading (spec §4).
    */
-  hold(input: { email: string; ip: string; codeHash: string; nowMs: number }): HoldResult {
+  hold(input: { email: string; ip: string; codeHash: string; nowMs: number; replaces?: string }): HoldResult {
     const { email, ip, nowMs } = input;
     const r = this.#tidy(nowMs);
     if (!this.#serves('anthropic') && !this.#serves('openai')) return { ok: false, kind: 'paused' };
+    if (input.replaces && input.replaces !== email) this.#letMistakeGo(input.replaces, ip);
     const recent = this.#recent(email);
     const codeHash = recent ? NO_CODE : input.codeHash;
     const live = this.#sql
@@ -135,13 +140,14 @@ export class Ledger {
       slot.idx,
     );
     this.#sql.exec(
-      'INSERT INTO codes VALUES (?, ?, ?, ?, 0, ?, 1, ?)',
+      'INSERT INTO codes (email, day, idx, hash, tries, expires, sends, last_sent, who) VALUES (?, ?, ?, ?, 0, ?, 1, ?, ?)',
       email,
       r.day,
       slot.idx,
       codeHash,
       heldUntil,
       nowMs,
+      ip,
     );
     for (const who of [`e:${email}`, `i:${ip}`]) {
       this.#sql.exec(
@@ -151,6 +157,19 @@ export class Ledger {
       );
     }
     return { ok: true, heldUntil, fresh: true, recent };
+  }
+
+  /**
+   * Lets go the hold of an address the visitor typed by mistake and has corrected, so the slot it took is open to the
+   * right one: only a hold the same IP made, so no one else's code is undone. Its holds stay counted (a deferred minor).
+   */
+  #letMistakeGo(mistake: string, ip: string): void {
+    const code = this.#sql
+      .exec<{ day: string; idx: number; who: string | null }>('SELECT day, idx, who FROM codes WHERE email = ?', mistake)
+      .toArray()[0];
+    if (!code || code.who !== ip) return;
+    this.#sql.exec('DELETE FROM codes WHERE email = ?', mistake);
+    this.#reopen(code.day, code.idx, 'held');
   }
 
   /** Lets a hold go when its code couldn't be sent: the slot reopens and the hold isn't counted. */

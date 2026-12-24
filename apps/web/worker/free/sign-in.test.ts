@@ -161,6 +161,16 @@ describe('POST code (spec §2, §3)', () => {
     expect([third.status, await third.json()]).toEqual([429, { kind: 'too-many' }]);
   });
 
+  it('lets a mistyped address’s hold go when the same visitor asks for the corrected one (a deferred minor)', async () => {
+    // #given the day's only open slot held for a mistyped address
+    const h = freeHarness({ now: '2026-12-24T00:30:00Z' });
+    await h.call('code', { ...ASK, email: 'anna@example.com' });
+    // #when the visitor asks again for the right address, naming the mistake
+    const fixed = await h.call('code', { ...ASK, email: 'ana@example.com', replaces: 'anna@example.com' });
+    // #then the right address gets the slot and its code
+    expect([fixed.status, h.sent.at(-1)?.to]).toEqual([200, ['ana@example.com']]);
+  });
+
   it('says when the next slot opens once today’s are all held', async () => {
     const h = freeHarness({ now: '2026-12-24T00:30:00Z' });
     await h.call('code', ASK);

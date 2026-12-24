@@ -65,7 +65,7 @@ One Durable Object with SQLite storage; every change happens inside it, one at a
 | Table | Holds | Kept |
 |---|---|---|
 | `slots` | today's slots: index, provider, state (open, held, used), the hold's expiry and code | the UTC day |
-| `codes` | a hash of each code, its hold, its tries (5) and its expiry (10 minutes) | until used or expired |
+| `codes` | a hash of each code, its hold, the IP hash that asked, its tries (5) and its expiry (10 minutes) | until used or expired |
 | `emails` | an HMAC of the cleaned email under a secret pepper, so the list can't be reversed by hashing guesses, with the date of its last free reading | 30 days |
 | `holds` | holds per cleaned-email HMAC and per IP hash (the IP under a salt that changes daily; an IPv6 address by its /64, one connection's range) | the UTC day |
 | `readings` | id, provider, model, whether text has started, retries, follow-ups used, expiry (7 days), a keyed hash of the chart data it was written from (not the chart), which its follow-ups must match, so a change to the prompt builder's words leaves them open, and the email's HMAC only until text has started (a slot handed back needs it) | 7 days |
@@ -73,7 +73,7 @@ One Durable Object with SQLite storage; every change happens inside it, one at a
 
 **The schedule** comes from configuration: `perDay` slots, evenly spaced from 00:00 UTC (8 a day: every three hours). A slot opens at its time and stays open that day. Even slots go to Anthropic; odd slots to OpenAI when an OpenAI model is set and OpenAI isn't paused, otherwise to Anthropic.
 
-**Holds.** A code request holds the earliest open slot for 10 minutes. Each cleaned email may hold at most once a UTC day, and each IP hash at most twice. An email asking again while its hold lives is sent another code for the same hold, up to three codes in all, a minute apart; a code's wrong tries carry over. A hold not verified in time returns the slot to the pool.
+**Holds.** A code request holds the earliest open slot for 10 minutes. Each cleaned email may hold at most once a UTC day, and each IP hash at most twice. An email asking again while its hold lives is sent another code for the same hold, up to three codes in all, a minute apart; a code's wrong tries carry over. A hold not verified in time returns the slot to the pool. **A mistyped address:** when the visitor uses another address, the page names the one it asked for before (`replaces`), and if that hold was made from the same IP hash it is let go at once, so the corrected address can take the slot; its holds stay counted, and a request from another IP lets nothing go.
 
 **The 30-day rule** is written when a code is verified, and handed back with the slot after a failure (§2). **An address within its 30 days** that asks for a code is held a slot like any other, counted against its own and its IP's holds, but its code row carries a hash no code matches, and it is sent the note of §2 instead of a code, each time a code would be sent (up to three, a minute apart, as codes are). So neither the page's answer, its timing, the open count, nor a guessed code (`wrong-code`, its tries counting down) tells anyone else whether it has had a free reading; the hold lapses after 10 minutes like any unverified one.
 

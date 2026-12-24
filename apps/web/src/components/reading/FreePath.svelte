@@ -19,7 +19,8 @@ type Props = {
   held: FreeToken | null;
   /** Why the last free reading didn't start, in words. */
   problem: string | null;
-  askCode: (email: string, turnstile: string) => Promise<FreeAnswer<{ heldUntil: string }>>;
+  /** `replaces` names the address a code went to before, which the visitor has since corrected, so its hold can go. */
+  askCode: (email: string, turnstile: string, replaces?: string) => Promise<FreeAnswer<{ heldUntil: string }>>;
   verifyCode: (email: string, code: string) => Promise<FreeAnswer<FreeToken>>;
   /** Renders Turnstile's check into an element, loading it first: called only once the visitor opens the path. */
   check: (into: HTMLElement, siteKey: string) => Promise<Check>;
@@ -68,6 +69,8 @@ let checkBox = $state<HTMLElement | null>(null);
 let emailInput = $state<HTMLInputElement | null>(null);
 let codeInput = $state<HTMLInputElement | null>(null);
 let rendering: Promise<Check> | null = null;
+/** The address the last code went to: a different one asked for next replaces it (a deferred minor). */
+let sentTo: string | null = null;
 
 const canAsk = $derived(!status.paused && status.open > 0);
 const line = $derived(statusLine(status, now(), timeZone));
@@ -104,7 +107,8 @@ async function sendCode(): Promise<boolean> {
     rendering?.then((c) => c.renew()).catch(() => undefined);
     return false;
   }
-  const asked = await askCode(email.trim(), answer);
+  const address = email.trim();
+  const asked = await askCode(address, answer, sentTo && sentTo !== address ? sentTo : undefined);
   checked.renew();
   if (!asked.ok) {
     // Asked again while a code holds the reading, too many is a minute too soon or past the third, not a day's end.
@@ -113,6 +117,7 @@ async function sendCode(): Promise<boolean> {
     return false;
   }
   heldUntil = asked.value.heldUntil;
+  sentTo = address;
   return true;
 }
 

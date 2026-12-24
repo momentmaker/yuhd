@@ -302,3 +302,35 @@ describe('a new day (spec §1.1)', () => {
     expect(l.status(at('2026-12-25T21:30:00Z')).open).toBe(8);
   });
 });
+
+describe('an address asked for by mistake (a deferred minor)', () => {
+  it('lets its slot go when the same IP asks for the right address in its place', () => {
+    // #given the day's only open slot, held by a mistyped address
+    const l = ledger({ perDay: 1 });
+    hold(l, 'typo', T, 'home');
+    // #when the same IP asks for the corrected address, naming the mistake
+    const fixed = l.hold({ email: 'right', ip: 'home', codeHash: 'h', nowMs: T + MIN, replaces: 'typo' });
+    // #then the corrected address holds the slot
+    expect(fixed.ok).toBe(true);
+  });
+
+  it('keeps another IP’s hold, whatever address a request says it replaces', () => {
+    const l = ledger({ perDay: 1 });
+    hold(l, 'theirs', T, 'their-home');
+    const other = l.hold({ email: 'mine', ip: 'my-home', codeHash: 'h', nowMs: T + MIN, replaces: 'theirs' });
+    expect(other.ok ? 'held' : other.kind).toBe('none-open');
+  });
+
+  it('reads a codes table made before it kept the IP that asked', () => {
+    // #given the codes table as plan 4a made it
+    const sql = memorySql();
+    sql.exec(
+      'CREATE TABLE codes (email TEXT PRIMARY KEY, day TEXT, idx INTEGER, hash TEXT, tries INTEGER, expires INTEGER, sends INTEGER, last_sent INTEGER)',
+    );
+    // #when the ledger opens it and holds a slot
+    const held = hold(new Ledger(sql, RULES), 'a', T);
+    // #then it holds as before
+    expect(held.ok).toBe(true);
+  });
+});
+

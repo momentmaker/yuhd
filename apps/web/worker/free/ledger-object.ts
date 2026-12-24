@@ -24,7 +24,7 @@ export class FreeLedger extends DurableObject<Env> {
   status(nowMs: number) {
     return this.#ledger.status(nowMs);
   }
-  hold(input: { email: string; ip: string; codeHash: string; nowMs: number }) {
+  hold(input: { email: string; ip: string; codeHash: string; nowMs: number; replaces?: string }) {
     return this.#ledger.hold(input);
   }
   releaseHold(input: { email: string; ip: string; nowMs: number }) {
