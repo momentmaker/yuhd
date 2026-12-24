@@ -41,14 +41,16 @@ Record the date, the browser and the result of each row in the table at the end,
 |---|---|---|---|---|---|---|---|---|
 | Anthropic | 2026-12-23 | terminal: yuhd's own adapter code in Node, not a browser | claude-opus-5-5 (16 models listed) | done, for Lahiri Mahasaya, Sri Yukteswar and Paramahansa Yogananda (times unknown): 1,274, 1,279 and 1,162 words, every mark in the chart (60/60, 59/59, 62/62) | done, 499 words, 25/25 marks | stopped, its words kept | refused as a key problem | The browser half was not run: CORS from yuhd.com, the page, Remember, the zero-retention organizations, the Claude 5.6 models read. |
 | OpenAI | 2026-12-23 | terminal: yuhd's own adapter code in Node, not a browser | gpt-6.3-astra (57 models listed) | done, for the same three masters: 1,111, 1,169 and 1,116 words, every mark in the chart (92/92, 86/86, 69/69) | done, 935 words (nearly twice Opus's: no output cap is sent), 54/54 marks | stopped, its words kept | refused as a key problem | The browser half was not run; the list's embedding, speech and image models were not checked as left out. |
-| OpenRouter | | | | not run | | | | No key held yet. |
-| DeepSeek | | | | not run | | | | No key held yet. |
-| Gemini | | | | not run | | | | No key held yet. |
-| Mistral | | | | not run | | | | No key held yet. |
-| Groq | | | | not run | | | | No key held yet. |
-| xAI | | | | not run | | | | No key held yet. |
-| Ollama | | | | not run | | | | No server run yet. |
-| LM Studio | | | | not run | | | | No server run yet. |
+| Anthropic | 2026-12-24 | Chromium (Playwright, 1440×900) on yuhd.com at d42f598 | claude-opus-5-5, listed first | done, three times, each written to its end and kept: "Yang Metal Over the Horse, a Mind That Asks Why", "Metal, Will, and a Story Worth Telling" (32 of 32 tags in the chart), "The Metal That Speaks Its Mind" | done on a stopped reading: answered with its mark, kept in the thread, no problem shown | "Stopped early, partway through the core"; kept, its line saying so | "Anthropic didn’t accept this key. Check it, or make a new one at platform.claude.com/keys/api-keys." | The browser half: CORS from yuhd.com and the site's policy (no violations), the data note, the key page link. |
+| OpenAI | 2026-12-24 | Chromium (Playwright, 1440×900) on yuhd.com at d42f598 | gpt-6.3-astra, listed first | done, three times, each written to its end and kept: "The freedom to set your own terms", "The freedom to do things well" and one more | done on a stopped reading: answered with its mark, kept in the thread | "Stopped early, partway through the core"; kept, its line saying so | "OpenAI didn’t accept this key. Check it, or make a new one at platform.openai.com/api-keys." | The browser half, as for Anthropic: no policy violations. |
+| OpenRouter | | | | not run | | | | Left to visitors: the maintainer chose not to run the keyed presets before launch (2026-12-24). |
+| DeepSeek | | | | not run | | | | Left to visitors: the maintainer chose not to run the keyed presets before launch (2026-12-24). |
+| Gemini | | | | not run | | | | Left to visitors: the maintainer chose not to run the keyed presets before launch (2026-12-24). |
+| Mistral | | | | not run | | | | Left to visitors: the maintainer chose not to run the keyed presets before launch (2026-12-24). |
+| Groq | | | | not run | | | | Left to visitors: the maintainer chose not to run the keyed presets before launch (2026-12-24). |
+| xAI | | | | not run | | | | Left to visitors: the maintainer chose not to run the keyed presets before launch (2026-12-24). |
+| Ollama | | | | not run | | | | Left to visitors, as the keyed presets (2026-12-24). |
+| LM Studio | | | | not run | | | | Left to visitors, as the keyed presets (2026-12-24). |
 
 The Anthropic and OpenAI rows were run from the terminal on 2026-12-23: yuhd's own adapter code (the page's listModels, streamReply and conversation) in Node, with the maintainer's keys from the git-ignored .env, never printed. The readings are of three masters from the Saints & Sages series, all of whom have died, their births as the series' sources give them, no time recorded: Lahiri Mahasaya (30 September 1828, Ghurni, read at Krishnanagar, as Ghurni isn't in the place list), Sri Yukteswar (10 May 1855, Serampore) and Paramahansa Yogananda (5 January 1893, Gorakhpur; the often-quoted 8:38 PM is unverified). The readings are kept in the git-ignored apps/web/.evals/own-key/.
 
