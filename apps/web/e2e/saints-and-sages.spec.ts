@@ -36,6 +36,8 @@ test('a master’s reading is in the page itself, for a browser that runs no scr
 test('a master’s page turns as a book and keeps nothing in the visitor’s browser', async ({ page }) => {
   await page.goto('/saints-and-sages/sri-yukteswar?still');
   await expect(page.getByRole('heading', { level: 1, name: "A Steady Flame in a Ram's Season" })).toBeVisible();
+  // The server-rendered book shows before it can turn: Astro drops an island's ssr attribute once it has hydrated.
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   await page.getByRole('button', { name: /^On to / }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'His gifts' })).toBeVisible();
   const kept = await page.evaluate(async () => ({
