@@ -50,6 +50,15 @@ describe('freeRequest (spec §5)', () => {
     ]);
   });
 
+  it('asks a follow-up with a smaller cap than a reading, 8,000 tokens', async () => {
+    const config = freeConfig({});
+    const [claude, gpt] = await Promise.all([
+      freeRequest('anthropic', 'claude-opus-5-5', TURNS, config, SECRETS, { followUp: true }).json(),
+      freeRequest('openai', 'gpt-6.2-sol', TURNS, config, SECRETS, { followUp: true }).json(),
+    ]);
+    expect([claude.max_tokens, gpt.max_completion_tokens]).toEqual([8_000, 8_000]);
+  });
+
   it('asks the stand-ins an end-to-end test points it at', () => {
     const config = freeConfig({ ANTHROPIC_BASE: 'http://127.0.0.1:4430/anthropic' });
     expect(freeRequest('anthropic', 'claude-opus-5-5', TURNS, config, SECRETS).url).toBe(
@@ -113,6 +122,36 @@ describe('readAlong (spec §5)', () => {
     const { stream, outcome } = readAlong(streamOf(['<html><body>Bad gateway</body></html>']), 'anthropic');
     await new Response(stream).text();
     expect(await outcome).toBe('failed');
+  });
+
+  it('says a reply failed, and stops the provider, when the visitor goes before any words', async () => {
+    // #given a provider still thinking: its stream open, no words yet
+    let stopped = false;
+    const thinking = new ReadableStream<Uint8Array>({
+      start: (c) => c.enqueue(new TextEncoder().encode('event: message_start\ndata: {}\n\n')),
+    });
+    const { stream, outcome } = readAlong(thinking, 'anthropic', () => {
+      stopped = true;
+    });
+    // #when the visitor goes
+    await stream.cancel();
+    // #then the reply failed and the provider was told to stop
+    expect([await outcome, stopped]).toEqual(['failed', true]);
+  });
+
+  it('keeps a reply started when the visitor goes after its words began', async () => {
+    let stopped = false;
+    const writing = new ReadableStream<Uint8Array>({
+      start: (c) => c.enqueue(new TextEncoder().encode(anthropicText('The core'))),
+    });
+    const { stream, outcome } = readAlong(writing, 'anthropic', () => {
+      stopped = true;
+    });
+    const reader = stream.getReader();
+    await reader.read();
+    expect(await outcome).toBe('started');
+    await reader.cancel();
+    expect(stopped).toBe(false);
   });
 
   it('says OpenAI’s words began past a role-only first chunk', async () => {

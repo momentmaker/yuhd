@@ -17,11 +17,11 @@ export type LedgerApi = {
   hold(input: { email: string; ip: string; codeHash: string; nowMs: number }): Awaitable<HoldResult>;
   releaseHold(input: { email: string; ip: string; nowMs: number }): Awaitable<void>;
   verify(input: { email: string; codeHash: string; readingId: string; nowMs: number }): Awaitable<VerifyResult>;
-  beginReading(readingId: string, nowMs: number): Awaitable<BeginResult>;
+  beginReading(readingId: string, nowMs: number, promptKey: string): Awaitable<BeginResult>;
   readingStarted(readingId: string): Awaitable<void>;
   readingFailed(readingId: string, nowMs: number): Awaitable<void>;
   handBack(readingId: string): Awaitable<void>;
-  beginFollowUp(readingId: string, nowMs: number): Awaitable<BeginResult>;
+  beginFollowUp(readingId: string, nowMs: number, promptKey: string): Awaitable<BeginResult>;
   followUpFailed(readingId: string): Awaitable<void>;
   pause(provider: Provider, nowMs: number): Awaitable<void>;
 };
@@ -49,6 +49,22 @@ function json(status: number, body: unknown): Response {
 const refused = (status: number, kind: string, more: Record<string, unknown> = {}): Response =>
   json(status, { kind, ...more });
 const iso = (ms: number): string => new Date(ms).toISOString();
+
+/**
+ * The IP a hold is counted against: an IPv4 address whole, an IPv6 one by its /64, since one home or phone
+ * connection is given a whole /64 to move about in (the review's finding).
+ */
+export function ipBucket(ip: string): string {
+  if (!ip.includes(':')) return ip;
+  const [head = '', tail = ''] = ip.toLowerCase().split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = ip.includes('::') ? [...left, ...Array(8 - left.length - right.length).fill('0'), ...right] : left;
+  return groups
+    .slice(0, 4)
+    .map((g) => g.replace(/^0+(?=.)/, ''))
+    .join(':');
+}
 
 /** Whether Turnstile passed the visitor (spec §6). */
 async function turnstilePassed(deps: FreeDeps, secret: string, answer: string, ip: string): Promise<boolean> {
@@ -107,7 +123,7 @@ async function code(request: Request, deps: FreeDeps, secrets: FreeSecrets): Pro
   const nowMs = deps.now();
   const pepper = secrets.FREE_EMAIL_PEPPER;
   const emailKey = await hmacHex(pepper, `email:${email}`);
-  const ipKey = await hmacHex(pepper, `ip:${utcDay(nowMs)}:${ip}`);
+  const ipKey = await hmacHex(pepper, `ip:${utcDay(nowMs)}:${ipBucket(ip)}`);
   const digits = sixDigits();
   const codeHash = await hmacHex(pepper, `code:${emailKey}:${digits}`);
   const held = await deps.ledger.hold({ email: emailKey, ip: ipKey, codeHash, nowMs });
@@ -117,7 +133,8 @@ async function code(request: Request, deps: FreeDeps, secrets: FreeSecrets): Pro
     return held.kind === 'too-many' ? refused(429, 'too-many') : refused(503, 'paused');
   }
   if (!(await codeSent(deps, secrets.RESEND_API_KEY, body.email.trim(), digits))) {
-    await deps.ledger.releaseHold({ email: emailKey, ip: ipKey, nowMs });
+    // A hold just made is let go; another code for a hold that lives keeps the hold, to be sent again.
+    if (held.fresh) await deps.ledger.releaseHold({ email: emailKey, ip: ipKey, nowMs });
     return refused(502, 'send');
   }
   return json(200, { heldUntil: iso(held.heldUntil) });
@@ -160,8 +177,12 @@ async function relay(
   token: ReadingToken,
   turns: readonly Turn[],
   outcomes: Outcomes,
+  followUp = false,
 ): Promise<Response> {
-  const request = freeRequest(token.provider, token.model, turns, deps.config, secrets);
+  const asking = new AbortController();
+  const request = new Request(freeRequest(token.provider, token.model, turns, deps.config, secrets, { followUp }), {
+    signal: asking.signal,
+  });
   let response: Response;
   try {
     response = await deps.fetch(request);
@@ -179,7 +200,7 @@ async function relay(
     await outcomes.failed();
     return refused(502, 'failed');
   }
-  const { stream, outcome } = readAlong(response.body, token.provider);
+  const { stream, outcome } = readAlong(response.body, token.provider, () => asking.abort());
   deps.waitUntil(outcome.then((said) => (said === 'started' ? outcomes.started() : outcomes.failed())));
   const headers = headersFor('text/event-stream; charset=utf-8');
   headers.set('Cache-Control', NO_STORE);
@@ -201,8 +222,11 @@ async function reading(request: Request, deps: FreeDeps, secrets: FreeSecrets): 
   if (!prompt) return refused(400, 'chart');
   const token = await tokenFrom(deps, secrets, body.token);
   if (token instanceof Response) return token;
-  const begun = await deps.ledger.beginReading(token.reading, deps.now());
-  if (!begun.ok) return begun.kind === 'written' ? refused(409, 'written') : refused(401, 'token');
+  const promptKey = await hmacHex(secrets.FREE_EMAIL_PEPPER, `prompt:${prompt}`);
+  const begun = await deps.ledger.beginReading(token.reading, deps.now(), promptKey);
+  if (!begun.ok) {
+    return begun.kind === 'written' || begun.kind === 'writing' ? refused(409, begun.kind) : refused(401, 'token');
+  }
   return relay(deps, secrets, token, conversation(prompt), {
     started: () => deps.ledger.readingStarted(token.reading),
     failed: () => deps.ledger.readingFailed(token.reading, deps.now()),
@@ -217,14 +241,21 @@ async function followUp(request: Request, deps: FreeDeps, secrets: FreeSecrets):
   if (!prompt) return refused(400, 'chart');
   const token = await tokenFrom(deps, secrets, body.token);
   if (token instanceof Response) return token;
-  const begun = await deps.ledger.beginFollowUp(token.reading, deps.now());
-  if (!begun.ok) return begun.kind === 'no-more' ? refused(403, 'no-more') : refused(401, 'token');
+  const promptKey = await hmacHex(secrets.FREE_EMAIL_PEPPER, `prompt:${prompt}`);
+  const begun = await deps.ledger.beginFollowUp(token.reading, deps.now(), promptKey);
+  if (!begun.ok) {
+    if (begun.kind === 'no-more') return refused(403, 'no-more');
+    return begun.kind === 'chart' ? refused(400, 'chart') : refused(401, 'token');
+  }
   const giveBack = () => deps.ledger.followUpFailed(token.reading);
-  return relay(deps, secrets, token, conversation(prompt, body.follow), {
-    started: () => undefined,
-    failed: giveBack,
-    capped: giveBack,
-  });
+  return relay(
+    deps,
+    secrets,
+    token,
+    conversation(prompt, body.follow),
+    { started: () => undefined, failed: giveBack, capped: giveBack },
+    true,
+  );
 }
 
 /**

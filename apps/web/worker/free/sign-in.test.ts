@@ -92,6 +92,18 @@ describe('POST code (spec §2, §3)', () => {
     expect([third.status, await third.json()]).toEqual([429, { kind: 'too-many' }]);
   });
 
+  it('counts the addresses of one IPv6 /64, one home’s connection, as one IP', async () => {
+    const h = freeHarness();
+    await h.call('code', ASK, { 'CF-Connecting-IP': '2001:db8:1:2::1' });
+    await h.call('code', { ...ASK, email: 'bo@example.com' }, { 'CF-Connecting-IP': '2001:db8:1:2:ffff::9' });
+    const third = await h.call(
+      'code',
+      { ...ASK, email: 'cy@example.com' },
+      { 'CF-Connecting-IP': '2001:0db8:0001:0002:abcd::' },
+    );
+    expect([third.status, await third.json()]).toEqual([429, { kind: 'too-many' }]);
+  });
+
   it('says when the next slot opens once today’s are all held', async () => {
     const h = freeHarness({ now: '2026-12-24T00:30:00Z' });
     await h.call('code', ASK);

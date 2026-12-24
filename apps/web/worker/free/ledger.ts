@@ -16,6 +16,9 @@ const PAUSE_MS = 60 * MINUTE;
 /** How long a reading's follow-ups stay open (spec §2). */
 const READING_MS = 7 * DAY;
 const CODE_TRIES = 5;
+/** The codes an email may be sent while its hold lives, and the least time between two (the review's inbox flood). */
+const CODE_SENDS = 3;
+const RESEND_GAP_MS = MINUTE;
 /** A reading that fails before any text may be begun again once; a second failure hands its slot back. */
 const FAILURES = 2;
 const EMAIL_DAYS = 30;
@@ -27,7 +30,8 @@ export type LedgerRules = { perDay: number; followUps: number; anthropicModel: s
 
 export type LedgerStatus = { open: number; next: number; paused: boolean };
 export type HoldResult =
-  | { ok: true; heldUntil: number }
+  /** `fresh` is false for another code sent for a hold that already lives. */
+  | { ok: true; heldUntil: number; fresh: boolean }
   | { ok: false; kind: 'none-open'; next: number }
   | { ok: false; kind: 'recent'; again: string }
   | { ok: false; kind: 'too-many' }
@@ -36,7 +40,7 @@ export type VerifyResult =
   | { ok: true; reading: string; provider: Provider; model: string; expires: number }
   | { ok: false; kind: 'wrong-code'; triesLeft: number }
   | { ok: false; kind: 'lapsed' };
-export type BeginResult = { ok: true } | { ok: false; kind: 'token' | 'written' | 'no-more' };
+export type BeginResult = { ok: true } | { ok: false; kind: 'token' | 'written' | 'writing' | 'no-more' | 'chart' };
 
 type ReadingRow = {
   id: string;
@@ -48,6 +52,7 @@ type ReadingRow = {
   state: string;
   failures: number;
   follow_ups: number;
+  prompt_key: string | null;
 };
 
 /**
@@ -64,10 +69,10 @@ export class Ledger {
     this.#rules = rules;
     for (const table of [
       'CREATE TABLE IF NOT EXISTS slots (day TEXT, idx INTEGER, state TEXT, provider TEXT, held_until INTEGER, PRIMARY KEY (day, idx))',
-      'CREATE TABLE IF NOT EXISTS codes (email TEXT PRIMARY KEY, day TEXT, idx INTEGER, hash TEXT, tries INTEGER, expires INTEGER)',
+      'CREATE TABLE IF NOT EXISTS codes (email TEXT PRIMARY KEY, day TEXT, idx INTEGER, hash TEXT, tries INTEGER, expires INTEGER, sends INTEGER, last_sent INTEGER)',
       'CREATE TABLE IF NOT EXISTS emails (email TEXT PRIMARY KEY, day TEXT)',
       'CREATE TABLE IF NOT EXISTS holds (day TEXT, who TEXT, count INTEGER, PRIMARY KEY (day, who))',
-      'CREATE TABLE IF NOT EXISTS readings (id TEXT PRIMARY KEY, day TEXT, idx INTEGER, email TEXT, provider TEXT, model TEXT, state TEXT, failures INTEGER, retry_until INTEGER, follow_ups INTEGER, expires INTEGER)',
+      'CREATE TABLE IF NOT EXISTS readings (id TEXT PRIMARY KEY, day TEXT, idx INTEGER, email TEXT, provider TEXT, model TEXT, state TEXT, failures INTEGER, retry_until INTEGER, follow_ups INTEGER, expires INTEGER, prompt_key TEXT)',
       'CREATE TABLE IF NOT EXISTS paused (provider TEXT PRIMARY KEY, until INTEGER)',
     ]) {
       sql.exec(table);
@@ -93,10 +98,21 @@ export class Ledger {
     const last = this.#sql.exec<{ day: string }>('SELECT day FROM emails WHERE email = ?', email).toArray()[0];
     if (last)
       return { ok: false, kind: 'recent', again: utcDay(Date.parse(`${last.day}T00:00:00Z`) + EMAIL_DAYS * DAY) };
-    const live = this.#sql.exec<{ expires: number }>('SELECT expires FROM codes WHERE email = ?', email).toArray()[0];
+    const live = this.#sql
+      .exec<{ expires: number; sends: number; last_sent: number }>(
+        'SELECT expires, sends, last_sent FROM codes WHERE email = ?',
+        email,
+      )
+      .toArray()[0];
     if (live) {
-      this.#sql.exec('UPDATE codes SET hash = ?, tries = 0 WHERE email = ?', codeHash, email);
-      return { ok: true, heldUntil: live.expires };
+      if (live.sends >= CODE_SENDS || nowMs - live.last_sent < RESEND_GAP_MS) return { ok: false, kind: 'too-many' };
+      this.#sql.exec(
+        'UPDATE codes SET hash = ?, sends = sends + 1, last_sent = ? WHERE email = ?',
+        codeHash,
+        nowMs,
+        email,
+      );
+      return { ok: true, heldUntil: live.expires, fresh: false };
     }
     if (this.#holds(r.day, `e:${email}`) >= HOLDS_PER_EMAIL || this.#holds(r.day, `i:${ip}`) >= HOLDS_PER_IP) {
       return { ok: false, kind: 'too-many' };
@@ -111,7 +127,15 @@ export class Ledger {
       r.day,
       slot.idx,
     );
-    this.#sql.exec('INSERT INTO codes VALUES (?, ?, ?, ?, 0, ?)', email, r.day, slot.idx, codeHash, heldUntil);
+    this.#sql.exec(
+      'INSERT INTO codes VALUES (?, ?, ?, ?, 0, ?, 1, ?)',
+      email,
+      r.day,
+      slot.idx,
+      codeHash,
+      heldUntil,
+      nowMs,
+    );
     for (const who of [`e:${email}`, `i:${ip}`]) {
       this.#sql.exec(
         'INSERT INTO holds VALUES (?, ?, 1) ON CONFLICT (day, who) DO UPDATE SET count = count + 1',
@@ -119,7 +143,7 @@ export class Ledger {
         who,
       );
     }
-    return { ok: true, heldUntil };
+    return { ok: true, heldUntil, fresh: true };
   }
 
   /** Lets a hold go when its code couldn't be sent: the slot reopens and the hold isn't counted. */
@@ -172,7 +196,7 @@ export class Ledger {
     );
     this.#sql.exec('INSERT OR REPLACE INTO emails VALUES (?, ?)', email, code.day);
     this.#sql.exec(
-      "INSERT INTO readings VALUES (?, ?, ?, ?, ?, ?, 'pending', 0, ?, 0, ?)",
+      "INSERT INTO readings VALUES (?, ?, ?, ?, ?, ?, 'pending', 0, ?, 0, ?, NULL)",
       readingId,
       code.day,
       code.idx,
@@ -185,13 +209,22 @@ export class Ledger {
     return { ok: true, reading: readingId, provider, model, expires };
   }
 
-  /** Lets a verified reading be written, once; again after a failure before any text (spec §2). */
-  beginReading(readingId: string, nowMs: number): BeginResult {
+  /**
+   * Lets a verified reading be written, once; again after a failure before any text (spec §2). `promptKey` is a keyed
+   * hash of the prompt it is written from, so its follow-ups can be held to the same chart; the prompt isn't kept.
+   */
+  beginReading(readingId: string, nowMs: number, promptKey: string): BeginResult {
     this.#tidy(nowMs);
     const row = this.#reading(readingId);
     if (!row) return { ok: false, kind: 'token' };
-    if (row.state !== 'pending' && row.state !== 'failed') return { ok: false, kind: 'written' };
-    this.#sql.exec("UPDATE readings SET state = 'begun', retry_until = ? WHERE id = ?", nowMs + RETRY_MS, readingId);
+    if (row.state === 'begun') return { ok: false, kind: 'writing' };
+    if (row.state === 'started') return { ok: false, kind: 'written' };
+    this.#sql.exec(
+      "UPDATE readings SET state = 'begun', retry_until = ?, prompt_key = ? WHERE id = ?",
+      nowMs + RETRY_MS,
+      promptKey,
+      readingId,
+    );
     return { ok: true };
   }
 
@@ -232,11 +265,15 @@ export class Ledger {
     this.#sql.exec('DELETE FROM readings WHERE id = ?', readingId);
   }
 
-  /** Counts a follow-up against the reading's allowance, before it is asked; `followUpFailed` takes it back. */
-  beginFollowUp(readingId: string, nowMs: number): BeginResult {
+  /**
+   * Counts a follow-up against the reading's allowance, before it is asked; `followUpFailed` takes it back. A follow-up
+   * is answered only about the chart its reading was written from (`promptKey`).
+   */
+  beginFollowUp(readingId: string, nowMs: number, promptKey: string): BeginResult {
     this.#tidy(nowMs);
     const row = this.#reading(readingId);
     if (row?.state !== 'started') return { ok: false, kind: 'token' };
+    if (!sameText(row.prompt_key ?? '', promptKey)) return { ok: false, kind: 'chart' };
     if (row.follow_ups >= this.#rules.followUps) return { ok: false, kind: 'no-more' };
     this.#sql.exec('UPDATE readings SET follow_ups = follow_ups + 1 WHERE id = ?', readingId);
     return { ok: true };

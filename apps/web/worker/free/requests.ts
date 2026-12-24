@@ -10,6 +10,15 @@ export const QUESTION_MOST = 600;
 export const READING_MOST = 40_000;
 /** A follow-up's thread so far: at most its earlier questions and their answers. */
 export const THREAD_MOST = 6;
+/**
+ * The longest prompt the Worker builds: an honest chart's runs 14,000 to 17,000 characters, so anything near twice
+ * that was inflated to make the call cost more (the review's finding).
+ */
+export const PROMPT_MOST = 30_000;
+/** The longest string the engine writes into a chart (159 characters, a birth-time note), with room. */
+const STRING_MOST = 200;
+/** What the engine's strings are made of: no line breaks and none of Markdown's or HTML's marks to steer a prompt. */
+const ENGINE_TEXT = /^[\p{L}\p{N} %+,\-./:;_'()]*$/u;
 
 /** A request's JSON body, read no further than `BODY_MOST` bytes; null when it is larger or isn't JSON. */
 export async function bodyOf(request: Request): Promise<unknown> {
@@ -53,6 +62,15 @@ export function verifyBody(body: unknown): { email: string; code: string } | nul
   return /^\d{6}$/.test(code) ? { email: body['email'], code } : null;
 }
 
+/** Whether every string anywhere in a value is one the engine could have written. */
+function engineText(value: unknown, depth = 0): boolean {
+  if (typeof value === 'string') return value.length <= STRING_MOST && ENGINE_TEXT.test(value);
+  if (depth > 12) return false;
+  if (Array.isArray(value)) return value.every((v) => engineText(v, depth + 1));
+  if (isRecord(value)) return Object.values(value).every((v) => engineText(v, depth + 1));
+  return true;
+}
+
 function requestOf(value: unknown): ReadingRequest | null {
   if (!isRecord(value)) return null;
   const { ticks, voice, question, child } = value;
@@ -82,16 +100,20 @@ export function chartOf(value: unknown): PromptInput | null {
     /^\d{4}-\d{2}-\d{2}$/.test(today) &&
     text(timeZone, 64) &&
     isRecord(conventions) &&
-    typeof returning === 'boolean';
+    typeof returning === 'boolean' &&
+    engineText(envelope) &&
+    engineText(timing) &&
+    engineText(conventions);
   const asked = requestOf(request);
   if (!shaped || !asked) return null;
   return { ...(value as PromptInput), request: asked };
 }
 
-/** The reading's prompt from chart data, or null when the builder can't read it. */
+/** The reading's prompt from chart data, or null when the builder can't read it or it runs longer than any honest one. */
 export function promptOf(chart: PromptInput): string | null {
   try {
-    return buildPrompt(chart);
+    const prompt = buildPrompt(chart);
+    return prompt.length <= PROMPT_MOST ? prompt : null;
   } catch {
     return null;
   }
@@ -104,16 +126,19 @@ export function readingBody(body: unknown): { token: string; chart: PromptInput 
   return chart ? { token: body['token'], chart } : null;
 }
 
+/**
+ * A follow-up's thread so far: questions and their answers, in turn, a question first and an answer last; a question
+ * no longer than one may be, so a thread can't carry a reading's worth of instructions.
+ */
 function threadOf(value: unknown): ThreadTurn[] | null {
-  if (!Array.isArray(value) || value.length > THREAD_MOST) return null;
-  const turns = value.flatMap((turn): ThreadTurn[] =>
-    isRecord(turn) &&
-    (turn['role'] === 'visitor' || turn['role'] === 'reader') &&
-    text(turn['text'], READING_MOST) &&
-    text(turn['at'], 40)
-      ? [{ role: turn['role'], text: turn['text'], at: turn['at'] }]
-      : [],
-  );
+  if (!Array.isArray(value) || value.length > THREAD_MOST || value.length % 2 !== 0) return null;
+  const turns = value.flatMap((turn, i): ThreadTurn[] => {
+    const role = i % 2 === 0 ? 'visitor' : 'reader';
+    const most = role === 'visitor' ? QUESTION_MOST : READING_MOST;
+    return isRecord(turn) && turn['role'] === role && text(turn['text'], most) && text(turn['at'], 40)
+      ? [{ role, text: turn['text'], at: turn['at'] }]
+      : [];
+  });
   return turns.length === value.length ? turns : null;
 }
 

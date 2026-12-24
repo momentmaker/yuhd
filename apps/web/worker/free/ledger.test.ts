@@ -21,7 +21,7 @@ function verified(l: Ledger, email: string, nowMs: number): string {
 /** A reading of `email`'s, verified, begun and its words come, at `nowMs`: its slot spent, its 30 days begun. */
 function written(l: Ledger, email: string, nowMs: number): string {
   const id = verified(l, email, nowMs);
-  l.beginReading(id, nowMs);
+  l.beginReading(id, nowMs, 'p');
   l.readingStarted(id);
   return id;
 }
@@ -37,17 +37,32 @@ describe('status', () => {
 describe('holding a slot for a code (spec §2, §4)', () => {
   it('holds the earliest open slot for 10 minutes', () => {
     const l = ledger();
-    expect([hold(l, 'a', T), l.status(T).open]).toEqual([{ ok: true, heldUntil: T + 10 * MIN }, 3]);
+    expect([hold(l, 'a', T), l.status(T).open]).toEqual([{ ok: true, heldUntil: T + 10 * MIN, fresh: true }, 3]);
   });
 
   it('gives an email asking again while its hold lives a new code for the same slot and time, not another hold', () => {
     const l = ledger();
     hold(l, 'a', T, 'ip', 'first');
     expect([hold(l, 'a', T + MIN, 'ip', 'second'), l.status(T + MIN).open]).toEqual([
-      { ok: true, heldUntil: T + 10 * MIN },
+      { ok: true, heldUntil: T + 10 * MIN, fresh: false },
       3,
     ]);
     expect(verify(l, 'a', T + MIN, 'second').ok).toBe(true);
+  });
+
+  it('sends an email at most three codes while its hold lives, a minute apart (the review’s inbox flood)', () => {
+    const l = ledger();
+    hold(l, 'a', T);
+    const asks = [T + 30_000, T + 61_000, T + 2 * MIN + 2_000, T + 4 * MIN].map((at) => hold(l, 'a', at).ok);
+    expect(asks).toEqual([false, true, true, false]);
+  });
+
+  it('keeps a code’s wrong tries when another code is sent', () => {
+    const l = ledger();
+    hold(l, 'a', T, 'ip', 'first');
+    for (let i = 0; i < 4; i++) verify(l, 'a', T, 'wrong');
+    hold(l, 'a', T + MIN + 1_000, 'ip', 'second');
+    expect(verify(l, 'a', T + MIN + 1_000, 'wrong')).toEqual({ ok: false, kind: 'wrong-code', triesLeft: 0 });
   });
 
   it('lets a hold lapse after 10 minutes, its slot open again', () => {
@@ -149,11 +164,15 @@ describe('the two providers (spec §4)', () => {
 });
 
 describe('writing the reading (spec §2)', () => {
-  it('lets a verified reading begin once', () => {
+  it('lets a verified reading begin once, telling one being written from one written', () => {
     const l = ledger();
     const id = verified(l, 'a', T);
-    expect([l.beginReading(id, T), l.beginReading(id, T), l.beginReading('nobody', T)]).toEqual([
+    const first = l.beginReading(id, T, 'p');
+    const during = l.beginReading(id, T, 'p');
+    l.readingStarted(id);
+    expect([first, during, l.beginReading(id, T, 'p'), l.beginReading('nobody', T, 'p')]).toEqual([
       { ok: true },
+      { ok: false, kind: 'writing' },
       { ok: false, kind: 'written' },
       { ok: false, kind: 'token' },
     ]);
@@ -162,11 +181,11 @@ describe('writing the reading (spec §2)', () => {
   it('lets a reading that failed before any text begin again once; a second failure hands its slot back', () => {
     const l = ledger();
     const id = verified(l, 'a', T);
-    l.beginReading(id, T);
+    l.beginReading(id, T, 'p');
     l.readingFailed(id, T);
-    expect(l.beginReading(id, T + MIN)).toEqual({ ok: true });
+    expect(l.beginReading(id, T + MIN, 'p')).toEqual({ ok: true });
     l.readingFailed(id, T + MIN);
-    expect([l.beginReading(id, T + MIN), l.status(T + MIN).open, hold(l, 'a', T + 2 * MIN).ok]).toEqual([
+    expect([l.beginReading(id, T + MIN, 'p'), l.status(T + MIN).open, hold(l, 'a', T + 2 * MIN).ok]).toEqual([
       { ok: false, kind: 'token' },
       4,
       true,
@@ -182,14 +201,14 @@ describe('writing the reading (spec §2)', () => {
   it('hands back the slot of a reading begun but silent for 10 minutes, as a hung stream leaves one', () => {
     const l = ledger();
     const id = verified(l, 'a', T);
-    l.beginReading(id, T + MIN);
+    l.beginReading(id, T + MIN, 'p');
     expect([l.status(T + 11 * MIN).open, hold(l, 'a', T + 11 * MIN).ok]).toEqual([4, true]);
   });
 
   it('spends the slot once the reading’s words have come, whatever happens after', () => {
     const l = ledger();
     const id = verified(l, 'a', T);
-    l.beginReading(id, T);
+    l.beginReading(id, T, 'p');
     l.readingStarted(id);
     l.readingFailed(id, T);
     l.handBack(id);
@@ -201,18 +220,29 @@ describe('follow-ups (spec §2)', () => {
   it('allows none before the reading has started', () => {
     const l = ledger();
     const id = verified(l, 'a', T);
-    expect(l.beginFollowUp(id, T)).toEqual({ ok: false, kind: 'token' });
+    expect(l.beginFollowUp(id, T, 'p')).toEqual({ ok: false, kind: 'token' });
+  });
+
+  it('answers a follow-up only about the chart its reading was written from (the review’s four readings from one slot)', () => {
+    const l = ledger();
+    const id = verified(l, 'a', T);
+    l.beginReading(id, T, 'p');
+    l.readingStarted(id);
+    expect([l.beginFollowUp(id, T, 'another chart'), l.beginFollowUp(id, T, 'p')]).toEqual([
+      { ok: false, kind: 'chart' },
+      { ok: true },
+    ]);
   });
 
   it('allows three, and gives one back when its answer failed before it began', () => {
     const l = ledger();
     const id = verified(l, 'a', T);
-    l.beginReading(id, T);
+    l.beginReading(id, T, 'p');
     l.readingStarted(id);
-    const three = [1, 2, 3].map(() => l.beginFollowUp(id, T).ok);
-    const fourth = l.beginFollowUp(id, T);
+    const three = [1, 2, 3].map(() => l.beginFollowUp(id, T, 'p').ok);
+    const fourth = l.beginFollowUp(id, T, 'p');
     l.followUpFailed(id);
-    expect([three, fourth, l.beginFollowUp(id, T)]).toEqual([
+    expect([three, fourth, l.beginFollowUp(id, T, 'p')]).toEqual([
       [true, true, true],
       { ok: false, kind: 'no-more' },
       { ok: true },
@@ -222,9 +252,9 @@ describe('follow-ups (spec §2)', () => {
   it('closes them 7 days after the code was verified', () => {
     const l = ledger();
     const id = verified(l, 'a', T);
-    l.beginReading(id, T);
+    l.beginReading(id, T, 'p');
     l.readingStarted(id);
-    expect(l.beginFollowUp(id, T + 7 * 86_400_000)).toEqual({ ok: false, kind: 'token' });
+    expect(l.beginFollowUp(id, T + 7 * 86_400_000, 'p')).toEqual({ ok: false, kind: 'token' });
   });
 });
 

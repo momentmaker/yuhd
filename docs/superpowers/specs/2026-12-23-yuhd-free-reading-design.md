@@ -32,12 +32,14 @@ Free readings are for a visitor's own reading only: the menu's adult and child r
 2. **Asking for a code.** The visitor gives an email, passes the Turnstile check (usually invisible), and presses "Send me a code". If a slot is open, the email isn't disposable and it hasn't had a free reading in 30 days, a six-digit code goes out, and **the slot is held for that person for 10 minutes**: a code never leads to "just taken", and each slot costs one email at most.
 3. **Entering the code.** The slot becomes theirs and the reading starts at once, streaming into the book as an own-key reading does: Stop, the marks lighting, the figures gathering.
 4. **The finished reading** is kept on the device (`source: { path: 'free', provider, model }`); the book says it was a free reading and names its model ("written by Claude Opus 5.5").
-5. **Follow-ups.** "Your questions" on the last page allows 3 follow-ups, for 7 days, with a count ("2 questions left").
+5. **Follow-ups.** "Your questions" on the last page allows 3 follow-ups, for 7 days, with a count ("2 questions left"). A follow-up is answered only about the chart its reading was written from, with a smaller cap (8,000 tokens) than a reading.
 6. **When things go wrong:**
    - **A failure before any text:** the reading may be tried again with the same token for 10 minutes; if it isn't, or that fails too, the slot and the email's 30-day mark are handed back and the page says the visitor can ask for a new code. A reading begun but silent for 10 minutes (a hung stream, or the Worker cut off before any words) is handed back the same way.
    - **A drop partway:** the partial reading can be kept, marked as cut short, as own-key does; the slot counts as used.
    - **A spend cap reached:** the page says free readings are paused; no slot is used up.
    - **A code entered too late:** the hold lapses, the slot returns to the pool, and the page says so.
+   - **A visitor who stops or drops before any words:** that counts as a failure before any text (the provider is told to stop), so the same token may try again.
+   - **A code that didn't arrive:** the visitor may ask again while the hold lives, for up to three codes in all, a minute apart; a wrong code's tries carry over.
 7. **The data note** on the free path says what the footer says, that Anthropic or OpenAI writes the reading under its API terms, and that "we keep a hashed email and the date".
 
 ## 3. The Worker's API
@@ -49,12 +51,12 @@ All under `/api/free/`, which already runs through the Worker first (`run_worker
 | `GET status` | | `{ available, open, next, paused }`: whether free readings are configured, the slots open now, the next opening (ISO, or null), and whether neither provider can serve |
 | `POST code` | `{ email, turnstile }` | `{ heldUntil }`; or `none-open` (with `next`), `recent` (with `again`, the date it may have another), `disposable`, `email` (not an address), `check` (Turnstile failed), `too-many` (hold limits, §4), `paused`, `send` (the email couldn't be sent; the hold is let go) |
 | `POST verify` | `{ email, code }` | `{ token, provider, model, expires }`; or `wrong-code` (with `triesLeft`), `lapsed` |
-| `POST reading` | `{ token, chart }` | the provider's own event stream, unchanged, with `X-Yuhd-Provider`; or `token`, `expired`, `chart` (data the prompt builder can't read), `written` (already written), `paused`, `failed` (before any text; may retry, §2) |
-| `POST follow-up` | `{ token, chart, reading, thread, question }` | the provider's event stream; or `token`, `no-more`, `expired`, `paused`, `failed` |
+| `POST reading` | `{ token, chart }` | the provider's own event stream, unchanged, with `X-Yuhd-Provider`; or `token`, `expired`, `chart` (data the prompt builder can't read), `writing` (being written now), `written` (already written), `paused`, `failed` (before any text; may retry, §2) |
+| `POST follow-up` | `{ token, chart, reading, thread, question }` | the provider's event stream; or `token`, `no-more`, `expired`, `chart` (not the chart the reading was written from), `paused`, `failed` |
 
 **The email, cleaned:** lowercased, any `+tag` dropped, and the dots dropped in Gmail addresses (`gmail.com`, `googlemail.com`), so one inbox can't pass as many.
 
-**The chart** is what the browser builds the prompt from today (`PromptInput`): the envelope, its timing, the menu's request, the age, the local date, the time zone, the conventions and whether the profile is returning. **Limits:** the whole body at most 256 KB, a question at most 600 characters, the reading text at most 40,000, the thread at most the 3 earlier turns.
+**The chart** is what the browser builds the prompt from today (`PromptInput`): the envelope, its timing, the menu's request, the age, the local date, the time zone, the conventions and whether the profile is returning. Every string in it must be one the engine could have written (at most 200 characters, no line breaks, none of Markdown's or HTML's marks), and the prompt built from it at most 30,000 characters (an honest chart's runs 14,000 to 17,000), so the request can't steer the model or inflate the call. **Limits:** the whole body at most 256 KB, a question at most 600 characters, the reading text at most 40,000, the thread its earlier questions and answers in turn (a question first, an answer last, at most 6 turns), each question at most 600 characters.
 
 ## 4. The ledger
 
@@ -65,13 +67,13 @@ One Durable Object with SQLite storage; every change happens inside it, one at a
 | `slots` | today's slots: index, provider, state (open, held, used), the hold's expiry and code | the UTC day |
 | `codes` | a hash of each code, its hold, its tries (5) and its expiry (10 minutes) | until used or expired |
 | `emails` | an HMAC of the cleaned email under a secret pepper, so the list can't be reversed by hashing guesses, with the date of its last free reading | 30 days |
-| `holds` | holds per cleaned-email HMAC and per IP hash (the IP under a salt that changes daily) | the UTC day |
-| `readings` | id, provider, model, whether text has started, retries, follow-ups used, expiry (7 days) | 7 days |
+| `holds` | holds per cleaned-email HMAC and per IP hash (the IP under a salt that changes daily; an IPv6 address by its /64, one connection's range) | the UTC day |
+| `readings` | id, provider, model, whether text has started, retries, follow-ups used, expiry (7 days), and a keyed hash of the prompt it was written from (not the prompt), which its follow-ups must match | 7 days |
 | `paused` | a provider paused after a spend-cap answer, until when (an hour) | an hour |
 
 **The schedule** comes from configuration: `perDay` slots, evenly spaced from 00:00 UTC (8 a day: every three hours). A slot opens at its time and stays open that day. Even slots go to Anthropic; odd slots to OpenAI when an OpenAI model is set and OpenAI isn't paused, otherwise to Anthropic.
 
-**Holds.** A code request holds the earliest open slot for 10 minutes. Each cleaned email may hold at most once a UTC day, and each IP hash at most twice. A hold not verified in time returns the slot to the pool.
+**Holds.** A code request holds the earliest open slot for 10 minutes. Each cleaned email may hold at most once a UTC day, and each IP hash at most twice. An email asking again while its hold lives is sent another code for the same hold, up to three codes in all, a minute apart; a code's wrong tries carry over. A hold not verified in time returns the slot to the pool.
 
 **The 30-day rule** is written when a code is verified, and handed back with the slot after a failure (§2).
 
@@ -124,7 +126,7 @@ Only the operator changes these, as Worker configuration.
 | `PUBLIC_TURNSTILE_SITE_KEY` | build | Turnstile's site key (public) |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `TURNSTILE_SECRET`, `RESEND_API_KEY`, `FREE_TOKEN_SECRET`, `FREE_EMAIL_PEPPER` | secret | set with `wrangler secret put` |
 
-The Durable Object class is declared with a SQLite migration in `wrangler.jsonc`.
+The Durable Object class is declared in `wrangler.jsonc`'s `exports`, with SQLite storage, and bound as `FREE_LEDGER`.
 
 ## 8. Design
 

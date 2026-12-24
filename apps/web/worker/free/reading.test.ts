@@ -77,6 +77,44 @@ describe('POST reading (spec §3, §5)', () => {
     expect([again.status, await again.json()]).toEqual([409, { kind: 'written' }]);
   });
 
+  it('says a reading still being written is being written', async () => {
+    const thinking = () =>
+      new Response(
+        new ReadableStream({ start: (c) => c.enqueue(new TextEncoder().encode('event: ping\ndata: {}\n\n')) }),
+        {
+          headers: { 'content-type': 'text/event-stream' },
+        },
+      );
+    const h = freeHarness({ provider: thinking });
+    const token = await tokenOf(h);
+    await h.call('reading', { token, chart: TOKYO_CHART });
+    const again = await h.call('reading', { token, chart: TOKYO_CHART });
+    expect([again.status, await again.json()]).toEqual([409, { kind: 'writing' }]);
+  });
+
+  it('lets a visitor who stops before any words try again with the same token', async () => {
+    // #given Claude still thinking at the first try, and writing at the second
+    let tries = 0;
+    const h = freeHarness({
+      provider: () =>
+        ++tries === 1
+          ? new Response(
+              new ReadableStream({ start: (c) => c.enqueue(new TextEncoder().encode('event: ping\ndata: {}\n\n')) }),
+              {
+                headers: { 'content-type': 'text/event-stream' },
+              },
+            )
+          : anthropicAnswer('Here.'),
+    });
+    const token = await tokenOf(h);
+    // #when the visitor stops the first before any words
+    const first = await h.call('reading', { token, chart: TOKYO_CHART });
+    await first.body?.cancel();
+    await h.settled();
+    // #then the same token writes the reading
+    expect((await h.call('reading', { token, chart: TOKYO_CHART })).status).toBe(200);
+  });
+
   it('lets a reading that failed before any text be tried again with the same token', async () => {
     // #given Claude busy at the first try and answering at the second
     let tries = 0;
@@ -147,6 +185,19 @@ describe('POST follow-up (spec §2, §3)', () => {
       asked.messages.map((m) => m.role),
       asked.messages[2]?.content,
     ]).toEqual([[200, 200, 200], 403, { kind: 'no-more' }, ['user', 'assistant', 'user'], 'One?']);
+  });
+
+  it('refuses a follow-up asked about another chart than its reading’s', async () => {
+    const h = freeHarness();
+    const token = await tokenOf(h);
+    await (await h.call('reading', { token, chart: TOKYO_CHART })).text();
+    await h.settled();
+    const other = {
+      ...follow(token),
+      chart: { ...TOKYO_CHART, request: { ...TOKYO_CHART.request, ticks: ['chapter'] } },
+    };
+    const response = await h.call('follow-up', other);
+    expect([response.status, await response.json()]).toEqual([400, { kind: 'chart' }]);
   });
 
   it('doesn’t count a follow-up whose answer failed before it began', async () => {
