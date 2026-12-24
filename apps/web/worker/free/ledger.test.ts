@@ -333,4 +333,3 @@ describe('an address asked for by mistake (a deferred minor)', () => {
     expect(held.ok).toBe(true);
   });
 });
-

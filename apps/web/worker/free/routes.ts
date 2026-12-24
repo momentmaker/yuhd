@@ -166,7 +166,13 @@ async function code(request: Request, deps: FreeDeps, secrets: FreeSecrets): Pro
   // The address this visitor asked for before and has corrected, whose hold may go (a deferred minor).
   const mistake = body.replaces ? cleanEmail(body.replaces) : null;
   const replaces = mistake && mistake !== email ? await hmacHex(pepper, `email:${mistake}`) : undefined;
-  const held = await deps.ledger.hold({ email: emailKey, ip: ipKey, codeHash, nowMs, ...(replaces ? { replaces } : {}) });
+  const held = await deps.ledger.hold({
+    email: emailKey,
+    ip: ipKey,
+    codeHash,
+    nowMs,
+    ...(replaces ? { replaces } : {}),
+  });
   if (!held.ok) {
     if (held.kind === 'none-open') return refused(409, 'none-open', { next: iso(held.next) });
     return held.kind === 'too-many' ? refused(429, 'too-many') : refused(503, 'paused');

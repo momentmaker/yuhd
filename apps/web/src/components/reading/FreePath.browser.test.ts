@@ -270,4 +270,3 @@ describe('the free path (free-reading spec §2)', () => {
     await expect.poll(() => askCode.mock.calls.at(-1)?.[2]).toBe('anna@example.com');
   });
 });
-

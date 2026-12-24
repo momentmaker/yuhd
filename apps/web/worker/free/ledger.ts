@@ -165,7 +165,10 @@ export class Ledger {
    */
   #letMistakeGo(mistake: string, ip: string): void {
     const code = this.#sql
-      .exec<{ day: string; idx: number; who: string | null }>('SELECT day, idx, who FROM codes WHERE email = ?', mistake)
+      .exec<{ day: string; idx: number; who: string | null }>(
+        'SELECT day, idx, who FROM codes WHERE email = ?',
+        mistake,
+      )
       .toArray()[0];
     if (!code || code.who !== ip) return;
     this.#sql.exec('DELETE FROM codes WHERE email = ?', mistake);
