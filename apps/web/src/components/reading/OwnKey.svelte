@@ -29,6 +29,12 @@ type Props = {
   quiet?: boolean;
   /** Whether a key's models are listed, so the page turns Copy prompt quiet and gives this the Ember. */
   onready: (ready: boolean) => void;
+  /**
+   * A reading with this key wrote no words: once the section can be used again (its models listed, or the key's field
+   * shown for mending), it takes focus there, and says so with `oncameback` (a deferred minor).
+   */
+  comeBack?: boolean;
+  oncameback?: () => void;
   onwrite: (asked: WriteAsked) => void;
   /** Connect OpenRouter, keeping its key on this device when Remember is ticked; without it, OpenRouter takes a pasted key. */
   onconnect?: (remember: boolean) => void;
@@ -43,6 +49,8 @@ let {
   problem,
   quiet = false,
   onready,
+  comeBack = false,
+  oncameback,
   onwrite,
   onconnect,
   onchoose,
@@ -95,6 +103,19 @@ const needsForm = $derived(shownProblem !== null && ['key', 'model', 'no-browser
 const shows = $derived(leading && !changing && !needsForm && held !== undefined && model !== null ? 'leading' : 'form');
 
 $effect(() => onready(model !== null && listProblem === null));
+let section = $state<HTMLElement | null>(null);
+$effect(() => {
+  if (!comeBack || !section || (!canWrite && !needsForm)) return;
+  const at = section;
+  void tick().then(() => {
+    at.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const next = canWrite
+      ? at.querySelector<HTMLElement>('.own-actions button:not(:disabled)')
+      : at.querySelector<HTMLElement>('input:not(:disabled), select:not(:disabled)');
+    next?.focus({ preventScroll: true });
+    oncameback?.();
+  });
+});
 $effect(() => {
   // A new problem from the page applies until the visitor changes the key or the provider.
   void problem;
@@ -277,7 +298,7 @@ const others = $derived(models?.filter((m) => !recommended.includes(m)) ?? []);
   {/if}
 {/snippet}
 
-<section class="path" aria-labelledby="{uid}-own">
+<section class="path own" aria-labelledby="{uid}-own" bind:this={section}>
   {#if shows === 'leading' && preset && model}
     <p class="label" id="{uid}-own">Write it with your key</p>
     <p class="chosen">

@@ -188,6 +188,16 @@ describe('the reading page, with your own key', () => {
     expect((await store.readings(profile.id)).filter((r) => r.state === 'kept')).toEqual([]);
   });
 
+  it('comes back at your own key, Write my reading in focus, when a reply ends with no words (a deferred minor)', async () => {
+    // #given a provider whose reply ends before any words
+    await openPage(profileOf(EXACT), { fetch: anthropic({ chunks: [ENDED] }).fetcher });
+    await withAKey();
+    // #when the visitor writes
+    await write().click();
+    // #then the page comes back where the visitor can try again, not at the menu's top
+    await expect.element(write()).toHaveFocus();
+  });
+
   it('keeps the whole of a finished reading, a stray open tag in it included', async () => {
     const stray =
       '# The Deer\n\n## The core\n\nA bracket ⟦ left open, and the rest of the reading after it, all of it.';

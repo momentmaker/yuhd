@@ -279,6 +279,8 @@ let freeHeld = $state.raw<FreeToken | null>(null);
 let freeProblem = $state<string | null>(null);
 /** The free path is open, so its button holds the Ember and Copy prompt turns quiet. */
 let freeActive = $state(false);
+/** A reading with the key wrote no words, so the own-key section takes focus once it is ready again. */
+let ownComeBack = $state(false);
 /** The path the visitor turned to last, which holds the Ember when a key's models and the free path both show. */
 let lastTurned = $state<'own' | 'free'>('own');
 const freeShows = $derived(freeActive || freeHeld !== null);
@@ -841,6 +843,7 @@ async function write(writer: Writer, request: ReadingRequest): Promise<void> {
   freeProblem = null;
   freeHeld = null;
   freeActive = false;
+  ownComeBack = false;
   if (writer.kind === 'own') keyLeads = true;
   writingPage = 0;
   asking = { writer, request, input, prompt, made: from, state: NOT_YET, stop };
@@ -889,7 +892,8 @@ async function write(writer: Writer, request: ReadingRequest): Promise<void> {
         state.ended === 'done' ? { kind: 'other' as const, said: null } : { kind: 'unavailable' as const, said: null };
       ownProblem = { preset: writer.asked.preset.id, problem: state.problem ?? nothing };
     }
-    await focusTitle();
+    ownComeBack = true;
+    await toOwnPath();
   } else if (state.ended === 'done') await keepWritten();
   else if (writer.kind === 'free') {
     // A free reading can't be written again, so one that ended early is kept at once, saying why (the final review).
@@ -1158,6 +1162,17 @@ async function focusFreeProblem(): Promise<void> {
   (again ?? document.querySelector<HTMLElement>('#reading-page h1'))?.focus({ preventScroll: true });
 }
 
+/**
+ * A reading with the visitor's key that wrote no words comes back at its section, centered, as a free one does; the
+ * section takes focus itself once its models are listed again (`comeBack`), so focus lands on a button that stays.
+ */
+async function toOwnPath(): Promise<void> {
+  await tick();
+  const own = document.querySelector<HTMLElement>('#reading-page .path.own');
+  if (!own) return focusTitle();
+  own.scrollIntoView({ block: 'center', behavior: 'instant' });
+}
+
 /** After a change of view the visitor asked for, focus goes to its title, so a keyboard or a reader follows it. */
 async function focusTitle(): Promise<void> {
   await tick();
@@ -1334,6 +1349,8 @@ onMount(() => {
     }}
     onwrite={(asked) => void write({ kind: 'own', asked }, request())}
     onconnect={(remember) => void connect(remember, request())}
+    comeBack={ownComeBack}
+    oncameback={() => (ownComeBack = false)}
     onchoose={(choice) => void chooseOwn(choice)}
   />
 {/snippet}
