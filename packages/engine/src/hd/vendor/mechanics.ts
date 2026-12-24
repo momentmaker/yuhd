@@ -29,6 +29,7 @@
  */
 import { norm360 } from '../../core/angles.ts';
 import { EngineError } from '../../core/errors.ts';
+import { HD_CHANNELS } from '../../ids/vocab.ts';
 import type { Center, Channel, CrossAngle } from '../types.ts';
 
 export const GATE_WHEEL_OFFSET = 358.25;
@@ -59,44 +60,8 @@ const GATE_CENTER = new Map<number, Center>(
   ),
 );
 
-export const CHANNELS: readonly Channel[] = [
-  [1, 8],
-  [2, 14],
-  [3, 60],
-  [4, 63],
-  [5, 15],
-  [6, 59],
-  [7, 31],
-  [9, 52],
-  [10, 20],
-  [10, 34],
-  [10, 57],
-  [11, 56],
-  [12, 22],
-  [13, 33],
-  [16, 48],
-  [17, 62],
-  [18, 58],
-  [19, 49],
-  [20, 34],
-  [20, 57],
-  [21, 45],
-  [23, 43],
-  [24, 61],
-  [25, 51],
-  [26, 44],
-  [27, 50],
-  [28, 38],
-  [29, 46],
-  [30, 41],
-  [32, 54],
-  [34, 57],
-  [35, 36],
-  [37, 40],
-  [39, 55],
-  [42, 53],
-  [47, 64],
-];
+/** The 36 channels, from the shared vocabulary (ids/vocab.ts), so the site's IDs and the engine read one list. */
+export const CHANNELS: readonly Channel[] = HD_CHANNELS;
 
 const MOTORS: ReadonlySet<Center> = new Set<Center>(['sacral', 'heart', 'solar-plexus', 'root']);
 
