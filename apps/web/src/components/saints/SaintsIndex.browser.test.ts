@@ -108,6 +108,19 @@ describe('the Saints & Sages index (the comps’ decisions 1 to 7)', () => {
     });
   });
 
+  it('keeps an entry’s names dark until its bodies have come to their places, however soon it is hovered (a deferred minor)', async () => {
+    // #given Yogananda's sky just arrived, its bodies still gathering to their places (1.4 s), and it hovered at once
+    const { container } = await open(false);
+    const sky = () => container.querySelector('[data-slug="yogananda"]');
+    await expect.poll(() => sky()?.classList.contains('arrived'), { timeout: 3000, interval: 20 }).toBe(true);
+    await userEvent.hover(page.getByRole('link', { name: /Paramahansa Yogananda/ }));
+    await expect.poll(() => sky()?.classList.contains('lit')).toBe(true);
+    // #then, past the 0.9 s a lit name takes to show, the names still wait for the bodies
+    await new Promise((done) => setTimeout(done, 1000));
+    const name = sky()?.querySelector('.name') as SVGTextElement;
+    expect(getComputedStyle(name).fillOpacity).toBe('0');
+  });
+
   it('draws an entry’s constellation along its arcs as it lights, and lets it go as it goes out', async () => {
     // #given the skies settled, Yogananda's constellation not drawn
     const { container } = await open();

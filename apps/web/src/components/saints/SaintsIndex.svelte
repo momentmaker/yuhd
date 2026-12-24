@@ -19,6 +19,8 @@ let { entries, undated, still = prefersStill() }: Props = $props();
 
 /** How long each sky takes to arrive after the one before it. */
 const ARRIVE_STEP_MS = 650;
+/** How long an arrived sky's bodies take to come to their places: its constellation waits for them (a deferred minor). */
+const SETTLE_MS = 1400;
 
 /** Rendered on the server, where there is no motion to reduce; the browser asks again as the page hydrates. */
 function prefersStill(): boolean {
@@ -34,6 +36,8 @@ let lit = $state<string | null>(null);
 let focused: string | null = null;
 let arriving = $state(false);
 let arrived = $state.raw<ReadonlySet<string>>(new Set());
+/** Skies whose bodies are still gathering to their places, for `SETTLE_MS` after they arrive: their names wait. */
+let settling = $state.raw<ReadonlySet<string>>(new Set());
 let list = $state<HTMLOListElement | null>(null);
 const phone = $derived(view > 0 && view < 860);
 const skies = $derived(
@@ -57,7 +61,12 @@ onMount(() => {
   if (!still) {
     arriving = true;
     for (const [i, entry] of entries.entries()) {
-      timers.push(setTimeout(() => (arrived = new Set([...arrived, entry.slug])), 250 + i * ARRIVE_STEP_MS));
+      const arrive = (): void => {
+        arrived = new Set([...arrived, entry.slug]);
+        settling = new Set([...settling, entry.slug]);
+        timers.push(setTimeout(() => (settling = new Set([...settling].filter((s) => s !== entry.slug))), SETTLE_MS));
+      };
+      timers.push(setTimeout(arrive, 250 + i * ARRIVE_STEP_MS));
     }
     timers.push(setTimeout(() => (arriving = false), 250 + entries.length * ARRIVE_STEP_MS + 1800));
   } else {
@@ -120,7 +129,13 @@ onMount(() => {
   <ol class="entries" bind:this={list}>
     {#each entries as entry, i (entry.slug)}
       {@const sky = skies?.get(entry.slug)}
-      <li class="entry" class:lit={lit === entry.slug} class:arrived={arrived.has(entry.slug)} data-slug={entry.slug}>
+      <li
+        class="entry"
+        class:lit={lit === entry.slug}
+        class:arrived={arrived.has(entry.slug)}
+        class:settling={settling.has(entry.slug)}
+        data-slug={entry.slug}
+      >
         <a
           href={`/saints-and-sages/${entry.slug}`}
           onmouseenter={() => (lit = entry.slug)}
@@ -423,6 +438,16 @@ onMount(() => {
 
   .arriving .entry:not(.arrived) :global(.birth-sky .arc) {
     stroke-dashoffset: 1;
+  }
+
+  /* Lit while its bodies still gather, an entry's constellation waits for them, then draws and names as it would. */
+  .entry.settling :global(.birth-sky .arc) {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+
+  .entry.settling :global(.birth-sky .name) {
+    fill-opacity: 0;
   }
 
   .arriving .entry:not(.arrived) :global(.birth-sky .g0) {
