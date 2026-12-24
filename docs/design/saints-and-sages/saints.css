@@ -1,0 +1,96 @@
+/* The Saints & Sages mockups: the index's skies, a master's top, About this reading. On the approved book's stylesheet. */
+
+body.index .head { padding-top: 40px; }
+
+/* The index. */
+.sas { padding: 28px var(--gutter) 40px; max-width: 1440px; margin: 0 auto; }
+.sas-intro { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: end; }
+.sas-title { font-weight: 300; font-size: clamp(40px, 4.2vw, 58px); line-height: 1.04; letter-spacing: -0.012em; margin: 0; }
+.sas-lede { font-size: 19px; line-height: 1.5; color: var(--ink-2); margin: 16px 0 0; max-width: 46ch; }
+.lives { margin: 0; }
+.lives-svg { display: block; width: 100%; height: 92px; overflow: visible; }
+
+/* One zodiac under all three skies: the signs once, along the top of the stack. */
+.signs { position: relative; height: 22px; margin: 22px 0 0; }
+.signs span { position: absolute; top: 0; transform: translateX(-50%); font: 520 12px/1 'Ysabeau SC', 'Ysabeau', sans-serif; letter-spacing: 0.12em; text-transform: lowercase; color: rgb(241 234 217 / 0.42); white-space: nowrap; }
+
+.entries { list-style: none; margin: 0; padding: 0; }
+.entry { border-top: 1px solid rgb(241 234 217 / 0.14); }
+.entry a { display: block; color: inherit; text-decoration: none; padding: 4px 0 20px; outline-offset: 6px; }
+.sky { display: block; width: 100%; height: 72px; overflow: visible; }
+.sky .zt { stroke: rgb(241 234 217 / 0.16); }
+.sky .path { fill: none; stroke: var(--arc); stroke-opacity: 0.42; stroke-width: 1; }
+.sky .body { fill: var(--ink); fill-opacity: 0.6; transition: fill 0.6s var(--ease), fill-opacity 0.6s var(--ease), r 0.6s var(--ease); }
+.sky .moon { fill: none; stroke: var(--ink); stroke-opacity: 0.6; stroke-width: 4.8; stroke-linecap: round; }
+.sky .moon-word { fill: var(--ink-3); font: italic 380 13px 'Ysabeau', sans-serif; }
+.sky .sun { fill: var(--arc); }
+.sky .sun-ring { fill: none; stroke: var(--arc); stroke-opacity: 0.5; }
+.sky .name { fill: var(--arc); font: italic 400 15px 'Ysabeau', sans-serif; }
+.sky .cn-line { fill: none; stroke: var(--arc); stroke-opacity: 0.55; stroke-width: 1; opacity: 0; stroke-dasharray: var(--len, 0) var(--len, 0); stroke-dashoffset: var(--len, 0); transition: stroke-dashoffset 1.2s var(--ease), opacity 0.3s var(--ease); }
+.sky .cn-name { fill: var(--arc); fill-opacity: 0; font: italic 400 13px 'Ysabeau', sans-serif; transition: fill-opacity 0.5s var(--ease) 0.4s; }
+.entry.lit .sky .cn-line { opacity: 1; stroke-dashoffset: 0; }
+.entry.lit .sky .cn-name { fill-opacity: 0.85; }
+.entry.lit .sky .body.cited { fill: var(--arc); fill-opacity: 1; }
+
+.entry-text { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: baseline; margin-top: 2px; }
+.who { display: grid; gap: 6px; }
+.who b { font-weight: 300; font-size: clamp(30px, 2.6vw, 38px); letter-spacing: -0.01em; line-height: 1.1; }
+.what { display: grid; gap: 4px; }
+.what .title { font-size: 24px; font-weight: 330; line-height: 1.3; color: var(--ink); transition: color 0.3s var(--ease); }
+.entry a:hover .what .title, .entry a:focus-visible .what .title { text-decoration: underline; text-decoration-color: var(--arc); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.what .opening { font-style: italic; font-size: 18px; line-height: 1.45; color: var(--ink-2); margin: 0; }
+.what .tally { margin-top: 2px; }
+
+/* The masters with no dated birth: a sky that can't be drawn. */
+.undated { margin-top: 56px; border-top: 1px solid rgb(241 234 217 / 0.14); padding-top: 22px; }
+.undated h2 { margin: 0 0 6px; font-weight: 520; }
+.undated-list { list-style: none; margin: 0; padding: 0; }
+.undated-list li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 4px 56px; align-items: baseline; padding: 10px 0; }
+.undated-list .no-sky { display: block; height: 22px; width: 100%; grid-column: 1 / -1; overflow: visible; }
+.undated-list .no-sky path { fill: none; stroke: var(--ink); stroke-opacity: 0.22; stroke-dasharray: 2 7; }
+.undated-list b { font-weight: 300; font-size: 26px; }
+.undated-list p { margin: 0; color: var(--ink-2); font-size: 17px; }
+.undated-list p .quiet { color: var(--ink-3); }
+
+/* A master's page: the book's top and its last page are new; everything else is the approved book. */
+.master .back { gap: 12px; }
+.master-name { font-size: 24px; font-weight: 330; line-height: 1.3; color: var(--ink-2); margin: 0 0 10px; }
+.born-line { font-size: 18px; line-height: 1.5; color: var(--ink-2); margin: 6px 0 8px; max-width: 60ch; font-feature-settings: 'lnum', 'tnum'; }
+.born-line > span { display: block; text-wrap: pretty; }
+.born-line .grade { margin-left: 4px; }
+.about h3 { margin: 34px 0 10px; font-weight: 600; }
+.about .date-note { font-size: 18px; line-height: 1.55; color: var(--ink-2); outline-offset: 6px; }
+.about .date-note .meta-caps { color: var(--ink-3); }
+.about .date-note:focus { outline: none; background: linear-gradient(90deg, rgb(255 226 180 / 0.06), transparent 80%); }
+.the-prompt { margin: 30px 0 28px; border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); }
+.the-prompt summary { cursor: pointer; padding: 14px 0; font-size: 18px; color: var(--ink-2); list-style: none; display: flex; align-items: center; gap: 12px; }
+.the-prompt summary::-webkit-details-marker { display: none; }
+.the-prompt summary::before { content: ''; width: 7px; height: 7px; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(-45deg); transition: transform 0.3s var(--ease); }
+.the-prompt[open] summary::before { transform: rotate(45deg); }
+.the-prompt pre { margin: 0 0 18px; max-height: 420px; overflow: auto; white-space: pre-wrap; font: 380 15px/1.6 'Ysabeau', sans-serif; color: var(--ink-3); scrollbar-color: rgb(241 234 217 / 0.25) transparent; }
+.about .onward { margin: 0 0 12px; font-size: 19px; }
+.about .onward .ep-title { color: var(--ink-3); }
+
+/* The site's footer, as the site sets it. */
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 40px; padding: 40px var(--gutter) 48px; border-top: 1px solid var(--hairline); font-size: 15px; color: var(--ink-3); }
+.foot p { margin: 0; max-width: 64ch; }
+.foot a { color: inherit; text-decoration: underline; text-decoration-color: var(--hairline); text-underline-offset: 0.22em; }
+.foot a:hover, .foot a:focus-visible, .foot a[aria-current='page'] { text-decoration-color: var(--arc); }
+
+/* The skies arriving: each gathers in turn, oldest first; an entry not yet arrived is a dark line. */
+.arriving .entry .sky .path { transition: stroke-dashoffset 1.6s var(--ease); }
+.arriving .entry .sky :is(.body, .sun, .sun-ring, .name, .moon, .moon-word) { transition: opacity 0.9s var(--ease), transform 1.4s var(--ease); }
+.arriving .entry:not(.arrived) .sky .path { stroke-dasharray: var(--plen) var(--plen); stroke-dashoffset: var(--plen); }
+.arriving .entry:not(.arrived) .sky :is(.body, .sun, .sun-ring, .name, .moon, .moon-word) { opacity: 0; }
+
+@media (max-width: 859px) {
+  .sas { padding-top: 32px; }
+  .sas-intro, .entry-text, .undated-list li { grid-template-columns: 1fr; gap: 14px; }
+  .lives-svg { height: 104px; }
+  .sky { height: 64px; }
+  .what .title { font-size: 21px; }
+  .what .opening { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky .cn-line, .sky .cn-name, .sky .body { transition: none; }
+}
