@@ -135,7 +135,18 @@ test('the keyboard alone fills and confirms the form', async ({ page }, info) =>
 
 test("the footer's license and source sentences are apart", async ({ page }) => {
   await page.goto('/gone');
-  await expect(page.getByRole('contentinfo')).toContainText(/AGPL-3\.0\. (This site runs commit|Read the source)/);
+  await expect(page.getByRole('contentinfo')).toContainText(
+    /Licensed AGPL-3\.0\. (This site runs (v\S+( and \d+ changes? since)?, )?commit|Read the source)/,
+  );
+});
+
+test('the footer says beside its privacy promise that anyone can read the code', async ({ page }) => {
+  await page.goto('/gone');
+  const footer = page.getByRole('contentinfo');
+  await expect(footer.getByRole('link', { name: 'open source', exact: true })).toHaveAttribute(
+    'href',
+    'https://github.com/momentmaker/yuhd',
+  );
 });
 
 const NIGHT = '/?place=Chicago&at=2026-12-18T04:30:00Z&still';

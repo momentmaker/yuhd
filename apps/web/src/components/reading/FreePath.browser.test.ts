@@ -100,9 +100,20 @@ describe('the free path (free-reading spec §2)', () => {
       .element(
         page.getByText(
           'Your chart passes through our server to Anthropic or OpenAI, which writes the reading under its API terms, and isn’t kept. We keep a hashed email and the date.',
+          { exact: false },
         ),
       )
       .toBeVisible();
+  });
+
+  it('links what passes through the server to the server’s own code, which anyone can read', async () => {
+    // #given the free path opened
+    await path();
+    await page.getByRole('button', { name: 'Ask for a free reading' }).click();
+    // #then its note links to the Worker's free-reading code
+    await expect
+      .element(page.getByRole('link', { name: 'Read the server’s code' }))
+      .toHaveAttribute('href', 'https://github.com/momentmaker/yuhd/tree/main/apps/web/worker/free');
   });
 
   it('sends a code with Turnstile’s answer, then asks for the code, saying it holds a reading only if the address can have one', async () => {

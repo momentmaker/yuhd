@@ -1,8 +1,10 @@
 ---
-import { buildCommit } from '../lib/build-info';
+import { buildCommit, buildRelease, changesSince, releaseHref } from '../lib/build-info';
 
+const REPO = 'https://github.com/momentmaker/yuhd';
 const commit = buildCommit();
 const known = commit !== 'unknown';
+const release = known ? buildRelease() : null;
 ---
 
 <footer class="foot">
@@ -11,18 +13,21 @@ const known = commit !== 'unknown';
   <slot />
   <p>
     We count page visits with Umami, without cookies. Your birth details stay on your device unless you ask for a free
-    reading; then your chart passes through our server to write it, and isn’t kept.
+    reading; then your chart passes through our server to write it, and isn’t kept. You don’t have to take our word for
+    it: yuhd is <a href={REPO}>open source</a>, so anyone can read exactly what it does.
   </p>
   <p>Place data from <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0).</p>
   <p>
-    Open source under AGPL-3.0.{' '}
+    Licensed AGPL-3.0.{' '}
     {
       known ? (
         <>
-          This site runs commit <a href={`https://github.com/momentmaker/yuhd/commit/${commit}`}>{commit.slice(0, 7)}</a>.
+          This site runs{' '}
+          {release && <><a href={releaseHref(release.tag)}>{release.tag}</a>{`${changesSince(release.ahead)}, `}</>}
+          commit <a href={`${REPO}/commit/${commit}`}>{commit.slice(0, 7)}</a>.
         </>
       ) : (
-        <a href="https://github.com/momentmaker/yuhd">Read the source</a>
+        <a href={REPO}>Read the source</a>
       )
     }
   </p>

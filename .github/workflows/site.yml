@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # A published release builds again, so the footer names it (src/lib/build-info.ts), and deploys.
+  release:
+    types: [published]
 permissions:
   contents: read
 concurrency:
@@ -14,6 +17,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        # The whole history and its tags, so the footer can say which release this is and how far past it.
+        with: { fetch-depth: 0 }
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with: { node-version: 26, cache: pnpm }
@@ -59,13 +64,25 @@ jobs:
             apps/web/.lighthouseci-seeded
           retention-days: 7
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'release'
     needs: [web, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
+    # One deploy at a time, whether a push or a release started it.
+    concurrency:
+      group: site-deploy
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+      - name: A release deploys only main's latest commit, so tagging an older one never rolls the site back
+        if: github.event_name == 'release'
+        run: |
+          main=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$main" != "$GITHUB_SHA" ]; then
+            echo "The release is commit $GITHUB_SHA, but main is at $main: the site stays as it is."
+            exit 1
+          fi
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with: { node-version: 26, cache: pnpm }

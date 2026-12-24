@@ -50,6 +50,8 @@ const uid = $props.id();
 
 const DATA_NOTE =
   'Your chart passes through our server to Anthropic or OpenAI, which writes the reading under its API terms, and isn’t kept. We keep a hashed email and the date.';
+/** The Worker's free-reading code, so what the note says can be checked. */
+const SERVER_CODE = 'https://github.com/momentmaker/yuhd/tree/main/apps/web/worker/free';
 const CHECK_FAILED = 'The check that keeps robots out couldn’t run. Try again.';
 const NOT_SIX = 'The code is the six digits in the email.';
 
@@ -200,7 +202,7 @@ onDestroy(() => {
         <button type="button" class="quiet ask" onclick={() => void open()}>Ask for a free reading</button>
       {/if}
     {:else}
-      <p class="data-note">{DATA_NOTE}</p>
+      <p class="data-note">{DATA_NOTE} <a href={SERVER_CODE}>Read the server’s code</a>.</p>
       {#if stage === 'email'}
         <form class="fields" onsubmit={send}>
           <label class="label" for="{uid}-email">Your email</label>
