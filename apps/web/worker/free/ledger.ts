@@ -1,0 +1,327 @@
+import type { Provider } from './config.ts';
+import { sameText } from './crypto.ts';
+import { preferredProvider, released, utcDay } from './schedule.ts';
+import type { Sql } from './sql.ts';
+
+const MINUTE = 60_000;
+const DAY = 86_400_000;
+/**
+ * How long a code holds its slot, and how long a reading not yet begun, failed, or begun but silent (a hung stream, or
+ * the Worker cut off before any words) keeps it (spec §2).
+ */
+const HOLD_MS = 10 * MINUTE;
+const RETRY_MS = 10 * MINUTE;
+/** How long a provider rests after answering that its spend cap is reached (spec §5). */
+const PAUSE_MS = 60 * MINUTE;
+/** How long a reading's follow-ups stay open (spec §2). */
+const READING_MS = 7 * DAY;
+const CODE_TRIES = 5;
+/** A reading that fails before any text may be begun again once; a second failure hands its slot back. */
+const FAILURES = 2;
+const EMAIL_DAYS = 30;
+const HOLDS_PER_EMAIL = 1;
+const HOLDS_PER_IP = 2;
+
+/** What the ledger is told by configuration (spec §7). */
+export type LedgerRules = { perDay: number; followUps: number; anthropicModel: string; openaiModel: string | null };
+
+export type LedgerStatus = { open: number; next: number; paused: boolean };
+export type HoldResult =
+  | { ok: true; heldUntil: number }
+  | { ok: false; kind: 'none-open'; next: number }
+  | { ok: false; kind: 'recent'; again: string }
+  | { ok: false; kind: 'too-many' }
+  | { ok: false; kind: 'paused' };
+export type VerifyResult =
+  | { ok: true; reading: string; provider: Provider; model: string; expires: number }
+  | { ok: false; kind: 'wrong-code'; triesLeft: number }
+  | { ok: false; kind: 'lapsed' };
+export type BeginResult = { ok: true } | { ok: false; kind: 'token' | 'written' | 'no-more' };
+
+type ReadingRow = {
+  id: string;
+  day: string;
+  idx: number;
+  email: string;
+  provider: string;
+  model: string;
+  state: string;
+  failures: number;
+  follow_ups: number;
+};
+
+/**
+ * The free readings' ledger (spec §4): today's slots, the codes holding them, each email's last free reading, the
+ * holds each email and IP has made today, the readings and their follow-ups, and a provider paused by its spend cap.
+ * Every method runs to its end before the next begins (inside the Durable Object), so no slot is given twice.
+ */
+export class Ledger {
+  readonly #sql: Sql;
+  readonly #rules: LedgerRules;
+
+  constructor(sql: Sql, rules: LedgerRules) {
+    this.#sql = sql;
+    this.#rules = rules;
+    for (const table of [
+      'CREATE TABLE IF NOT EXISTS slots (day TEXT, idx INTEGER, state TEXT, provider TEXT, held_until INTEGER, PRIMARY KEY (day, idx))',
+      'CREATE TABLE IF NOT EXISTS codes (email TEXT PRIMARY KEY, day TEXT, idx INTEGER, hash TEXT, tries INTEGER, expires INTEGER)',
+      'CREATE TABLE IF NOT EXISTS emails (email TEXT PRIMARY KEY, day TEXT)',
+      'CREATE TABLE IF NOT EXISTS holds (day TEXT, who TEXT, count INTEGER, PRIMARY KEY (day, who))',
+      'CREATE TABLE IF NOT EXISTS readings (id TEXT PRIMARY KEY, day TEXT, idx INTEGER, email TEXT, provider TEXT, model TEXT, state TEXT, failures INTEGER, retry_until INTEGER, follow_ups INTEGER, expires INTEGER)',
+      'CREATE TABLE IF NOT EXISTS paused (provider TEXT PRIMARY KEY, until INTEGER)',
+    ]) {
+      sql.exec(table);
+    }
+  }
+
+  /** How many slots are open now, when the next opens, and whether neither provider can serve. */
+  status(nowMs: number): LedgerStatus {
+    const r = this.#tidy(nowMs);
+    const paused = !this.#serves('anthropic') && !this.#serves('openai');
+    const open = paused ? 0 : this.#openSlots(r.day, r.count).length;
+    return { open, next: r.next, paused };
+  }
+
+  /**
+   * Holds the earliest open slot for a code, for 10 minutes. An email asking again while its hold lives gets a new
+   * code for the same slot and time, which isn't another hold.
+   */
+  hold(input: { email: string; ip: string; codeHash: string; nowMs: number }): HoldResult {
+    const { email, ip, codeHash, nowMs } = input;
+    const r = this.#tidy(nowMs);
+    if (!this.#serves('anthropic') && !this.#serves('openai')) return { ok: false, kind: 'paused' };
+    const last = this.#sql.exec<{ day: string }>('SELECT day FROM emails WHERE email = ?', email).toArray()[0];
+    if (last)
+      return { ok: false, kind: 'recent', again: utcDay(Date.parse(`${last.day}T00:00:00Z`) + EMAIL_DAYS * DAY) };
+    const live = this.#sql.exec<{ expires: number }>('SELECT expires FROM codes WHERE email = ?', email).toArray()[0];
+    if (live) {
+      this.#sql.exec('UPDATE codes SET hash = ?, tries = 0 WHERE email = ?', codeHash, email);
+      return { ok: true, heldUntil: live.expires };
+    }
+    if (this.#holds(r.day, `e:${email}`) >= HOLDS_PER_EMAIL || this.#holds(r.day, `i:${ip}`) >= HOLDS_PER_IP) {
+      return { ok: false, kind: 'too-many' };
+    }
+    const slot = this.#openSlots(r.day, r.count)[0];
+    if (!slot) return { ok: false, kind: 'none-open', next: r.next };
+    const heldUntil = nowMs + HOLD_MS;
+    this.#sql.exec(
+      "UPDATE slots SET state = 'held', provider = ?, held_until = ? WHERE day = ? AND idx = ?",
+      slot.provider,
+      heldUntil,
+      r.day,
+      slot.idx,
+    );
+    this.#sql.exec('INSERT INTO codes VALUES (?, ?, ?, ?, 0, ?)', email, r.day, slot.idx, codeHash, heldUntil);
+    for (const who of [`e:${email}`, `i:${ip}`]) {
+      this.#sql.exec(
+        'INSERT INTO holds VALUES (?, ?, 1) ON CONFLICT (day, who) DO UPDATE SET count = count + 1',
+        r.day,
+        who,
+      );
+    }
+    return { ok: true, heldUntil };
+  }
+
+  /** Lets a hold go when its code couldn't be sent: the slot reopens and the hold isn't counted. */
+  releaseHold(input: { email: string; ip: string; nowMs: number }): void {
+    const r = this.#tidy(input.nowMs);
+    const code = this.#sql
+      .exec<{ day: string; idx: number }>('SELECT day, idx FROM codes WHERE email = ?', input.email)
+      .toArray()[0];
+    if (!code) return;
+    this.#sql.exec('DELETE FROM codes WHERE email = ?', input.email);
+    this.#reopen(code.day, code.idx, 'held');
+    for (const who of [`e:${input.email}`, `i:${input.ip}`]) {
+      this.#sql.exec('UPDATE holds SET count = count - 1 WHERE day = ? AND who = ? AND count > 0', r.day, who);
+    }
+  }
+
+  /** Checks a code against its hold: the slot becomes the reading's, and the email's 30 days begin (spec §4). */
+  verify(input: { email: string; codeHash: string; readingId: string; nowMs: number }): VerifyResult {
+    const { email, codeHash, readingId, nowMs } = input;
+    this.#tidy(nowMs);
+    const code = this.#sql
+      .exec<{ day: string; idx: number; hash: string; tries: number }>(
+        'SELECT day, idx, hash, tries FROM codes WHERE email = ?',
+        email,
+      )
+      .toArray()[0];
+    if (!code) return { ok: false, kind: 'lapsed' };
+    if (!sameText(code.hash, codeHash)) {
+      const tries = code.tries + 1;
+      if (tries >= CODE_TRIES) {
+        this.#sql.exec('DELETE FROM codes WHERE email = ?', email);
+        this.#reopen(code.day, code.idx, 'held');
+        return { ok: false, kind: 'wrong-code', triesLeft: 0 };
+      }
+      this.#sql.exec('UPDATE codes SET tries = ? WHERE email = ?', tries, email);
+      return { ok: false, kind: 'wrong-code', triesLeft: CODE_TRIES - tries };
+    }
+    const slot = this.#sql
+      .exec<{ provider: string }>('SELECT provider FROM slots WHERE day = ? AND idx = ?', code.day, code.idx)
+      .toArray()[0];
+    const provider: Provider = slot?.provider === 'openai' && this.#rules.openaiModel !== null ? 'openai' : 'anthropic';
+    const model = provider === 'openai' ? (this.#rules.openaiModel as string) : this.#rules.anthropicModel;
+    const expires = nowMs + READING_MS;
+    this.#sql.exec('DELETE FROM codes WHERE email = ?', email);
+    this.#sql.exec(
+      "UPDATE slots SET state = 'taken', provider = ?, held_until = NULL WHERE day = ? AND idx = ?",
+      provider,
+      code.day,
+      code.idx,
+    );
+    this.#sql.exec('INSERT OR REPLACE INTO emails VALUES (?, ?)', email, code.day);
+    this.#sql.exec(
+      "INSERT INTO readings VALUES (?, ?, ?, ?, ?, ?, 'pending', 0, ?, 0, ?)",
+      readingId,
+      code.day,
+      code.idx,
+      email,
+      provider,
+      model,
+      nowMs + RETRY_MS,
+      expires,
+    );
+    return { ok: true, reading: readingId, provider, model, expires };
+  }
+
+  /** Lets a verified reading be written, once; again after a failure before any text (spec §2). */
+  beginReading(readingId: string, nowMs: number): BeginResult {
+    this.#tidy(nowMs);
+    const row = this.#reading(readingId);
+    if (!row) return { ok: false, kind: 'token' };
+    if (row.state !== 'pending' && row.state !== 'failed') return { ok: false, kind: 'written' };
+    this.#sql.exec("UPDATE readings SET state = 'begun', retry_until = ? WHERE id = ?", nowMs + RETRY_MS, readingId);
+    return { ok: true };
+  }
+
+  /** The reading's first words have come: its slot is spent. */
+  readingStarted(readingId: string): void {
+    this.#sql.exec("UPDATE readings SET state = 'started' WHERE id = ? AND state = 'begun'", readingId);
+  }
+
+  /** The reading failed before any text: it may be begun again for 10 minutes, once; then its slot goes back. */
+  readingFailed(readingId: string, nowMs: number): void {
+    const row = this.#reading(readingId);
+    if (row?.state !== 'begun') return;
+    if (row.failures + 1 >= FAILURES) {
+      this.handBack(readingId);
+      return;
+    }
+    this.#sql.exec(
+      "UPDATE readings SET state = 'failed', failures = failures + 1, retry_until = ? WHERE id = ?",
+      nowMs + RETRY_MS,
+      readingId,
+    );
+  }
+
+  /**
+   * Hands a reading's slot back to the pool when no reading was written, with its email's 30-day mark and its hold,
+   * so the visitor may ask for a new code (spec §2).
+   */
+  handBack(readingId: string): void {
+    const row = this.#reading(readingId);
+    if (!row || row.state === 'started') return;
+    this.#reopen(row.day, row.idx, 'taken');
+    this.#sql.exec('DELETE FROM emails WHERE email = ? AND day = ?', row.email, row.day);
+    this.#sql.exec(
+      'UPDATE holds SET count = count - 1 WHERE day = ? AND who = ? AND count > 0',
+      row.day,
+      `e:${row.email}`,
+    );
+    this.#sql.exec('DELETE FROM readings WHERE id = ?', readingId);
+  }
+
+  /** Counts a follow-up against the reading's allowance, before it is asked; `followUpFailed` takes it back. */
+  beginFollowUp(readingId: string, nowMs: number): BeginResult {
+    this.#tidy(nowMs);
+    const row = this.#reading(readingId);
+    if (row?.state !== 'started') return { ok: false, kind: 'token' };
+    if (row.follow_ups >= this.#rules.followUps) return { ok: false, kind: 'no-more' };
+    this.#sql.exec('UPDATE readings SET follow_ups = follow_ups + 1 WHERE id = ?', readingId);
+    return { ok: true };
+  }
+
+  /** A follow-up failed before its answer began: it doesn't count. */
+  followUpFailed(readingId: string): void {
+    this.#sql.exec('UPDATE readings SET follow_ups = follow_ups - 1 WHERE id = ? AND follow_ups > 0', readingId);
+  }
+
+  /** A provider answered that its spend cap is reached: it serves no slot for an hour. */
+  pause(provider: Provider, nowMs: number): void {
+    this.#sql.exec('INSERT OR REPLACE INTO paused VALUES (?, ?)', provider, nowMs + PAUSE_MS);
+  }
+
+  /** Clears what has run out, and makes sure today's slots exist; gives today's release. */
+  #tidy(nowMs: number): ReturnType<typeof released> {
+    const r = released(nowMs, this.#rules.perDay);
+    this.#sql.exec('DELETE FROM slots WHERE day != ?', r.day);
+    for (let idx = 0; idx < this.#rules.perDay; idx++) {
+      this.#sql.exec("INSERT OR IGNORE INTO slots VALUES (?, ?, 'open', NULL, NULL)", r.day, idx);
+    }
+    this.#sql.exec(
+      "UPDATE slots SET state = 'open', provider = NULL, held_until = NULL WHERE state = 'held' AND held_until <= ?",
+      nowMs,
+    );
+    this.#sql.exec('DELETE FROM codes WHERE expires <= ?', nowMs);
+    const unwritten = this.#sql
+      .exec<{ id: string }>(
+        "SELECT id FROM readings WHERE state IN ('pending', 'failed', 'begun') AND retry_until <= ?",
+        nowMs,
+      )
+      .toArray();
+    for (const { id } of unwritten) this.handBack(id);
+    this.#sql.exec('DELETE FROM emails WHERE day <= ?', utcDay(nowMs - EMAIL_DAYS * DAY));
+    this.#sql.exec('DELETE FROM holds WHERE day != ?', r.day);
+    this.#sql.exec('DELETE FROM readings WHERE expires <= ?', nowMs);
+    this.#sql.exec('DELETE FROM paused WHERE until <= ?', nowMs);
+    return r;
+  }
+
+  #serves(provider: Provider): boolean {
+    if (provider === 'openai' && this.#rules.openaiModel === null) return false;
+    return this.#sql.exec('SELECT 1 FROM paused WHERE provider = ?', provider).toArray().length === 0;
+  }
+
+  /** The provider a slot goes to: its preferred one, or the other while that one rests; none if both do. */
+  #providerFor(idx: number): Provider | null {
+    const preferred = preferredProvider(idx, this.#rules.openaiModel !== null);
+    if (this.#serves(preferred)) return preferred;
+    const other: Provider = preferred === 'anthropic' ? 'openai' : 'anthropic';
+    return this.#serves(other) ? other : null;
+  }
+
+  #openSlots(day: string, count: number): { idx: number; provider: Provider }[] {
+    return this.#sql
+      .exec<{ idx: number }>(
+        "SELECT idx FROM slots WHERE day = ? AND idx < ? AND state = 'open' ORDER BY idx",
+        day,
+        count,
+      )
+      .toArray()
+      .flatMap(({ idx }) => {
+        const provider = this.#providerFor(idx);
+        return provider ? [{ idx, provider }] : [];
+      });
+  }
+
+  #holds(day: string, who: string): number {
+    return (
+      this.#sql.exec<{ count: number }>('SELECT count FROM holds WHERE day = ? AND who = ?', day, who).toArray()[0]
+        ?.count ?? 0
+    );
+  }
+
+  #reopen(day: string, idx: number, from: 'held' | 'taken'): void {
+    this.#sql.exec(
+      "UPDATE slots SET state = 'open', provider = NULL, held_until = NULL WHERE day = ? AND idx = ? AND state = ?",
+      day,
+      idx,
+      from,
+    );
+  }
+
+  #reading(readingId: string): ReadingRow | undefined {
+    return this.#sql.exec<ReadingRow>('SELECT * FROM readings WHERE id = ?', readingId).toArray()[0];
+  }
+}
