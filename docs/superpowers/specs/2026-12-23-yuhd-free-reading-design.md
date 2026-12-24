@@ -29,7 +29,7 @@ Free readings are for a visitor's own reading only: the menu's adult and child r
 ## 2. The visitor's flow
 
 1. **Where it lives.** The reading menu gains a third path, "Or have it written here, free", in the menu's foot, first among the second paths (above "your own key"), with live status: "A free reading is open now", or "The next opens at 6:00 pm" in the visitor's own time. Copy prompt stays the page's main action: free readings are scarce and the copy path always works. Until free readings are configured (§7), the path doesn't show.
-2. **Asking for a code.** The visitor gives an email, passes the Turnstile check (usually invisible), and presses "Send me a code". If a slot is open, the email isn't disposable and it hasn't had a free reading in 30 days, a six-digit code goes out, and **the slot is held for that person for 10 minutes**: a code never leads to "just taken", and each slot costs one email at most.
+2. **Asking for a code.** The visitor gives an email, passes the Turnstile check (usually invisible), and presses "Send me a code". If a slot is open and the email isn't disposable, a six-digit code goes out, and **the slot is held for that person for 10 minutes**: a code never leads to "just taken", and each slot costs one email at most. **The page never says whether an address has had a free reading:** one that has, in the last 30 days, gets the same answer, and by email a note instead of a code: the day of its free reading, the day its next one opens, and that the prompt can be copied or the visitor's own key used meanwhile. Only the inbox's owner learns it (§4).
 3. **Entering the code.** The slot becomes theirs and the reading starts at once, streaming into the book as an own-key reading does: Stop, the marks lighting, the figures gathering.
 4. **The finished reading** is kept on the device (`source: { path: 'free', provider, model }`); the book says it was a free reading and names its model ("written by Claude Opus 5.5").
 5. **Follow-ups.** "Your questions" on the last page allows 3 follow-ups, for 7 days, with a count ("2 questions left"). A follow-up is answered only about the chart its reading was written from, with a smaller cap (8,000 tokens) than a reading.
@@ -49,7 +49,7 @@ All under `/api/free/`, which already runs through the Worker first (`run_worker
 | Endpoint | Takes | Gives |
 |---|---|---|
 | `GET status` | | `{ available, open, next, paused }`: whether free readings are configured, the slots open now, the next opening (ISO, or null), and whether neither provider can serve |
-| `POST code` | `{ email, turnstile }` | `{ heldUntil }`; or `none-open` (with `next`), `recent` (with `again`, the date it may have another), `disposable`, `email` (not an address), `check` (Turnstile failed), `too-many` (hold limits, §4), `paused`, `send` (the email couldn't be sent; the hold is let go) |
+| `POST code` | `{ email, turnstile }` | `{ heldUntil }`, also for an address within its 30 days, which is sent a note instead of a code (§2, §4); or `none-open` (with `next`), `disposable`, `email` (not an address), `check` (Turnstile failed), `too-many` (hold limits, §4), `paused`, `send` (the email couldn't be sent; the hold is let go) |
 | `POST verify` | `{ email, code }` | `{ token, provider, model, expires }`; or `wrong-code` (with `triesLeft`), `lapsed` |
 | `POST reading` | `{ token, chart }` | the provider's own event stream, unchanged, with `X-Yuhd-Provider`; or `token`, `expired`, `chart` (data the prompt builder can't read), `writing` (being written now), `written` (already written), `paused`, `failed` (before any text; may retry, §2) |
 | `POST follow-up` | `{ token, chart, reading, thread, question }` | the provider's event stream; or `token`, `no-more`, `expired`, `chart` (not the chart the reading was written from), `paused`, `failed` |
@@ -75,7 +75,7 @@ One Durable Object with SQLite storage; every change happens inside it, one at a
 
 **Holds.** A code request holds the earliest open slot for 10 minutes. Each cleaned email may hold at most once a UTC day, and each IP hash at most twice. An email asking again while its hold lives is sent another code for the same hold, up to three codes in all, a minute apart; a code's wrong tries carry over. A hold not verified in time returns the slot to the pool.
 
-**The 30-day rule** is written when a code is verified, and handed back with the slot after a failure (§2).
+**The 30-day rule** is written when a code is verified, and handed back with the slot after a failure (§2). **An address within its 30 days** that asks for a code is held a slot like any other, counted against its own and its IP's holds, but its code row carries a hash no code matches, and it is sent the note of §2 instead of a code, once: asking again while that hold lives sends nothing more. So neither the page's answer, the open count, nor a guessed code (`wrong-code`, its tries counting down) tells anyone else whether it has had a free reading; the hold lapses after 10 minutes like any unverified one.
 
 **For testing,** the ledger's rules are plain functions over a small store interface: an in-memory store in tests, the Durable Object's SQLite in production; the clock is passed in.
 
@@ -100,7 +100,7 @@ A reading takes about 50 to 80 seconds; waiting on a provider's stream costs the
 ## 6. Privacy, security and abuse
 
 - **Passes through, not kept:** the chart (which carries the birth details) goes through the Worker to the provider. The Worker's logging is off (`observability.enabled: false`) and request bodies are never logged.
-- **The email** is used once, to send the code, and never stored; the ledger keeps only its HMAC and a date.
+- **The email** is used once, to send the code (or the note), and never stored; the ledger keeps only its HMAC and a date. **Whether an address has had a free reading** is told only to that address, by email (§2, §4).
 - **Codes** are stored as hashes, live 10 minutes, and allow 5 tries.
 - **Our keys write only readings:** the Worker builds every prompt (§5), within the limits of §3.
 - **Tokens** are HMAC-SHA256 under a Worker secret, compared in constant time, carrying the reading's id, provider, model and expiry, nothing personal.
