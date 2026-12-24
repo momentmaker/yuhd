@@ -1,8 +1,9 @@
 ---
 import SiteFooter from '../../components/SiteFooter.astro';
 import MasterReading from '../../components/saints/MasterReading.svelte';
+import PlainArticle from '../../components/saints/PlainArticle.svelte';
 import Base from '../../layouts/Base.astro';
-import { articleOf, type Run } from '../../lib/saints-and-sages/article';
+import { articleOf } from '../../lib/saints-and-sages/article';
 import { type MasterPage, masterPages } from '../../lib/saints-and-sages/load';
 import { pronounWords } from '../../lib/saints-and-sages/masters';
 import { bornLine, modelWords } from '../../lib/saints-and-sages/reading';
@@ -17,8 +18,6 @@ const lines = bornLine(master);
 const words = pronounWords(master.pronoun);
 const writer = master.reading ? modelWords(master.reading.model) : 'A model';
 const article = articleOf(model);
-const kind = (run: Run): 'cite' | 'em' | 'strong' | 'plain' =>
-  run.cite ? 'cite' : run.em ? 'em' : run.strong ? 'strong' : 'plain';
 ---
 
 <Base
@@ -41,50 +40,7 @@ const kind = (run: Run): 'cite' | 'em' | 'strong' | 'plain' =>
       <p class="byline">{master.name}</p>
       <h1>{model.title}</h1>
       <p class="born">{lines.born} ({master.born.grade})<br />{lines.died}</p>
-      {
-        article.map((section) => (
-          <section>
-            <h2>{section.title}</h2>
-            {section.blocks.map((block) =>
-              block.kind === 'list' ? (
-                <ul>
-                  {block.items.map((item) => (
-                    <li>
-                      {item.map((run) =>
-                        kind(run) === 'cite' ? (
-                          <small>{run.text}</small>
-                        ) : kind(run) === 'em' ? (
-                          <em>{run.text}</em>
-                        ) : kind(run) === 'strong' ? (
-                          <strong>{run.text}</strong>
-                        ) : (
-                          run.text
-                        ),
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : block.kind === 'h3' ? (
-                <h3>{block.runs.map((run) => run.text)}</h3>
-              ) : (
-                <p class={block.kind === 'quote' ? 'quote' : undefined}>
-                  {block.runs.map((run) =>
-                    kind(run) === 'cite' ? (
-                      <small>{run.text}</small>
-                    ) : kind(run) === 'em' ? (
-                      <em>{run.text}</em>
-                    ) : kind(run) === 'strong' ? (
-                      <strong>{run.text}</strong>
-                    ) : (
-                      run.text
-                    ),
-                  )}
-                </p>
-              ),
-            )}
-          </section>
-        ))
-      }
+      <PlainArticle pages={article} />
       <section>
         <h2>About this reading</h2>
         <p>
@@ -118,28 +74,29 @@ const kind = (run: Run): 'cite' | 'em' | 'strong' | 'plain' =>
     line-height: 1.04;
   }
 
-  .plain h2 {
+  /* The reading's own sections come from PlainArticle, so its elements are styled through :global. */
+  .plain :global(h2) {
     margin-top: 48px;
     font-size: clamp(30px, 3vw, 42px);
     font-weight: 300;
   }
 
-  .plain p,
-  .plain li {
+  .plain :global(p),
+  .plain :global(li) {
     font-size: clamp(18px, 1.4vw, 21px);
     line-height: 1.58;
     color: rgb(241 234 217 / 0.88);
   }
 
-  .plain p {
+  .plain :global(p) {
     margin: 0 0 1em;
   }
 
-  .plain .quote {
+  .plain :global(.quote) {
     font-style: italic;
   }
 
-  .plain small {
+  .plain :global(small) {
     font-size: 15px;
     color: var(--ink-3);
   }

@@ -43,4 +43,35 @@ describe('a master’s reading as plain text, for a visitor with no JavaScript (
       })[0]?.blocks[0],
     ).toEqual({ kind: 'p', runs: [{ text: 'quietly', em: true, strong: false, cite: false }] });
   });
+
+  it('keeps the space between a mark and the emphasis after it (a deferred minor)', () => {
+    // #given a mark, a space, then emphasized words
+    const [page] = articleOf({
+      ...yogananda.model,
+      book: {
+        title: 'T',
+        pages: [
+          {
+            title: 'P',
+            blocks: [
+              {
+                kind: 'paragraph',
+                children: [
+                  { kind: 'text', text: 'Calm' },
+                  { kind: 'citation', id: 'not:in:his:chart', raw: 'not:in:his:chart', status: 'not-in-chart' },
+                  { kind: 'text', text: ' ' },
+                  { kind: 'em', children: [{ kind: 'text', text: 'deep' }] },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const [block] = page?.blocks ?? [];
+    // #then the words read as written, the note between them and a space after it
+    expect(block?.kind === 'list' ? null : block?.runs.map((r) => r.text).join('')).toBe(
+      'Calm (not:in:his:chart) deep',
+    );
+  });
 });
