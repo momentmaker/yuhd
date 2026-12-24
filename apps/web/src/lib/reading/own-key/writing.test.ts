@@ -196,6 +196,14 @@ describe('endedLine, with where it ended', () => {
   });
 });
 
+describe('endedLine, for a free reading', () => {
+  it('offers only to keep it, as a free reading is written once', () => {
+    expect(endedLine('stopped', 'Anthropic', 'The core', false)).toBe(
+      'Stopped early, partway through the core. Keep it as it is: a free reading is written once.',
+    );
+  });
+});
+
 describe('endedLine', () => {
   it('says how a reading that ended before its end ended, and what the visitor can do', () => {
     expect([

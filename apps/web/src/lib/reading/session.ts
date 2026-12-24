@@ -68,7 +68,7 @@ export function ownKeyRecord(
   request: ReadingRequest,
   prompt: string,
   text: string,
-  source: { path: 'own-key'; provider: string; model: string },
+  source: { path: 'own-key' | 'free'; provider: string; model: string },
   { stoppedEarly, now }: { stoppedEarly: boolean; now: Date },
 ): ReadingRecord {
   return {

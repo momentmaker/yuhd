@@ -129,8 +129,16 @@ export function pageInSentence(title: string): string {
   return MENU_PAGES.has(title) ? `${title.charAt(0).toLowerCase()}${title.slice(1)}` : `“${title}”`;
 }
 
-/** How a reading that ended before its end ended, and on which page, for the foot (own-key comps decision 9). */
-export function endedLine(reason: Exclude<EndReason, 'done'>, provider: string, where: string | null = null): string {
+/**
+ * How a reading that ended before its end ended, and on which page, for the foot (own-key comps decision 9). A free
+ * reading can't be written again (`again` false): its slot was spent once its words began.
+ */
+export function endedLine(
+  reason: Exclude<EndReason, 'done'>,
+  provider: string,
+  where: string | null = null,
+  again = true,
+): string {
   const partway = where ? ` partway through ${pageInSentence(where)}` : '';
   const how = where
     ? {
@@ -145,5 +153,5 @@ export function endedLine(reason: Exclude<EndReason, 'done'>, provider: string, 
         refused: `${provider} stopped it partway.`,
         dropped: 'The connection closed before it finished.',
       }[reason];
-  return `${how} Keep it as it is, or write it again.`;
+  return `${how} ${again ? 'Keep it as it is, or write it again.' : 'Keep it as it is: a free reading is written once.'}`;
 }

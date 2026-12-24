@@ -51,6 +51,8 @@ type Props = {
   path?: Snippet<[() => ReadingRequest]>;
   /** The second path leads the menu's foot, set before "Take it to a chat" (own-key comps decision 5). */
   pathLeads?: boolean;
+  /** The free path, first among the second paths after "Take it to a chat" (free-reading spec §2 step 1). */
+  free?: Snippet<[() => ReadingRequest]>;
 };
 let {
   child,
@@ -67,6 +69,7 @@ let {
   question = $bindable(''),
   path,
   pathLeads = false,
+  free,
 }: Props = $props();
 const uid = $props.id();
 
@@ -216,6 +219,8 @@ async function download(): Promise<void> {
     <textarea class="manual" readonly aria-label="The prompt, to copy by hand" bind:this={manual}>{byHand}</textarea>
   {/if}
 </section>
+
+{#if free}{@render free(request)}{/if}
 
 {#if path && !pathLeads}{@render path(request)}{/if}
 

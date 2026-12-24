@@ -16,6 +16,17 @@ import { bookOf, citationsOf, LAST_PAGE, pageTitles } from '../../lib/reading/bo
 import { checkCitations, countCitations, readingIds } from '../../lib/reading/citations';
 import { constellationOf } from '../../lib/reading/constellation';
 import { downloadName } from '../../lib/reading/download';
+import {
+  askCode,
+  type FreeRefusal,
+  type FreeStatus,
+  type FreeToken,
+  freeStatus,
+  streamFree,
+  verifyCode,
+} from '../../lib/reading/free/api';
+import { type Check, turnstileCheck } from '../../lib/reading/free/turnstile';
+import { freeModelName, freeProblemWords, providerName, readingWords } from '../../lib/reading/free/words';
 import { chartLight, type Frontis, frontispieces } from '../../lib/reading/frontis';
 import { type Block, parseReading } from '../../lib/reading/markdown';
 import {
@@ -46,7 +57,7 @@ import {
   writingTally,
   written,
 } from '../../lib/reading/own-key/writing';
-import { buildPrompt } from '../../lib/reading/prompt';
+import { buildPrompt, type PromptInput } from '../../lib/reading/prompt';
 import { whatItReads } from '../../lib/reading/reads';
 import { type ReadingChart, readingChart } from '../../lib/reading/rebuild';
 import { newestFirst, type ReadingRecord } from '../../lib/reading/record';
@@ -76,6 +87,7 @@ import Gather from '../chart/Gather.svelte';
 import BackMatter from './BackMatter.svelte';
 import Contents from './Contents.svelte';
 import FollowUps, { type Answering } from './FollowUps.svelte';
+import FreePath from './FreePath.svelte';
 import FrontisChannels from './FrontisChannels.svelte';
 import FrontisChapter from './FrontisChapter.svelte';
 import FrontisCharts from './FrontisCharts.svelte';
@@ -123,6 +135,8 @@ type Props = {
   fetch?: Fetcher;
   /** The address's query: OpenRouter's sign-in comes back with its code there. */
   search?: () => string;
+  /** Turnstile's check for a free reading's code, loaded only when the free path is opened; a stand-in in tests. */
+  check?: (into: HTMLElement, siteKey: string) => Promise<Check>;
 };
 
 /** The engine's downloads start after the page has loaded, so they never compete with its first paint. */
@@ -153,6 +167,7 @@ let {
   keys = new KeyRing(),
   fetch: fetcher = (request: Request, init?: RequestInit) => globalThis.fetch(request, init),
   search = () => location.search,
+  check = turnstileCheck,
 }: Props = $props();
 
 const CHECKING = "Checking this reading's tags on this device…";
@@ -206,10 +221,13 @@ const ownCharts = new Map<string, Promise<ReadingChart | null>>();
 let held = $state.raw<ReadingRecord[]>([]);
 let book = $state<ReturnType<typeof ReadingBook> | null>(null);
 let forgotten = false;
-/** A reading being written with the visitor's key: what it was asked with, its words so far, and its Stop. */
+/** What writes a reading: the visitor's own key, or a free reading's token, the Worker asking with the server's key. */
+type Writer = { kind: 'own'; asked: WriteAsked } | { kind: 'free'; token: FreeToken };
+/** A reading being written: what writes it, the chart data and prompt it is written from, its words so far, its Stop. */
 type Asking = {
-  asked: WriteAsked;
+  writer: Writer;
   request: ReadingRequest;
+  input: PromptInput;
   prompt: string;
   made: PromptMade;
   state: Writing;
@@ -230,6 +248,13 @@ let followAnswer = $state.raw<Answering | null>(null);
 let followStop: AbortController | null = null;
 /** The question in "Your questions"' box, kept here so a page turn keeps it. */
 let followDraft = $state('');
+/** Free readings as the Worker last said they stand; null while they are off or out of reach (free-reading spec §2). */
+let freeNow = $state.raw<FreeStatus | null>(null);
+/** A verified free reading that couldn't start, held to be written again, and why it didn't start. */
+let freeHeld = $state.raw<FreeToken | null>(null);
+let freeProblem = $state<string | null>(null);
+/** The free path is open, so its button holds the Ember and Copy prompt turns quiet. */
+let freeActive = $state(false);
 
 const today = $derived(localDate(now(), timeZone));
 const age = $derived(profile ? ageOn(profile.details.date, today) : 0);
@@ -347,19 +372,37 @@ function href(id: string): string {
 
 function subFor(record: ReadingRecord): string {
   const voice = record.request ? `${VOICES[record.request.voice].label.toLowerCase()} ` : '';
-  const line = `A ${voice}reading of ${name}'s birth moment, kept ${keptOn(record)}.`;
+  const free =
+    record.source.path === 'free'
+      ? `, written free by ${freeModelName(record.source.provider, record.source.model)}`
+      : '';
+  const line = `A ${voice}reading of ${name}'s birth moment${free}, kept ${keptOn(record)}.`;
   const last = openBook?.pages.at(-1)?.title;
   return record.stoppedEarly && last ? `${line} Stopped early: it ends partway through ${pageInSentence(last)}.` : line;
 }
 
-/** The line under a reading being written: what writes it, with whose key (comps decision 8). */
+/** The model writing a reading, as its provider names it. */
+const writerModel = (writer: Writer): string =>
+  writer.kind === 'own' ? writer.asked.model.name : freeModelName(writer.token.provider, writer.token.model);
+/** The provider writing a reading, by name. */
+const writerProvider = (writer: Writer): string =>
+  writer.kind === 'own' ? writer.asked.preset.name : providerName(writer.token.provider);
+
+/** The line under a reading being written: what writes it, with whose key or free (comps decision 8). */
 function writingLine(current: Asking): string {
-  const { preset, model } = current.asked;
-  const by = preset.local ? `with ${preset.name} on this computer` : `with your ${preset.name} key`;
-  if (writingLive) return `Being written by ${model.name}, ${by}.`;
-  // Ended, the line says whose reading it is, in what voice, as the kept one does (comps decision 9).
+  const { writer } = current;
+  const model = writerModel(writer);
   const voice = VOICES[current.request.voice].label.toLowerCase();
-  return `A ${voice} reading of ${name}'s birth moment, written by ${model.name} ${by}.`;
+  if (writer.kind === 'free') {
+    return writingLive
+      ? `Being written by ${model}, free.`
+      : `A ${voice} reading of ${name}'s birth moment, written free by ${model}.`;
+  }
+  const { preset } = writer.asked;
+  const by = preset.local ? `with ${preset.name} on this computer` : `with your ${preset.name} key`;
+  if (writingLive) return `Being written by ${model}, ${by}.`;
+  // Ended, the line says whose reading it is, in what voice, as the kept one does (comps decision 9).
+  return `A ${voice} reading of ${name}'s birth moment, written by ${model} ${by}.`;
 }
 
 /** An answer being written, and a question being typed, belong to the reading they were asked of: leaving it ends them. */
@@ -653,8 +696,9 @@ function made(): PromptMade | null {
   return { profile, envelope, timing, ids: [...here], today, now: now() };
 }
 
-function promptFor(owner: Profile, from: PromptMade, request: ReadingRequest): string {
-  return buildPrompt({
+/** The chart data a prompt is built from: a free reading sends it, and the Worker builds the same prompt (spec §3). */
+function inputFor(owner: Profile, from: PromptMade, request: ReadingRequest): PromptInput {
+  return {
     envelope: from.envelope,
     timing: from.timing,
     request,
@@ -663,7 +707,11 @@ function promptFor(owner: Profile, from: PromptMade, request: ReadingRequest): s
     timeZone,
     conventions: owner.conventions,
     returning: kept.length > 0,
-  });
+  };
+}
+
+function promptFor(owner: Profile, from: PromptMade, request: ReadingRequest): string {
+  return buildPrompt(inputFor(owner, from, request));
 }
 
 /** Copying or downloading saves the request as waiting (spec §3.3); the same prompt again keeps the one that waits. */
@@ -722,49 +770,66 @@ async function keep(text: string, answering: ReadingRecord | null): Promise<void
 }
 
 /**
- * Writes a reading with the visitor's key (spec §2.3 step 5): the prompt as the one user turn, its words streamed into
- * the book as they arrive, drawn at most once a frame. Written to its end, it is kept; a reply that ends before a word
- * goes back to the menu with what went wrong; one that ends early waits on the visitor's Keep it or Write it again.
+ * Writes a reading (spec §2.3 step 5): with the visitor's key, the prompt as the one user turn; free, the chart data
+ * sent to the Worker, which builds the same prompt (free-reading spec §3). Its words stream into the book as they
+ * arrive, drawn at most once a frame. Written to its end, it is kept; a reply that ends before a word goes back to the
+ * menu with what went wrong; one that ends early waits on the visitor's Keep it, or Write it again with a key.
  */
-async function write(asked: WriteAsked, request: ReadingRequest): Promise<void> {
+async function write(writer: Writer, request: ReadingRequest): Promise<void> {
   const from = made();
   if (!from || !profile || forgotten) return;
   asking?.stop.abort();
-  const prompt = promptFor(profile, from, request);
+  const input = inputFor(profile, from, request);
+  const prompt = buildPrompt(input);
   const stop = new AbortController();
   ownProblem = null;
-  keyLeads = true;
+  freeProblem = null;
+  freeHeld = null;
+  freeActive = false;
+  if (writer.kind === 'own') keyLeads = true;
   writingPage = 0;
-  asking = { asked, request, prompt, made: from, state: NOT_YET, stop };
+  asking = { writer, request, input, prompt, made: from, state: NOT_YET, stop };
   await focusTitle();
   let state = NOT_YET;
+  let refusal: FreeRefusal | null = null;
   let frame = 0;
   const show = (): void => {
     frame = 0;
     if (asking?.stop === stop) asking = { ...asking, state };
   };
-  const endpoint = endpointFor(asked.preset, asked.key);
   const options = { signal: stop.signal, fetch: fetcher };
-  for await (const part of streamReply(
-    adapterFor(asked.preset),
-    endpoint,
-    asked.model,
-    conversation(prompt),
-    options,
-  )) {
+  const parts =
+    writer.kind === 'own'
+      ? streamReply(
+          adapterFor(writer.asked.preset),
+          endpointFor(writer.asked.preset, writer.asked.key),
+          writer.asked.model,
+          conversation(prompt),
+          options,
+        )
+      : streamFree('reading', { token: writer.token.token, chart: input }, options);
+  for await (const part of parts) {
     if (asking?.stop !== stop) return;
+    if (part.kind === 'refusal') {
+      refusal = part.refusal;
+      break;
+    }
     state = written(state, part);
     if (!frame) frame = requestAnimationFrame(show);
   }
   cancelAnimationFrame(frame);
   if (asking?.stop !== stop) return;
   asking = { ...asking, state };
+  if (writer.kind === 'free') void askFree();
   if (shownText(state.text).trim() === '') {
-    // No words came: back to the menu, saying why, unless the visitor's own Stop ended it.
+    // No words came: back to the menu, saying why, unless the visitor's own Stop ended a reading with a key.
     asking = null;
-    const nothing =
-      state.ended === 'done' ? { kind: 'other' as const, said: null } : { kind: 'unavailable' as const, said: null };
-    if (state.ended !== 'stopped') ownProblem = { preset: asked.preset.id, problem: state.problem ?? nothing };
+    if (writer.kind === 'free') freeDidntStart(writer.token, refusal, state);
+    else if (state.ended !== 'stopped') {
+      const nothing =
+        state.ended === 'done' ? { kind: 'other' as const, said: null } : { kind: 'unavailable' as const, said: null };
+      ownProblem = { preset: writer.asked.preset.id, problem: state.problem ?? nothing };
+    }
     await focusTitle();
   } else if (state.ended === 'done') await keepWritten();
   else {
@@ -775,6 +840,34 @@ async function write(asked: WriteAsked, request: ReadingRequest): Promise<void> 
     // The stopped foot takes the writing foot's place on the screen at once, never by a long smooth scroll.
     go?.closest('.own-foot')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }
+}
+
+/**
+ * A free reading that wrote no words (free-reading spec §2 step 6): one the Worker refused is held again only when it
+ * may be tried again (`failed`); one stopped, dropped or out of reach before its first words stays held, as the Worker
+ * holds it, for 10 minutes.
+ */
+function freeDidntStart(token: FreeToken, refusal: FreeRefusal | null, state: Writing): void {
+  if (refusal) {
+    freeHeld = refusal.kind === 'failed' ? token : null;
+    freeProblem = readingWords(refusal);
+    return;
+  }
+  freeHeld = token;
+  if (state.ended === 'stopped') freeProblem = 'Stopped before its first words. It stays held for you for 10 minutes.';
+  else freeProblem = readingWords({ kind: state.problem?.kind === 'unreachable' ? 'unreachable' : 'failed' });
+}
+
+/** Asks the Worker how free readings stand, and again when the next slot opens, at least hourly (spec §2 step 1). */
+let freeTimer: ReturnType<typeof setTimeout> | undefined;
+async function askFree(): Promise<void> {
+  clearTimeout(freeTimer);
+  const status = await freeStatus({ fetch: fetcher });
+  if (forgotten) return;
+  freeNow = status;
+  if (!status?.next) return;
+  const wait = Math.max(Date.parse(status.next) - now().getTime(), 0) + 1000;
+  freeTimer = setTimeout(() => void askFree(), Math.min(wait, 3_600_000));
 }
 
 /** Keeps the reading as it was written, marked stopped early unless it was written to its end (spec §7). */
@@ -794,7 +887,11 @@ async function keepWritten(): Promise<void> {
 
 /** The record a reading written with the key is kept as. */
 function writtenRecord(current: Asking): ReadingRecord {
-  const source = { path: 'own-key', provider: current.asked.preset.id, model: current.asked.model.id } as const;
+  const { writer } = current;
+  const source =
+    writer.kind === 'own'
+      ? ({ path: 'own-key', provider: writer.asked.preset.id, model: writer.asked.model.id } as const)
+      : ({ path: 'free', provider: writer.token.provider, model: writer.token.model } as const);
   const done = current.state.ended === 'done';
   // Written to its end, the reading is kept as written; one ended early drops a tag it was still writing.
   const text = done ? current.state.text : shownText(current.state.text);
@@ -825,8 +922,9 @@ async function leaveWriting(): Promise<void> {
   if (asking === current) asking = null;
 }
 
+/** Writes it again with the key; a free reading is written once, its slot spent once its words began. */
 function writeAgain(): void {
-  if (asking) void write(asking.asked, asking.request);
+  if (asking?.writer.kind === 'own') void write(asking.writer, asking.request);
 }
 
 /**
@@ -993,8 +1091,10 @@ onMount(() => {
     navigate('/#forgotten');
   });
   void load();
+  void askFree();
   return () => {
     removeEventListener('hashchange', reopen);
+    clearTimeout(freeTimer);
     stop();
   };
 });
@@ -1068,12 +1168,34 @@ onMount(() => {
     {ready}
     leading={keyLeads}
     problem={ownProblem}
-    quiet={pasted}
+    quiet={pasted || freeActive || freeHeld !== null}
     onready={(ready) => (ownReady = ready)}
-    onwrite={(asked) => void write(asked, request())}
+    onwrite={(asked) => void write({ kind: 'own', asked }, request())}
     onconnect={(remember) => void connect(remember, request())}
     onchoose={(choice) => void chooseOwn(choice)}
   />
+{/snippet}
+
+{#snippet freePath(request: () => ReadingRequest)}
+  {#if freeNow}
+    <FreePath
+      status={freeNow}
+      {ready}
+      quiet={pasted || ownReady}
+      held={freeHeld}
+      problem={freeProblem}
+      askCode={(email, answer) => askCode(email, answer, { fetch: fetcher })}
+      verifyCode={(email, code) => verifyCode(email, code, { fetch: fetcher })}
+      {check}
+      onactive={(active) => (freeActive = active)}
+      onverified={(token) => void write({ kind: 'free', token }, request())}
+      onwrite={() => {
+        if (freeHeld) void write({ kind: 'free', token: freeHeld }, request());
+      }}
+      {now}
+      {timeZone}
+    />
+  {/if}
 {/snippet}
 
 {#snippet writingFoot()}
@@ -1089,25 +1211,38 @@ onMount(() => {
         <button type="button" class="stop" onclick={() => asking?.stop.abort()}><i aria-hidden="true"></i>Stop</button>
       </div>
     {:else if state.problem}
+      {@const writer = asking.writer}
       <div class="own-foot">
         <div class="foot-problem" role="alert">
-          <p>{problemWords(state.problem, asking.asked.preset, asking.asked.model.id)}</p>
-          <p class="then">What it wrote before it stopped is here: keep it, or write it again.</p>
+          {#if writer.kind === 'own'}
+            <p>{problemWords(state.problem, writer.asked.preset, writer.asked.model.id)}</p>
+            <p class="then">What it wrote before it stopped is here: keep it, or write it again.</p>
+          {:else}
+            <p>{freeProblemWords(state.problem, writer.token.provider)}</p>
+            <p class="then">What it wrote before it stopped is here to keep: a free reading is written once.</p>
+          {/if}
         </div>
         <div class="ended-actions">
-          <button type="button" class="go" onclick={writeAgain}>
-            Write it again
-            <svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">
-              <path d="M1 7h16M12 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"></path>
-            </svg>
-          </button>
-          <button type="button" class="quiet" onclick={() => void keepWritten()}>Keep what came</button>
+          {#if writer.kind === 'own'}
+            <button type="button" class="go" onclick={writeAgain}>
+              Write it again
+              <svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">
+                <path d="M1 7h16M12 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"></path>
+              </svg>
+            </button>
+          {/if}
+          <button type="button" class={writer.kind === 'own' ? 'quiet' : 'go'} onclick={() => void keepWritten()}>Keep what came</button>
         </div>
       </div>
     {:else if state.ended && state.ended !== 'done'}
       <div class="own-foot">
         <p class="ended" role="status">
-          {endedLine(state.ended, asking.asked.preset.name, writingBook?.pages.at(-1)?.title ?? null)}
+          {endedLine(
+            state.ended,
+            writerProvider(asking.writer),
+            writingBook?.pages.at(-1)?.title ?? null,
+            asking.writer.kind === 'own',
+          )}
         </p>
         <div class="ended-actions">
           <button type="button" class="go" onclick={() => void keepWritten()}>
@@ -1116,7 +1251,9 @@ onMount(() => {
               <path d="M1 7h16M12 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"></path>
             </svg>
           </button>
-          <button type="button" class="quiet" onclick={writeAgain}>Write it again</button>
+          {#if asking.writer.kind === 'own'}
+            <button type="button" class="quiet" onclick={writeAgain}>Write it again</button>
+          {/if}
         </div>
       </div>
     {/if}
@@ -1246,7 +1383,7 @@ onMount(() => {
             rough={profile ? !profile.input.time.known : false}
             returning={kept.length > 0}
             {ready}
-            quiet={pasted || ownReady}
+            quiet={pasted || ownReady || freeActive || freeHeld !== null}
             oncopy={copy}
             ondownload={downloadPrompt}
             facts={chartFacts}
@@ -1255,6 +1392,7 @@ onMount(() => {
             bind:question={menuQuestion}
             path={ownPath}
             pathLeads={keyLeads}
+            free={freePath}
           />
           <PasteBack
             {waiting}
