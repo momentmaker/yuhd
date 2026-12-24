@@ -17,6 +17,12 @@ async function tabTo(page: Page, target: Locator, what: string): Promise<void> {
   throw new Error(`${MOST_TABS} presses of Tab never reached ${what}`);
 }
 
+test('a chart shows its type’s meaning once the page has loaded (3c spec §5)', async ({ page }) => {
+  await seedProfile(page);
+  await page.goto(`/chart?still#${SEED_ID}`);
+  await expect(page.locator('[data-fact="hd.type"] .meaning')).toContainText('Human Design', ENGINE);
+});
+
 test('birth details, confirmation, the chart and a reload', async ({ page }) => {
   await enterBirth(page, KYOTO);
   await expect(page.getByText('10:49 PM, read as UTC+9 (Japan Standard Time).')).toBeVisible();

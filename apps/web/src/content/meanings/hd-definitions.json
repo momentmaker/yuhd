@@ -1,0 +1,10 @@
+{
+  "family": "hd-definitions",
+  "meanings": {
+    "hd:definition:none": "Human Design reads a chart with no defined centers as a Reflector's design: nothing is fixed, so every encounter is taken in and mirrored. Such a person is shaped deeply by the people and places around them. The gift is a rare, unbiased view of how others are doing; the caution is losing oneself in surroundings that don't fit.",
+    "hd:definition:single": "Human Design calls Single definition a chart whose defined centers all connect in one continuous flow. Such a person processes life alone and consistently, without needing others to bridge a gap. The gift is self-sufficiency and a steady way of being; the caution is impatience with people who need more time, or more company, to reach clarity.",
+    "hd:definition:split": "Human Design calls Split definition a chart whose defined centers form two separate groups. Other people often bridge the gap, which can feel like completion, and the pull toward them can be strong. The gift is a natural draw to those who bring wholeness; the caution is leaning on that bridge, or taking a split that is simply design as a flaw.",
+    "hd:definition:triple-split": "Human Design calls Triple Split definition a chart with three separate groups of defined centers. Such a person needs to move among many people and places, letting different contacts bridge different parts. The gift is wide sociability and a broad view; the caution is being rushed, since clarity comes slowly when three parts must line up.",
+    "hd:definition:quadruple-split": "Human Design calls Quadruple Split definition, the rarest, a chart with four separate groups of defined centers. It takes things in slowly and works best with a steady, varied social life and plenty of time. The gift is a fixed, deeply individual nature; the caution is pressure to decide quickly, which this design almost never suits."
+  }
+}
