@@ -91,7 +91,7 @@ One Durable Object with SQLite storage; every change happens inside it, one at a
 
 **Reading along.** The Worker reads a copy of the stream:
 - **text started** (Anthropic's first `text_delta`, OpenAI's first non-empty `delta.content`): the slot is spent;
-- **an error or refusal before any text:** a retry is allowed for 10 minutes, then the slot and the 30-day mark go back (§2);
+- **an error or refusal before any text** (a 200 that isn't an event stream, as a proxy's page, among them; it is answered `failed`, not passed on): a retry is allowed for 10 minutes, then the slot and the 30-day mark go back (§2);
 - **a spend cap** (Anthropic: 429 with `error.details.error_code` `enforced_spend_limit_reached`, or 402 `billing_error`; OpenAI: 429 `insufficient_quota`), **or a refusal no retry mends** (401, the server's key refused; 404, the model unknown): that provider pauses for an hour, and the slot and the mark go back. A 403 doesn't pause it: providers refuse some regions and the Worker asks from near the visitor, so one visitor's 403 would pause it for everyone;
 - a follow-up counts against the 3 only once its answer starts. A follow-up always goes to the reading's provider and model.
 

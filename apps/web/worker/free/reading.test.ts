@@ -134,6 +134,16 @@ describe('POST reading (spec §3, §5)', () => {
     expect([first.status, await first.json(), second.status]).toEqual([502, { kind: 'failed' }, 200]);
   });
 
+  it('fails a 200 answer that isn’t an event stream (a proxy’s page) before passing it on, so it can be tried again', async () => {
+    let tries = 0;
+    const page = () => new Response('<html>Busy</html>', { headers: { 'content-type': 'text/html' } });
+    const h = freeHarness({ provider: () => (++tries === 1 ? page() : anthropicAnswer('Here.')) });
+    const token = await tokenOf(h);
+    const first = await h.call('reading', { token, chart: TOKYO_CHART });
+    const second = await h.call('reading', { token, chart: TOKYO_CHART });
+    expect([first.status, await first.json(), second.status]).toEqual([502, { kind: 'failed' }, 200]);
+  });
+
   it('hands the slot back when the stream ends with no words, as a refusal before any text does', async () => {
     const empty = 'event: message_stop\ndata: {"type":"message_stop"}\n\n';
     const h = freeHarness({

@@ -191,7 +191,9 @@ async function relay(
     await outcomes.failed();
     return refused(502, 'failed');
   }
-  if (!response.ok || !response.body) {
+  // A 200 that isn't an event stream (a proxy's page) is a failure here, not passed on for the page to puzzle over.
+  const streamed = response.headers.get('content-type')?.startsWith('text/event-stream') ?? false;
+  if (!response.ok || !response.body || !streamed) {
     const body: unknown = await response.json().catch(() => null);
     if (failureOf(token.provider, response.status, body) === 'rest') {
       await deps.ledger.pause(token.provider, deps.now());
