@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import de440 from '../../../../../packages/engine/test/fixtures/de440-reference.json';
 import {
   type Body,
   bodies,
@@ -31,6 +32,23 @@ describe('sky model', () => {
     expect(alt).toBeGreaterThan(20);
     expect(az).toBeGreaterThan(225);
     expect(az).toBeLessThan(270);
+  });
+
+  it('keeps every body within a tenth of a degree of NASA’s JPL DE440 ephemeris, from 1869 to 2030', () => {
+    // #given the moments the engine is tested at, with the places DE440 gives the bodies
+    const moments = Object.values(de440.cases);
+    const worst = new Map<string, number>();
+    for (const { jdTt, deltaTSeconds, lon } of moments) {
+      // #when the drawn sky is worked out for each
+      for (const body of bodies(new Date((jdTt - 2_440_587.5) * 86_400_000 - deltaTSeconds * 1000))) {
+        const theirs = lon[body.name.toLowerCase() as Lowercase<typeof body.name>];
+        const miss = Math.abs(((body.lon - theirs + 540) % 360) - 180);
+        worst.set(body.name, Math.max(worst.get(body.name) ?? 0, miss));
+      }
+    }
+    // #then no body ever stands further off than a fifth of the Moon's width
+    expect(moments.length).toBeGreaterThan(200);
+    expect([...worst].filter(([, miss]) => miss >= 0.1)).toEqual([]);
   });
 
   it('gives the same Sun and Moon on their own as with the planets', () => {

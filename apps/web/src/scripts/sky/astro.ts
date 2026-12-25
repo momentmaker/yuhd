@@ -1,6 +1,6 @@
-// Low-precision sky model for the home page preview (Schlyter's orbital elements).
-// Accurate to roughly a few arcminutes for the planets and a few tenths of a degree
-// for the Moon. The sky engine (packages/engine) replaces it for anything a reading cites.
+// The sky the home page draws (Schlyter's orbital elements): light enough to work out on every frame, and within a
+// tenth of a degree of JPL DE440 from 1869 to 2030 (astro.test.ts). Anything a reading cites comes from the sky
+// engine (packages/engine) instead.
 
 export const DEG = Math.PI / 180;
 export const rev = (x: number): number => ((x % 360) + 360) % 360;
