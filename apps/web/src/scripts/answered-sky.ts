@@ -6,7 +6,7 @@ import {
   resolveBirth,
   type TimeMode,
 } from '../lib/birth/resolve.ts';
-import { clockTime, shortDate } from './sky/clock-words.ts';
+import { clockTime, theirDate, theirTime } from './sky/clock-words.ts';
 import type { Place } from './sky/places.ts';
 
 /** What the birth sentence says so far; an unanswered blank is empty, or null for the city. */
@@ -44,12 +44,13 @@ export function answeredSky(answers: Answers, tonight: SkyAsked, nowMs: number):
 
 /**
  * The moment and place the sky shows, in one line, on the birthplace's own clock, local mean time included. The time
- * is only "about" when the answers give a window and the sky stands at its middle.
+ * is only "about" when the answers give a window and the sky stands at its middle. It is written as the birth sentence
+ * is, in the visitor's own date and clock format.
  */
-export function momentLine(shown: SkyAsked, answers: Answers | null): string {
+export function momentLine(shown: SkyAsked, answers: Answers | null, locale?: string): string {
   const born = answers?.place;
   const local = new Date(born ? shown.at + offsetAt(born, shown.at) * 1000 : shown.at);
   const zone = born ? 'UTC' : shown.place.timeZone;
   const about = answers && answers.date !== '' && answers.time.kind !== 'exact' ? 'about ' : '';
-  return `${shortDate(local, zone)}, ${about}${clockTime(local, zone)} · ${shown.place.name}`;
+  return `${theirDate(local, zone, locale)}, ${about}${theirTime(local, zone, locale)} · ${shown.place.name}`;
 }

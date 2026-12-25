@@ -72,8 +72,8 @@ const FORM = `
     <span class="blank"><span class="said" aria-hidden="true">date</span><input id="born-date" name="date" type="date" /></span>
     <span class="choice"><span class="said" aria-hidden="true"></span><select id="born-how" name="how" aria-label="How sure you are of the time">
       <option value="exact" selected>at exactly</option><option value="rough">at about</option>
-      <option value="morning">in the morning</option><option value="afternoon">in the afternoon</option>
-      <option value="evening">in the evening</option><option value="night">at night</option>
+      <option value="morning">in the morning (6 AM to noon)</option><option value="afternoon">in the afternoon (noon to 6 PM)</option>
+      <option value="evening">in the evening (6 PM to midnight)</option><option value="night">at night (midnight to 6 AM)</option>
       <option value="unknown">at a time I don’t know</option>
     </select></span>
     <span class="blank" data-time><span class="said" aria-hidden="true">time</span><input id="born-time" name="time" type="time" aria-label="Time of birth" /></span>
@@ -562,6 +562,40 @@ describe('the birth sentence', () => {
     ]);
   });
 
+  it('lists the hours of each part of the day, and leaves them out of the sentence', () => {
+    pick('#born-how', 'night');
+    expect($('#born-how').closest('.choice')?.querySelector('.said')?.textContent).toBe('at night');
+  });
+
+  it('selects a chosen city when it is gone back to, so typing puts another in its place', async () => {
+    // #given a chosen city that was left
+    await choosePlace('tok');
+    const place = $<HTMLInputElement>('#born-place');
+    place.blur();
+    // #when it gets focus again
+    place.focus();
+    await tick();
+    // #then the whole of it is selected
+    expect([place.selectionStart, place.selectionEnd]).toEqual([0, place.value.length]);
+  });
+
+  it('does not take the Enter that accepts a suggested spelling of the name for “Looks right”', async () => {
+    // #given the second step, and a name being written with an input method
+    const confirmed: unknown[] = [];
+    form.addEventListener('yuhd:birth', (event) => confirmed.push(event));
+    await fillTokyo();
+    form.requestSubmit();
+    await tick();
+    const enter = (isComposing: boolean) =>
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, isComposing });
+    // #when Enter accepts its suggestion
+    $('#born-label').dispatchEvent(enter(true));
+    const whileWriting = confirmed.length;
+    $('#born-label').dispatchEvent(enter(false));
+    // #then only the Enter after it confirms
+    expect([whileWriting, confirmed.length]).toEqual([0, 1]);
+  });
+
   it('is whole only when nothing it asks for is missing', async () => {
     const states = [whole()];
     await fillTokyo();
@@ -631,6 +665,20 @@ describe('the answers the sky follows', () => {
     const during = told.length;
     await settle();
     expect([during, told]).toEqual([0, [{ date: '1990-12-30', time: { kind: 'exact', time: '' }, place: null }]]);
+  });
+
+  it('are not told of a half-typed year until the date is left', async () => {
+    // #given a birth whose year is being typed again
+    set('#born-date', '1990-12-30');
+    await settle();
+    $<HTMLInputElement>('#born-date').focus();
+    // #when it stands at a year that is not one yet
+    set('#born-date', '0199-12-30');
+    await settle();
+    const typing = told.length;
+    $<HTMLInputElement>('#born-date').blur();
+    // #then it is told only once the date is left like that
+    expect([typing, told.length]).toEqual([1, 2]);
   });
 
   it('are told at once when a city is chosen, and not again when nothing has changed', async () => {

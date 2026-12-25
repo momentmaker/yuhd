@@ -75,15 +75,24 @@ export function skyBand(
       shown = { at: step.at, place: step.place };
       drawn.setSkyFade(step.light);
       drawn.setTrails(moving);
+      drawn.holdDaylight(moving ? step.sunAlt : null);
       drawn.setMoment(new Date(step.at), step.place, new Date(step.turnedTo));
       line.textContent = momentLine(shown, answers);
     },
     still: options.still,
   });
 
+  function returnToTonight(): Promise<boolean> {
+    answers = null;
+    const { at, place } = options.tonight();
+    return sky.arrive(at, place);
+  }
+
   function filling(): HTMLElement | null {
     const blank = document.activeElement;
-    return seen && blank instanceof HTMLElement && form.contains(blank) ? blank : null;
+    return seen && blank instanceof HTMLElement && blank.matches('input, select') && form.contains(blank)
+      ? blank
+      : null;
   }
 
   /** Brings a blank right below the band, where the band holds at the top of the screen. */
@@ -110,8 +119,9 @@ export function skyBand(
   function fitScreen(): void {
     const view = window.visualViewport;
     const keyboardUp = view !== null && view.height * view.scale < innerHeight * KEYBOARD_SHARE;
-    band.classList.toggle('is-slim', keyboardUp || innerHeight < LOW_SCREEN);
-    makeRoom();
+    const was = band.classList.contains('is-slim');
+    const slim = band.classList.toggle('is-slim', keyboardUp || innerHeight < LOW_SCREEN);
+    if (slim && !was) makeRoom();
   }
 
   function look(entries: IntersectionObserverEntry[]): void {
@@ -135,9 +145,25 @@ export function skyBand(
   }).observe(band);
   new ResizeObserver(makeRoom).observe(places);
   window.visualViewport?.addEventListener('resize', fitScreen);
-  form.addEventListener('focusin', () => requestAnimationFrame(uncover));
-  // Going to a blank can glide the page: where it stops is what counts.
-  document.addEventListener('scrollend', makeRoom);
+  // Going to a blank can glide the page: where that glide stops is what counts. Scrolling after it is the visitor's own.
+  let gliding = false;
+  form.addEventListener('focusin', () => {
+    gliding = true;
+    requestAnimationFrame(uncover);
+  });
+  document.addEventListener('scrollend', () => {
+    if (gliding) makeRoom();
+    gliding = false;
+  });
+  for (const own of ['touchmove', 'wheel']) {
+    addEventListener(
+      own,
+      () => {
+        gliding = false;
+      },
+      { passive: true },
+    );
+  }
 
   return {
     inView: () => seen,
@@ -147,13 +173,10 @@ export function skyBand(
     },
     follow(given) {
       answers = given;
-      sky.follow(given);
+      if (!sky.follow(given)) void returnToTonight();
+      else if (renderer) line.textContent = momentLine(shown, answers);
     },
     arrive: sky.arrive,
-    returnToTonight() {
-      answers = null;
-      const { at, place } = options.tonight();
-      return sky.arrive(at, place);
-    },
+    returnToTonight,
   };
 }

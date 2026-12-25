@@ -84,10 +84,10 @@ describe('the sky following the birth sentence', () => {
     expect(Math.abs(page.at - (TONIGHT.at + 48 * HOUR_MS))).toBeLessThan(24 * HOUR_MS);
   });
 
-  it('stays where it is for answers that ask for no sky yet', async () => {
-    sky().follow({ date: '', time: { kind: 'unknown' }, place: null });
+  it('stays where it is for answers that ask for no sky, and says so', async () => {
+    const asks = sky().follow({ date: '', time: { kind: 'unknown' }, place: null });
     await pass(100);
-    expect(shown).toEqual([]);
+    expect([asks, shown]).toEqual([false, []]);
   });
 
   it('does not set off again for the sky it already shows', async () => {

@@ -53,6 +53,10 @@ const dateWords = (value: string): string =>
 const timeWords = (value: string): string =>
   inTheirWords(value, Date.parse(`2000-01-01T${value}Z`), { hour: 'numeric', minute: '2-digit' });
 
+/** Places listed where a finger picks them: taller rows, and room for them above the keyboard. */
+const TOUCH_RESULTS = 5;
+const touches = (): boolean => matchMedia('(pointer: coarse)').matches;
+
 /** The words drawn in a field's blank. */
 const saidOf = (input: HTMLInputElement): HTMLElement =>
   must<HTMLElement>(input.closest('.blank') ?? document.createElement('span'), '.said');
@@ -66,11 +70,11 @@ const placeOf = ({ name, label, lat, lon, timeZone, lmtUntil }: Place): BirthPla
   lmtUntil,
 });
 
-/** Writes each choice's words where the sentence is drawn: the select itself lies over them, unseen. */
+/** Writes each choice's words where the sentence is drawn, without the hours its list gives in brackets. */
 function drawChoices(form: HTMLFormElement): void {
   for (const choice of form.querySelectorAll('.choice')) {
     const words = choice.querySelector('select')?.selectedOptions[0]?.textContent?.trim() ?? '';
-    must<HTMLElement>(choice, '.said').textContent = words;
+    must<HTMLElement>(choice, '.said').textContent = words.replace(/\s*\(.*\)$/, '');
   }
 }
 
@@ -161,6 +165,11 @@ export function attachBirthForm(
     form.dispatchEvent(new CustomEvent<Answers>('yuhd:answers', { detail, bubbles: true }));
   }
 
+  /** A date half typed, or emptied to be typed again, is no answer until it is left. */
+  function settle(): void {
+    if (date.value >= EARLIEST_DATE || document.activeElement !== date) tell();
+  }
+
   function say(text: string): void {
     if (note.textContent !== text) note.textContent = text;
   }
@@ -189,7 +198,7 @@ export function attachBirthForm(
         li.addEventListener('mousedown', (event) => {
           event.preventDefault();
           choose(place);
-          if (matchMedia('(pointer: coarse)').matches) placeInput.blur();
+          if (touches()) placeInput.blur();
         });
         return li;
       }),
@@ -256,7 +265,7 @@ export function attachBirthForm(
       message(`No match. ${NOT_LISTED}`);
       return;
     }
-    showResults(found);
+    showResults(touches() ? found.slice(0, TOUCH_RESULTS) : found);
   });
 
   placeInput.addEventListener('keydown', (event) => {
@@ -279,6 +288,12 @@ export function attachBirthForm(
       else closeResults();
     }
   });
+  // A chosen city shows only its name; its text is selected, so typing puts another in its place.
+  for (const back of ['focus', 'click']) {
+    placeInput.addEventListener(back, () => {
+      if (chosen) setTimeout(() => placeInput.select());
+    });
+  }
   placeInput.addEventListener('blur', () => {
     setTimeout(() => {
       if (document.activeElement !== placeInput) closeResults();
@@ -309,7 +324,7 @@ export function attachBirthForm(
     if (inExtras(event)) return;
     if (!confirm.hidden) closeConfirmation();
     clearTimeout(settling);
-    if (event.target === date || event.target === time) settling = setTimeout(tell, SETTLE_MS);
+    if (event.target === date || event.target === time) settling = setTimeout(settle, SETTLE_MS);
   });
 
   function timeMode(): TimeMode {
@@ -425,7 +440,7 @@ export function attachBirthForm(
     );
   }
   labelInput.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter') return;
+    if (event.key !== 'Enter' || event.isComposing) return;
     event.preventDefault();
     yes.click();
   });

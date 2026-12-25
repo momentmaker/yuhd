@@ -11,6 +11,7 @@ import {
   towardSun,
 } from './astro';
 import { behindWords } from './behind-words';
+import { gliding } from './gliding';
 import { paintHills } from './hills';
 import { MANSION_STARS, NAKSHATRA_STARS } from './lore';
 import { activeShowers } from './meteors';
@@ -120,6 +121,9 @@ const SUN_GLOW = [
   [1, 0],
 ] as const;
 
+/** The least of its glow the Sun keeps behind words, so it never goes out of a daytime sky. */
+const SUN_GLOW_BEHIND = 0.25;
+
 export class SkyRenderer {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly deep = document.createElement('canvas');
@@ -150,6 +154,9 @@ export class SkyRenderer {
   private natal: Body[] | null = null;
   private trails = new Map<BodyName, Point[]>();
   private trailMode = false;
+  /** How far the last step went through time, for the bodies that go too fast to follow. */
+  private daysAStep = 0;
+  private heldSunAlt: number | null = null;
   private pan = 0;
   private skyFade = 1;
   private meteors: Meteor[] = [];
@@ -195,6 +202,7 @@ export class SkyRenderer {
 
   setMoment(at: Date, place: Place, orientationAt: Date = at): void {
     const facing = this.facing();
+    this.daysAStep = Math.abs(at.getTime() - this.at.getTime()) / 86_400_000;
     this.at = at;
     this.orientationAt = orientationAt;
     this.place = place;
@@ -211,6 +219,12 @@ export class SkyRenderer {
       this.trails.clear();
       this.frameView();
     }
+  }
+
+  /** The Sun's height the daylight goes by while the sky is on its way; null for the Sun's own. */
+  holdDaylight(sunAlt: number | null): void {
+    this.heldSunAlt = sunAlt;
+    this.drawOnce();
   }
 
   setSkyFade(value: number): void {
@@ -434,7 +448,8 @@ export class SkyRenderer {
   private sunHere(): { alt: number; az: number; lon: number } {
     const sun = bodies(this.orientationAt).find((b) => b.name === 'Sun');
     if (!sun) return { alt: -90, az: 0, lon: 0 };
-    return { ...this.altAz(sun.ra, sun.dec), lon: sun.lon };
+    const { alt, az } = this.altAz(sun.ra, sun.dec);
+    return { alt: this.heldSunAlt ?? alt, az, lon: sun.lon };
   }
 
   /** How much daylight shows, after the visitor's lift. */
@@ -939,6 +954,10 @@ export class SkyRenderer {
     const lst = this.lst();
     for (const b of this.list) {
       if (b.name === 'Sun') continue;
+      if (gliding(b.name, this.daysAStep) < 1) {
+        this.trails.delete(b.name);
+        continue;
+      }
       const h = this.altAz(b.ra, b.dec, lst);
       const trail = this.trails.get(b.name) ?? [];
       trail.push(this.project(h.az, h.alt));
@@ -964,7 +983,11 @@ export class SkyRenderer {
     const sun = marks.find((m) => m.name === 'Sun');
     for (const m of marks) {
       if (m.alt < -0.5) continue;
-      const ignite = this.trailMode ? 1 : m.x <= traced ? easeOut((introMs - 1300) / 600) : 0;
+      const ignite = this.trailMode
+        ? gliding(m.name, this.daysAStep)
+        : m.x <= traced
+          ? easeOut((introMs - 1300) / 600)
+          : 0;
       if (ignite <= 0) continue;
       const trail = this.trailMode ? this.trails.get(m.name) : undefined;
       if (trail && trail.length > 1) {
@@ -982,7 +1005,8 @@ export class SkyRenderer {
       } else if (m.name === 'Sun') {
         const glowR = 60 + 90 * day;
         const glow = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, glowR);
-        for (const [at, light] of SUN_GLOW) glow.addColorStop(at, `rgba(255,236,190,${light * ignite * dim})`);
+        const glare = Math.max(dim, SUN_GLOW_BEHIND);
+        for (const [at, light] of SUN_GLOW) glow.addColorStop(at, `rgba(255,236,190,${light * ignite * glare})`);
         ctx.fillStyle = glow;
         ctx.beginPath();
         ctx.arc(m.x, m.y, glowR, 0, TAU);

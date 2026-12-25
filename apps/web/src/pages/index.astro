@@ -52,7 +52,7 @@ import Base from '../layouts/Base.astro';
       <svg class="threads" data-threads aria-hidden="true"></svg>
 
       <div class="ground">
-        <p class="asked" data-asked></p>
+        <p class="asked-line" data-asked></p>
         <p class="drag-hint" data-drag-hint aria-hidden="true">Drag the sky to look around</p>
         <div class="ruler" data-ruler>
           <div class="ruler-head">
@@ -102,7 +102,7 @@ import Base from '../layouts/Base.astro';
       </div>
 
       <form class="yours" id="yours" data-form novalidate aria-labelledby="yours-title">
-        <div class="band" data-band aria-hidden="true" hidden>
+        <div class="form-sky" data-band aria-hidden="true" hidden>
           <canvas data-band-sky></canvas>
           <canvas class="hills" data-band-hills></canvas>
           <p data-band-line></p>
@@ -125,10 +125,10 @@ import Base from '../layouts/Base.astro';
               name="how"
               aria-label="How sure you are of the time"
               ><option value="exact" selected>at exactly</option><option value="rough">at about</option><option
-                value="morning">in the morning</option
-              ><option value="afternoon">in the afternoon</option><option value="evening">in the evening</option><option
-                value="night">at night</option
-              ><option value="unknown">at a time I don’t know</option></select
+                value="morning">in the morning (6 AM to noon)</option
+              ><option value="afternoon">in the afternoon (noon to 6 PM)</option><option value="evening"
+                >in the evening (6 PM to midnight)</option
+              ><option value="night">at night (midnight to 6 AM)</option><option value="unknown">at a time I don’t know</option></select
             ></span
           >{' '}
           <span class="blank blank-time" data-time
@@ -165,7 +165,7 @@ import Base from '../layouts/Base.astro';
               aria-expanded="false"
               aria-controls="place-results"
             /></span
-          ><span class="stop" aria-hidden="true">.</span>
+          ><span class="full-stop" aria-hidden="true">.</span>
         </p>
         <ul class="place-results" id="place-results" role="listbox" aria-label="Places" data-place-results hidden></ul>
         <p class="place-note" role="status" data-place-note></p>

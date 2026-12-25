@@ -395,6 +395,11 @@ a:hover {
     0 0 64px var(--night-0);
 }
 
+/* The arrival takes focus here so it is read out; it is a heading, not something to press. */
+.lead h1:focus {
+  outline: none;
+}
+
 .lead-prose {
   margin-top: 22px;
   max-width: 30ch;
@@ -531,7 +536,7 @@ a:hover {
 }
 
 /* On phones the form has a slim sky of its own, held at the top of the screen while the sentence is filled in. */
-.band {
+.form-sky {
   display: none;
 }
 
@@ -750,20 +755,20 @@ a:hover {
 }
 
 /* Whole, the sentence lets its lines go and ends; only what can still be changed keeps a trace of one. */
-.is-whole .blank:not(:hover, :focus-within) {
+.is-whole .sentence .blank:not(:hover, :focus-within) {
   border-bottom-color: transparent;
 }
 
-.is-whole .choice:not(:hover, :focus-within) {
+.is-whole .sentence .choice:not(:hover, :focus-within) {
   border-bottom-color: rgb(241 234 217 / 0.2);
 }
 
-.stop {
+.full-stop {
   opacity: 0;
   transition: opacity 0.6s var(--ease-out);
 }
 
-.is-whole .stop {
+.is-whole .full-stop {
   opacity: 1;
 }
 
@@ -944,6 +949,16 @@ a:hover {
   font-size: 16px;
   font-style: italic;
   color: var(--ink-3);
+}
+
+@media (pointer: coarse) {
+  .place-results li {
+    padding: 8px 0;
+  }
+
+  .back {
+    padding: 9px 0;
+  }
 }
 
 .form-error {
@@ -1250,8 +1265,9 @@ a:hover {
 .ruler,
 .readings,
 .threads,
-.sky-labels {
-  transition: opacity 0.5s var(--ease-out);
+.sky-labels,
+.lift-line {
+  transition: opacity 0.5s 0.15s var(--ease-out);
 }
 
 .hero.is-rewinding .lead,
@@ -1262,7 +1278,7 @@ a:hover {
 }
 
 /* While the sky is on its way to the birth sentence's answers, one line says where it is, and tonight's words wait. */
-.asked {
+.asked-line {
   position: absolute;
   left: var(--gutter);
   top: 30px;
@@ -1276,19 +1292,19 @@ a:hover {
   color: var(--arc-soft);
 }
 
-.asked,
+.asked-line,
 .hero.is-asked :is(.lead-prose, .ruler, .readings, .threads, .drag-hint) {
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 0.5s var(--ease-out),
-    visibility 0s 0.5s;
+    opacity 0.15s var(--ease-out),
+    visibility 0s 0.15s;
 }
 
-.hero.is-asked .asked {
+.hero.is-asked .asked-line {
   opacity: 1;
   visibility: visible;
-  transition: opacity 0.5s var(--ease-out);
+  transition: opacity 0.5s 0.15s var(--ease-out);
 }
 
 /* Out of the way as well as unseen, so the daylight words stand right under the title. */
@@ -1296,8 +1312,9 @@ a:hover {
   position: absolute;
 }
 
-.hero.is-turning .sky-labels {
+.hero.is-turning :is(.sky-labels, .lift-line) {
   opacity: 0;
+  transition: opacity 0.15s var(--ease-out);
 }
 
 .drag-hint {
@@ -1837,6 +1854,10 @@ a:hover {
     text-decoration: none;
   }
 
+  .hero.is-born .jump {
+    display: none;
+  }
+
   .yours {
     position: relative;
     inset: auto;
@@ -1846,7 +1867,7 @@ a:hover {
     text-shadow: none;
   }
 
-  .band:not([hidden]) {
+  .form-sky:not([hidden]) {
     position: sticky;
     top: 0;
     z-index: 2;
@@ -1858,12 +1879,20 @@ a:hover {
   }
 
   /* With the keyboard up only its foot stays, and the space it gives up keeps the sentence from moving. */
-  .band.is-slim:not([hidden]) {
+  .form-sky.is-slim:not([hidden]) {
     height: 84px;
     margin-bottom: 136px;
   }
 
-  .band canvas {
+  .form-sky::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 28px;
+    background: linear-gradient(transparent, var(--ground));
+  }
+
+  .form-sky canvas {
     position: absolute;
     inset: auto 0 0;
     display: block;
@@ -1871,8 +1900,9 @@ a:hover {
     height: 196px;
   }
 
-  .band p {
+  .form-sky p {
     position: absolute;
+    z-index: 1;
     left: var(--gutter);
     right: var(--gutter);
     bottom: 8px;

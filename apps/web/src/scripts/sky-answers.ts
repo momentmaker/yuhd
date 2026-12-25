@@ -8,8 +8,8 @@ const clamp = (share: number): number => Math.min(1, Math.max(0, share));
 export const TRAVEL_MS = 2000;
 
 export type SkyAnswers = {
-  /** Takes the sky to what the answers ask for so far. */
-  follow(answers: Answers): void;
+  /** Takes the sky to what the answers ask for so far; false when they ask for none. */
+  follow(answers: Answers): boolean;
   /** Takes it to one moment and place, at once when it is there already; false when a new answer came first. */
   arrive(at: number, place: Place): Promise<boolean>;
   /** Stops it where it stands. */
@@ -85,6 +85,7 @@ export function skyAnswers(options: Options): SkyAnswers {
     follow(answers) {
       const goal = answeredSky(answers, options.tonight(), options.now());
       if (goal && !same(goal, under?.goal ?? options.shown())) void go(goal);
+      return goal !== null;
     },
     arrive: (at, place) => (!under && same(options.shown(), { at, place }) ? Promise.resolve(true) : go({ at, place })),
     stop() {

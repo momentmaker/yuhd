@@ -49,7 +49,7 @@ import {
   siderealLongitude,
 } from './sky/traditions';
 import { closePasses } from './sky/transits';
-import type { Step } from './sky/travel';
+import { type Step, standAt, sunHeight } from './sky/travel';
 import { skyAnswers } from './sky-answers';
 import { skyBand } from './sky-band';
 
@@ -93,6 +93,8 @@ const FORGOTTEN = 'Everything this site kept on this device is gone.';
 
 const clamp = (v: number, lo = 0, hi = 1): number => Math.min(hi, Math.max(lo, v));
 const easeOut = (t: number): number => 1 - (1 - clamp(t)) ** 3;
+/** Names in the sky stay this far from the form, in pixels, so none reads as the start of its sentence. */
+const NAME_FROM_FORM = 48;
 /** Labels keep a word's width of air between them sideways, so two names never read as one line. */
 const LABEL_GAP = 10;
 const overlaps = (a: Rect, b: Rect): boolean =>
@@ -567,8 +569,14 @@ export function startHome(): void {
       seen.add(key);
     };
 
+    /** The Sun's and the Moon's discs, which no name but their own may cover. */
+    const discs = [info.sun, ...info.bodies]
+      .filter((b) => (b.name === 'Sun' || b.name === 'Moon') && b.alt > -0.5)
+      .map(({ name, x, y }) => ({ name, left: x - 20, top: y - 20, right: x + 20, bottom: y + 20 }));
+    const onDisc = (r: Rect, own?: BodyName): boolean => discs.some((d) => d.name !== own && overlaps(d, r));
+
     // The mark's caption has a fixed place under the mark, so the tags find theirs around it.
-    if (info.sigil && info.sigil.alpha > 0) {
+    if (info.sigil) {
       const { x, y, size } = info.sigil;
       const w = sigilCaption.offsetWidth;
       const h = sigilCaption.offsetHeight;
@@ -609,7 +617,7 @@ export function startHome(): void {
           const [x, y, right] = spot[side];
           const r = { left: right ? x - w : x, top: y, right: right ? x : x + w, bottom: y + h };
           if (r.left < 8 || r.right > width - 8 || r.top < 64 || r.bottom > sky) continue;
-          if (used.some((u) => overlaps(u, r))) continue;
+          if (used.some((u) => overlaps(u, r)) || onDisc(r, b.name)) continue;
           el.classList.toggle('left', right);
           return put(el, x, y, show, right);
         }
@@ -644,7 +652,7 @@ export function startHome(): void {
       if (free !== undefined) keep(put(el, x, free, show, true), 'sun');
     }
 
-    if (info.sigil && info.sigil.alpha > 0) {
+    if (info.sigil) {
       const { x, y, size } = info.sigil;
       used.push({ left: x - size * 0.5, top: y - size * 0.5, right: x + size * 0.5, bottom: y + size * 0.5 });
     }
@@ -678,7 +686,7 @@ export function startHome(): void {
             const r = { left: p.x - w / 2, top, right: p.x + w / 2, bottom: top + h };
             if (r.left < 8 || r.right > width - 8 || r.top < 70 || r.bottom > skyFloor() - 2) continue;
             const pad = { left: r.left - 8, top: r.top - 6, right: r.right + 8, bottom: r.bottom + 6 };
-            if ([...textLines, ...pass.blockers].some((u) => overlaps(u, pad))) continue;
+            if ([...textLines, ...pass.blockers].some((u) => overlaps(u, pad)) || onDisc(pad)) continue;
             keep(put(el, r.left, r.top, show * 0.95), 'arc');
             placed = true;
             break;
@@ -882,7 +890,10 @@ export function startHome(): void {
       };
     };
     textBoxes = [rel(lead), rel(must(document, '.top'), 4)];
-    if (!narrow) textBoxes.push(rel(form));
+    if (!narrow) {
+      const asking = rel(form);
+      textBoxes.push({ ...asking, left: asking.left - NAME_FROM_FORM });
+    }
     const lineRects = (el: Element, pad = 6): Rect[] => {
       const range = document.createRange();
       range.selectNodeContents(el);
@@ -1201,7 +1212,10 @@ export function startHome(): void {
     const detail = document.createElement('small');
     clock.replaceChildren(day, detail);
     renderer.setTrails(true);
+    const lightFrom = standAt(moment.getTime(), place).sunAlt;
+    const lightTo = sunHeight(target.getTime(), birthPlace, settleFrom.getTime());
     await animate(6200, (u) => {
+      renderer.holdDaylight(lightFrom + (lightTo - lightFrom) * easeOut(u));
       const sim = new Date(target.getTime() + span * (1 - u) ** 3);
       moment = sim;
       renderer.setSkyFade(u < 0.12 ? 1 - (u / 0.12) * 0.55 : 0.45);
@@ -1209,6 +1223,7 @@ export function startHome(): void {
       day.data = shortDate(sim, birthPlace.timeZone);
       detail.textContent = `${clockTime(sim, birthPlace.timeZone)} · ${birthPlace.name}`;
     });
+    renderer.holdDaylight(null);
     await animate(1500, (u) => {
       const e = easeOut(u);
       renderer.setSkyFade(0.45 + 0.55 * e);
@@ -1220,6 +1235,7 @@ export function startHome(): void {
   /** A confirmed birth: the sky goes there, by whatever way is left, and the page becomes the birth's. */
   async function arrive(b: BirthView): Promise<void> {
     const followed = mode === 'asked';
+    const confirmed = asked;
     mode = 'rewinding';
     hero.classList.add('is-born');
     go.disabled = true;
@@ -1245,6 +1261,7 @@ export function startHome(): void {
     title.setAttribute('tabindex', '-1');
     title.focus({ preventScroll: false });
     layout();
+    if (asked !== confirmed) follow();
   }
 
   form.addEventListener('yuhd:birth', (event) => {
@@ -1295,10 +1312,17 @@ export function startHome(): void {
   const band = skyBand(form, { tonight, still: reducedMotion, onView: runSkies });
 
   form.addEventListener('yuhd:answers', (event) => {
-    if (mode === 'rewinding') return;
     asked = (event as CustomEvent<Answers>).detail;
-    (isNarrow() ? band : sky).follow(asked);
+    if (mode !== 'rewinding') follow();
   });
+
+  /** The sky in view goes to what the sentence says, or back to tonight when it no longer says enough. */
+  function follow(): void {
+    if (!asked) return;
+    if (isNarrow()) band.follow(asked);
+    else if (sky.follow(asked)) writeText(askedLine, momentLine({ at: moment.getTime(), place }, asked));
+    else if (isAside()) goHome();
+  }
 
   /** The readings, the ruler and their threads tell of one moment; they step aside while the sky is on its way. */
   function isAside(): boolean {
@@ -1323,6 +1347,7 @@ export function startHome(): void {
     hero.classList.toggle('is-turning', moving);
     renderer.setSkyFade(step.light);
     renderer.setTrails(moving);
+    renderer.holdDaylight(moving ? step.sunAlt : null);
     renderer.setMoment(moment, place, new Date(step.turnedTo));
     writeText(askedLine, momentLine({ at: step.at, place }, asked));
     if (moving) return;
@@ -1373,6 +1398,7 @@ export function startHome(): void {
     back.hidden = true;
     renderer.setSkyFade(1);
     renderer.setTrails(false);
+    renderer.holdDaylight(null);
     renderer.setNatal(natal);
     frameRuler();
     showOffset();
@@ -1380,16 +1406,24 @@ export function startHome(): void {
     layout();
   }
 
-  /** Back to tonight the way the sky came, unless a new answer turns it elsewhere first. */
+  /** Back to tonight the way the sky came, unless a new answer turns it elsewhere first; on a phone only the form's sky is seen to go. */
   async function returnToTonight(): Promise<void> {
     asked = null;
+    if (isNarrow()) {
+      showTonight();
+      await band.returnToTonight();
+      return;
+    }
     const { at, place: home } = tonight();
-    if (await (isNarrow() ? band.returnToTonight() : sky.arrive(at, home))) showTonight();
+    if (await sky.arrive(at, home)) showTonight();
+  }
+
+  function goHome(): void {
+    returnToTonight().catch((e: unknown) => console.error('yuhd: the sky could not go back to tonight', e));
   }
 
   back.addEventListener('click', () => {
-    if (mode === 'rewinding') return;
-    returnToTonight().catch((e: unknown) => console.error('yuhd: the sky could not go back to tonight', e));
+    if (mode !== 'rewinding') goHome();
   });
 
   must<HTMLButtonElement>(form, '[data-forget]').addEventListener('click', () => {
@@ -1555,9 +1589,14 @@ export function startHome(): void {
   };
   document.addEventListener('visibilitychange', wake);
 
+  let narrow = isNarrow();
   new ResizeObserver(() => {
-    if (mode === 'asked' && isNarrow()) showTonight();
+    const was = narrow;
+    narrow = isNarrow();
+    if (mode === 'asked' && narrow) showTonight();
     else layout();
+    // The sentence stays; whichever sky is now in view takes it up.
+    if (was !== narrow && mode === 'now') follow();
   }).observe(document.documentElement);
   const inBand = (change: MutationRecord): boolean => (change.target as Element).closest?.('[data-band]') != null;
   new MutationObserver((changes) => {

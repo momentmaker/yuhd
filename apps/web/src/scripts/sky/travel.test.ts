@@ -23,7 +23,26 @@ describe('the sky’s way from one moment and place to another', () => {
 
   it('ends exactly at the answer, its dome turned to that very moment', () => {
     const end = travel(standAt(TONIGHT, KYOTO), { at: BIRTH, place: SYDNEY })(1);
-    expect(end).toEqual({ at: BIRTH, place: SYDNEY, turnedTo: BIRTH, light: 1 });
+    expect(end).toEqual({ ...standAt(BIRTH, SYDNEY), light: 1 });
+    expect([end.at, end.turnedTo]).toEqual([BIRTH, BIRTH]);
+  });
+
+  it('eases the daylight from one end to the other, never flashing through the days between', () => {
+    // #given a way of 36 years from one noon to another
+    const noon = standAt(Date.UTC(2026, 11, 24, 3), KYOTO);
+    const way = travel(noon, { at: Date.UTC(1990, 5, 30, 3), place: KYOTO });
+    // #when the Sun's height for the light is read at every frame
+    const heights = Array.from({ length: 121 }, (_, i) => way(i / 120).sunAlt);
+    // #then it only ever rises, as June's noon Sun stands higher than December's
+    expect(heights).toEqual([...heights].sort((a, b) => a - b));
+  });
+
+  it('keeps to the Sun itself over a way of hours, through a night if there is one', () => {
+    // #given six in the evening and four the next morning in Kyoto
+    const evening = standAt(Date.UTC(2026, 11, 24, 9), KYOTO);
+    const way = travel(evening, { at: Date.UTC(2026, 11, 24, 19), place: KYOTO });
+    // #then the light goes well below both on the way
+    expect(way(0.5).sunAlt).toBeLessThan(Math.min(evening.sunAlt, way(1).sunAlt) - 20);
   });
 
   it('turns the short way, never more than half a circle, and never jumps on its way', () => {

@@ -24,18 +24,61 @@ test.describe('on a wide screen the page’s own sky answers', () => {
     await page.goto(TONIGHT);
     await expect(readings(page)).toBeVisible();
     await page.locator('#born-date').fill('1990-12-30');
-    await expect(asked(page)).toHaveText(/30 Dec 1990, 21:00 · Kyoto/);
+    await expect(asked(page)).toHaveText(/Dec 30, 1990, 9:00\sPM · Kyoto/);
     await expect(readings(page)).toBeHidden();
     await page.locator('#born-time').fill('22:49');
     await pickSydney(page);
-    await expect(asked(page)).toHaveText(/30 Dec 1990, 22:49 · Sydney/);
+    await expect(asked(page)).toHaveText(/Dec 30, 1990, 10:49\sPM · Sydney/);
   });
 
   test('a time that is not known is said to be about the middle of the day', async ({ page }) => {
     await page.goto(TONIGHT);
     await page.locator('#born-date').fill('1990-12-30');
     await page.locator('#born-how').selectOption('unknown');
-    await expect(asked(page)).toHaveText(/30 Dec 1990, about 12:00 · Kyoto/);
+    await expect(asked(page)).toHaveText(/Dec 30, 1990, about 12:00\sPM · Kyoto/);
+  });
+
+  test('the line keeps up with how sure the time is, though the sky has nowhere to go', async ({ page }) => {
+    await page.goto(TONIGHT);
+    await page.locator('#born-date').fill('1990-12-30');
+    await page.locator('#born-time').fill('22:49');
+    await pickSydney(page);
+    await expect(asked(page)).toHaveText(/Dec 30, 1990, 10:49\sPM · Sydney/);
+    await page.locator('#born-how').selectOption('rough');
+    await expect(asked(page)).toHaveText(/Dec 30, 1990, about 10:49\sPM · Sydney/);
+  });
+
+  test('a date taken away takes the sky back to tonight', async ({ page }) => {
+    await page.goto(TONIGHT);
+    await page.locator('#born-date').fill('1990-12-30');
+    await expect(readings(page)).toBeHidden();
+    await page.locator('#born-date').fill('');
+    await page.locator('#born-time').focus();
+    await expect(readings(page)).toBeVisible();
+    await expect(asked(page)).toBeHidden();
+  });
+
+  test('an answer changed on the way to a confirmed birth is followed once the sky is there', async ({ page }) => {
+    await page.goto(TONIGHT);
+    await page.locator('#born-date').fill('1990-12-30');
+    await page.locator('#born-time').fill('22:49');
+    await pickSydney(page);
+    await page.getByRole('button', { name: 'Read my sky' }).click();
+    await page.getByRole('button', { name: 'Looks right' }).click();
+    await page.locator('#born-date').fill('1991-12-30');
+    await expect(asked(page)).toHaveText(/Dec 30, 1991, 10:49\sPM · Sydney/);
+  });
+
+  test('the sky follows the sentence onto a narrow window and back', async ({ page }) => {
+    await page.goto(TONIGHT);
+    await page.locator('#born-date').fill('1990-12-30');
+    await expect(readings(page)).toBeHidden();
+    await page.setViewportSize({ width: 600, height: 900 });
+    await expect(readings(page)).toBeVisible();
+    await expect(page.locator('[data-band-line]')).toHaveText(/Dec 30, 1990, 9:00\sPM · Kyoto/);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(asked(page)).toHaveText(/Dec 30, 1990, 9:00\sPM · Kyoto/);
+    await expect(readings(page)).toBeHidden();
   });
 
   test('a birth before time zones is shown on the birthplace’s own clock', async ({ page }) => {
@@ -43,7 +86,7 @@ test.describe('on a wide screen the page’s own sky answers', () => {
     await page.locator('#born-date').fill('1850-03-14');
     await page.locator('#born-time').fill('06:30');
     await pickSydney(page);
-    await expect(asked(page)).toHaveText(/14 Mar 1850, 06:30 · Sydney/);
+    await expect(asked(page)).toHaveText(/Mar 14, 1850, 6:30\sAM · Sydney/);
   });
 
   test('Back to tonight is there from the first answer, and brings the readings and the ruler back', async ({
@@ -63,7 +106,7 @@ test.describe('on a wide screen the page’s own sky answers', () => {
     await page.locator('#born-date').fill('1990-12-30');
     await page.locator('#born-time').fill('22:49');
     await pickSydney(page);
-    await expect(asked(page)).toHaveText(/30 Dec 1990, 22:49 · Sydney/);
+    await expect(asked(page)).toHaveText(/Dec 30, 1990, 10:49\sPM · Sydney/);
     await page.getByRole('button', { name: 'Read my sky' }).click();
     await page.getByRole('button', { name: 'Looks right' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('The sky when you arrived.');
@@ -77,7 +120,7 @@ test.describe('on a wide screen the page’s own sky answers', () => {
     await page.goto(`${TONIGHT}#edit-${SEED_ID}`);
     await expect(page.locator('#born-date')).toBeFocused();
     await page.locator('#born-place').focus();
-    await expect(asked(page)).toHaveText(/30 Dec 1990, 22:49 · Tokyo/);
+    await expect(asked(page)).toHaveText(/Dec 30, 1990, 10:49\sPM · Tokyo/);
   });
 
   test('confirming from tonight’s sky runs the years back to the birth', async ({ page }) => {
@@ -103,7 +146,7 @@ test.describe('on a wide screen the page’s own sky answers', () => {
     await page.getByRole('button', { name: 'Looks right' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('The sky when you arrived.');
     await page.locator('#born-date').fill('1991-12-30');
-    await expect(asked(page)).toHaveText(/30 Dec 1991, 22:49 · Sydney/);
+    await expect(asked(page)).toHaveText(/Dec 30, 1991, 10:49\sPM · Sydney/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/One sky/);
   });
 });
@@ -151,7 +194,7 @@ test.describe('on a phone the form has a slim sky of its own', () => {
     await page.locator('#born-date').fill('1990-12-30');
     await page.locator('#born-time').fill('22:49');
     await pickSydney(page);
-    await expect(bandLine(page)).toHaveText(/30 Dec 1990, 22:49 · Sydney/);
+    await expect(bandLine(page)).toHaveText(/Dec 30, 1990, 10:49\sPM · Sydney/);
     await expect(readings(page)).toBeVisible();
   });
 
@@ -169,6 +212,20 @@ test.describe('on a phone the form has a slim sky of its own', () => {
     await page.locator('#born-place').fill('sydney');
     const first = page.getByRole('listbox', { name: 'Places' }).getByRole('option').first();
     await expect(first).toBeInViewport();
+  });
+
+  test('scrolling away from a blank or a button is left alone', async ({ page }) => {
+    await page.goto(TONIGHT);
+    await page.locator('#born-date').fill('1990-12-30');
+    await page.locator('#born-time').fill('22:49');
+    await pickSydney(page);
+    await page.getByRole('button', { name: 'Read my sky' }).click();
+    await expect(page.getByRole('button', { name: 'Looks right' })).toBeFocused();
+    await page.waitForTimeout(400);
+    await page.evaluate(() => scrollBy({ top: -500, behavior: 'instant' }));
+    const left = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => scrollY)).toBe(left);
   });
 
   test('“Read my sky” at the top glides to the form, its sky flush with the top of the screen', async ({ page }) => {
