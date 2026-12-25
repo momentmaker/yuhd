@@ -18,6 +18,7 @@ const earth = (report = EARTH.exact): Earth => ({
     timeZone: clocked[key],
   })),
   lights: PLACES.largest(500),
+  life: [],
 });
 const globe = () => page.getByRole('slider', { name: 'Turn the Earth' });
 const said = () => page.getByRole('status');

@@ -722,8 +722,10 @@ async function drawMenuEarth(places: RequestPlaces): Promise<void> {
       earthOf(engine, cities, { envelope: chart, timing: year, conventions: owner.conventions, born, places }),
     );
     if (!current()) return;
-    if (earth) menuEarth = { earth, chart, places };
-    else menuEarthOut = true;
+    if (!earth) menuEarthOut = true;
+    // With no line to hold them against, places lived in are not asked for, so none go with the request either.
+    else if (earth.belonging.sure === 'day' && places.lived) menuPlaces = { home: places.home, wonder: places.wonder };
+    else menuEarth = { earth, chart, places };
   } catch (error) {
     console.warn('yuhd: the birth sky over the Earth could not be worked out', error);
     if (current()) menuEarthOut = true;
@@ -733,7 +735,12 @@ async function drawMenuEarth(places: RequestPlaces): Promise<void> {
 $effect(() => {
   const places = menuPlaces;
   if (!belongs || !ready || openId !== null) return;
-  untrack(() => void drawMenuEarth(places));
+  untrack(() => {
+    // A new reading starts from the last one's places, so nobody names them twice.
+    const before = readings.find((reading) => reading.request?.places)?.request?.places;
+    if (places === NO_PLACES && before) menuPlaces = before;
+    else void drawMenuEarth(places);
+  });
 });
 
 const readsTheEarth = (reading: ReadingRecord): boolean => reading.request?.ticks.includes('belong') ?? false;
@@ -1491,6 +1498,14 @@ onMount(() => {
         bind:every={earthEvery}
         onchoose={(body) => earthFigure?.choose(body)}
       />
+      {#if pageEarth.belonging.lived}
+        {@const { LivedList } = earthKit.parts}
+        <h3 class="lived-head">Where you’ve lived</h3>
+        <LivedList
+          belonging={pageEarth.belonging}
+          onchoose={(body) => void earthFigure?.light(body, { bring: true })}
+        />
+      {/if}
     </section>
   {/if}
 {/snippet}
@@ -1509,6 +1524,7 @@ onMount(() => {
       onplaces={(places) => (menuPlaces = places)}
       search={async (query): Promise<City[]> => cities.search(query)}
       earth={menuEarth?.chart === envelope ? menuEarth.earth : null}
+      years={{ first: Number(profile?.details.date.slice(0, 4)), last: Number(today.slice(0, 4)) }}
       {still}
     />
   {:else}
@@ -1859,6 +1875,10 @@ onMount(() => {
     letter-spacing: 0.16em;
     text-transform: lowercase;
     color: var(--ink-2);
+  }
+
+  .earth-lines .lived-head {
+    margin-top: 34px;
   }
 
   .earth-out {

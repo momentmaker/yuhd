@@ -162,6 +162,13 @@ export class GlobePainter {
     ctx.stroke(shore);
     if (scenery.timed && scenery.sun) this.drawLights(ctx, scenery, camera, scenery.sun.v, size);
     if (frame.lines > 0.01) this.drawLines(ctx, scenery, frame);
+    if (scenery.thread.length > 0) {
+      // A life's own thread is drawn in ink: Arc Light marks only what the sky supplies.
+      trace(ctx, camera, scenery.thread);
+      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = `rgb(${INK} / ${0.62 * frame.lines})`;
+      ctx.stroke();
+    }
     ctx.restore();
 
     ctx.strokeStyle = `rgb(${INK} / ${0.16 * space})`;

@@ -16,6 +16,8 @@ export type Earth = {
   places: readonly EarthPlace[];
   /** Today's cities, largest first, lit where it was night. */
   lights: readonly GeoPoint[];
+  /** The cities lived in, in the order they were. */
+  life: readonly (GeoPoint & { name: string })[];
 };
 
 /** Enough cities that every coast can be told at night, few enough to draw each frame. */
@@ -75,5 +77,8 @@ function drawnFrom(
       timeZone: index.cityAt({ lat, lon })?.timeZone ?? 'UTC',
     })),
     lights,
+    life: [...(belonging.lived?.stays ?? [])]
+      .sort((a, b) => a.from - b.from || a.to - b.to)
+      .map(({ name, lat, lon }) => ({ name, lat, lon })),
   };
 }

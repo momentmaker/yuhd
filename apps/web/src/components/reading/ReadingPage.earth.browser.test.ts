@@ -158,6 +158,87 @@ describe('where you belong, choosing the question', () => {
   });
 });
 
+const DHAKA = { name: 'Dhaka', label: 'Dhaka, Dhaka Division, Bangladesh', lat: 23.71, lon: 90.41 };
+const LIVED = { stays: [{ ...DHAKA, from: 2015, to: 2019 }], felt: 'lived1' as const };
+const livedList = () => page.getByRole('list', { name: 'Places you’ve lived' });
+
+describe('places lived in', () => {
+  it('are told only once the visitor has said which felt most like home, and go with the prompt', async () => {
+    const { copied, store, profile } = await openPage();
+    await belong().click();
+    await page.getByRole('button', { name: 'Add places you’ve lived' }).click();
+    await userEvent.type(page.getByRole('combobox', { name: 'A city you’ve lived in' }), 'dhaka');
+    await page.getByRole('option').first().click();
+    await page.getByRole('textbox', { name: 'From which year' }).fill('2015');
+    await page.getByRole('textbox', { name: 'To which year' }).fill('2019');
+    // #then the question comes first
+    await expect.element(page.getByText('Which felt most like home?')).toBeVisible();
+    await expect.element(livedList()).not.toBeInTheDocument();
+    await page.getByRole('group', { name: 'Which felt most like home?' }).getByText('Dhaka').click();
+    // #and its answer brings the line and the chapter that met there
+    await expect.element(livedList(), LOADED).toMatchTextContent(/in your Jupiter chapter, and Jupiter's line runs/);
+    await expect.element(copy()).toBeEnabled();
+    await copy().click();
+    await expect.poll(() => copied.length).toBe(1);
+    expect(copied[0]).toContain('they say Dhaka felt most like home');
+    const [waiting] = await store.readings(profile.id);
+    expect(waiting?.request?.places?.lived).toMatchObject({
+      stays: [{ name: 'Dhaka', from: 2015, to: 2019 }],
+      felt: 'lived1',
+    });
+    expect(waiting?.ids).toContain('sky:near:lived1:jupiter');
+  });
+
+  it('ask again when the home that felt most like it is taken out, so the request stays one yuhd can read', async () => {
+    const profile = profileOf(EXACT);
+    const places = { home: CHICAGO, wonder: [], lived: { ...LIVED, felt: 'home' as const } };
+    const { copied, store } = await openPage({
+      profile,
+      readings: [keptReading(profile, { request: { ...REQUEST, places } })],
+    });
+    await page.getByRole('button', { name: 'A new reading' }).click();
+    await belong().click();
+    await expect.element(page.getByRole('radio', { name: 'Chicago' }), LOADED).toBeChecked();
+    // #when home is emptied
+    await userEvent.clear(page.getByRole('combobox', { name: 'Where you live' }));
+    await userEvent.tab();
+    // #then the question waits for an answer again, and the prompt holds none
+    await expect.element(page.getByRole('radio', { name: 'Chicago' })).not.toBeInTheDocument();
+    await expect.element(livedList()).not.toBeInTheDocument();
+    await expect.element(copy()).toBeEnabled();
+    await copy().click();
+    await expect.poll(() => copied.length).toBe(1);
+    expect(copied[0]).not.toContain('felt most like home.');
+    const waiting = (await store.readings(profile.id)).find((reading) => reading.state === 'waiting');
+    expect(waiting?.request?.places).toMatchObject({ home: null, lived: { felt: null } });
+  });
+
+  it('start a new reading from the last one’s, so no one types them twice', async () => {
+    const profile = profileOf(EXACT);
+    const places = { home: CHICAGO, wonder: [LISBON], lived: LIVED };
+    await openPage({ profile, readings: [keptReading(profile, { request: { ...REQUEST, places } })] });
+    await page.getByRole('button', { name: 'A new reading' }).click();
+    await belong().click();
+    await expect.element(page.getByRole('combobox', { name: 'Where you live' }), LOADED).toHaveValue('Chicago');
+    await expect.element(page.getByRole('textbox', { name: 'From which year' })).toHaveValue('2015');
+    await expect.element(livedList()).toBeVisible();
+    // #when home is emptied, though it is not what felt like home, the rest stays
+    await userEvent.clear(page.getByRole('combobox', { name: 'Where you live' }));
+    await userEvent.tab();
+    await expect.element(livedList()).toBeVisible();
+  });
+
+  it('are looked back at under the reading’s own words', async () => {
+    const profile = profileOf(EXACT);
+    const places = { home: CHICAGO, wonder: [LISBON], lived: LIVED };
+    await openPage({ profile, readings: [keptReading(profile, { request: { ...REQUEST, places } })] });
+    await page.getByRole('button', { name: 'On to Where you belong' }).click();
+    await expect.element(livedList(), LOADED).toMatchTextContent(/^\s*Dhaka, 2015 to 2019, in your Jupiter chapter/);
+    await page.getByRole('button', { name: 'Show Jupiter’s line' }).click();
+    await expect.element(said()).toMatchTextContent(/^Jupiter was rising/);
+  });
+});
+
 describe('where you belong, in a kept reading', () => {
   const toThePage = async (): Promise<void> => {
     await page.getByRole('button', { name: 'On to Where you belong' }).click();

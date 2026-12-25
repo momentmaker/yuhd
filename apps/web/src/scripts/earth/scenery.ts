@@ -1,5 +1,5 @@
 import type { Belonging } from '../../lib/earth/belonging.ts';
-import { type GeoPoint, type Vec, vecOf, wrapLon } from '../../lib/earth/sphere.ts';
+import { DEG, type GeoPoint, KM_PER_DEGREE, kmBetween, type Vec, vecOf, wrapLon } from '../../lib/earth/sphere.ts';
 import { type EarthBody, type LineAngle, linePoints, STRONG_ANGLE } from '../../lib/earth/strong-lines.ts';
 import { type Body, bodies, localSiderealDegrees } from '../sky/astro.ts';
 
@@ -32,6 +32,8 @@ export type Scenery = {
   rings: Ring[];
   /** City lights, largest first. */
   lights: Vec[];
+  /** One line through the places of a life, in order, by the shortest ways; empty with fewer than two. */
+  thread: Vec[];
 };
 
 const ANGLES: readonly LineAngle[] = ['highest', 'lowest', 'rising', 'setting'];
@@ -41,7 +43,28 @@ const RING_STEP = 3;
 /** A latitude that moved less than this in the day is a line, not a band. */
 const RING_BAND_DEG = 1.5;
 
-export function sceneryOf(at: Date, belonging: Belonging, lights: readonly GeoPoint[]): Scenery {
+const THREAD_STEP_KM = 200;
+
+/** Points along the shortest way from one place to another, both ends included. */
+function shortestWay(from: GeoPoint, to: GeoPoint): Vec[] {
+  const [a, b] = [vecOf(from), vecOf(to)];
+  const km = kmBetween(from, to);
+  const angle = (km / KM_PER_DEGREE) * DEG;
+  const steps = Math.max(1, Math.ceil(km / THREAD_STEP_KM));
+  if (Math.sin(angle) < 1e-6) return [a, b];
+  return Array.from({ length: steps + 1 }, (_, i): Vec => {
+    const t = i / steps;
+    const [p, q] = [Math.sin((1 - t) * angle) / Math.sin(angle), Math.sin(t * angle) / Math.sin(angle)];
+    return [p * a[0] + q * b[0], p * a[1] + q * b[1], p * a[2] + q * b[2]];
+  });
+}
+
+export function sceneryOf(
+  at: Date,
+  belonging: Belonging,
+  lights: readonly GeoPoint[],
+  life: readonly GeoPoint[] = [],
+): Scenery {
   const siderealDeg = localSiderealDegrees(at, 0);
   const shown = bodies(at).flatMap((sky): Shown[] => {
     const body = belonging.latitudes.find((entry) => entry.body === sky.name.toLowerCase())?.body;
@@ -88,5 +111,6 @@ export function sceneryOf(at: Date, belonging: Belonging, lights: readonly GeoPo
     others,
     rings,
     lights: lights.map(vecOf),
+    thread: life.slice(1).flatMap((place, i) => shortestWay(life[i] ?? place, place)),
   };
 }

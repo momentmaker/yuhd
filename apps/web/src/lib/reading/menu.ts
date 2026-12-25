@@ -279,6 +279,10 @@ export function stayFrom(value: unknown): Stay | null {
   return isYear(from) && isYear(to) && from <= to ? { ...place, from, to } : null;
 }
 
+export function isSamePlace(a: PlaceRef | null, b: PlaceRef | null): boolean {
+  return a?.lat === b?.lat && a?.lon === b?.lon;
+}
+
 /** Whether one of a visitor's places can be the one that felt most like home: only one that was named. */
 export function isFeltPlace(value: unknown, stays: number, hasHome: boolean): value is FeltPlace {
   if (value === 'born') return true;

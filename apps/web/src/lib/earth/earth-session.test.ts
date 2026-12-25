@@ -25,6 +25,19 @@ describe('earthOf', () => {
     expect(earth?.at.toISOString()).toBe('1990-12-30T13:49:32.000Z');
   });
 
+  it('puts the places lived in on the globe in the order they were lived in', async () => {
+    const lived = {
+      stays: [
+        { ...LISBON, from: 2012, to: 2018 },
+        { ...CHICAGO, from: 2004, to: 2012 },
+      ],
+      felt: null,
+    };
+    const earth = await earthOf(fakeEngine(), PLACES, asked({ places: { home: null, wonder: [], lived } }));
+    expect(earth?.life.map(({ name }) => name)).toEqual(['Chicago', 'Lisbon']);
+    expect((await earthOf(fakeEngine(), PLACES, asked()))?.life).toEqual([]);
+  });
+
   it('is null when a newer request took its place, so an old map is never drawn over a new one', async () => {
     const engine = fakeEngine();
     const first = earthOf(engine, PLACES, asked());

@@ -180,9 +180,11 @@ $effect(() => {
     shown = next;
     void showing.show(next, true);
     if (!before) return;
-    const added = next.places.find((place) => !before.places.some((p) => samePoint(p, place)));
+    const isNew = (place: GeoPoint): boolean => ![...before.places, ...before.life].some((p) => samePoint(p, place));
+    const added = next.places.find(isNew);
+    const toSee = added ?? next.life.find(isNew);
     if (standing !== null) followGround(before, next, added);
-    else if (added) void showing.lookAtPlace(added);
+    else if (toSee) void showing.lookAtPlace(toSee);
   });
 });
 
@@ -322,6 +324,11 @@ $effect(() => view?.showEvery(every));
   .names :global(.mine) {
     font-size: 16px;
     color: var(--ink);
+  }
+
+  .names :global(.lived) {
+    font-size: 14px;
+    color: var(--ink-2);
   }
 
   .names :global(.line) {

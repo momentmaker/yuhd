@@ -129,7 +129,9 @@ export class EarthView {
   async show(birth: Earth, open: boolean): Promise<void> {
     const first = this.birth === null || this.birth.at.getTime() !== birth.at.getTime();
     this.birth = birth;
-    this.scenery = sceneryOf(birth.at, birth.belonging, birth.lights);
+    const home = birth.places.find(({ key }) => key === 'home');
+    const life = birth.life.length > 0 ? [...birth.places.slice(0, 1), ...birth.life, ...(home ? [home] : [])] : [];
+    this.scenery = sceneryOf(birth.at, birth.belonging, birth.lights, life);
     this.painter.setScenery(this.scenery);
     if (!first) {
       this.redraw();
@@ -427,6 +429,7 @@ export class EarthView {
       ctx.arc(seen.x, seen.y, 6.5, 0, Math.PI * 2);
       ctx.stroke();
     });
+    for (const place of this.birth?.life ?? []) dot(place, '241 234 217', 2.2);
     for (const city of this.chosenLine()?.cities ?? []) dot(city, '255 226 180', 2.2);
   }
 
@@ -444,6 +447,14 @@ export class EarthView {
       if (at.z > 0.06)
         names.push({ key: `place-${place.key}`, text: place.name, kind: 'mine', x: at.x, y: at.y, gap: 10 });
     }
+    birth.life.forEach((place, i) => {
+      // A city lived in twice, or named above already, is named once.
+      const named = [...birth.places, ...birth.life.slice(0, i)].some(({ name }) => name === place.name);
+      const at = camera.at(vecOf(place));
+      if (!named && at.z > 0.06) {
+        names.push({ key: `lived-${i}`, text: place.name, kind: 'mine lived', x: at.x, y: at.y, gap: 8 });
+      }
+    });
     for (const city of this.chosenLine()?.cities.slice(0, NAMED_CITIES) ?? []) {
       const at = camera.at(vecOf(city));
       if (at.z > 0.1) names.push({ key: `city-${city.name}`, text: city.name, kind: 'near', x: at.x, y: at.y, gap: 8 });

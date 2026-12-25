@@ -35,6 +35,24 @@ describe('sceneryOf', () => {
     expect(kmBetween(pointOf(west), pointOf(east))).toBeCloseTo(2 * EARTH.range.sweepDeg * 111.195, 0);
   });
 
+  it('joins the places of a life by the shortest ways between them, and draws no thread with none', () => {
+    // #given a life from Tokyo to Lisbon by way of Chicago
+    const chicago = { lat: 41.85, lon: -87.65 };
+    const lisbon = { lat: 38.72, lon: -9.13 };
+    const { thread } = sceneryOf(AT, tokyoBelonging(), [], [TOKYO, chicago, lisbon]);
+    // #then the thread starts and ends at its ends, passes the middle, and is no longer than the two ways
+    const points = thread.map(pointOf);
+    const first = points[0];
+    const last = points.at(-1);
+    if (!first || !last) throw new Error('no thread');
+    expect(kmBetween(first, TOKYO)).toBeLessThan(1);
+    expect(kmBetween(last, lisbon)).toBeLessThan(1);
+    expect(Math.min(...points.map((point) => kmBetween(point, chicago)))).toBeLessThan(1);
+    const length = points.slice(1).reduce((sum, point, i) => sum + kmBetween(points[i] ?? point, point), 0);
+    expect(length).toBeCloseTo(kmBetween(TOKYO, chicago) + kmBetween(chicago, lisbon), 0);
+    expect(sceneryOf(AT, tokyoBelonging(), [], [TOKYO]).thread).toEqual([]);
+  });
+
   it('has only latitudes with no hour, the Moon’s as a band', () => {
     // #given a day the Moon moved 6.5° north, as it does near the equator
     const day = tokyoBelonging({ report: EARTH.day });
