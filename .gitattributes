@@ -1,3 +1,10 @@
 *.se1 binary
 *.wasm binary
 packages/engine/wasm/*.mjs -text
+
+# Not our writing, so GitHub's language bar leaves it out.
+packages/engine/wasm/swisseph/** linguist-vendored
+packages/engine/wasm/swisseph.mjs linguist-generated
+packages/engine/src/hd/vendor/** linguist-vendored
+apps/web/worker/free/disposable-domains.ts linguist-generated
+docs/design/** linguist-documentation

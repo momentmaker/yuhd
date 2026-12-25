@@ -1,0 +1,48 @@
+name: This chart looks wrong
+description: yuhd disagrees with a reference you trust
+title: "Wrong chart: "
+labels: [chart accuracy]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This form is public. Please don't post your own birth details, or anyone else's.** Try a made-up date and place that shows the same difference. If only a real birth shows it, send it through the [private form](https://github.com/momentmaker/yuhd/security/advisories/new) instead.
+  - type: dropdown
+    id: tradition
+    attributes:
+      label: Which chart?
+      options:
+        - Jyotish
+        - Human Design
+        - BaZi
+        - The sky itself (where a body is)
+    validations:
+      required: true
+  - type: textarea
+    id: moment
+    attributes:
+      label: The moment and place
+      description: A made-up one. Include the time zone, or give the time in UTC.
+      placeholder: "1990-12-30 13:49 UTC, 35.68 N 139.69 E"
+    validations:
+      required: true
+  - type: textarea
+    id: ours
+    attributes:
+      label: What yuhd says
+      placeholder: "Moon in Rohini, pada 2"
+    validations:
+      required: true
+  - type: textarea
+    id: theirs
+    attributes:
+      label: What it should say, and your reference
+      description: Name the software, book or site, and its settings if it has any (ayanamsa, true or mean node, when the day changes). Many differences come from settings, and yuhd states its own on every chart.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The last line of the site's footer.
+      placeholder: "v1.0.0, commit bb24829"

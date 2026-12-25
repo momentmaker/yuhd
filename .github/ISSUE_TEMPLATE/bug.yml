@@ -1,0 +1,36 @@
+name: Something is broken
+description: A page, a button, a reading or a download that doesn't work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This form is public.** Please leave out birth details, email addresses and AI keys, and check screenshots for them. Report security problems through the [private form](https://github.com/momentmaker/yuhd/security/advisories/new).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      placeholder: |
+        1. Open yuhd.com/chart
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: "Safari on an iPhone 15"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The last line of the site's footer.
+      placeholder: "v1.0.0, commit bb24829"
