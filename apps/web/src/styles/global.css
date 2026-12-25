@@ -696,16 +696,19 @@ a:hover {
   background: rgb(255 226 180 / 0.06);
 }
 
-/* A field typed into shows itself: always the city and the name, and with a mouse the date and the time too. */
-.is-drawn :is(.blank-place, .blank-label):focus-within {
+/*
+ * A field typed into shows itself: the name, the city until one is chosen from the list, and with a mouse the date and
+ * the time too.
+ */
+.is-drawn :is(.blank-place, .blank-label):not(.is-chosen):focus-within {
   min-width: 9.2em;
 }
 
-.is-drawn :is(.blank-place, .blank-label):focus-within .said {
+.is-drawn :is(.blank-place, .blank-label):not(.is-chosen):focus-within .said {
   visibility: hidden;
 }
 
-.is-drawn :is(.blank-place, .blank-label) input:focus {
+.is-drawn :is(.blank-place, .blank-label):not(.is-chosen) input:focus {
   inset: 0;
   height: 100%;
   font-style: italic;
@@ -725,11 +728,11 @@ a:hover {
     min-width: 4.8em;
   }
 
-  .is-drawn .blank:focus-within .said {
+  .is-drawn .blank:not(.is-chosen):focus-within .said {
     visibility: hidden;
   }
 
-  .is-drawn .blank input:focus {
+  .is-drawn .blank:not(.is-chosen) input:focus {
     inset: 0;
     height: 100%;
     font-style: italic;
@@ -998,7 +1001,6 @@ a:hover {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(28px, 3.8vw, 56px);
-  transition: opacity 0.5s var(--ease-out);
 }
 
 .reading {
@@ -1238,12 +1240,59 @@ a:hover {
   opacity: 1;
 }
 
+.lead,
+.lead-prose,
+.ruler,
+.readings,
+.threads,
+.sky-labels {
+  transition: opacity 0.5s var(--ease-out);
+}
+
 .hero.is-rewinding .lead,
 .hero.is-rewinding .ruler,
 .hero.is-rewinding .readings,
 .hero.is-rewinding .sky-labels {
   opacity: 0.18;
+}
+
+/* While the sky is on its way to the birth sentence's answers, one line says where it is, and tonight's words wait. */
+.asked {
+  position: absolute;
+  left: var(--gutter);
+  top: 30px;
+  margin: 0;
+  font-family: var(--face-caps);
+  font-size: 15px;
+  font-weight: 520;
+  letter-spacing: 0.12em;
+  text-transform: lowercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--arc-soft);
+}
+
+.asked,
+.hero.is-asked :is(.lead-prose, .ruler, .readings, .threads, .drag-hint) {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.5s var(--ease-out),
+    visibility 0s 0.5s;
+}
+
+.hero.is-asked .asked {
+  opacity: 1;
+  visibility: visible;
   transition: opacity 0.5s var(--ease-out);
+}
+
+/* Out of the way as well as unseen, so the daylight words stand right under the title. */
+.hero.is-asked .lead-prose {
+  position: absolute;
+}
+
+.hero.is-turning .sky-labels {
+  opacity: 0;
 }
 
 .drag-hint {
@@ -1273,6 +1322,19 @@ a:hover {
   text-shadow:
     0 0 14px rgb(10 28 58 / 0.9),
     0 0 30px rgb(10 28 58 / 0.7);
+}
+
+/* The quieter inks are mixed for the night; on a blue sky they need more of themselves to be read. */
+.hero.is-day :is(.lead, .yours) {
+  --ink-2: var(--ink);
+  --ink-3: rgb(241 234 217 / 0.94);
+}
+
+.hero.is-day :is(.lift-line, .stays, .back, .place-note, .confirm-place, .extras) {
+  text-shadow:
+    0 0 3px rgb(10 28 58 / 0.7),
+    0 0 9px rgb(10 28 58 / 0.9),
+    0 0 18px rgb(10 28 58 / 0.9);
 }
 
 .is-day .tag .f,

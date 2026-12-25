@@ -10,6 +10,7 @@ import {
   rev,
   towardSun,
 } from './astro';
+import { behindWords } from './behind-words';
 import { paintHills } from './hills';
 import { MANSION_STARS, NAKSHATRA_STARS } from './lore';
 import { activeShowers } from './meteors';
@@ -107,6 +108,15 @@ const TAU = Math.PI * 2;
 const easeOut = (t: number): number => 1 - (1 - clamp(t)) ** 3;
 const wrap = (d: number): number => ((d + 540) % 360) - 180;
 const css = (c: Rgb, a = 1): string => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`;
+
+/** The Sun's glow by its share of the radius: bright at the disc and quickly gone, as glare falls off in a clear sky. */
+const SUN_GLOW = [
+  [0, 0.8],
+  [0.14, 0.5],
+  [0.3, 0.24],
+  [0.55, 0.08],
+  [1, 0],
+] as const;
 
 export class SkyRenderer {
   private readonly ctx: CanvasRenderingContext2D;
@@ -958,20 +968,19 @@ export class SkyRenderer {
           ctx.fill();
         });
       }
-      const dim = this.focus && this.focus !== m.name ? 0.6 : 1;
+      const dim = (this.focus && this.focus !== m.name ? 0.6 : 1) * behindWords(m, this.masks);
       if (m.name === 'Moon' && sun) {
         const r = this.layout.width < 700 ? 13 : 17;
         drawMoon(ctx, this.moon, m.x, m.y, r, towardSun(m, sun), m.body.elongation ?? 90, ignite * dim);
       } else if (m.name === 'Sun') {
         const glowR = 60 + 90 * day;
         const glow = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, glowR);
-        glow.addColorStop(0, `rgba(255,236,190,${0.8 * ignite})`);
-        glow.addColorStop(1, 'rgba(255,236,190,0)');
+        for (const [at, light] of SUN_GLOW) glow.addColorStop(at, `rgba(255,236,190,${light * ignite * dim})`);
         ctx.fillStyle = glow;
         ctx.beginPath();
         ctx.arc(m.x, m.y, glowR, 0, TAU);
         ctx.fill();
-        ctx.fillStyle = `rgba(255,248,232,${ignite})`;
+        ctx.fillStyle = `rgba(255,248,232,${ignite * dim})`;
         ctx.beginPath();
         ctx.arc(m.x, m.y, 9, 0, TAU);
         ctx.fill();

@@ -1,9 +1,10 @@
 import { wheelPoint } from '../components/wheel-geometry';
-import { offsetAt } from '../lib/birth/resolve';
+import { type BirthPlace, offsetAt } from '../lib/birth/resolve';
 import { chartHref } from '../lib/chart/chart-link';
 import { onProfilesChange } from '../lib/storage/device';
 import { migrateKeptSky } from '../lib/storage/migrate-kept-sky';
 import { openProfileStore, type Profile } from '../lib/storage/profiles';
+import type { Answers } from './answered-sky';
 import { type BirthConfirmed, prefillBirthForm } from './birth-form';
 import { editIdFromHash, type HomeProfiles, homeProfiles, keptSkyOf } from './home-profile';
 import { type Body, type BodyName, bodies } from './sky/astro';
@@ -47,8 +48,11 @@ import {
   siderealLongitude,
 } from './sky/traditions';
 import { closePasses } from './sky/transits';
+import type { Step } from './sky/travel';
+import { skyAnswers } from './sky-answers';
 
-type Mode = 'now' | 'rewinding' | 'born';
+/** Tonight, the sky the birth sentence asks for so far, the way to a confirmed birth, and the birth itself. */
+type Mode = 'now' | 'asked' | 'rewinding' | 'born';
 
 /** A confirmed birth on show: the ruler moves through time around it, at its birthplace. */
 interface BirthView {
@@ -176,6 +180,7 @@ export function startHome(): void {
   const title = must<HTMLElement>(hero, '[data-title]');
   const prose = must<HTMLElement>(hero, '[data-prose]');
   const clock = must<HTMLElement>(hero, '[data-clock]');
+  const askedLine = must<HTMLElement>(hero, '[data-asked]');
   const threads = must<SVGSVGElement>(hero, '[data-threads]');
   const readingsList = must<HTMLElement>(hero, '[data-readings]');
   const lead = must<HTMLElement>(hero, '.lead');
@@ -892,7 +897,7 @@ export function startHome(): void {
         bottom: r.bottom - stageBox.top + pad / 2,
       }));
     };
-    const texty = [title, prose, ...lead.querySelectorAll('.lift-line:not([hidden]), .jump')];
+    const texty = [title, ...(isAside() ? [] : [prose]), ...lead.querySelectorAll('.lift-line:not([hidden]), .jump')];
     if (!narrow)
       texty.push(
         ...form.querySelectorAll(
@@ -1146,7 +1151,7 @@ export function startHome(): void {
   events.addEventListener('click', (e) => {
     const button = (e.target as Element).closest<HTMLButtonElement>('button[data-at]');
     if (!button || mode === 'rewinding') return;
-    if (mode === 'born') leaveBirth();
+    if (mode !== 'now') showTonight();
     easeTo(Number(button.dataset['at']) - baseNow().getTime(), EVENT_EASE_MS);
     const box = ruler.getBoundingClientRect();
     if (box.top < 0 || box.bottom > innerHeight) {
@@ -1190,8 +1195,35 @@ export function startHome(): void {
     });
   }
 
-  /** The birth's own clock: offsetSeconds is the birthplace's offset at target, local mean time included. */
-  async function rewind(target: Date, birthPlace: Place, timeKnown: boolean, offsetSeconds: number): Promise<void> {
+  /** The years run back from the sky on show to the birth. */
+  async function rewind(target: Date, birthPlace: Place): Promise<void> {
+    hero.classList.add('is-rewinding');
+    const span = moment.getTime() - target.getTime();
+    const settleHours = 6;
+    const settleFrom = new Date(target.getTime() - settleHours * HOUR_MS);
+    const day = document.createTextNode('');
+    const detail = document.createElement('small');
+    clock.replaceChildren(day, detail);
+    renderer.setTrails(true);
+    await animate(6200, (u) => {
+      const sim = new Date(target.getTime() + span * (1 - u) ** 3);
+      moment = sim;
+      renderer.setSkyFade(u < 0.12 ? 1 - (u / 0.12) * 0.55 : 0.45);
+      renderer.setMoment(sim, birthPlace, settleFrom);
+      day.data = shortDate(sim, birthPlace.timeZone);
+      detail.textContent = `${clockTime(sim, birthPlace.timeZone)} · ${birthPlace.name}`;
+    });
+    await animate(1500, (u) => {
+      const e = easeOut(u);
+      renderer.setSkyFade(0.45 + 0.55 * e);
+      renderer.setMoment(target, birthPlace, new Date(settleFrom.getTime() + settleHours * HOUR_MS * e));
+    });
+    renderer.setTrails(false);
+  }
+
+  /** A confirmed birth: the sky goes there, by whatever way is left, and the page becomes the birth's. */
+  async function arrive(b: BirthView): Promise<void> {
+    const followed = mode === 'asked';
     mode = 'rewinding';
     hero.classList.add('is-born');
     go.disabled = true;
@@ -1199,46 +1231,13 @@ export function startHome(): void {
     renderer.resetPan();
     showMark(false);
     renderer.setNatal(null);
-    const span = moment.getTime() - target.getTime();
-    const settleHours = 6;
-    const settleFrom = new Date(target.getTime() - settleHours * 3_600_000);
-    const day = document.createTextNode('');
-    const detail = document.createElement('small');
-    clock.replaceChildren(day, detail);
-    const showClock = (d: Date): void => {
-      day.data = shortDate(d, birthPlace.timeZone);
-      detail.textContent = `${clockTime(d, birthPlace.timeZone)} · ${birthPlace.name}`;
-    };
+    if (followed) await sky.arrive(b.at, b.place);
+    else if (!reducedMotion) await rewind(new Date(b.at), b.place);
 
-    if (!reducedMotion) {
-      hero.classList.add('is-rewinding');
-      renderer.setTrails(true);
-      await animate(6200, (u) => {
-        const sim = new Date(target.getTime() + span * (1 - u) ** 3);
-        moment = sim;
-        renderer.setSkyFade(u < 0.12 ? 1 - (u / 0.12) * 0.55 : 0.45);
-        renderer.setMoment(sim, birthPlace, settleFrom);
-        showClock(sim);
-      });
-      await animate(1500, (u) => {
-        const e = easeOut(u);
-        renderer.setSkyFade(0.45 + 0.55 * e);
-        renderer.setMoment(target, birthPlace, new Date(settleFrom.getTime() + settleHours * 3_600_000 * e));
-      });
-      renderer.setTrails(false);
-    }
-
-    birth = {
-      at: target.getTime(),
-      place: birthPlace,
-      timeKnown,
-      offsetSeconds,
-      facts: factsFor(target, birthPlace.lon),
-      daytime: sunAltitude(target.getTime(), birthPlace.lat, birthPlace.lon) > DAY_ALTITUDE,
-    };
+    birth = b;
     mode = 'born';
     renderer.setSkyFade(1);
-    hero.classList.remove('is-rewinding');
+    hero.classList.remove('is-rewinding', 'is-asked', 'is-turning');
     frameRuler();
     showOffset();
     showMoment();
@@ -1255,20 +1254,22 @@ export function startHome(): void {
     if (mode === 'rewinding') return;
     const confirmed = (event as CustomEvent<BirthConfirmed>).detail;
     const { details, resolved } = confirmed;
-    const at = new Date(Math.round((resolved.start.utcMs + resolved.end.utcMs) / 2));
-    const birthPlace: Place = {
-      name: details.place.name,
-      lat: details.place.lat,
-      lon: details.place.lon,
-      timeZone: details.place.timeZone,
-    };
+    const at = Math.round((resolved.start.utcMs + resolved.end.utcMs) / 2);
+    const { name, lat, lon, timeZone } = details.place;
     stopEasing();
     offset = 0;
     showOffset();
-    rewind(at, birthPlace, details.time.kind === 'exact', offsetAt(details.place, at.getTime())).catch((e: unknown) => {
+    arrive({
+      at,
+      place: { name, lat, lon, timeZone },
+      timeKnown: details.time.kind === 'exact',
+      offsetSeconds: offsetAt(details.place, at),
+      facts: factsFor(new Date(at), lon),
+      daytime: sunAltitude(at, lat, lon) > DAY_ALTITUDE,
+    }).catch((e: unknown) => {
       mode = 'born';
       go.disabled = false;
-      hero.classList.remove('is-rewinding', 'is-born');
+      hero.classList.remove('is-rewinding', 'is-asked', 'is-turning', 'is-born');
       error.textContent = 'Something went wrong while turning the sky. Please try again.';
       console.error(e);
     });
@@ -1282,6 +1283,67 @@ export function startHome(): void {
         console.error(e);
       });
   });
+
+  // ---- the sky answers the birth sentence
+
+  let askedPlace: BirthPlace | null = null;
+  let askedTimeSure = true;
+  const tonight = (): { at: number; place: Place } => ({ at: baseNow().getTime(), place: homePlace });
+  const sky = skyAnswers({
+    tonight,
+    now: Date.now,
+    shown: () => ({ at: moment.getTime(), place }),
+    show: showAsked,
+    still: reducedMotion,
+  });
+
+  form.addEventListener('yuhd:answers', (event) => {
+    if (mode === 'rewinding' || isNarrow()) return;
+    const answers = (event as CustomEvent<Answers>).detail;
+    askedPlace = answers.place;
+    askedTimeSure = answers.time.kind === 'exact';
+    sky.follow(answers);
+  });
+
+  /** The readings, the ruler and their threads tell of one moment; they step aside while the sky is on its way. */
+  function isAside(): boolean {
+    return hero.classList.contains('is-asked');
+  }
+
+  function stepAside(): void {
+    stopEasing();
+    leaveBirth();
+    mode = 'asked';
+    hero.classList.add('is-asked');
+    back.hidden = false;
+    renderer.setNatal(null);
+    renderer.setFocus(null);
+    renderer.setLore(null);
+  }
+
+  function showAsked(step: Step, moving: boolean): void {
+    if (!isAside()) stepAside();
+    moment = new Date(step.at);
+    place = step.place;
+    hero.classList.toggle('is-turning', moving);
+    renderer.setSkyFade(step.light);
+    renderer.setTrails(moving);
+    renderer.setMoment(moment, place, new Date(step.turnedTo));
+    writeText(askedLine, askedWords());
+    if (moving) return;
+    facts = factsFor(moment, place.lon);
+    applySeason();
+    updateLiftControl();
+    partAroundText();
+  }
+
+  /** The moment and place on show, on the birthplace's own clock, local mean time included. */
+  function askedWords(): string {
+    const shownAt = moment.getTime();
+    const local = askedPlace ? new Date(shownAt + offsetAt(askedPlace, shownAt) * 1000) : moment;
+    const zone = askedPlace ? 'UTC' : place.timeZone;
+    return `${shortDate(local, zone)}, ${askedTimeSure ? '' : 'about '}${clockTime(local, zone)} · ${place.name}`;
+  }
 
   /** The kept row names the profile this confirmation saved, and the rings come from it. */
   function showKept(profile: Profile): void {
@@ -1300,19 +1362,30 @@ export function startHome(): void {
     writeEvents();
   }
 
-  /** Back to tonight: the live sky over home, with the ruler at now and its moments around now. */
+  /** The page stops telling of a birth; what the sky shows next is the caller's to say. */
   function leaveBirth(): void {
-    stopEasing();
-    mode = 'now';
+    if (!birth) return;
     birth = null;
-    offset = 0;
     hero.classList.remove('is-born');
     title.replaceChildren('One sky,', document.createElement('br'), 'three readings.');
+    title.style.minHeight = '';
     formTitle.textContent = 'Now read yours.';
     goLabel.textContent = 'Read my sky';
-    back.hidden = true;
     keptRow.hidden = true;
     showMark(false);
+  }
+
+  /** The live sky over home, with the ruler at now and its moments around now. */
+  function showTonight(): void {
+    stopEasing();
+    sky.stop();
+    leaveBirth();
+    mode = 'now';
+    offset = 0;
+    hero.classList.remove('is-asked', 'is-turning');
+    back.hidden = true;
+    renderer.setSkyFade(1);
+    renderer.setTrails(false);
     renderer.setNatal(natal);
     frameRuler();
     showOffset();
@@ -1320,7 +1393,18 @@ export function startHome(): void {
     layout();
   }
 
-  back.addEventListener('click', leaveBirth);
+  /** Back to tonight the way the sky came, unless a new answer turns it elsewhere first. */
+  async function returnToTonight(): Promise<void> {
+    askedPlace = null;
+    askedTimeSure = true;
+    const { at, place: home } = tonight();
+    if (isNarrow() || (await sky.arrive(at, home))) showTonight();
+  }
+
+  back.addEventListener('click', () => {
+    if (mode === 'rewinding') return;
+    returnToTonight().catch((e: unknown) => console.error('yuhd: the sky could not go back to tonight', e));
+  });
 
   must<HTMLButtonElement>(form, '[data-forget]').addEventListener('click', () => {
     const id = keptRowId;

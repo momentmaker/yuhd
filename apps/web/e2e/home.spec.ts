@@ -154,12 +154,15 @@ test('the keyboard alone fills and confirms the form', async ({ page }, info) =>
   await page.locator('#born-date').focus();
   await page.keyboard.type('12301990');
   await page.keyboard.press('Tab');
+  await expect(page.locator('#born-how')).toBeFocused();
+  await page.keyboard.press('Tab');
   await page.keyboard.type('1049P');
   await page.keyboard.press('Tab');
   await page.keyboard.type('kyoto');
   // The place list loads on first use; on a busy machine that outlasts a default wait (31 s seen at 10 workers), so
   // this waits 45 s, inside the test's own minute, and a list that never comes fails here, by name.
-  await expect(page.getByRole('option').first()).toBeVisible({ timeout: 45_000 });
+  const places = page.getByRole('listbox', { name: 'Places' });
+  await expect(places.getByRole('option').first()).toBeVisible({ timeout: 45_000 });
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');

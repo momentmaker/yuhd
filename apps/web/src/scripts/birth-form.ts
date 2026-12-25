@@ -143,6 +143,7 @@ export function attachBirthForm(
       saidOf(input).textContent = answer || (hints.get(input) ?? '');
       input.closest('.blank')?.classList.toggle('is-answered', answer !== '');
     }
+    placeInput.closest('.blank')?.classList.toggle('is-chosen', chosen !== null);
     drawChoices(form);
     const dated = date.value >= EARLIEST_DATE;
     form.classList.toggle('is-whole', dated && chosen !== null && (!asksTime() || time.value !== ''));
@@ -188,6 +189,7 @@ export function attachBirthForm(
         li.addEventListener('mousedown', (event) => {
           event.preventDefault();
           choose(place);
+          if (matchMedia('(pointer: coarse)').matches) placeInput.blur();
         });
         return li;
       }),
@@ -409,6 +411,19 @@ export function attachBirthForm(
   form.addEventListener('focusout', (event) => {
     if (event.target === date || event.target === time) tell();
   });
+  // Leaving a blank can shorten the sentence by a line. It keeps its height while the pointer is down, so the button
+  // pressed is still under it when it is let go.
+  form.addEventListener('pointerdown', (event) => {
+    if (event.target instanceof Node && sentence.contains(event.target)) return;
+    sentence.style.height = `${sentence.getBoundingClientRect().height}px`;
+  });
+  for (const over of ['pointerup', 'pointercancel']) {
+    addEventListener(over, () =>
+      setTimeout(() => {
+        sentence.style.height = '';
+      }),
+    );
+  }
   labelInput.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
