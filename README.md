@@ -29,7 +29,7 @@ pnpm --filter @yuhd/engine test:node
 
 Traditions differ in their conventions, so every chart states the ones it uses. It also says how far off your birth time could be before each fact changes.
 
-Checking our math turned up problems in other people's. We sent seven reports to five projects: [tyme4ts](https://github.com/6tail/tyme4ts/issues/46), [natalengine](https://github.com/Unforced-Dev/natalengine/issues/19), [swisseph-wasm](https://github.com/prolaxu/swisseph-wasm/issues/9), astrology ([1](https://github.com/adarshsrii/astrology/issues/2), [2](https://github.com/adarshsrii/astrology/issues/3)) and jyotish ([1](https://github.com/prisriorg/jyotish/issues/2), [2](https://github.com/prisriorg/jyotish/issues/3)).
+Checking our math turned up problems in other people's. We sent nine reports to six projects, and four are already fixed: [tyme4ts](https://github.com/6tail/tyme4ts/issues/46), [natalengine](https://github.com/Unforced-Dev/natalengine/issues/19), [swisseph-wasm](https://github.com/prolaxu/swisseph-wasm/issues/9), astrology ([1](https://github.com/adarshsrii/astrology/issues/2), [2](https://github.com/adarshsrii/astrology/issues/3)), jyotish ([1](https://github.com/prisriorg/jyotish/issues/2), [2](https://github.com/prisriorg/jyotish/issues/3)) and openastrology-library ([1](https://github.com/nikolamilenkovic/openastrology-library/issues/1), [2](https://github.com/nikolamilenkovic/openastrology-library/issues/2)).
 
 Found a chart that looks wrong? [Tell us which one and why.](https://github.com/momentmaker/yuhd/issues/new?template=wrong-chart.yml)
 
@@ -74,7 +74,7 @@ pnpm install
 pnpm dev
 ```
 
-The site is [Astro](https://astro.build) and [Svelte](https://svelte.dev) on Cloudflare Workers, in [`apps/web`](apps/web). The [sky engine](packages/engine) is Swiss Ephemeris compiled to WebAssembly, with the three traditions built on top in TypeScript. The home page's moving sky, and the picture above, use a lighter model that is close enough to look at; no chart or reading relies on it.
+The site is [Astro](https://astro.build) and [Svelte](https://svelte.dev) on Cloudflare Workers, in [`apps/web`](apps/web). The [sky engine](packages/engine) is Swiss Ephemeris compiled to WebAssembly, with the three traditions built on top in TypeScript. The home page's moving sky, and the picture above, use a lighter model, tested to stay within a tenth of a degree of NASA's planetary data; no chart or reading relies on it.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the tests, the other commands and where help is welcome. For security problems, see [SECURITY.md](SECURITY.md).
 
