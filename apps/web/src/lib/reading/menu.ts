@@ -18,7 +18,17 @@ export type TickId =
 export type Voice = 'gentle' | 'straight' | 'poetic';
 /** What the prompt asks of a tick: its name on the menu, its question, and the chart factors it reads. */
 export type Tick = { id: TickId; label: string; question: string; reads: string };
-export type ReadingRequest = { ticks: TickId[]; voice: Voice; question: string; child: boolean };
+/** A place a visitor named: where they live, or one they wonder about. */
+export type PlaceRef = { name: string; label: string; lat: number; lon: number };
+export type RequestPlaces = { home: PlaceRef | null; wonder: PlaceRef[] };
+export type ReadingRequest = {
+  ticks: TickId[];
+  voice: Voice;
+  question: string;
+  child: boolean;
+  /** The places "Where you belong" reads, set only with that question. */
+  places?: RequestPlaces;
+};
 
 export const MAX_TICKS = 3;
 export const QUESTION_MAX = 500;

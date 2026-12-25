@@ -9,7 +9,11 @@ export type Place = {
   timeZone: string;
   lmtUntil: number | null;
 };
-export type PlaceIndex = { search(query: string, limit?: number): Place[] };
+export type PlaceIndex = {
+  search(query: string, limit?: number): Place[];
+  /** The most populous places, largest first. */
+  largest(count: number): Place[];
+};
 
 type Entry = { place: Place; names: string[]; context: string[] };
 
@@ -78,6 +82,7 @@ export function indexPlaces(file: PlacesFile): PlaceIndex {
         .slice(0, limit)
         .map((hit) => hit.place);
     },
+    largest: (count) => all.slice(0, count).map((entry) => entry.place),
   };
 }
 
