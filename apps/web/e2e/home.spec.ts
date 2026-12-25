@@ -35,6 +35,21 @@ test('the page works while the analytics server hangs, as it might under a spike
   await expect(page.locator('[data-fact="hd.type"] .meaning')).toContainText('Human Design', { timeout: 30_000 });
 });
 
+test('search engines and icon services find a favicon in a format they read', async ({ page, request }) => {
+  // #given the home page, whose SVG icon Google and DuckDuckGo leave out
+  await page.goto('/');
+  // #when they ask for the icon it names, at the path they also try unasked
+  await expect(page.locator('link[rel="icon"][href="/favicon.ico"]')).toHaveCount(1);
+  const icon = await request.get('/favicon.ico');
+  // #then it is a real ICO, with a picture larger than the 48px Google asks for
+  expect(icon.status()).toBe(200);
+  expect(icon.headers()['content-type']).toMatch(/^image\//);
+  const bytes = await icon.body();
+  expect([...bytes.subarray(0, 4)]).toEqual([0, 0, 1, 0]);
+  const widths = Array.from({ length: bytes.readUInt16LE(4) }, (_, i) => bytes[6 + 16 * i]);
+  expect(widths).toEqual([16, 32, 48, 96]);
+});
+
 test('a page view is still counted, once the page has loaded', async ({ page }) => {
   // #given the analytics script, answered here so no real view is counted
   const asked: string[] = [];
