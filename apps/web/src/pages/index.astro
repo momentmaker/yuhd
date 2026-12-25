@@ -104,10 +104,10 @@ import Base from '../layouts/Base.astro';
         <h2 id="yours-title" data-form-title>Now read yours.</h2>
         <p class="sentence">
           <label for="born-date">I was born on</label>
-          <input id="born-date" name="date" type="date" min="1800-01-01" required />
+          <input id="born-date" name="date" type="date" min="1800-01-01" data-hint="date" data-empty required />
           <span class="break"></span>
           <label for="born-time">at</label>
-          <input id="born-time" name="time" type="time" value="" />
+          <input id="born-time" name="time" type="time" value="" data-hint="time" data-empty />
           <label for="born-place">in</label>
           <input
             id="born-place"

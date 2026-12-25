@@ -517,3 +517,36 @@ describe('the birth form', () => {
     expect($<HTMLElement>('[data-error]').textContent).toBe('');
   });
 });
+
+describe('the words an iPhone shows in an empty date or time box', () => {
+  const waiting = (): boolean[] =>
+    ['#born-date', '#born-time'].map((selector) => $(selector).hasAttribute('data-empty'));
+
+  it('stand only while a box is empty', () => {
+    // #given a form no one has filled in
+    const states = [waiting()];
+    // #when a date is given, then a time, then the date is cleared
+    set('#born-date', '1990-12-30');
+    states.push(waiting());
+    set('#born-time', '22:49');
+    states.push(waiting());
+    set('#born-date', '');
+    states.push(waiting());
+    // #then each box waits exactly while it is empty
+    expect(states).toEqual([
+      [true, true],
+      [false, true],
+      [false, false],
+      [true, false],
+    ]);
+  });
+
+  it('are gone from a form filled in from a kept birth', () => {
+    prefillBirthForm(form, {
+      details: { date: '1990-12-30', time: { kind: 'exact', time: '22:49' }, place: KWAJALEIN, fold: null },
+      sex: null,
+      label: '',
+    });
+    expect(waiting()).toEqual([false, false]);
+  });
+});

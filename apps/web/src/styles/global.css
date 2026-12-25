@@ -587,6 +587,19 @@ a:hover {
   display: none;
 }
 
+/* iOS draws an empty date or time box with nothing in it, so its line drops below the sentence: a word holds it. */
+@supports (-webkit-touch-callout: none) {
+  .sentence input[data-empty]::before {
+    content: attr(data-hint);
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  .sentence input::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}
+
 .sentence input:disabled {
   opacity: 0.4;
 }

@@ -92,6 +92,11 @@ export function attachBirthForm(
     time.disabled = m === 'unknown' || (m === 'rough' && DAY_PARTS.includes(roughSelect.value));
   }
 
+  /** Marks the date and the time while each is empty: an iPhone shows nothing there, so the stylesheet puts a word in. */
+  function syncEmpty(): void {
+    for (const input of [date, time]) input.toggleAttribute('data-empty', input.value === '');
+  }
+
   function say(text: string): void {
     if (note.textContent !== text) note.textContent = text;
   }
@@ -324,8 +329,13 @@ export function attachBirthForm(
   });
 
   date.addEventListener('focus', limitDateToToday);
+  form.addEventListener('input', syncEmpty);
+  form.addEventListener('change', syncEmpty);
+  // A page come back to has its boxes filled again with no event of their own.
+  addEventListener('pageshow', syncEmpty);
   limitDateToToday();
   syncTimeMode();
+  syncEmpty();
 }
 
 /** Fills the form from a saved profile's birth details (editing). */
