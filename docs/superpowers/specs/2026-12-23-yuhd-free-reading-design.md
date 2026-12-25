@@ -40,7 +40,7 @@ Free readings are for a visitor's own reading only: the menu's adult and child r
    - **A code entered too late:** the hold lapses, the slot returns to the pool, and the page says so.
    - **A visitor who stops or drops before any words:** that counts as a failure before any text (the provider is told to stop), so the same token may try again.
    - **A code that didn't arrive:** the visitor may ask again while the hold lives, for up to three codes in all, a minute apart; a wrong code's tries carry over.
-7. **The data note** on the free path says what the footer says, that Anthropic or OpenAI writes the reading under its API terms, and that "we keep a hashed email and the date".
+7. **The data note** on the free path says what the footer says, that Anthropic or OpenAI writes the reading under its API terms, and that "we keep a hashed email and the date for 30 days, a hashed internet address for the day, and a hash of the chart for 7 days" (all three named since 2026-12-24; it first named only the email).
 
 ## 3. The Worker's API
 
