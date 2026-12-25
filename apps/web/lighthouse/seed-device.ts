@@ -52,7 +52,7 @@ export function seedReading(): SeedRecord {
     },
     promptDate: '2026-12-18',
     asOfUtc: '2026-12-18T00:00:00Z',
-    promptVersion: 2,
+    promptVersion: 3,
     engineVersion: envelope.engine.version,
     input,
     conventions: {},

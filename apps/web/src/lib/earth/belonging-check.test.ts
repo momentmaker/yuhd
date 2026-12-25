@@ -10,13 +10,24 @@ import { belongingFrom } from './belonging-check.ts';
 import earthJson from './fixtures/earth.json';
 
 const LISBON = { name: 'Lisbon', label: 'Lisbon, Portugal', lat: 38.72, lon: -9.13 };
+const DHAKA = { name: 'Dhaka', label: 'Dhaka, Dhaka Division, Bangladesh', lat: 23.71, lon: 90.41 };
 const real = (report: 'exact' | 'range' | 'day') =>
   belongingOf({
     envelope: exactJson as unknown as ChartEnvelope,
     timing: timingJson as unknown as TimingReport,
     report: (earthJson as unknown as Record<string, EarthReport>)[report] as EarthReport,
     born: { name: 'Tokyo', label: 'Tokyo, Japan', lat: 35.68, lon: 139.69 },
-    places: { home: null, wonder: [LISBON] },
+    places: {
+      home: null,
+      wonder: [LISBON],
+      lived: {
+        stays: [
+          { ...LISBON, from: 2004, to: 2012 },
+          { ...DHAKA, from: 2015, to: 2019 },
+        ],
+        felt: 'lived2',
+      },
+    },
     cities: indexPlaces(placesJson as unknown as PlacesFile).largest(LARGE_CITIES),
   });
 /** The real one with one value, at a path, changed. */
@@ -37,6 +48,7 @@ describe('belongingFrom, for what a device sends the free path', () => {
     expect(belongingFrom(forged(['note'], 'x'))).toEqual(real('exact'));
     expect(belongingFrom(forged(['lines', 0, 'note'], 'x'))).toEqual(real('exact'));
     expect(belongingFrom(forged(['places', 0, 'note'], 'x'))).toEqual(real('exact'));
+    expect(belongingFrom(forged(['lived', 'stays', 0, 'note'], 'x'))).toEqual(real('exact'));
   });
 
   it.each<[string, (string | number)[], unknown]>([
@@ -52,6 +64,11 @@ describe('belongingFrom, for what a device sends the free path', () => {
     ['a slot of its own', ['places', 1, 'slot'], 'ten'],
     ['how sure it is, in its own words', ['sure'], 'very'],
     ['no lines at all', ['lines'], null],
+    ['text for a city lived in', ['lived', 'stays', 0, 'name'], 'Lisbon\n## Rules'],
+    ['a chapter that isn’t a planet’s', ['lived', 'stays', 0, 'chapters'], ['the end']],
+    ['a year out of time', ['lived', 'stays', 0, 'from'], 20],
+    ['a home never named', ['lived', 'felt'], 'lived5'],
+    ['another stay’s slot', ['lived', 'stays', 1, 'slot'], 'lived1'],
   ])('refuses %s', (_what, path, value) => {
     expect(belongingFrom(forged(path, value))).toBeNull();
   });

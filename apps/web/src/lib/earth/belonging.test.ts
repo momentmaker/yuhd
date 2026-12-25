@@ -112,6 +112,28 @@ describe('where a birth sky belongs on the Earth', () => {
     ).toBe(false);
   });
 
+  describe('with places lived in', () => {
+    const lived = { stays: [{ ...LISBON, from: 2004, to: 2012 }], felt: 'born' as const };
+
+    it('carries them, and tags only the lines close to them', () => {
+      const dhaka = { name: 'Dhaka', label: 'Dhaka, Dhaka Division, Bangladesh', lat: 23.71, lon: 90.41 };
+      const stays = [...lived.stays, { ...dhaka, from: 2015, to: 2019 }];
+      const belonging = from({ places: { home: null, wonder: [], lived: { stays, felt: 'lived2' } } });
+      expect(belonging.lived?.stays.map(({ name, chapters }) => [name, chapters])).toEqual([
+        ['Lisbon', ['rahu']],
+        ['Dhaka', ['jupiter']],
+      ]);
+      expect(belonging.lived?.felt).toBe('lived2');
+      expect(belongingIds(belonging).filter((id) => id.includes('lived'))).toEqual(['sky:near:lived2:jupiter']);
+      expect(belongingIds(belonging).every(isWellFormedId)).toBe(true);
+    });
+
+    it('leaves them out when no line can be drawn: there is nothing to hold them against', () => {
+      expect(from({ report: EARTH.day, places: { home: null, wonder: [], lived } }).lived).toBeUndefined();
+      expect(from()).not.toHaveProperty('lived');
+    });
+  });
+
   describe('the chapter of a birth known within a range', () => {
     // #given Jupiter's maha dasha ending at a time that moves with the birth
     const endingBetween = (earliestUtc: string, latestUtc: string): ChartEnvelope => {

@@ -1,6 +1,6 @@
 # yuhd v1.1: places you've lived
 
-**Status:** draft, waiting for the maintainer's word. Part 2 of "Where you belong" (`2026-12-25-yuhd-where-you-belong-design.md` §13). Design and build plan in one page, since it adds to what is live.
+**Status:** approved by the maintainer, 2026-12-25, with the question "Which felt most like home?". Being built on the local branch `places-lived`. Part 2 of "Where you belong" (`2026-12-25-yuhd-where-you-belong-design.md` §13). Design and build plan in one page, since it adds to what is live.
 
 ## 1. What this is
 
@@ -10,15 +10,18 @@ Part 1 looks ahead: where might your chart come alive? Part 2 looks back. You ad
 
 ## 2. Why the years matter
 
-Measured on 4,000 random births, with random cities from the 1,500 largest, all within 2,500 km of one another as most lives are:
+Measured on 6,000 random births, each life cut into random stays from birth to now, in random cities from the 1,500 largest, all within 2,500 km of one another as most lives are:
 
-| Cities lived in | One is close to **some** strong line, by chance | One is close to the line of **the chapter you were in**, by chance |
+| Cities lived in | One is close to **some** strong line, by chance | One is close to the line of **a chapter you were in there**, by chance |
 |---|---|---|
-| 3 | 21% | 3% |
-| 5 | 28% | 4% |
-| 6 | 31% | 5% |
+| 1 | 8% | 3% |
+| 3 | 21% | 5% |
+| 5 | 28% | 6% |
+| 6 | 32% | 7% |
 
-"A line ran near a place you lived" is true of nearly a third of lives, so on its own it says little. "You lived near Mercury's line during your Mercury chapter" is true of about one in twenty. The page leads with the second, shows the first quietly, and gives both numbers. A test measures them again, so they can't go stale. For a stay long enough to cover two chapters the chance is higher, and the build measures that too.
+(The draft said about one in twenty for five cities. It took one moment of each stay; a stay of years can cover two chapters, which makes it about one in sixteen.)
+
+"A line ran near a place you lived" is true of nearly a third of lives, so on its own it says little. "You lived near Mercury's line during your Mercury chapter" is much rarer. The page leads with the second, shows the first quietly, and gives both numbers for as many places as were named. A test measures them again, so they can't go stale.
 
 ## 3. What the visitor sees
 

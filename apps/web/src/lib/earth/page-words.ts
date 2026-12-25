@@ -1,4 +1,4 @@
-import { SIGN_NAMES } from '../chart/names.ts';
+import { GRAHA_NAMES, SIGN_NAMES } from '../chart/names.ts';
 import type { Belonging, BelongingPlace, StrongLine } from './belonging.ts';
 import {
   ANGLE_WORDS,
@@ -10,6 +10,7 @@ import {
   PLACE_ROLE,
   TOWARD_WORDS,
 } from './line-words.ts';
+import { BY_CHANCE, type LivedStay, linelessChapters, matchOf, yearsOf } from './lived.ts';
 import { skyThere } from './sky-there.ts';
 import type { EarthBody } from './strong-lines.ts';
 
@@ -60,14 +61,14 @@ export function lineCitiesWords(line: StrongLine, belonging: Belonging): string 
   return `${listed(line.cities.map((city) => city.name))}${both}`;
 }
 
-function yearsOf({ earliestUtc, latestUtc }: NonNullable<StrongLine['chapterUntil']>): string {
+function untilYears({ earliestUtc, latestUtc }: NonNullable<StrongLine['chapterUntil']>): string {
   const [from, to] = [new Date(earliestUtc).getUTCFullYear(), new Date(latestUtc).getUTCFullYear()];
   return from === to ? String(from) : `${from} or ${to}`;
 }
 
 /** Why a line comes first: it is the ruling planet's, the current chapter's, or both. */
 export function lineTag(line: StrongLine): string | null {
-  const chapter = line.chapterUntil ? `your chapter until ${yearsOf(line.chapterUntil)}` : null;
+  const chapter = line.chapterUntil ? `your chapter until ${untilYears(line.chapterUntil)}` : null;
   if (!line.ruler) return chapter;
   return chapter ? `your ruling planet, and ${chapter}` : 'your ruling planet';
 }
@@ -89,6 +90,40 @@ export function placeWords(place: BelongingPlace, belonging: Belonging): string 
       ? ` It also lies ${TOWARD_WORDS[belonging.direction.toward]} of your birthplace, your BaZi direction: two traditions point the same way.`
       : '';
   return `${PLACE_ROLE[place.slot]}. ${rising}${lines}${both}`;
+}
+
+/** A city lived in, after its name: its years, the chapter they fell in, and the lines close to it. */
+export function stayWords(stay: LivedStay): string {
+  const lords = stay.chapters.map((lord) => GRAHA_NAMES[lord]);
+  const chapter =
+    lords.length === 0
+      ? ''
+      : lords.length === 1
+        ? `, in your ${lords[0]} chapter`
+        : `, across your ${listed(lords)} chapters`;
+  const match = matchOf(stay);
+  const runs = ({ body, km }: LivedStay['close'][number]): string =>
+    `${earthBodyName(body)}'s line runs ${km === null ? 'close by' : `${kmWords(km)} away`}`;
+  const others = stay.close.filter((line) => line !== match).map((line) => `${upper(runs(line))}.`);
+  const lineless = linelessChapters(stay).map((lord) => GRAHA_NAMES[lord]);
+  return [
+    `${yearsOf(stay)}${chapter}${match ? `, and ${runs(match)}: the same planet’s` : ''}.`,
+    ...others,
+    ...(stay.close.length === 0 ? ['No strong line is close.'] : []),
+    ...(lineless.length > 0
+      ? [
+          `${listed(lineless)} ${lineless.length > 1 ? 'have no lines' : 'has no line'} of ${lineless.length > 1 ? 'their' : 'its'} own.`,
+        ]
+      : []),
+  ].join(' ');
+}
+
+/** How often lives with this many past cities meet a line by chance alone, so a match can be weighed. */
+export function chanceWords(stays: number): string {
+  const odds = BY_CHANCE[stays - 1];
+  if (!odds) return '';
+  const cities = stays === 1 ? 'one past city' : `${stays} past cities`;
+  return `By chance alone, about ${odds.some} in 100 lives with ${cities} have one close to some strong line, and about ${odds.chapter} have one close to the line of a chapter lived through there.`;
 }
 
 /** What BaZi says of where to be, on the page. */

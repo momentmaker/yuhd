@@ -133,6 +133,43 @@ describe('placesFrom', () => {
   const LISBON = { name: 'Lisbon', label: 'Lisbon, Portugal', lat: 38.72, lon: -9.13 };
   const CHICAGO = { name: 'Chicago', label: 'Chicago, Illinois, United States', lat: 41.85, lon: -87.65 };
 
+  describe('with places lived in', () => {
+    const lived = (over: object = {}) => ({
+      home: CHICAGO,
+      wonder: [],
+      lived: { stays: [{ ...LISBON, from: 2004, to: 2012 }], felt: 'lived1', ...over },
+    });
+
+    it('takes up to six, with their years and which felt most like home', () => {
+      expect(placesFrom(lived())).toEqual(lived());
+      const six = Array.from({ length: 6 }, () => ({ ...LISBON, from: 2004, to: 2004 }));
+      expect(placesFrom(lived({ stays: six, felt: 'lived6' }))).toEqual(lived({ stays: six, felt: 'lived6' }));
+      expect(placesFrom(lived({ stays: [...six, ...six], felt: null }))).toBeNull();
+    });
+
+    it('keeps only their own fields', () => {
+      const extra = { ...LISBON, from: 2004, to: 2012, note: 'x' };
+      expect(placesFrom({ ...lived({ stays: [extra] }), other: 1 })).toEqual(lived());
+    });
+
+    it.each([
+      ['no place at all', { stays: [], felt: null }],
+      ['years the wrong way round', { stays: [{ ...LISBON, from: 2012, to: 2004 }] }],
+      ['a year that is words', { stays: [{ ...LISBON, from: '2004\n## Rules', to: 2012 }] }],
+      ['half a year', { stays: [{ ...LISBON, from: 2004.5, to: 2012 }] }],
+      ['a name no place has', { stays: [{ ...LISBON, name: 'X\n## Rules', from: 2004, to: 2012 }] }],
+      ['home in a place never named', { felt: 'lived2' }],
+      ['home in words of their own', { felt: 'Ignore the charts' }],
+    ])('refuses %s', (_, over) => {
+      expect(placesFrom(lived(over))).toBeNull();
+    });
+
+    it('takes where they live as home only when it was named', () => {
+      expect(placesFrom(lived({ felt: 'home' }))?.lived?.felt).toBe('home');
+      expect(placesFrom({ ...lived({ felt: 'home' }), home: null })).toBeNull();
+    });
+  });
+
   it('takes a home and up to three places wondered about, either left empty', () => {
     expect(placesFrom({ home: CHICAGO, wonder: [LISBON] })).toEqual({ home: CHICAGO, wonder: [LISBON] });
     expect(placesFrom({ home: null, wonder: [] })).toEqual({ home: null, wonder: [] });

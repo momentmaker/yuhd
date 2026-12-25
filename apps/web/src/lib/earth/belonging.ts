@@ -2,6 +2,7 @@ import type { ChartEnvelope, EarthReport, TimingReport } from '@yuhd/engine';
 import type { Element } from '../chart/names.ts';
 import { periodHolding } from '../chart/periods.ts';
 import { MAX_WONDER, type PlaceRef, type RequestPlaces } from '../reading/menu.ts';
+import { type LivedLife, livedIds, livedOf } from './lived.ts';
 import { type GeoPoint, headingTo, kmBetween, wrapLon } from './sphere.ts';
 import { CLOSE_KM, type EarthBody, farthestKm, kmToLine, type LineAngle, STRONG_ANGLE } from './strong-lines.ts';
 
@@ -48,6 +49,8 @@ export type Belonging = {
   latitudes: { body: EarthBody; lat: number; south: number; north: number }[];
   places: BelongingPlace[];
   direction: { element: Element; toward: Toward } | null;
+  /** The cities they have lived in, when they named some and there are lines to hold them against. */
+  lived?: LivedLife;
 };
 
 /** How many of the most populous places count as large cities. */
@@ -171,6 +174,16 @@ export function belongingOf(from: {
     latitudes: report.overhead.map(({ body, lat, south, north }) => ({ body, lat, south, north })),
     places,
     direction,
+    ...(from.places.lived && sure !== 'day'
+      ? {
+          lived: livedOf(from.places.lived, {
+            sure,
+            sweepDeg: report.sweepDeg,
+            lines,
+            dashas: envelope.jyotish.dashas,
+          }),
+        }
+      : {}),
   };
 }
 
@@ -193,5 +206,6 @@ export function belongingIds(belonging: Belonging): string[] {
       ...(place.rising ? [`jy:rising-at:${place.slot}:${place.rising}`] : []),
     ]),
     ...(direction ? [`bz:direction:${direction.toward}`] : []),
+    ...(belonging.lived ? livedIds(belonging.lived) : []),
   ];
 }

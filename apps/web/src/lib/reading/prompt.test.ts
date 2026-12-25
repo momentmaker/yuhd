@@ -9,7 +9,7 @@ import childJson from './fixtures/child.json';
 import childTimingJson from './fixtures/child-timing.json';
 import exactTimingJson from './fixtures/exact-timing-1y.json';
 import windowTimingJson from './fixtures/window-timing-1y.json';
-import type { ReadingRequest } from './menu.ts';
+import type { ReadingRequest, RequestPlaces } from './menu.ts';
 import { buildPrompt, buildRememberedPrompt, type PromptInput, type RememberedInput } from './prompt.ts';
 import { rememberedIds } from './remembered.ts';
 
@@ -39,6 +39,19 @@ const input = (over: Partial<PromptInput> = {}): PromptInput => ({
   ...over,
 });
 
+const DHAKA = { name: 'Dhaka', label: 'Dhaka, Dhaka Division, Bangladesh', lat: 23.71, lon: 90.41 };
+const LIVED: RequestPlaces = {
+  home: CHICAGO,
+  wonder: [LISBON],
+  lived: {
+    stays: [
+      { ...LOS_ANGELES, from: 2004, to: 2012 },
+      { ...DHAKA, from: 2015, to: 2019 },
+    ],
+    felt: 'home',
+  },
+};
+
 const CASES: Readonly<Record<string, PromptInput>> = {
   exact: input({
     request: request({ ticks: ['gifts', 'chapter', 'year'], question: 'Why do I keep starting over?' }),
@@ -60,6 +73,10 @@ const CASES: Readonly<Record<string, PromptInput>> = {
       places: { home: CHICAGO, wonder: [LISBON, LOS_ANGELES] },
       report: { ...EARTH.exact, rising: [...EARTH.exact.rising, 'scorpio'] },
     }),
+  }),
+  lived: input({
+    request: request({ ticks: ['belong'], places: LIVED }),
+    belonging: tokyoBelonging({ places: LIVED }),
   }),
 };
 
@@ -111,6 +128,26 @@ describe('buildPrompt', () => {
     const range = buildPrompt(input({ request: about, belonging: tokyoBelonging({ report: EARTH.range }) }));
     expect(range).toContain('each line is a band');
     expect(range).not.toMatch(/the nearest is/);
+  });
+
+  describe('with places lived in', () => {
+    const prompt = buildPrompt(CASES['lived'] ?? input());
+
+    it('leads with the match few lives have by chance, and says how few', () => {
+      expect(prompt).toMatch(
+        /Dhaka, 2015 to 2019, in their Jupiter chapter, close to Jupiter's strong line ⟦sky:near:lived2:jupiter⟧ ⟦jy:dasha:jupiter⟧ .*same planet/,
+      );
+      expect(prompt).toContain('about 14 in 100 lives with 2 past places');
+    });
+
+    it('has the reading ask, never tell, what happened there', () => {
+      expect(prompt).toContain('Never say or guess what happened to them there');
+      expect(prompt).toContain('they say Chicago felt most like home');
+    });
+
+    it('says nothing of the past in a reading that named none', () => {
+      expect(buildPrompt(CASES['belong'] ?? input())).not.toMatch(/lived in|felt most like home/);
+    });
   });
 
   it('never promises lines it doesn’t carry', () => {

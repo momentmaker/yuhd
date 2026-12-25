@@ -1,6 +1,6 @@
 import { EARTH_BODIES, SIGNS } from '@yuhd/engine/ids';
-import { ELEMENTS } from '../chart/names.ts';
-import { isPlaceText, placeRefFrom } from '../reading/menu.ts';
+import { ELEMENTS, GRAHA_NAMES, type Graha, isKey } from '../chart/names.ts';
+import { isFeltPlace, isPlaceText, LIVED_SLOTS, placeRefFrom, stayFrom } from '../reading/menu.ts';
 import {
   type Belonging,
   type BelongingPlace,
@@ -9,6 +9,7 @@ import {
   type PlaceSlot,
   type StrongLine,
 } from './belonging.ts';
+import type { LivedLife, LivedStay } from './lived.ts';
 import { type EarthBody, STRONG_ANGLE } from './strong-lines.ts';
 
 type Fields = Record<string, unknown>;
@@ -17,6 +18,7 @@ const PLACE_SLOTS: readonly PlaceSlot[] = ['born', 'home', 'one', 'two', 'three'
 const QUARTERS = ['east', 'south', 'west', 'north'] as const;
 const CITIES_MOST = 4;
 const HALF_THE_EARTH_KM = 20_100;
+const GRAHAS_IN_A_LIFE = 9;
 
 /** Thrown for a value the page never makes; `belongingFrom` turns it into null. */
 class Forged extends Error {}
@@ -74,6 +76,35 @@ function placeOf(v: unknown): BelongingPlace {
   };
 }
 
+function livedFrom(v: unknown, hasHome: boolean): LivedLife {
+  const lived = fields(v);
+  const stays = list(lived['stays'], LIVED_SLOTS.length, (s): Omit<LivedStay, 'slot'> => {
+    const at = fields(s);
+    const near = (c: unknown) => ({
+      body: body(fields(c)['body']),
+      km: orNull(fields(c)['km'], (km) => number(km, 0, HALF_THE_EARTH_KM)),
+    });
+    return {
+      ...(stayFrom(s) ?? refuse()),
+      close: list(at['close'], EARTH_BODIES.length, near),
+      nearest: orNull(at['nearest'], (n) => ({
+        body: body(fields(n)['body']),
+        km: number(fields(n)['km'], 0, HALF_THE_EARTH_KM),
+      })),
+      chapters: list(
+        at['chapters'],
+        GRAHAS_IN_A_LIFE,
+        (lord) => (isKey(GRAHA_NAMES, String(lord)) ? lord : refuse()) as Graha,
+      ),
+    };
+  }).map((stay, i): LivedStay => {
+    const slot = LIVED_SLOTS[i] ?? refuse();
+    return fields((lived['stays'] as unknown[])[i])['slot'] === slot ? { ...stay, slot } : refuse();
+  });
+  if (stays.length === 0) return refuse();
+  return { stays, felt: orNull(lived['felt'], (f) => (isFeltPlace(f, stays.length, hasHome) ? f : refuse())) };
+}
+
 /**
  * Where a birth sky belongs, as a device sent it to the Worker, with only the fields the page makes; null when any part
  * is one it couldn't have. Its words go into a prompt, so names are held to what a place's name is written in.
@@ -97,6 +128,14 @@ export function belongingFrom(value: unknown): Belonging | null {
         const direction = directionOf(oneOf(fields(v)['element'], ELEMENTS));
         return fields(v)['toward'] === direction.toward ? direction : refuse();
       }),
+      ...(b['lived'] === undefined
+        ? {}
+        : {
+            lived: livedFrom(
+              b['lived'],
+              places.some((at) => at.slot === 'home'),
+            ),
+          }),
     };
   } catch (error) {
     if (error instanceof Forged) return null;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  chanceWords,
   globeCaption,
   globeWords,
   lineCitiesWords,
@@ -7,8 +8,9 @@ import {
   placeWords,
   skyWords,
   standingCaption,
+  stayWords,
 } from './page-words.ts';
-import { EARTH, tokyoBelonging } from './testing.ts';
+import { CHICAGO, EARTH, LOS_ANGELES, tokyoBelonging } from './testing.ts';
 
 const AT = new Date('1990-12-30T13:49:32Z');
 const exact = tokyoBelonging();
@@ -108,6 +110,42 @@ describe('the list', () => {
     expect(placeWords(near, { ...exact, direction: { element: 'wood', toward: 'east' } })).toBe(
       'a place you wonder about. Aries rising. Close to the strong lines of Venus and the Sun. It also lies east of your birthplace, your BaZi direction: two traditions point the same way.',
     );
+  });
+});
+
+describe('places lived in', () => {
+  const dhaka = { name: 'Dhaka', label: 'Dhaka, Dhaka Division, Bangladesh', lat: 23.71, lon: 90.41 };
+  const stayIn = (place: typeof dhaka, from: number, to: number, report = EARTH.exact) => {
+    const lived = { stays: [{ ...place, from, to }], felt: null };
+    const stay = tokyoBelonging({ report, places: { home: null, wonder: [], lived } }).lived?.stays[0];
+    if (!stay) throw new Error('no stay');
+    return stayWords(stay);
+  };
+
+  it('say the years, the chapter and the line that was its planet’s', () => {
+    expect(stayIn(dhaka, 2015, 2019)).toMatch(
+      /^2015 to 2019, in your Jupiter chapter, and Jupiter's line runs \d+\u00a0km away: the same planet’s\.$/,
+    );
+    expect(stayIn(LOS_ANGELES, 2010, 2018)).toMatch(
+      /^2010 to 2018, across your Rahu and Jupiter chapters\. Mercury's line runs \d+\u00a0km away\.$/,
+    );
+  });
+
+  it('say so when no line is close, and why Rahu’s and Ketu’s chapters have none', () => {
+    expect(stayIn(CHICAGO, 2004, 2012)).toBe(
+      '2004 to 2012, in your Rahu chapter. No strong line is close. Rahu has no line of its own.',
+    );
+    expect(stayIn(CHICAGO, 2013, 2013)).toBe('2013. No strong line is close.');
+  });
+
+  it('give no distance for a birth time known within a range', () => {
+    expect(stayIn(dhaka, 2015, 2019, EARTH.range)).not.toContain('km');
+  });
+
+  it('give chance its due, for as many places as were named', () => {
+    expect(chanceWords(1)).toContain('about 8 in 100');
+    expect(chanceWords(5)).toContain('about 28 in 100');
+    expect(chanceWords(5)).toContain('about 6');
   });
 });
 

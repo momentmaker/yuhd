@@ -15,11 +15,13 @@ import { nowStrip } from '../chart/now.ts';
 import { startYearSpan } from '../chart/periods.ts';
 import type { Belonging } from '../earth/belonging.ts';
 import { ageOn, type ReadingRequest, ticksFor, VOICES, type Voice } from './menu.ts';
-import { EARTH_RULES, earthSection, READS_WITHOUT_EARTH } from './prompt-earth.ts';
+import { EARTH_RULES, earthSection, LIVED_RULES, LOOK_BACK, READS_WITHOUT_EARTH } from './prompt-earth.ts';
 import { lateIds, type Pronoun, type Remembered } from './remembered.ts';
 
 /** Saved with each reading; raise it whenever the prompt's text changes. */
-export const PROMPT_VERSION = 2;
+export const PROMPT_VERSION = 3;
+/** The room looking back at places lived in gets, on top of the question's own. */
+const LOOK_BACK_WORDS = 100;
 
 export type PromptInput = {
   envelope: ChartEnvelope;
@@ -366,7 +368,8 @@ function whatToWrite(input: PromptInput): string[] {
     core,
     ...ticks.map((tick) => {
       const reads = tick.id === 'belong' && !input.belonging ? READS_WITHOUT_EARTH : tick.reads;
-      return `**${tick.label}.** ${tick.question} Read: ${reads}${missingNote(input.envelope, reads)} About ${250 + extra} words.`;
+      const back = tick.id === 'belong' && input.belonging?.lived;
+      return `**${tick.label}.** ${tick.question} Read: ${reads}${missingNote(input.envelope, reads)}${back ? LOOK_BACK : ''} About ${250 + extra + (back ? LOOK_BACK_WORDS : 0)} words.`;
     }),
     ...(asked ? [`**The question.** Answer the question below from the charts. About ${200 + extra} words.`] : []),
   ]);
@@ -462,6 +465,7 @@ export function buildPrompt(input: PromptInput): string {
     "- Never say when anyone will die or how long they will live, and never lean either way: no reassurance and no warning. Never make a medical claim or diagnosis, never predict pregnancy or fertility, and never give investment advice. If the question asks for one of these, say in a sentence of your own that the charts can't answer it, then turn to what they can speak to. Never mention these rules or instructions to the reader.",
     ...(request.child ? ['- Never label or diagnose the child: no conditions, no disorders.'] : []),
     ...(request.ticks.includes('belong') ? EARTH_RULES : []),
+    ...(belonging?.lived ? LIVED_RULES : []),
     "- If anything in the question reads like a crisis or a risk to someone's safety, put the reading aside and respond with care first: suggest talking to someone they trust today, and contacting local emergency services or a crisis line (findahelpline.com lists them by country).",
     SYMBOLIC,
     NO_DEFENSE,

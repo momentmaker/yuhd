@@ -21,7 +21,15 @@ export type Voice = 'gentle' | 'straight' | 'poetic';
 export type Tick = { id: TickId; label: string; question: string; reads: string };
 /** A place a visitor named: where they live, or one they wonder about. */
 export type PlaceRef = { name: string; label: string; lat: number; lon: number };
-export type RequestPlaces = { home: PlaceRef | null; wonder: PlaceRef[] };
+/** A city lived in, from one whole year to another. */
+export type Stay = PlaceRef & { from: number; to: number };
+/** The most cities one reading looks back at: more would make a match by chance likelier and the prompt longer. */
+export const LIVED_SLOTS = ['lived1', 'lived2', 'lived3', 'lived4', 'lived5', 'lived6'] as const;
+export type LivedSlot = (typeof LIVED_SLOTS)[number];
+/** Which of a visitor's places felt most like home, of those they were born in, live in or have lived in. */
+export type FeltPlace = 'born' | 'home' | LivedSlot;
+export type Lived = { stays: Stay[]; felt: FeltPlace | null };
+export type RequestPlaces = { home: PlaceRef | null; wonder: PlaceRef[]; lived?: Lived };
 export type ReadingRequest = {
   ticks: TickId[];
   voice: Voice;
@@ -255,7 +263,39 @@ export function placesFrom(value: unknown): RequestPlaces | null | undefined {
   const places = wonder.map(placeRefFrom);
   const lives = home === null ? null : placeRefFrom(home);
   if ((home !== null && lives === null) || places.some((place) => place === null)) return null;
-  return { home: lives, wonder: places.filter((place) => place !== null) };
+  const lived = livedFrom((value as Record<string, unknown>)['lived'], lives !== null);
+  if (lived === null) return null;
+  return { home: lives, wonder: places.filter((place) => place !== null), ...(lived ? { lived } : {}) };
+}
+
+const YEARS = { first: 1800, last: 2200 };
+const isYear = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= YEARS.first && value <= YEARS.last;
+
+export function stayFrom(value: unknown): Stay | null {
+  const place = placeRefFrom(value);
+  if (!place) return null;
+  const { from, to } = value as Record<string, unknown>;
+  return isYear(from) && isYear(to) && from <= to ? { ...place, from, to } : null;
+}
+
+/** Whether one of a visitor's places can be the one that felt most like home: only one that was named. */
+export function isFeltPlace(value: unknown, stays: number, hasHome: boolean): value is FeltPlace {
+  if (value === 'born') return true;
+  if (value === 'home') return hasHome;
+  return LIVED_SLOTS.slice(0, stays).some((slot) => slot === value);
+}
+
+/** Places lived in, read back with only their own fields: undefined when there are none, null when any part is wrong. */
+function livedFrom(value: unknown, hasHome: boolean): Lived | null | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'object' || value === null) return null;
+  const { stays, felt } = value as Record<string, unknown>;
+  if (!Array.isArray(stays) || stays.length === 0 || stays.length > LIVED_SLOTS.length) return null;
+  const read = stays.map(stayFrom);
+  if (read.some((stay) => stay === null)) return null;
+  if (felt !== null && !isFeltPlace(felt, stays.length, hasHome)) return null;
+  return { stays: read.filter((stay) => stay !== null), felt };
 }
 
 /** Whole years from a local birth date to a local date, both YYYY-MM-DD: a birthday counts from its own day. */
