@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. The maintainer's standing choice is native execution: one session, one fresh review at the end.
 
-**Status:** built 2026-12-25 on the local branch `where-you-belong`, reviewed, the review's seven findings fixed. Waiting for the maintainer's word to merge and push. Spec and sketch approved the same day; the maintainer said to build.
+**Status:** built 2026-12-25 on the local branch `where-you-belong`, reviewed, the review's seven findings fixed. Merged and live on yuhd.com the same day at 7584ef6. Spec and sketch approved the same day; the maintainer said to build.
 
 **Goal:** a reading question, "Where you belong", answered by a globe of the visitor's birth sky, its seven strong lines, and the sky from any city.
 
