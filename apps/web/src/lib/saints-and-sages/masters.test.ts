@@ -159,7 +159,7 @@ describe('birthOf', () => {
   });
 
   it('names the master when his birthplace is not in the place list', () => {
-    const lost = { search: () => [] };
+    const lost = { search: () => [], largest: () => [], nearest: () => null };
     expect(() => birthOf(master(), lost, NOW)).toThrow(
       'Lahiri Mahasaya: Krishnanagar, West Bengal is not in the place list',
     );

@@ -1,6 +1,15 @@
-import type { BirthInput, Body, ChartEnvelope, ConventionsOverride, Position, TimingReport } from '@yuhd/engine';
+import type {
+  BirthInput,
+  Body,
+  ChartEnvelope,
+  ConventionsOverride,
+  EarthReport,
+  Position,
+  TimingReport,
+} from '@yuhd/engine';
 import type { EngineClient, Outcome } from '@yuhd/engine/worker';
 import type { BirthDetails } from '../birth/resolve.ts';
+import earthJson from '../earth/fixtures/earth.json';
 import type { EngineHandle } from '../engine/engine-store.ts';
 import { memoryProfileStore, type Profile, type ProfileStore } from '../storage/profiles.ts';
 import exactJson from './fixtures/exact.json';
@@ -15,6 +24,8 @@ export const WINDOW = windowJson as unknown as ChartEnvelope;
 export const TIMING = timingJson as unknown as TimingReport;
 /** The window chart's year as of July 1, 2018. */
 export const WINDOW_TIMING_2018 = windowTiming2018Json as unknown as TimingReport;
+
+const EARTH = earthJson as unknown as Record<'exact' | 'day', EarthReport>;
 
 type PositionFixture = Record<'exact' | 'window' | 'reading', { utc: string; positions: Record<string, Position> }>;
 const POSITIONS = positionsJson as unknown as PositionFixture;
@@ -86,7 +97,14 @@ export async function storeWith(
   return store;
 }
 
-export type EngineCalls = { chart: ConventionsOverride[]; sensitivity: number; timing: string[]; positions: Body[][] };
+export type EngineCalls = {
+  chart: ConventionsOverride[];
+  sensitivity: number;
+  timing: string[];
+  positions: Body[][];
+  /** The birth and places each Earth report was asked for. */
+  earth: { input: BirthInput; places: { lat: number; lon: number }[] }[];
+};
 export type FakeEngine = EngineHandle & {
   calls: EngineCalls;
   resets: number;
@@ -118,8 +136,8 @@ function envelopeFor(input: BirthInput, conventions: ConventionsOverride): Chart
 export function fakeEngine(
   options: { timings?: Readonly<Record<string, TimingReport>>; unanswered?: readonly string[] } = {},
 ): FakeEngine {
-  const calls: EngineCalls = { chart: [], sensitivity: 0, timing: [], positions: [] };
-  const latest = { chart: 0, sensitivity: 0, timing: 0, positions: 0 };
+  const calls: EngineCalls = { chart: [], sensitivity: 0, timing: [], positions: [], earth: [] };
+  const latest = { chart: 0, sensitivity: 0, timing: 0, positions: 0, earth: 0 };
   const failures: Error[] = [];
   const waiting = new Set<() => void>();
   let held: Promise<void> = Promise.resolve();
@@ -163,6 +181,11 @@ export function fakeEngine(
     positions: (utc, bodies) => {
       calls.positions.push(bodies);
       return answer('positions', positionsAt(utc, bodies));
+    },
+    earth: (input, places) => {
+      calls.earth.push({ input, places: [...places] });
+      const report = input.time.known ? EARTH.exact : EARTH.day;
+      return answer('earth', { ...report, rising: places.map((_, i) => report.rising[i] ?? null) });
     },
     terminate: stop,
   };

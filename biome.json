@@ -18,6 +18,7 @@
       "!**/test/fixtures",
       "!**/src/lib/chart/fixtures",
       "!**/src/data/places.json",
+      "!**/src/data/land.json",
       "!**/src/data/saints-and-sages/*.chart.json",
       "!**/worker/free/disposable-domains.ts",
       "!**/wasm/swisseph.mjs",

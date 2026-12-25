@@ -1,3 +1,4 @@
+import { kmBetween } from '../earth/sphere.ts';
 import { foldName } from './fold.ts';
 import { COORDINATE_SCALE, type PlacesFile } from './places-file.ts';
 
@@ -13,6 +14,8 @@ export type PlaceIndex = {
   search(query: string, limit?: number): Place[];
   /** The most populous places, largest first. */
   largest(count: number): Place[];
+  /** The place nearest a point, for a name and a time zone where only coordinates were kept. */
+  nearest(point: { lat: number; lon: number }): Place | null;
 };
 
 type Entry = { place: Place; names: string[]; context: string[] };
@@ -83,6 +86,14 @@ export function indexPlaces(file: PlacesFile): PlaceIndex {
         .map((hit) => hit.place);
     },
     largest: (count) => all.slice(0, count).map((entry) => entry.place),
+    nearest(point) {
+      let best: { place: Place; km: number } | null = null;
+      for (const { place } of all) {
+        const km = kmBetween(point, place);
+        if (best === null || km < best.km) best = { place, km };
+      }
+      return best?.place ?? null;
+    },
   };
 }
 

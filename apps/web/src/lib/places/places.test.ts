@@ -115,6 +115,16 @@ describe('the real places file', () => {
     expect(real.search('münchen')[0]?.name).toBe('Munich');
   });
 
+  it('lists the most populous places first', () => {
+    expect(real.largest(3).map((place) => place.name)).toEqual(['Shanghai', 'Chongqing', 'Chengdu']);
+    expect(real.largest(1500)).toHaveLength(1500);
+  });
+
+  it('finds the place nearest a point, across the date line too', () => {
+    expect(real.nearest({ lat: 41.85, lon: -87.65 })?.name).toBe('Chicago');
+    expect(real.nearest({ lat: -18.1, lon: -178.5 })?.timeZone).toBe('Pacific/Fiji');
+  });
+
   it.each([
     ['peking', 'Beijing, China'],
     ['kiev', 'Kyiv, Kyiv City, Ukraine'],

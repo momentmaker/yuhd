@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import {
+  globeCaption,
+  globeWords,
+  lineCitiesWords,
+  lineTag,
+  placeWords,
+  skyWords,
+  standingCaption,
+} from './page-words.ts';
+import { EARTH, tokyoBelonging } from './testing.ts';
+
+const AT = new Date('1990-12-30T13:49:32Z');
+const exact = tokyoBelonging();
+const range = tokyoBelonging({ report: EARTH.range });
+const day = tokyoBelonging({ report: EARTH.day });
+const lineOf = (belonging: typeof exact, body: string) => {
+  const line = belonging.lines.find((l) => l.body === body);
+  if (!line) throw new Error(`no ${body}`);
+  return line;
+};
+const placeOf = (belonging: typeof exact, slot: string) => {
+  const place = belonging.places.find((p) => p.slot === slot);
+  if (!place) throw new Error(`no ${slot}`);
+  return place;
+};
+
+describe('the captions', () => {
+  it('say the clock at the birthplace, and how sure it is', () => {
+    const born = { name: 'Tokyo', timeZone: 'Asia/Tokyo' };
+    expect(globeCaption(exact, AT, born)).toBe('the earth as you were born, 10:49\u00a0PM in Tokyo');
+    expect(globeCaption(range, AT, born)).toBe('the earth as you were born, about 10:49\u00a0PM in Tokyo');
+    expect(globeCaption(day, AT, born)).toBe('the earth on the day you were born, its hour not certain');
+  });
+
+  it('say the clock where the visitor stands, at the same moment', () => {
+    expect(standingCaption(exact, AT, { name: 'Lisbon', timeZone: 'Europe/Lisbon' })).toBe(
+      'Lisbon, 1:49\u00a0PM, the moment you were born',
+    );
+  });
+});
+
+describe('globeWords', () => {
+  it('say what the seven lines are, then what a chosen one is for', () => {
+    expect(globeWords(exact, null)).toBe(
+      'Seven lines: where each planet stood at its strongest as you were born. Choose one, or turn the Earth.',
+    );
+    expect(globeWords(exact, 'mercury')).toMatch(
+      /^Mercury was rising everywhere on this line, where Jyotish counts it strongest: for words, study, trade\./,
+    );
+    expect(globeWords(exact, 'sun')).toMatch(/^The Sun was at its highest everywhere on this line/);
+  });
+
+  it('name the large city a body stood straight above, only when there was one', () => {
+    for (const line of exact.lines) {
+      const words = globeWords(exact, line.body);
+      expect(words.includes('straight above')).toBe(line.above !== null);
+      if (line.above) expect(words).toContain(line.above.name);
+    }
+  });
+
+  it('say how wide a band is for a time known within 15 minutes, and claim no line for one known less', () => {
+    expect(globeWords(range, null)).toContain('up to 420\u00a0km each way');
+    expect(globeWords(range, 'mercury')).toMatch(/^Mercury was rising somewhere in this band/);
+    expect(globeWords(day, null)).toMatch(/there are no lines/);
+  });
+});
+
+describe('the list', () => {
+  it('names a line’s cities, or how far the nearest is', () => {
+    for (const line of exact.lines) {
+      const words = lineCitiesWords(line, exact);
+      if (line.cities.length > 0) expect(words).toContain(line.cities[0]?.name);
+      else
+        expect(words).toBe(
+          `Far from large cities. The nearest is ${line.nearest?.name}, ${Math.round((line.nearest?.km ?? 0) / 10) * 10}\u00a0km away.`.replace(
+            /(\d)(\d{3})\u00a0/,
+            '$1,$2\u00a0',
+          ),
+        );
+    }
+    const banded = range.lines.find((line) => line.cities.length === 0);
+    expect(banded && lineCitiesWords(banded, range)).toBe('No large city is close through the whole of its band.');
+  });
+
+  it('marks the ruling planet and the current chapter', () => {
+    expect(lineTag(lineOf(exact, 'mercury'))).toBe('your ruling planet');
+    expect(exact.lines.filter((line) => line.chapterUntil).map(lineTag)).toEqual([
+      expect.stringMatching(/^your chapter until \d{4}$/),
+    ]);
+    expect(lineTag({ ...lineOf(exact, 'mercury'), chapterUntil: '2046-05-01T00:00:00Z' })).toBe(
+      'your ruling planet, and your chapter until 2046',
+    );
+    expect(lineTag(lineOf(exact, 'venus'))).toBeNull();
+  });
+
+  it('says of each place what holds there, and no more', () => {
+    expect(placeWords(placeOf(exact, 'born'), exact)).toMatch(
+      /^where you were born\. Virgo rising\. No strong line is close: .+ is nearest, [\d,]+\u00a0km away\.$/,
+    );
+    expect(placeWords(placeOf(day, 'home'), day)).toBe('where you live. Its rising sign depends on the birth time.');
+    const near = { ...placeOf(exact, 'one'), close: ['venus' as const, 'sun' as const], agrees: true };
+    expect(placeWords(near, { ...exact, direction: { element: 'wood', toward: 'east' } })).toBe(
+      'a place you wonder about. Aries rising. Close to the strong lines of Venus and the Sun. It also lies east of your birthplace, your BaZi direction: two traditions point the same way.',
+    );
+  });
+});
+
+describe('skyWords', () => {
+  it('say what stood over a place and which sign was rising', () => {
+    expect(skyWords(placeOf(exact, 'one'), exact)).toMatch(
+      /^.+ stood over Lisbon\. .+ (was|were) below the horizon\. In Jyotish, Aries was rising\.$/,
+    );
+  });
+
+  it('leave out a sign the birth time could change', () => {
+    expect(skyWords({ ...placeOf(exact, 'one'), rising: null }, exact)).not.toContain('Jyotish');
+  });
+});
