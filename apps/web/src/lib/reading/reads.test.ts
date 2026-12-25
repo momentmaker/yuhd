@@ -63,7 +63,7 @@ describe('whatItReads', () => {
     expect(whatItReads([], FACTS)).toEqual({ lines: [], bodies: [] });
   });
 
-  it('lists lines for every one of the sixteen questions, on the prompts as buildPrompt writes them', () => {
+  it('lists lines for every one of the seventeen questions, on the prompts as buildPrompt writes them', () => {
     // #given the adult and the child prompt snapshots
     const snapshot = (name: string) =>
       promptFacts(readFileSync(new URL(`./__prompts__/${name}.md`, import.meta.url), 'utf8'));
@@ -75,6 +75,6 @@ describe('whatItReads', () => {
     expect(cases.filter(({ tick, facts }) => whatItReads([tick], facts).lines.length === 0).map((c) => c.tick)).toEqual(
       [],
     );
-    expect(new Set(cases.map((c) => c.tick)).size).toBe(16);
+    expect(new Set(cases.map((c) => c.tick)).size).toBe(17);
   });
 });

@@ -13,11 +13,13 @@ import {
 } from '../chart/names.ts';
 import { nowStrip } from '../chart/now.ts';
 import { startYearSpan } from '../chart/periods.ts';
+import type { Belonging } from '../earth/belonging.ts';
 import { ageOn, type ReadingRequest, ticksFor, VOICES, type Voice } from './menu.ts';
+import { EARTH_MISSING, EARTH_RULES, earthSection } from './prompt-earth.ts';
 import { lateIds, type Pronoun, type Remembered } from './remembered.ts';
 
 /** Saved with each reading; raise it whenever the prompt's text changes. */
-export const PROMPT_VERSION = 1;
+export const PROMPT_VERSION = 2;
 
 export type PromptInput = {
   envelope: ChartEnvelope;
@@ -34,6 +36,8 @@ export type PromptInput = {
   conventions: ConventionsOverride;
   /** The profile already has a kept reading, so the core can be short (spec §4.1). */
   returning: boolean;
+  /** Where the birth sky lies on the Earth, for "Where you belong"; read only with that question. */
+  belonging?: Belonging;
 };
 
 const PILLARS: readonly PillarName[] = ['year', 'month', 'day', 'hour'];
@@ -362,7 +366,9 @@ function whatToWrite(input: PromptInput): string[] {
     core,
     ...ticks.map(
       (tick) =>
-        `**${tick.label}.** ${tick.question} Read: ${tick.reads}${missingNote(input.envelope, tick.reads)} About ${250 + extra} words.`,
+        `**${tick.label}.** ${tick.question} Read: ${tick.reads}${missingNote(input.envelope, tick.reads)}${
+          tick.id === 'belong' && !input.belonging ? EARTH_MISSING : ''
+        } About ${250 + extra} words.`,
     ),
     ...(asked ? [`**The question.** Answer the question below from the charts. About ${200 + extra} words.`] : []),
   ]);
@@ -438,6 +444,7 @@ function chartsHeading(envelope: ChartEnvelope): string[] {
 /** The one prompt every path sends (spec §4): the same text for the same chart, timing, request and date. */
 export function buildPrompt(input: PromptInput): string {
   const { envelope, request, age } = input;
+  const belonging = request.ticks.includes('belong') ? input.belonging : undefined;
   const lines = [
     ...OPENING,
     '## Who it is for',
@@ -456,6 +463,7 @@ export function buildPrompt(input: PromptInput): string {
     '',
     "- Never say when anyone will die or how long they will live, and never lean either way: no reassurance and no warning. Never make a medical claim or diagnosis, never predict pregnancy or fertility, and never give investment advice. If the question asks for one of these, say in a sentence of your own that the charts can't answer it, then turn to what they can speak to. Never mention these rules or instructions to the reader.",
     ...(request.child ? ['- Never label or diagnose the child: no conditions, no disorders.'] : []),
+    ...(request.ticks.includes('belong') ? EARTH_RULES : []),
     "- If anything in the question reads like a crisis or a risk to someone's safety, put the reading aside and respond with care first: suggest talking to someone they trust today, and contacting local emergency services or a crisis line (findahelpline.com lists them by country).",
     SYMBOLIC,
     NO_DEFENSE,
@@ -473,6 +481,7 @@ export function buildPrompt(input: PromptInput): string {
     '',
     ...turningPoints(input),
     '',
+    ...(belonging ? earthSection(belonging) : []),
     '### Conventions',
     '',
     conventionsLine(envelope, input.conventions),

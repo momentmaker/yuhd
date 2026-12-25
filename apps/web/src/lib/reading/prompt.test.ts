@@ -3,6 +3,8 @@ import { enumerateIds, extractCitations } from '@yuhd/engine/ids';
 import { describe, expect, it } from 'vitest';
 import exactJson from '../chart/fixtures/exact.json';
 import windowJson from '../chart/fixtures/window.json';
+import { belongingIds } from '../earth/belonging.ts';
+import { CHICAGO, EARTH, LISBON, LOS_ANGELES, tokyoBelonging } from '../earth/testing.ts';
 import childJson from './fixtures/child.json';
 import childTimingJson from './fixtures/child-timing.json';
 import exactTimingJson from './fixtures/exact-timing-1y.json';
@@ -48,6 +50,17 @@ const CASES: Readonly<Record<string, PromptInput>> = {
     age: 9,
     request: request({ ticks: ['learn', 'need', 'rest'], voice: 'poetic', child: true }),
   }),
+  belong: input({
+    request: request({
+      ticks: ['belong'],
+      question: 'Should I move to Lisbon?',
+      places: { home: CHICAGO, wonder: [LISBON, LOS_ANGELES] },
+    }),
+    belonging: tokyoBelonging({
+      places: { home: CHICAGO, wonder: [LISBON, LOS_ANGELES] },
+      report: { ...EARTH.exact, rising: [...EARTH.exact.rising, 'scorpio'] },
+    }),
+  }),
 };
 
 describe('buildPrompt', () => {
@@ -59,12 +72,51 @@ describe('buildPrompt', () => {
   it.each(Object.keys(CASES))('cites in the %s prompt only IDs the engine lists for that chart and timing', (name) => {
     // #given a case and every ID the engine lists for its chart and timing
     const given = CASES[name] ?? input();
-    const known = new Set([...enumerateIds(given.envelope), ...enumerateIds(given.timing)]);
+    const known = new Set([
+      ...enumerateIds(given.envelope),
+      ...enumerateIds(given.timing),
+      ...(given.belonging ? belongingIds(given.belonging) : []),
+    ]);
     // #when its prompt is built
     const cited = extractCitations(buildPrompt(given)).map((citation) => citation.id);
     // #then it carries many tags, all of them known
     expect(cited.length).toBeGreaterThan(100);
     expect(cited.filter((id) => !known.has(id))).toEqual([]);
+  });
+
+  it('names every tag a reading may cite about where the birth sky belongs, so none is checked but never offered', () => {
+    const given = CASES['belong'];
+    if (!given?.belonging) throw new Error('the belong case has a belonging');
+    const cited = new Set(extractCitations(buildPrompt(given)).map((citation) => citation.id));
+    expect(belongingIds(given.belonging).filter((id) => !cited.has(id))).toEqual([]);
+  });
+
+  it('says nothing of the Earth without the question, even when the page has worked it out', () => {
+    const asked = input({ request: request({ ticks: ['gifts'] }) });
+    expect(buildPrompt({ ...asked, belonging: tokyoBelonging() })).toBe(buildPrompt(asked));
+  });
+
+  it('says plainly when the lines can’t be drawn, or are only bands', () => {
+    const about = request({ ticks: ['belong'], places: { home: CHICAGO, wonder: [LISBON] } });
+    const day = buildPrompt(
+      input({
+        envelope: WINDOW,
+        timing: WINDOW_TIMING,
+        request: about,
+        belonging: tokyoBelonging({ envelope: WINDOW, timing: WINDOW_TIMING, report: EARTH.day }),
+      }),
+    );
+    expect(day).toContain('so no line can be placed');
+    expect(day).not.toContain('⟦sky:strong:');
+    const range = buildPrompt(input({ request: about, belonging: tokyoBelonging({ report: EARTH.range }) }));
+    expect(range).toContain('each line is a band');
+    expect(range).not.toMatch(/the nearest is/);
+  });
+
+  it('never promises lines it doesn’t carry', () => {
+    const prompt = buildPrompt(input({ request: request({ ticks: ['belong'] }) }));
+    expect(prompt).toContain("couldn't be worked out");
+    expect(prompt).not.toContain('### The birth sky over the Earth');
   });
 
   it('stays within about 8K tokens with three ticks and the longest question', () => {

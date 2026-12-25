@@ -1,4 +1,12 @@
-import { isTickId, isVoice, QUESTION_MAX, type ReadingRequest, requestProblem } from '../../src/lib/reading/menu.ts';
+import { belongingFrom } from '../../src/lib/earth/belonging-check.ts';
+import {
+  isTickId,
+  isVoice,
+  placesFrom,
+  QUESTION_MAX,
+  type ReadingRequest,
+  requestProblem,
+} from '../../src/lib/reading/menu.ts';
 import { isRecord } from '../../src/lib/reading/own-key/adapter.ts';
 import type { FollowUp } from '../../src/lib/reading/own-key/reply.ts';
 import { buildPrompt, type PromptInput } from '../../src/lib/reading/prompt.ts';
@@ -82,7 +90,9 @@ function requestOf(value: unknown): ReadingRequest | null {
   const { ticks, voice, question, child } = value;
   if (!Array.isArray(ticks) || !ticks.every(isTickId) || !isVoice(voice) || typeof child !== 'boolean') return null;
   if (!text(question, QUESTION_MAX)) return null;
-  const request = { ticks, voice, question, child };
+  const places = placesFrom(value['places']);
+  if (places === null) return null;
+  const request = { ticks, voice, question, child, ...(places ? { places } : {}) };
   return requestProblem(request) === null ? request : null;
 }
 
@@ -112,7 +122,11 @@ export function chartOf(value: unknown): PromptInput | null {
     engineText(conventions);
   const asked = requestOf(request);
   if (!shaped || !asked) return null;
-  return { ...(value as PromptInput), request: asked };
+  // Where the birth sky lies on the Earth comes with the question that reads it, and with no other.
+  const wanted = asked.ticks.includes('belong');
+  const belonging = value['belonging'] === undefined ? undefined : belongingFrom(value['belonging']);
+  if (belonging === null || wanted !== (belonging !== undefined)) return null;
+  return { ...(value as PromptInput), request: asked, ...(belonging ? { belonging } : {}) };
 }
 
 /** The reading's prompt from chart data, or null when the builder can't read it or it runs longer than any honest one. */

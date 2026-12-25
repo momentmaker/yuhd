@@ -37,15 +37,15 @@ describe('colophonLine', () => {
     // #when each is described
     // #then each says what wrote it, and what the check found
     expect([colophonLine(chat, count), colophonLine(key, count), colophonLine(pasted, count)]).toEqual([
-      "Written in a chat from yuhd's prompt, version 1, and checked on this device: 37 of 38 tags are in your chart. Charts by the yuhd engine 0.1.1.",
-      "Written by claude-opus-5-5 from yuhd's prompt, version 1, and checked on this device: 37 of 38 tags are in your chart. Charts by the yuhd engine 0.1.1.",
+      "Written in a chat from yuhd's prompt, version 2, and checked on this device: 37 of 38 tags are in your chart. Charts by the yuhd engine 0.1.1.",
+      "Written by claude-opus-5-5 from yuhd's prompt, version 2, and checked on this device: 37 of 38 tags are in your chart. Charts by the yuhd engine 0.1.1.",
       'Pasted here and checked on this device: 37 of 38 tags are in your chart. Charts by the yuhd engine 0.1.1.',
     ]);
   });
 
   it("says when this device couldn't check a reading's tags", () => {
     expect(colophonLine(readingOf({ profileId: 'p', ids: null }), null)).toBe(
-      "Written in a chat from yuhd's prompt, version 1. This device couldn't rebuild the chart it was written for, so its tags weren't checked. Charts by the yuhd engine 0.1.1.",
+      "Written in a chat from yuhd's prompt, version 2. This device couldn't rebuild the chart it was written for, so its tags weren't checked. Charts by the yuhd engine 0.1.1.",
     );
   });
 });

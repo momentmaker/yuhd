@@ -2,7 +2,19 @@ import type { FactKind } from '../lib/chart/facts.ts';
 import type { NowKind } from '../lib/chart/now.ts';
 
 /** The kinds of fact a reading can cite: the chart page's rows, its now strip, and a few only a reading names. */
-export type WhatKind = FactKind | NowKind | 'jy-lord' | 'jy-transit' | 'jy-contact' | 'bz-ten-god' | 'bz-hidden';
+export type WhatKind =
+  | FactKind
+  | NowKind
+  | 'jy-lord'
+  | 'jy-transit'
+  | 'jy-contact'
+  | 'jy-rising-at'
+  | 'bz-ten-god'
+  | 'bz-hidden'
+  | 'bz-direction'
+  | 'sky-strong'
+  | 'sky-near'
+  | 'sky-overhead';
 
 /** One plain line per kind of fact: what it is, not what it means for you (that is a meaning, part 3c). */
 export const WHAT_THIS_IS: Readonly<Record<WhatKind, string>> = {
@@ -55,4 +67,14 @@ export const WHAT_THIS_IS: Readonly<Record<WhatKind, string>> = {
     'Each earthly branch holds one to three stems inside it. BaZi reads these hidden stems beside the ones on top.',
   'sky-turning':
     'Turning points are dates when a long period changes, or when a slow planet returns to, or reaches the point opposite, where it stood at your birth.',
+  'jy-rising-at':
+    'The sign that was on the eastern horizon at that place at the moment of your birth. It changes with place, so each city would have given you its own.',
+  'bz-direction':
+    "Each of BaZi's five elements has a direction, and earth has the center. The direction of your favorable element is measured from where you were born.",
+  'sky-strong':
+    'A strong line runs through every place where a planet stood, as you were born, at the point of the sky where Jyotish counts it strongest.',
+  'sky-near':
+    'Close to a strong line means within 200 km of it. About one large city in twelve is that close to one of yours.',
+  'sky-overhead':
+    'The place a planet stood straight above at the moment of your birth. There is one such place on Earth for each.',
 };

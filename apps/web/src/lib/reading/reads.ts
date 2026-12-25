@@ -38,6 +38,8 @@ const READS: Readonly<Record<TickId, Reads>> = {
   chapter: { ids: [/^jy:dasha:/, /^bz:luck:/, /^bz:annual:/], section: /^Now\b/ },
   year: { ids: [/./], section: /^(The next 12 months|This chart's own moments)/ },
   turning: { ids: [/^jy:dasha:[a-z]+$/, /^bz:luck:/, /^sky:/] },
+  // Its lines and places have a list of their own beside the globe; these two are what they start from.
+  belong: { ids: [/^jy:house:1:lord:/, /^bz:favorable:/] },
   purpose: { ids: [/^hd:cross:/, /^jy:(rahu|ketu):sign:/, /^bz:favorable:/] },
   learn: {
     ids: [

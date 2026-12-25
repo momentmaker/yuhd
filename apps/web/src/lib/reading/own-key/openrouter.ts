@@ -1,4 +1,4 @@
-import { isTickId, isVoice, QUESTION_MAX, type ReadingRequest } from '../menu.ts';
+import { isTickId, isVoice, placesFrom, QUESTION_MAX, type ReadingRequest } from '../menu.ts';
 import { storageOr } from './keys.ts';
 import type { Fetcher } from './reply.ts';
 
@@ -85,7 +85,9 @@ function requestFrom(value: unknown): ReadingRequest | null {
   const { ticks, voice, question, child } = value as Record<string, unknown>;
   if (!Array.isArray(ticks) || !ticks.every(isTickId) || !isVoice(voice) || typeof child !== 'boolean') return null;
   if (typeof question !== 'string' || question.length > QUESTION_MAX) return null;
-  return { ticks, voice, question, child };
+  const places = placesFrom((value as Record<string, unknown>)['places']);
+  if (places === null) return null;
+  return { ticks, voice, question, child, ...(places ? { places } : {}) };
 }
 
 function takePending(storage: Storage | null): Pending | null {

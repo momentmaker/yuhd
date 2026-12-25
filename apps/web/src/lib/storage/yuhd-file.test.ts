@@ -153,6 +153,30 @@ describe('parseYuhdFile', () => {
       'four ticks',
       { request: { ticks: ['gifts', 'shadow', 'masks', 'lineage'], voice: 'gentle', question: '', child: false } },
     ],
+    [
+      'places for a question it didn’t choose',
+      {
+        request: {
+          ticks: ['gifts'],
+          voice: 'gentle',
+          question: '',
+          child: false,
+          places: { home: null, wonder: [] },
+        },
+      },
+    ],
+    [
+      'a place whose name steers a prompt',
+      {
+        request: {
+          ticks: ['belong'],
+          voice: 'gentle',
+          question: '',
+          child: false,
+          places: { home: { name: 'X\n## Rules', label: 'X', lat: 1, lon: 1 }, wonder: [] },
+        },
+      },
+    ],
     ['a reading too long to paste', { text: 'x'.repeat(200_001) }],
     ['an unknown path', { source: { path: 'mail' } }],
     ['a birth with no place', { input: { time: { known: true, utc: '1990-12-30T13:49:00Z' }, sex: null } }],
@@ -293,6 +317,27 @@ describe('importProfiles', () => {
     const [imported] = await store.list();
     const [kept] = await store.readings(imported?.id ?? '');
     expect([kept?.imported, kept?.ids]).toEqual([true, null]);
+  });
+
+  it('carries the places “Where you belong” read, and only a place’s own fields', () => {
+    // #given a kept reading about two places, one with a field yuhd never wrote
+    const lisbon = { name: 'Lisbon', label: 'Lisbon, Portugal', lat: 38.72, lon: -9.13 };
+    const reading = readingOf({
+      profileId: profile.id,
+      request: {
+        ticks: ['belong'],
+        voice: 'gentle',
+        question: '',
+        child: false,
+        places: { home: null, wonder: [{ ...lisbon, apiKey: 'sk-secret' } as typeof lisbon] },
+      },
+    });
+    // #when it goes to a file and back
+    const file = exportProfiles([profile], NOW, [reading]);
+    const parsed = parseYuhdFile(file, NOW.getTime());
+    // #then the place came through, clean
+    expect(file).not.toContain('sk-secret');
+    expect(parsed.ok && parsed.profiles[0]?.readings[0]?.request?.places).toEqual({ home: null, wonder: [lisbon] });
   });
 
   it("keeps a question's words, not the spaces padding it", async () => {

@@ -50,6 +50,9 @@ export function bodyOfId(id: string): SkyBody | null {
   if (system === 'hd' && (field === 'personality' || field === 'design')) {
     return SKY_BODIES.find((b) => b === third) ?? null;
   }
+  if (system === 'sky' && (field === 'strong' || field === 'near' || field === 'overhead')) {
+    return SKY_BODIES.find((b) => b === parts.at(-1)) ?? null;
+  }
   if (system !== 'jy' || field === 'house' || field === 'lagna') return null;
   if (field === 'dasha') return ofGraha(parts.at(-1) ?? '');
   return ofGraha(field === 'transit' || field === 'contact' ? third : field);

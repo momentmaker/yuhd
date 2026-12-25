@@ -12,6 +12,7 @@ export type TickId =
   | 'year'
   | 'turning'
   | 'purpose'
+  | 'belong'
   | 'learn'
   | 'need'
   | 'rest';
@@ -31,6 +32,8 @@ export type ReadingRequest = {
 };
 
 export const MAX_TICKS = 3;
+/** The most places one reading can wonder about. */
+export const MAX_WONDER = 3;
 export const QUESTION_MAX = 500;
 /** A person younger than this, in whole years on the prompt's date, gets child mode (spec §3.2). */
 export const CHILD_UNDER = 16;
@@ -38,7 +41,7 @@ export const CHILD_UNDER = 16;
 type AdultTickId = Exclude<TickId, 'learn' | 'need' | 'rest'>;
 type AdultTick = Tick & { id: AdultTickId };
 
-/** The overview's reading menu (§4.3), without "Where you belong" (v1.1). */
+/** The overview's reading menu (§4.3). */
 const ADULT: readonly AdultTick[] = [
   {
     id: 'gifts',
@@ -126,12 +129,22 @@ const ADULT: readonly AdultTick[] = [
     question: 'What does your life seem oriented toward?',
     reads: 'Human Design: the incarnation cross. Jyotish: the Rahu and Ketu axis. BaZi: the favorable element.',
   },
+  {
+    id: 'belong',
+    label: 'Where you belong',
+    question: 'Where on Earth does your chart come alive?',
+    reads:
+      'Jyotish: the seven strong lines and the sign rising at each place. BaZi: the direction of the favorable element. All of them are under "The birth sky over the Earth".',
+  },
 ];
 
 type ChildWording = { label: string; question: string; becomes?: { id: TickId; reads: string } };
 
+/** Where to live is a parent's choice, and a child's chart shouldn't carry it (belonging spec §2). */
+const ADULTS_ONLY: AdultTickId = 'belong';
+
 /** Child mode's wording, about "them", and the three ticks that take love's, money's and energy's places (spec §3.2). */
-const CHILD: Readonly<Record<AdultTickId, ChildWording>> = {
+const CHILD: Readonly<Record<Exclude<AdultTickId, 'belong'>, ChildWording>> = {
   gifts: { label: 'Their gifts', question: "What comes so naturally to them that they don't count it?" },
   shadow: { label: 'The shadow', question: 'What pattern keeps tripping them, and what is its hidden gift?' },
   masks: { label: 'The masks', question: 'Who do they become around others, and why does it drain them?' },
@@ -171,7 +184,8 @@ const CHILD: Readonly<Record<AdultTickId, ChildWording>> = {
   purpose: { label: 'Purpose', question: 'What does their life seem oriented toward?' },
 };
 
-const CHILD_TICKS: readonly Tick[] = ADULT.map((tick) => {
+const CHILD_TICKS: readonly Tick[] = ADULT.flatMap((tick) => {
+  if (tick.id === ADULTS_ONLY) return [];
   const child = CHILD[tick.id];
   return {
     id: child.becomes?.id ?? tick.id,
@@ -214,6 +228,36 @@ export function isVoice(value: unknown): value is Voice {
   return typeof value === 'string' && Object.hasOwn(VOICES, value);
 }
 
+/** What a place's name is written in, in the site's own list: no line breaks and none of a prompt's or a tag's marks. */
+const PLACE_TEXT = /^[\p{L}\p{M}\p{N} "&'(),\-./:`–‘’]+$/u;
+const PLACE_TEXT_MOST = 160;
+
+export function isPlaceText(value: unknown): value is string {
+  return typeof value === 'string' && value.trim() !== '' && value.length <= PLACE_TEXT_MOST && PLACE_TEXT.test(value);
+}
+
+/** A place read from a file, a request or the tab's storage, with only its own fields; null when it isn't one. */
+export function placeRefFrom(value: unknown): PlaceRef | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { name, label, lat, lon } = value as Record<string, unknown>;
+  if (!isPlaceText(name) || !isPlaceText(label)) return null;
+  if (typeof lat !== 'number' || !(Math.abs(lat) < 90) || typeof lon !== 'number' || !(Math.abs(lon) <= 180))
+    return null;
+  return { name, label, lat, lon };
+}
+
+/** A request's places read back the same way: undefined when it names none, null when any part isn't a place. */
+export function placesFrom(value: unknown): RequestPlaces | null | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'object' || value === null) return null;
+  const { home, wonder } = value as Record<string, unknown>;
+  if (!Array.isArray(wonder) || wonder.length > MAX_WONDER) return null;
+  const places = wonder.map(placeRefFrom);
+  const lives = home === null ? null : placeRefFrom(home);
+  if ((home !== null && lives === null) || places.some((place) => place === null)) return null;
+  return { home: lives, wonder: places.filter((place) => place !== null) };
+}
+
 /** Whole years from a local birth date to a local date, both YYYY-MM-DD: a birthday counts from its own day. */
 export function ageOn(birthDate: string, today: string): number {
   const years = Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4));
@@ -245,5 +289,6 @@ export function requestProblem(request: ReadingRequest): string | null {
   if (request.question.trim().length > QUESTION_MAX)
     return `Keep your question to ${QUESTION_MAX} characters or fewer.`;
   if (!Object.hasOwn(VOICES, request.voice)) return 'Choose a voice.';
+  if (request.places && !request.ticks.includes('belong')) return 'Those places go with “Where you belong”.';
   return null;
 }

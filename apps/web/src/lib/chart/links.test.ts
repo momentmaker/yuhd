@@ -98,8 +98,11 @@ describe('bodyOfId', () => {
         'jy:dasha:jupiter:mars',
         'jy:transit:saturn:aries',
         'jy:contact:jupiter:mercury',
+        'sky:strong:mercury',
+        'sky:near:one:venus',
+        'sky:overhead:mars',
       ].map(bodyOfId),
-    ).toEqual(['moon', 'north-node', 'saturn', 'north-node', 'mars', 'saturn', 'jupiter']);
+    ).toEqual(['moon', 'north-node', 'saturn', 'north-node', 'mars', 'saturn', 'jupiter', 'mercury', 'venus', 'mars']);
   });
 
   it('names no body for a fact that is not about one', () => {
@@ -110,7 +113,9 @@ describe('bodyOfId', () => {
         'bz:pillar:day:geng-wu',
         'jy:house:10:lord:mercury',
         'sky:saturn-return:1',
+        'jy:rising-at:one:aries',
+        'bz:direction:east',
       ].map(bodyOfId),
-    ).toEqual([null, null, null, null, null]);
+    ).toEqual([null, null, null, null, null, null, null]);
   });
 });

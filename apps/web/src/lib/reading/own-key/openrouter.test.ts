@@ -108,6 +108,15 @@ describe("the menu's choices, across the trip", () => {
     expect(finished.ok && finished.request).toEqual({ ...request, ticks: ['gifts', 'year'] });
   });
 
+  it('carries the places “Where you belong” reads', async () => {
+    const storage = memoryStorage();
+    const lisbon = { name: 'Lisbon', label: 'Lisbon, Portugal', lat: 38.72, lon: -9.13 };
+    const about = { ...request, ticks: ['belong' as const], places: { home: null, wonder: [lisbon] } };
+    await startSignIn(PROFILE, CALLBACK, { storage, request: about });
+    const finished = await finishSignIn('abc-123', { storage, fetch: async () => Response.json({ key: 'k' }) });
+    expect(finished.ok && finished.request).toEqual(about);
+  });
+
   it('reads a request it can’t trust as none: an unknown question, voice, or one too long', async () => {
     const storage = memoryStorage();
     await startSignIn(PROFILE, CALLBACK, { storage });

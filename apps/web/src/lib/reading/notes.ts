@@ -35,12 +35,19 @@ const HD_KINDS: Readonly<Record<string, WhatKind>> = {
   design: 'hd-activation',
 };
 
+const SKY_KINDS: Readonly<Record<string, WhatKind>> = {
+  strong: 'sky-strong',
+  near: 'sky-near',
+  overhead: 'sky-overhead',
+};
+
 const BZ_KINDS: Readonly<Record<string, WhatKind>> = {
   pillar: 'bz-pillar',
   'day-master': 'bz-day-master',
   strength: 'bz-strength',
   element: 'bz-balance',
   favorable: 'bz-favorable',
+  direction: 'bz-direction',
   clash: 'bz-clash',
   luck: 'bz-luck',
   annual: 'bz-annual',
@@ -87,10 +94,11 @@ function kindOf(id: string): WhatKind | null {
   const [system, field = '', next = ''] = parts;
   if (system === 'hd') return HD_KINDS[field] ?? null;
   if (system === 'bz') return BZ_KINDS[field] ?? null;
-  if (system === 'sky') return 'sky-turning';
+  if (system === 'sky') return SKY_KINDS[field] ?? 'sky-turning';
   if (system !== 'jy') return null;
   if (field === 'dasha') return parts.length === 3 ? 'jy-maha' : parts.length === 4 ? 'jy-antar' : 'jy-pratyantar';
   if (field === 'house') return 'jy-lord';
+  if (field === 'rising-at') return 'jy-rising-at';
   if (field === 'transit') return 'jy-transit';
   if (field === 'contact') return 'jy-contact';
   if (next === 'd9' || next === 'd10') return 'jy-varga';
@@ -121,7 +129,7 @@ export function placeNow(id: string, here: ReadonlySet<string>, lit: ReadonlySet
   const parts = id.split(':');
   const [system, field] = parts;
   const ofTheYear =
-    system === 'sky' ||
+    (system === 'sky' && !(field && Object.hasOwn(SKY_KINDS, field))) ||
     (system === 'bz' && field === 'annual') ||
     (system === 'jy' && (field === 'transit' || field === 'contact' || (field === 'dasha' && parts.length > 3)));
   return ofTheYear ? 'past' : 'changed';

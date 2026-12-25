@@ -1,6 +1,6 @@
 import type { ChartEnvelope, EarthReport, TimingReport } from '@yuhd/engine';
 import type { Element } from '../chart/names.ts';
-import type { PlaceRef, RequestPlaces } from '../reading/menu.ts';
+import { MAX_WONDER, type PlaceRef, type RequestPlaces } from '../reading/menu.ts';
 import { type GeoPoint, headingTo, kmBetween, wrapLon } from './sphere.ts';
 import { CLOSE_KM, type EarthBody, farthestKm, kmToLine, type LineAngle, STRONG_ANGLE } from './strong-lines.ts';
 
@@ -48,7 +48,6 @@ export type Belonging = {
 
 /** How many of the most populous places count as large cities. */
 export const LARGE_CITIES = 1500;
-export const MAX_WONDER = 3;
 /** The widest birth range still drawn as bands: 15 minutes either way turns the Earth 3.76°. */
 const BAND_SWEEP_DEG = 4;
 const CITIES_NAMED = 4;
@@ -61,6 +60,11 @@ const TOWARD: Readonly<Record<Element, Toward>> = {
   water: 'north',
   earth: 'center',
 };
+/** The way BaZi's five elements point: a wind each for four, and the center for earth. */
+export function directionOf(element: Element): { element: Element; toward: Toward } {
+  return { element, toward: TOWARD[element] };
+}
+
 const QUARTERS = ['north', 'east', 'south', 'west'] as const;
 
 const isEarthBody = (graha: string | undefined): graha is EarthBody => ORDER.some((body) => body === graha);
@@ -85,7 +89,7 @@ export function belongingOf(from: {
   const ruler = envelope.jyotish.houseLords?.find((house) => house.house === 1)?.lord;
   const maha = timing.current.dasha;
   const favorable = envelope.bazi.balance?.favorable;
-  const direction = favorable ? { element: favorable, toward: TOWARD[favorable] } : null;
+  const direction = favorable ? directionOf(favorable) : null;
   const inDirection = (place: GeoPoint): boolean => direction !== null && quarterFrom(born, place) === direction.toward;
   const isClose = (over: GeoPoint, angle: LineAngle, place: GeoPoint): boolean =>
     farthestKm(over, angle, place, report.sweepDeg) <= CLOSE_KM;

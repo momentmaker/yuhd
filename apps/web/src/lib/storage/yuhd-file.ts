@@ -1,7 +1,7 @@
 import type { BirthInput, ConventionsOverride } from '@yuhd/engine';
 import { type BirthDetails, type Resolved, resolveBirth, type TimeMode } from '../birth/resolve.ts';
 import { type ConventionSystem, DEFAULTS } from '../chart/conventions.ts';
-import { isTickId, isVoice, type ReadingRequest, requestProblem } from '../reading/menu.ts';
+import { isTickId, isVoice, placesFrom, type ReadingRequest, requestProblem } from '../reading/menu.ts';
 import type { ReadingRecord, ReadingSource, ThreadTurn } from '../reading/record.ts';
 import { newProfile, type Profile, type ProfileStore } from './profiles.ts';
 
@@ -72,16 +72,23 @@ function exportedProfile(p: ExportedProfile): ExportedProfile {
   };
 }
 
+/** A request's own fields; its places are cleaned the same way, and left out where it has none. */
+function ownRequest(request: ReadingRequest): ReadingRequest {
+  const places = placesFrom(request.places);
+  return {
+    ...only(request, ['ticks', 'voice', 'question', 'child']),
+    ticks: [...request.ticks],
+    question: request.question.trim(),
+    ...(places ? { places } : {}),
+  };
+}
+
 /** Only a reading's own fields, named one by one at every depth: nothing else on the record, or in a file, is carried over. */
 function exportedReading(r: ExportedReading): ExportedReading {
   return {
     createdAt: r.createdAt,
     keptAt: r.keptAt,
-    request: r.request && {
-      ...only(r.request, ['ticks', 'voice', 'question', 'child']),
-      ticks: [...r.request.ticks],
-      question: r.request.question.trim(),
-    },
+    request: r.request && ownRequest(r.request),
     promptDate: r.promptDate,
     asOfUtc: r.asOfUtc,
     promptVersion: r.promptVersion,
@@ -231,7 +238,9 @@ function isRequest(v: unknown): v is ReadingRequest {
   if (!isObject(v)) return false;
   const { ticks, voice, question, child } = v;
   if (!Array.isArray(ticks) || !ticks.every(isTickId) || !isVoice(voice) || !isString(question)) return false;
-  return typeof child === 'boolean' && requestProblem({ ticks, voice, question, child }) === null;
+  const places = placesFrom(v['places']);
+  if (typeof child !== 'boolean' || places === null) return false;
+  return requestProblem({ ticks, voice, question, child, ...(places ? { places } : {}) }) === null;
 }
 
 function isSource(v: unknown): v is ReadingSource {

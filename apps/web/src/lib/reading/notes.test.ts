@@ -185,3 +185,33 @@ describe('isTradition', () => {
     expect(['hd', 'jy', 'bz', 'sky', 'none', ''].map(isTradition)).toEqual([true, true, true, true, false, false]);
   });
 });
+
+describe('the facts of where a birth sky belongs', () => {
+  const HERE = new Set(['sky:strong:mercury', 'jy:rising-at:one:aries']);
+
+  it('says in a plain line what each kind is', () => {
+    expect(whatThisIs('sky:strong:mercury')).toMatch(/strongest/);
+    expect(whatThisIs('sky:near:one:mercury')).toMatch(/200 km/);
+    expect(whatThisIs('sky:overhead:mars')).toMatch(/straight above/);
+    expect(whatThisIs('jy:rising-at:one:aries')).toMatch(/eastern horizon/);
+    expect(whatThisIs('bz:direction:east')).toMatch(/direction/);
+    expect(whatThisIs('sky:saturn-return:1')).toMatch(/Turning points/);
+  });
+
+  it('is here while the chart still gives it, and reads differently, not past, once the birth is changed', () => {
+    expect(placeNow('sky:strong:mercury', HERE, new Set())).toBe('here');
+    expect(placeNow('sky:near:one:mercury', HERE, new Set())).toBe('changed');
+    expect(placeNow('jy:rising-at:one:virgo', HERE, new Set())).toBe('changed');
+    expect(placeNow('sky:saturn-return:1', HERE, new Set())).toBe('past');
+  });
+
+  it('is read from the prompt line that states it', () => {
+    const facts = promptFacts(snapshot('belong'));
+    expect(facts.get('sky:strong:mercury')?.[0]).toMatchObject({
+      section: 'The birth sky over the Earth',
+      fact: expect.stringMatching(/^Mercury rising, for words/),
+      detail: expect.stringMatching(/^Close to Los Angeles/),
+    });
+    expect(facts.get('jy:rising-at:one:aries')?.[0]?.fact).toBe('Lisbon, a place they wonder about: Aries rising');
+  });
+});
