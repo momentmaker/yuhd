@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { BirthPlace } from '../lib/birth/resolve.ts';
 import { indexPlaces } from '../lib/places/places.ts';
 import type { PlacesFile } from '../lib/places/places-file.ts';
-import { attachBirthForm, type BirthConfirmed, prefillBirthForm } from './birth-form.ts';
+import type { Answers } from './answered-sky.ts';
+import { attachBirthForm, type BirthConfirmed, prefillBirthForm, SETTLE_MS } from './birth-form.ts';
 
 const FILE: PlacesFile = {
   meta: { source: 't', license: 't', files: [], tz: 't' },
@@ -66,29 +67,24 @@ const KWAJALEIN: BirthPlace = {
 const FORM = `
 <form data-form novalidate>
   <h2 data-form-title>Now read yours.</h2>
-  <p class="sentence">
-    <input id="born-date" name="date" type="date" />
-    <input id="born-time" name="time" type="time" />
-    <input id="born-place" name="place" type="text" role="combobox" aria-expanded="false" aria-controls="place-results" aria-autocomplete="list" />
+  <p class="sentence" data-sentence>
+    <label for="born-date">I was born on</label>
+    <span class="blank"><span class="said" aria-hidden="true">date</span><input id="born-date" name="date" type="date" /></span>
+    <span class="choice"><span class="said" aria-hidden="true"></span><select id="born-how" name="how" aria-label="How sure you are of the time">
+      <option value="exact" selected>at exactly</option><option value="rough">at about</option>
+      <option value="morning">in the morning</option><option value="afternoon">in the afternoon</option>
+      <option value="evening">in the evening</option><option value="night">at night</option>
+      <option value="unknown">at a time I don’t know</option>
+    </select></span>
+    <span class="blank" data-time><span class="said" aria-hidden="true">time</span><input id="born-time" name="time" type="time" aria-label="Time of birth" /></span>
+    <span data-rough hidden>, give or take <span class="choice"><span class="said" aria-hidden="true"></span><select id="born-rough" name="rough" aria-label="Give or take">
+      <option value="15">15 minutes</option><option value="60" selected>an hour</option><option value="180">3 hours</option>
+    </select></span></span>
+    <label for="born-place">in</label>
+    <span class="blank"><span class="said" aria-hidden="true">city</span><input id="born-place" name="place" type="text" role="combobox" aria-expanded="false" aria-controls="place-results" aria-autocomplete="list" /></span>
   </p>
   <ul class="place-results" id="place-results" role="listbox" data-place-results hidden></ul>
   <p class="place-note" role="status" data-place-note></p>
-  <fieldset class="time-mode">
-    <label><input type="radio" name="mode" value="exact" checked /> exact</label>
-    <label><input type="radio" name="mode" value="rough" /> roughly</label>
-    <label><input type="radio" name="mode" value="unknown" /> I don't know</label>
-  </fieldset>
-  <p class="rough" data-rough hidden><select id="born-rough" name="rough">
-    <option value="15">15</option><option value="60" selected>60</option><option value="180">180</option>
-    <option value="night">night</option><option value="morning">morning</option>
-    <option value="afternoon">afternoon</option><option value="evening">evening</option>
-  </select></p>
-  <fieldset class="sex">
-    <label><input type="radio" name="sex" value="female" /> female</label>
-    <label><input type="radio" name="sex" value="male" /> male</label>
-    <label><input type="radio" name="sex" value="" checked /> skip</label>
-  </fieldset>
-  <p class="label-field"><input id="born-label" name="label" type="text" /></p>
   <div class="actions" data-form-actions><button class="go" type="submit" data-go>Read my sky</button></div>
   <div class="confirm" data-confirm hidden>
     <p data-confirm-place></p>
@@ -97,6 +93,12 @@ const FORM = `
       <button type="button" data-fold-choice="earlier">The first time</button>
       <button type="button" data-fold-choice="later">The second time</button>
     </p>
+    <div class="extras" data-extras>
+      <span class="choice"><span class="said" aria-hidden="true"></span><select id="born-sex" name="sex" aria-label="My BaZi luck pillars">
+        <option value="" selected>leave them out</option><option value="female">as female</option><option value="male">as male</option>
+      </select></span>
+      <span class="blank"><span class="said" aria-hidden="true">a name, if you like</span><input id="born-label" name="label" type="text" /></span>
+    </div>
     <div class="actions"><button type="button" data-confirm-yes>Looks right</button><button type="button" data-confirm-change>Change</button></div>
   </div>
   <p class="form-error" data-error role="alert"></p>
@@ -114,6 +116,12 @@ const set = (selector: string, value: string): void => {
   const input = $<HTMLInputElement>(selector);
   input.value = value;
   input.dispatchEvent(new Event('input', { bubbles: true }));
+};
+const pick = (selector: string, value: string): void => {
+  const select = $<HTMLSelectElement>(selector);
+  select.value = value;
+  select.dispatchEvent(new Event('input', { bubbles: true }));
+  select.dispatchEvent(new Event('change', { bubbles: true }));
 };
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 const key = (selector: string, init: KeyboardEventInit): void => {
@@ -165,10 +173,10 @@ describe('the birth form', () => {
     set('#born-date', '1990-12-30');
     set('#born-time', '22:49');
     await choosePlace('tok');
-    $<HTMLInputElement>('input[name="sex"][value="female"]').click();
-    set('#born-label', 'Me');
     form.requestSubmit();
     await tick();
+    pick('#born-sex', 'female');
+    set('#born-label', 'Me');
     expect($<HTMLElement>('[data-confirm]').hidden).toBe(false);
     expect($<HTMLElement>('[data-form-actions]').hidden).toBe(true);
     expect($<HTMLElement>('[data-confirm-text]').textContent).toBe('10:49 PM, read as UTC+9 (Japan Standard Time).');
@@ -200,8 +208,8 @@ describe('the birth form', () => {
     expect(confirmed[0]?.details.fold).toBe('later');
   });
 
-  it('switches off the time for "I don\'t know" and reads the whole day', async () => {
-    $<HTMLInputElement>('input[name="mode"][value="unknown"]').click();
+  it('switches off the time for "at a time I don’t know" and reads the whole day', async () => {
+    pick('#born-how', 'unknown');
     expect($<HTMLInputElement>('#born-time').disabled).toBe(true);
     set('#born-date', '1990-12-30');
     await choosePlace('tok');
@@ -213,11 +221,7 @@ describe('the birth form', () => {
   });
 
   it('reads a part of the day without a time', async () => {
-    $<HTMLInputElement>('input[name="mode"][value="rough"]').click();
-    expect($<HTMLElement>('[data-rough]').hidden).toBe(false);
-    const rough = $<HTMLSelectElement>('#born-rough');
-    rough.value = 'evening';
-    rough.dispatchEvent(new Event('change', { bubbles: true }));
+    pick('#born-how', 'evening');
     expect($<HTMLInputElement>('#born-time').disabled).toBe(true);
     set('#born-date', '1990-12-30');
     await choosePlace('tok');
@@ -494,8 +498,8 @@ describe('the birth form', () => {
     expect($<HTMLInputElement>('#born-date').max).toBe('2026-12-19');
   });
 
-  it('asks for a rough time when "roughly" has a width but no time', async () => {
-    $<HTMLInputElement>('input[name="mode"][value="rough"]').click();
+  it('asks for a rough time when "at about" has a width but no time', async () => {
+    pick('#born-how', 'rough');
     set('#born-date', '1990-12-30');
     await choosePlace('tok');
     form.requestSubmit();
@@ -518,35 +522,134 @@ describe('the birth form', () => {
   });
 });
 
-describe('the words an iPhone shows in an empty date or time box', () => {
-  const waiting = (): boolean[] =>
-    ['#born-date', '#born-time'].map((selector) => $(selector).hasAttribute('data-empty'));
+describe('the birth sentence', () => {
+  /** The sentence as it is drawn: the words between the blanks, and in each blank its answer or its hint. */
+  const drawn = (): string => {
+    const copy = $<HTMLElement>('[data-sentence]').cloneNode(true) as HTMLElement;
+    for (const gone of copy.querySelectorAll('input, select, [hidden]')) gone.remove();
+    return (copy.textContent ?? '').replace(/\s+/g, ' ').replace(/ ,/g, ',').trim();
+  };
+  const whole = (): boolean => form.classList.contains('is-whole');
 
-  it('stand only while a box is empty', () => {
-    // #given a form no one has filled in
-    const states = [waiting()];
-    // #when a date is given, then a time, then the date is cleared
-    set('#born-date', '1990-12-30');
-    states.push(waiting());
-    set('#born-time', '22:49');
-    states.push(waiting());
-    set('#born-date', '');
-    states.push(waiting());
-    // #then each box waits exactly while it is empty
-    expect(states).toEqual([
-      [true, true],
-      [false, true],
-      [false, false],
-      [true, false],
+  it('shows a word in each blank until it is answered, on every browser alike', () => {
+    expect([drawn(), $('[data-sentence]').classList.contains('is-drawn')]).toEqual([
+      'I was born on date at exactly time in city',
+      true,
     ]);
   });
 
-  it('are gone from a form filled in from a kept birth', () => {
-    prefillBirthForm(form, {
-      details: { date: '1990-12-30', time: { kind: 'exact', time: '22:49' }, place: KWAJALEIN, fold: null },
-      sex: null,
-      label: '',
+  it('reads as one sentence once it is answered, with the date and time as the visitor’s browser writes them', async () => {
+    await fillTokyo();
+    const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(
+      Date.UTC(1990, 11, 30),
+    );
+    const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(
+      Date.UTC(1990, 11, 30, 22, 49),
+    );
+    expect(drawn()).toBe(`I was born on ${date} at exactly ${time} in Tokyo`.replace(/\s+/g, ' '));
+  });
+
+  it('says how sure the time is in its own words, asking for a time only when one is meant', () => {
+    const said = ['rough', 'morning', 'night', 'unknown'].map((how) => {
+      pick('#born-how', how);
+      return drawn();
     });
-    expect(waiting()).toEqual([false, false]);
+    expect(said).toEqual([
+      'I was born on date at about time, give or take an hour in city',
+      'I was born on date in the morning in city',
+      'I was born on date at night in city',
+      'I was born on date at a time I don’t know in city',
+    ]);
+  });
+
+  it('is whole only when nothing it asks for is missing', async () => {
+    const states = [whole()];
+    await fillTokyo();
+    states.push(whole());
+    set('#born-time', '');
+    states.push(whole());
+    pick('#born-how', 'unknown');
+    states.push(whole());
+    set('#born-place', 'Tok');
+    states.push(whole());
+    expect(states).toEqual([false, true, false, true, false]);
+  });
+
+  it('goes to the first blank that is missing when it is sent too early', async () => {
+    const at: (string | undefined)[] = [];
+    const send = async (): Promise<void> => {
+      form.requestSubmit();
+      await tick();
+      at.push(document.activeElement?.id);
+    };
+    await send();
+    set('#born-date', '1990-12-30');
+    await send();
+    await choosePlace('tok');
+    await send();
+    expect([at, $('[data-error]').textContent]).toEqual([
+      ['born-date', 'born-place', 'born-time'],
+      'Add the time, or change "at exactly" if you’re not sure of it.',
+    ]);
+  });
+
+  it('leaves luck pillars out unless the visitor says which way they run, and keeps the confirmation open meanwhile', async () => {
+    await fillTokyo();
+    form.requestSubmit();
+    await tick();
+    set('#born-label', 'Grandmother');
+    expect($<HTMLElement>('[data-confirm]').hidden).toBe(false);
+    $<HTMLButtonElement>('[data-confirm-yes]').click();
+    expect([confirmed[0]?.sex, confirmed[0]?.label]).toEqual([null, 'Grandmother']);
+  });
+
+  it('shows a kept birth’s own answers when it is filled in for editing', () => {
+    prefillBirthForm(form, {
+      details: { date: '1990-12-30', time: { kind: 'part', part: 'evening' }, place: TOKYO, fold: null },
+      sex: 'female',
+      label: 'Me',
+    });
+    expect([$<HTMLSelectElement>('#born-how').value, $<HTMLSelectElement>('#born-sex').value, whole()]).toEqual([
+      'evening',
+      'female',
+      true,
+    ]);
+    expect(drawn()).toContain('in the evening in Tokyo');
+  });
+});
+
+describe('the answers the sky follows', () => {
+  let told: Answers[];
+  const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, SETTLE_MS + 60));
+  beforeEach(() => {
+    told = [];
+    form.addEventListener('yuhd:answers', (event) => told.push((event as CustomEvent<Answers>).detail));
+  });
+
+  it('are told once a date has settled, not at each notch of a date wheel', async () => {
+    for (const day of ['1990-12-28', '1990-12-29', '1990-12-30']) set('#born-date', day);
+    const during = told.length;
+    await settle();
+    expect([during, told]).toEqual([0, [{ date: '1990-12-30', time: { kind: 'exact', time: '' }, place: null }]]);
+  });
+
+  it('are told at once when a city is chosen, and not again when nothing has changed', async () => {
+    await choosePlace('tok');
+    expect(told.map((answers) => answers.place?.name)).toEqual(['Tokyo']);
+    $('#born-place').dispatchEvent(new Event('change', { bubbles: true }));
+    await settle();
+    expect(told).toHaveLength(1);
+  });
+
+  it('are not told for the second step’s questions, which move no sky', async () => {
+    await fillTokyo();
+    await settle();
+    form.requestSubmit();
+    await tick();
+    const before = told.length;
+    pick('#born-sex', 'male');
+    set('#born-label', 'Me');
+    await settle();
+    expect(told).toHaveLength(before);
   });
 });

@@ -13,8 +13,8 @@ export async function enterBirth(page: Page, options: BirthEntry, url = '/'): Pr
   await page.locator('#born-time').fill(options.time);
   await page.locator('#born-place').fill(options.place);
   await page.getByRole('option', { name: options.pick }).first().click();
-  if (options.sex) await page.getByRole('radio', { name: options.sex, exact: true }).check();
   await page.getByRole('button', { name: 'Read my sky' }).click();
+  if (options.sex) await page.getByRole('combobox', { name: 'My BaZi luck pillars' }).selectOption(options.sex);
 }
 
 /** What the page's IndexedDB holds: profile ids and the active profile setting. */

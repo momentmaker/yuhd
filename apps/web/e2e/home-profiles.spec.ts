@@ -13,7 +13,7 @@ test('editing birth details rewrites the same profile', async ({ page }) => {
   await expect(page.locator('#born-date')).toHaveValue('1990-12-30');
   await expect(page.locator('#born-time')).toHaveValue('22:49');
   await expect(page.locator('#born-place')).toHaveValue(/^Kyoto/);
-  await expect(page.getByRole('radio', { name: 'female', exact: true })).toBeChecked();
+  await expect(page.locator('#born-sex')).toHaveValue('female');
 
   await page.locator('#born-time').fill('06:15');
   await page.getByRole('button', { name: 'Read my sky' }).click();

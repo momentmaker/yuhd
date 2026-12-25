@@ -587,21 +587,176 @@ a:hover {
   display: none;
 }
 
-/* iOS draws an empty date or time box with nothing in it, so its line drops below the sentence: a word holds it. */
-@supports (-webkit-touch-callout: none) {
-  .sentence input[data-empty]::before {
-    content: attr(data-hint);
-    color: var(--ink-3);
-    white-space: nowrap;
+.sentence input:disabled {
+  opacity: 0.4;
+}
+
+/*
+ * Once the script runs, the sentence is drawn: each blank and choice shows its own words, the same on every browser, and
+ * the native field lies over them unseen, so a tap still opens the date wheel or the list. Without the script the
+ * native fields stand as they are.
+ */
+.said {
+  display: none;
+}
+
+.is-drawn .blank,
+.is-drawn .choice {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 1.25;
+  border-bottom: 1px solid var(--ink-3);
+  transition: border-color 0.6s var(--ease-out);
+}
+
+.is-drawn .blank[hidden] {
+  display: none;
+}
+
+.is-drawn .blank {
+  min-width: 3.4em;
+  padding: 0 4px 2px;
+}
+
+.is-drawn .blank-date {
+  min-width: 4.6em;
+}
+
+.is-drawn .blank-time {
+  min-width: 2.6em;
+}
+
+.is-drawn .blank-label {
+  min-width: 7em;
+}
+
+.is-drawn .said {
+  display: inline;
+}
+
+.is-drawn .blank .said {
+  font-style: italic;
+  color: var(--ink-3);
+}
+
+.is-drawn .blank.is-answered {
+  min-width: 0;
+  padding: 0 1px 2px;
+}
+
+.is-drawn .blank.is-answered .said {
+  font-weight: 420;
+  color: var(--ink);
+}
+
+.is-drawn .choice {
+  padding-bottom: 2px;
+  border-bottom-style: dotted;
+}
+
+.is-drawn .choice .said::after {
+  content: "";
+  display: inline-block;
+  width: 0.32em;
+  height: 0.32em;
+  margin: 0 0.14em 0.14em 0.3em;
+  border: solid var(--ink-3);
+  border-width: 0 1.4px 1.4px 0;
+  transform: rotate(45deg);
+}
+
+.is-drawn .blank input,
+.is-drawn .choice select {
+  position: absolute;
+  inset: -6px 0;
+  width: 100%;
+  height: calc(100% + 12px);
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  font: inherit;
+  color: var(--ink);
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+}
+
+.choice option {
+  background: var(--night-1);
+  color: var(--ink);
+}
+
+.is-drawn :is(.blank, .choice):hover {
+  border-bottom-color: var(--ink-2);
+}
+
+.is-drawn :is(.blank, .choice):focus-within {
+  border-bottom-color: var(--arc);
+  background: rgb(255 226 180 / 0.06);
+}
+
+/* A field typed into shows itself: always the city and the name, and with a mouse the date and the time too. */
+.is-drawn :is(.blank-place, .blank-label):focus-within {
+  min-width: 9.2em;
+}
+
+.is-drawn :is(.blank-place, .blank-label):focus-within .said {
+  visibility: hidden;
+}
+
+.is-drawn :is(.blank-place, .blank-label) input:focus {
+  inset: 0;
+  height: 100%;
+  font-style: italic;
+  opacity: 1;
+  outline: none;
+  border: 0;
+  background: transparent;
+  cursor: text;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .is-drawn .blank-date:focus-within {
+    min-width: 7.4em;
   }
 
-  .sentence input::-webkit-date-and-time-value {
-    text-align: left;
+  .is-drawn .blank-time:focus-within {
+    min-width: 4.8em;
+  }
+
+  .is-drawn .blank:focus-within .said {
+    visibility: hidden;
+  }
+
+  .is-drawn .blank input:focus {
+    inset: 0;
+    height: 100%;
+    font-style: italic;
+    opacity: 1;
+    outline: none;
+    border: 0;
+    background: transparent;
+    cursor: text;
   }
 }
 
-.sentence input:disabled {
-  opacity: 0.4;
+/* Whole, the sentence lets its lines go and ends; only what can still be changed keeps a trace of one. */
+.is-whole .blank:not(:hover, :focus-within) {
+  border-bottom-color: transparent;
+}
+
+.is-whole .choice:not(:hover, :focus-within) {
+  border-bottom-color: rgb(241 234 217 / 0.2);
+}
+
+.stop {
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-out);
+}
+
+.is-whole .stop {
+  opacity: 1;
 }
 
 .place-results {
@@ -646,98 +801,27 @@ a:hover {
   margin: 0;
 }
 
-.time-mode,
-.sex {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 16px;
-  margin: 6px 0 0;
-  padding: 0;
-  border: 0;
-  font-size: 16px;
-  color: var(--ink-3);
-}
-
-.time-mode label,
-.sex label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-}
-
-.time-mode input[type="radio"],
-.sex input[type="radio"] {
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  accent-color: var(--arc);
-}
-
-.sex legend {
-  float: left;
-  margin-right: 4px;
-  padding: 0;
-}
-
-.sex .why {
-  flex-basis: 100%;
-  font-size: 14px;
-  font-style: italic;
-}
-
-.rough select {
-  font: inherit;
-  font-size: 17px;
-  font-style: italic;
-  color: var(--ink);
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--ink-3);
-  border-radius: 0;
-  padding: 0 2px 1px;
-}
-
-.rough select:focus-visible {
-  outline: none;
-  border-bottom-color: var(--arc);
-}
-
-.rough select option {
-  background: var(--night-1);
-  color: var(--ink);
-}
-
-.rough[hidden],
 .confirm[hidden],
-.fold[hidden] {
+.fold[hidden],
+.extras[hidden] {
   display: none;
 }
 
-.label-field {
-  margin-top: 6px;
-  font-size: 16px;
-  color: var(--ink-3);
+.extras {
+  margin-top: 14px;
+  font-size: 19px;
+  font-weight: 330;
+  line-height: 1.7;
+  color: var(--ink-2);
 }
 
-.label-field input[type="text"] {
-  font: inherit;
+.extras .why {
+  display: block;
+  margin: -2px 0 4px;
+  font-size: 15px;
   font-style: italic;
-  color: var(--ink);
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--ink-4);
-  border-radius: 0;
-  padding: 0 4px 1px;
-  margin-left: 6px;
-  width: 10em;
-  caret-color: var(--arc);
-}
-
-.label-field input:focus-visible {
-  outline: none;
-  border-bottom-color: var(--arc);
+  line-height: 1.4;
+  color: var(--ink-3);
 }
 
 .confirm {
@@ -763,9 +847,7 @@ a:hover {
   margin-top: 8px;
 }
 
-.yours:has(:where(#born-place[aria-expanded="true"])) .place-results ~ :not(.place-note),
-.yours:has(.confirm:not([hidden])) :is(.time-mode, .rough, .sex, .label-field),
-.hero.is-born .yours :is(.time-mode, .rough, .sex, .label-field) {
+.yours:has(:where(#born-place[aria-expanded="true"])) .place-results ~ :not(.place-note) {
   display: none;
 }
 
@@ -796,8 +878,9 @@ a:hover {
   box-shadow: 0 8px 24px -10px rgb(242 166 90 / 0.6);
   transition:
     transform 0.25s var(--ease-out),
-    box-shadow 0.25s var(--ease-out),
-    background 0.2s;
+    box-shadow 0.4s var(--ease-out),
+    background 0.4s,
+    color 0.3s;
 }
 
 .go:hover {
@@ -813,6 +896,13 @@ a:hover {
 .go:disabled {
   opacity: 0.55;
   cursor: progress;
+}
+
+/* Until the sentence is whole the button waits, still there to be pressed: it says what is missing. */
+.yours:has(.is-drawn):not(.is-whole) [data-go] {
+  background: transparent;
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--ink-4);
 }
 
 .go[hidden] {
@@ -1568,6 +1658,11 @@ a:hover {
 }
 
 @media (max-width: 860px) {
+  .sentence {
+    font-size: clamp(23px, 6.4vw, 27px);
+    line-height: 1.72;
+  }
+
   body {
     font-size: 18px;
   }

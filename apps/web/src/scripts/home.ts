@@ -896,7 +896,7 @@ export function startHome(): void {
     if (!narrow)
       texty.push(
         ...form.querySelectorAll(
-          'h2, .sentence, .place-results:not([hidden]), .place-note, .time-mode, .rough:not([hidden]), .sex, .label-field, .confirm:not([hidden]), .actions > :not([hidden]), .keep:not([hidden]), .stays, .form-error',
+          'h2, .sentence, .place-results:not([hidden]), .place-note, .confirm:not([hidden]), .actions > :not([hidden]), .keep:not([hidden]), .stays, .form-error',
         ),
       );
     textLines = texty

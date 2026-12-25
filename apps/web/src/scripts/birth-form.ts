@@ -1,13 +1,16 @@
 import { clockText, confirmationSentence, suggestionText } from '../lib/birth/confirm';
 import {
   type BirthDetails,
+  type BirthPlace,
   type DayPart,
+  EARLIEST_DATE,
   type InvalidReason,
   type Resolved,
   resolveBirth,
   type TimeMode,
 } from '../lib/birth/resolve';
 import type { Place, PlaceIndex } from '../lib/places/places';
+import type { Answers } from './answered-sky';
 
 export type Sex = 'female' | 'male';
 export type BirthConfirmed = {
@@ -17,11 +20,13 @@ export type BirthConfirmed = {
   label: string;
 };
 
+/** How long a date or a time rests before the sky follows it: an iPhone's wheels report every notch as they turn. */
+export const SETTLE_MS = 450;
 const DAY_PARTS: readonly string[] = ['night', 'morning', 'afternoon', 'evening'];
 const NOT_LISTED = 'Not listed? Pick the nearest town.';
 const INVALID: Readonly<Record<Exclude<InvalidReason, 'date-skipped'>, string>> = {
   date: "That date doesn't exist. Check the day and month.",
-  time: 'Add the time, or choose "roughly" or "I don\'t know".',
+  time: 'Add the time, or change "at exactly" if you’re not sure of it.',
   'too-early': 'Choose a date from 1800 on.',
   future: 'Choose a moment that has already happened.',
   'too-long': 'That day ran longer than 36 hours on the clocks there. Choose a rough time instead.',
@@ -37,6 +42,36 @@ function invalidText(reason: InvalidReason, details: BirthDetails): string {
 function localDate(ms: number): string {
   const d = new Date(ms);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** A date or a time as the visitor's own browser writes it; what isn't one stays as it was typed. */
+function inTheirWords(value: string, at: number, options: Intl.DateTimeFormatOptions): string {
+  return Number.isNaN(at) ? value : new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' }).format(at);
+}
+const dateWords = (value: string): string =>
+  inTheirWords(value, Date.parse(`${value}T12:00Z`), { dateStyle: 'medium' });
+const timeWords = (value: string): string =>
+  inTheirWords(value, Date.parse(`2000-01-01T${value}Z`), { hour: 'numeric', minute: '2-digit' });
+
+/** The words drawn in a field's blank. */
+const saidOf = (input: HTMLInputElement): HTMLElement =>
+  must<HTMLElement>(input.closest('.blank') ?? document.createElement('span'), '.said');
+
+const placeOf = ({ name, label, lat, lon, timeZone, lmtUntil }: Place): BirthPlace => ({
+  name,
+  label,
+  lat,
+  lon,
+  timeZone,
+  lmtUntil,
+});
+
+/** Writes each choice's words where the sentence is drawn: the select itself lies over them, unseen. */
+function drawChoices(form: HTMLFormElement): void {
+  for (const choice of form.querySelectorAll('.choice')) {
+    const words = choice.querySelector('select')?.selectedOptions[0]?.textContent?.trim() ?? '';
+    must<HTMLElement>(choice, '.said').textContent = words;
+  }
 }
 
 function must<T extends Element>(root: ParentNode, selector: string): T {
@@ -55,14 +90,19 @@ export function attachBirthForm(
   const placeInput = must<HTMLInputElement>(form, '#born-place');
   const results = must<HTMLUListElement>(form, '[data-place-results]');
   const note = must<HTMLElement>(form, '[data-place-note]');
+  const sentence = must<HTMLElement>(form, '[data-sentence]');
+  const how = must<HTMLSelectElement>(form, '#born-how');
+  const timeBlank = must<HTMLElement>(form, '[data-time]');
   const rough = must<HTMLElement>(form, '[data-rough]');
   const roughSelect = must<HTMLSelectElement>(form, '#born-rough');
+  const sexSelect = must<HTMLSelectElement>(form, '#born-sex');
   const labelInput = must<HTMLInputElement>(form, '#born-label');
   const formActions = must<HTMLElement>(form, '[data-form-actions]');
   const confirm = must<HTMLElement>(form, '[data-confirm]');
   const confirmPlace = must<HTMLElement>(form, '[data-confirm-place]');
   const confirmText = must<HTMLElement>(form, '[data-confirm-text]');
   const fold = must<HTMLElement>(form, '[data-fold]');
+  const extras = must<HTMLElement>(form, '[data-extras]');
   const foldChoices = [...form.querySelectorAll<HTMLButtonElement>('[data-fold-choice]')];
   const yes = must<HTMLButtonElement>(form, '[data-confirm-yes]');
   const change = must<HTMLButtonElement>(form, '[data-confirm-change]');
@@ -73,28 +113,51 @@ export function attachBirthForm(
   let shown: Place[] = [];
   let active = -1;
   let chosen: Place | null = null;
-  let pending: { details: BirthDetails; sex: Sex | null; label: string } | null = null;
+  let pending: { details: BirthDetails } | null = null;
   let ready: BirthConfirmed | null = null;
 
-  const mode = (): string => form.querySelector<HTMLInputElement>('input[name="mode"]:checked')?.value ?? 'exact';
-  const sex = (): Sex | null => {
-    const value = form.querySelector<HTMLInputElement>('input[name="sex"]:checked')?.value;
-    return value === 'female' || value === 'male' ? value : null;
-  };
+  const asksTime = (): boolean => how.value === 'exact' || how.value === 'rough';
+  const sex = (): Sex | null => (sexSelect.value === 'female' || sexSelect.value === 'male' ? sexSelect.value : null);
+  /** The words each blank waits with, as the page writes them. */
+  const hints = new Map([date, time, placeInput, labelInput].map((input) => [input, saidOf(input).textContent ?? '']));
 
   function limitDateToToday(): void {
     date.max = localDate(now());
   }
 
   function syncTimeMode(): void {
-    const m = mode();
-    rough.hidden = m !== 'rough';
-    time.disabled = m === 'unknown' || (m === 'rough' && DAY_PARTS.includes(roughSelect.value));
+    rough.hidden = how.value !== 'rough';
+    timeBlank.hidden = !asksTime();
+    time.disabled = !asksTime();
   }
 
-  /** Marks the date and the time while each is empty: an iPhone shows nothing there, so the stylesheet puts a word in. */
-  function syncEmpty(): void {
-    for (const input of [date, time]) input.toggleAttribute('data-empty', input.value === '');
+  /** Draws the sentence as it stands: each blank's answer, or the word it waits with, and whether nothing is missing. */
+  function draw(): void {
+    const answers = new Map([
+      [date, date.value && dateWords(date.value)],
+      [time, time.value && timeWords(time.value)],
+      [placeInput, chosen?.name ?? placeInput.value],
+      [labelInput, labelInput.value],
+    ]);
+    for (const [input, answer] of answers) {
+      saidOf(input).textContent = answer || (hints.get(input) ?? '');
+      input.closest('.blank')?.classList.toggle('is-answered', answer !== '');
+    }
+    drawChoices(form);
+    const dated = date.value >= EARLIEST_DATE;
+    form.classList.toggle('is-whole', dated && chosen !== null && (!asksTime() || time.value !== ''));
+  }
+
+  let told = '';
+  let settling: ReturnType<typeof setTimeout> | undefined;
+  /** Tells the page the answers so far, for its sky, whenever they have changed. */
+  function tell(): void {
+    clearTimeout(settling);
+    const detail: Answers = { date: date.value, time: timeMode(), place: chosen ? placeOf(chosen) : null };
+    const said = JSON.stringify(detail);
+    if (said === told) return;
+    told = said;
+    form.dispatchEvent(new CustomEvent<Answers>('yuhd:answers', { detail, bubbles: true }));
   }
 
   function say(text: string): void {
@@ -153,6 +216,8 @@ export function attachBirthForm(
     setChosen(place);
     placeInput.value = place.label;
     closeResults();
+    draw();
+    tell();
   }
 
   function message(text: string): void {
@@ -225,24 +290,31 @@ export function attachBirthForm(
     pending = null;
   }
 
-  form.addEventListener('change', () => {
+  /** The second step's questions change neither the sky nor what was confirmed. */
+  const inExtras = (event: Event): boolean => event.target instanceof Node && extras.contains(event.target);
+
+  form.addEventListener('change', (event) => {
     error.textContent = '';
     syncTimeMode();
+    draw();
+    if (inExtras(event)) return;
+    if (event.target instanceof HTMLSelectElement) tell();
   });
 
-  form.addEventListener('input', () => {
+  form.addEventListener('input', (event) => {
     error.textContent = '';
+    draw();
+    if (inExtras(event)) return;
     if (!confirm.hidden) closeConfirmation();
+    clearTimeout(settling);
+    if (event.target === date || event.target === time) settling = setTimeout(tell, SETTLE_MS);
   });
 
   function timeMode(): TimeMode {
-    const m = mode();
-    if (m === 'unknown') return { kind: 'unknown' };
-    if (m === 'rough') {
-      const value = roughSelect.value;
-      if (DAY_PARTS.includes(value)) return { kind: 'part', part: value as DayPart };
-      return { kind: 'rough', time: time.value, widthMinutes: Number(value) as 15 | 60 | 180 };
-    }
+    if (how.value === 'unknown') return { kind: 'unknown' };
+    if (DAY_PARTS.includes(how.value)) return { kind: 'part', part: how.value as DayPart };
+    if (how.value === 'rough')
+      return { kind: 'rough', time: time.value, widthMinutes: Number(roughSelect.value) as 15 | 60 | 180 };
     return { kind: 'exact', time: time.value };
   }
 
@@ -258,47 +330,50 @@ export function attachBirthForm(
       confirmText.textContent = confirmationSentence(pending.details, resolved);
       fold.hidden = true;
       yes.hidden = false;
-      ready = { ...pending, resolved };
+      ready = { ...pending, resolved, sex: sex(), label: '' };
     }
+    extras.hidden = yes.hidden;
     formActions.hidden = true;
     confirm.hidden = false;
     (yes.hidden ? foldChoices[0] : yes)?.focus();
+  }
+
+  /** Says what is missing or wrong, and goes to the blank it is about. */
+  function ask(input: HTMLInputElement, words: string): void {
+    error.textContent = words;
+    input.focus();
   }
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     ready = null;
     if (date.value === '') {
-      error.textContent = 'Add the date you were born.';
+      ask(date, 'Add the date you were born.');
       return;
     }
     if (!chosen) {
-      error.textContent = 'Choose your birthplace from the list. Not listed? Pick the nearest town.';
+      ask(placeInput, 'Choose your birthplace from the list. Not listed? Pick the nearest town.');
       return;
     }
     const details: BirthDetails = {
-      place: {
-        name: chosen.name,
-        label: chosen.label,
-        lat: chosen.lat,
-        lon: chosen.lon,
-        timeZone: chosen.timeZone,
-        lmtUntil: chosen.lmtUntil,
-      },
+      place: placeOf(chosen),
       date: date.value,
       time: timeMode(),
       fold: null,
     };
     const resolved = resolveBirth(details, now());
     if (resolved.status === 'invalid') {
-      error.textContent = invalidText(resolved.reason, details);
+      ask(resolved.reason === 'time' ? time : date, invalidText(resolved.reason, details));
       return;
     }
     if (resolved.status === 'skipped') {
-      error.textContent = `The clocks in ${details.place.name} jumped past ${clockText(time.value)} that night. Did you mean ${suggestionText(resolved)}?`;
+      ask(
+        time,
+        `The clocks in ${details.place.name} jumped past ${clockText(time.value)} that night. Did you mean ${suggestionText(resolved)}?`,
+      );
       return;
     }
-    pending = { details, sex: sex(), label: labelInput.value.trim() };
+    pending = { details };
     showConfirmation(resolved);
   });
 
@@ -313,7 +388,7 @@ export function attachBirthForm(
 
   yes.addEventListener('click', () => {
     if (!ready) return;
-    const detail = ready;
+    const detail = { ...ready, sex: sex(), label: labelInput.value.trim() };
     closeConfirmation();
     form.dispatchEvent(new CustomEvent<BirthConfirmed>('yuhd:birth', { detail, bubbles: true }));
   });
@@ -326,16 +401,26 @@ export function attachBirthForm(
   form.addEventListener('yuhd:prefilled', () => {
     const saved = placeInput.dataset['prefilled'];
     if (saved) setChosen(JSON.parse(saved) as Place);
+    draw();
   });
 
   date.addEventListener('focus', limitDateToToday);
-  form.addEventListener('input', syncEmpty);
-  form.addEventListener('change', syncEmpty);
+  // Leaving a date or a time settles it at once.
+  form.addEventListener('focusout', (event) => {
+    if (event.target === date || event.target === time) tell();
+  });
+  labelInput.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    yes.click();
+  });
   // A page come back to has its boxes filled again with no event of their own.
-  addEventListener('pageshow', syncEmpty);
+  addEventListener('pageshow', draw);
   limitDateToToday();
   syncTimeMode();
-  syncEmpty();
+  draw();
+  // Only now that the script draws them do the native fields go unseen under their words.
+  for (const drawn of [sentence, extras]) drawn.classList.add('is-drawn');
 }
 
 /** Fills the form from a saved profile's birth details (editing). */
@@ -346,15 +431,13 @@ export function prefillBirthForm(
   const { details } = value;
   must<HTMLInputElement>(form, '#born-date').value = details.date;
   const time = details.time;
-  const modeValue = time.kind === 'exact' ? 'exact' : time.kind === 'unknown' ? 'unknown' : 'rough';
-  must<HTMLInputElement>(form, `input[name="mode"][value="${modeValue}"]`).checked = true;
+  must<HTMLSelectElement>(form, '#born-how').value = time.kind === 'part' ? time.part : time.kind;
   if (time.kind === 'exact' || time.kind === 'rough') must<HTMLInputElement>(form, '#born-time').value = time.time;
   if (time.kind === 'rough') must<HTMLSelectElement>(form, '#born-rough').value = String(time.widthMinutes);
-  if (time.kind === 'part') must<HTMLSelectElement>(form, '#born-rough').value = time.part;
   const place = must<HTMLInputElement>(form, '#born-place');
   place.value = details.place.label;
   place.dataset['prefilled'] = JSON.stringify(details.place);
-  must<HTMLInputElement>(form, `input[name="sex"][value="${value.sex ?? ''}"]`).checked = true;
+  must<HTMLSelectElement>(form, '#born-sex').value = value.sex ?? '';
   must<HTMLInputElement>(form, '#born-label').value = value.label;
   form.dispatchEvent(new Event('change', { bubbles: true }));
   form.dispatchEvent(new Event('yuhd:prefilled'));

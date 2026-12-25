@@ -102,58 +102,67 @@ import Base from '../layouts/Base.astro';
 
       <form class="yours" id="yours" data-form novalidate aria-labelledby="yours-title">
         <h2 id="yours-title" data-form-title>Now read yours.</h2>
-        <p class="sentence">
-          <label for="born-date">I was born on</label>
-          <input id="born-date" name="date" type="date" min="1800-01-01" data-hint="date" data-empty required />
-          <span class="break"></span>
-          <label for="born-time">at</label>
-          <input id="born-time" name="time" type="time" value="" data-hint="time" data-empty />
-          <label for="born-place">in</label>
-          <input
-            id="born-place"
-            name="place"
-            type="text"
-            placeholder="city"
-            autocomplete="off"
-            spellcheck="false"
-            required
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded="false"
-            aria-controls="place-results"
-          />
+        <p class="sentence" data-sentence>
+          <label for="born-date">I was born on</label>{' '}
+          <span class="blank blank-date"
+            ><span class="said" aria-hidden="true">date</span><input
+              id="born-date"
+              name="date"
+              type="date"
+              min="1800-01-01"
+              required
+            /></span
+          >{' '}
+          <span class="choice"
+            ><span class="said" aria-hidden="true">at exactly</span><select
+              id="born-how"
+              name="how"
+              aria-label="How sure you are of the time"
+              ><option value="exact" selected>at exactly</option><option value="rough">at about</option><option
+                value="morning">in the morning</option
+              ><option value="afternoon">in the afternoon</option><option value="evening">in the evening</option><option
+                value="night">at night</option
+              ><option value="unknown">at a time I don’t know</option></select
+            ></span
+          >{' '}
+          <span class="blank blank-time" data-time
+            ><span class="said" aria-hidden="true">time</span><input
+              id="born-time"
+              name="time"
+              type="time"
+              aria-label="Time of birth"
+            /></span
+          ><span data-rough hidden
+            >{', give or take '}<span class="choice"
+              ><span class="said" aria-hidden="true">an hour</span><select
+                id="born-rough"
+                name="rough"
+                aria-label="Give or take"
+                ><option value="15">15 minutes</option><option value="60" selected>an hour</option><option value="180"
+                  >3 hours</option
+                ></select
+              ></span
+            ></span
+          >{' '}
+          <label for="born-place">in</label>{' '}
+          <span class="blank blank-place"
+            ><span class="said" aria-hidden="true">city</span><input
+              id="born-place"
+              name="place"
+              type="text"
+              placeholder="city"
+              autocomplete="off"
+              spellcheck="false"
+              required
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="false"
+              aria-controls="place-results"
+            /></span
+          ><span class="stop" aria-hidden="true">.</span>
         </p>
         <ul class="place-results" id="place-results" role="listbox" aria-label="Places" data-place-results hidden></ul>
         <p class="place-note" role="status" data-place-note></p>
-        <fieldset class="time-mode">
-          <legend class="visually-hidden">How sure are you of the time?</legend>
-          <label><input type="radio" name="mode" value="exact" checked /> exact</label>
-          <label><input type="radio" name="mode" value="rough" /> roughly</label>
-          <label><input type="radio" name="mode" value="unknown" /> I don't know</label>
-        </fieldset>
-        <p class="rough" data-rough hidden>
-          <label class="visually-hidden" for="born-rough">How rough</label>
-          <select id="born-rough" name="rough">
-            <option value="15">give or take 15 minutes</option>
-            <option value="60" selected>give or take an hour</option>
-            <option value="180">give or take 3 hours</option>
-            <option value="night">sometime at night (midnight to 6 AM)</option>
-            <option value="morning">in the morning (6 AM to noon)</option>
-            <option value="afternoon">in the afternoon (noon to 6 PM)</option>
-            <option value="evening">in the evening (6 PM to midnight)</option>
-          </select>
-        </p>
-        <fieldset class="sex">
-          <legend>For BaZi luck pillars</legend>
-          <label><input type="radio" name="sex" value="female" /> female</label>
-          <label><input type="radio" name="sex" value="male" /> male</label>
-          <label><input type="radio" name="sex" value="" checked /> skip</label>
-          <p class="why">This only sets which way your BaZi luck pillars run. Skip it and we leave them out.</p>
-        </fieldset>
-        <p class="label-field">
-          <label for="born-label">Name this sky</label>
-          <input id="born-label" name="label" type="text" maxlength="60" placeholder="optional" autocomplete="off" />
-        </p>
         <div class="actions" data-form-actions>
           <button class="go" type="submit" data-go>
             <span data-go-label>Read my sky</span>
@@ -168,8 +177,37 @@ import Base from '../layouts/Base.astro';
             <button class="back" type="button" data-fold-choice="earlier">The first time</button>
             <button class="back" type="button" data-fold-choice="later">The second time</button>
           </p>
+          <div class="extras" id="birth-extras" data-extras>
+            <p>
+              <span aria-hidden="true">My BaZi luck pillars:</span>{' '}
+              <span class="choice"
+                ><span class="said" aria-hidden="true">leave them out</span><select
+                  id="born-sex"
+                  name="sex"
+                  aria-label="My BaZi luck pillars"
+                  aria-describedby="sex-why"
+                  ><option value="" selected>leave them out</option><option value="female">as female</option><option
+                    value="male">as male</option
+                  ></select
+                ></span
+              >
+              <span class="why" id="sex-why">This only sets which way they run.</span>
+            </p>
+            <p>
+              <label for="born-label">Call this sky</label>{' '}
+              <span class="blank blank-label"
+                ><span class="said" aria-hidden="true">a name, if you like</span><input
+                  id="born-label"
+                  name="label"
+                  type="text"
+                  maxlength="60"
+                  autocomplete="off"
+                /></span
+              >
+            </p>
+          </div>
           <div class="actions">
-            <button class="go" type="button" data-confirm-yes>
+            <button class="go" type="button" data-confirm-yes aria-describedby="birth-extras">
               <span>Looks right</span>
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10h13M11 4.5 16.5 10 11 15.5"></path></svg>
             </button>
