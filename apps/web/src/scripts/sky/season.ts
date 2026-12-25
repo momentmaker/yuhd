@@ -1,4 +1,4 @@
-import { rev } from './astro';
+import { rev } from './astro.ts';
 
 type Rgb = [number, number, number];
 

@@ -16,7 +16,8 @@
     "write:masters": "node --env-file-if-exists=../../.env scripts/write-masters.ts",
     "update:disposable": "node scripts/disposable-domains.ts",
     "deploy": "wrangler deploy",
-    "meanings:review": "node scripts/meanings-review.ts"
+    "meanings:review": "node scripts/meanings-review.ts",
+    "cards": "node scripts/cards.ts"
   },
   "dependencies": {
     "@astrojs/svelte": "9.1.7",

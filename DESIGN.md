@@ -213,6 +213,10 @@ A night palette of blue-blacks and starlight cream, warmed by one arc of light a
 
 Ridges, far to near: top rgb(50 58 86) to rgb(34 39 60); rgb(30 34 51) to rgb(21 23 35); rgb(16 17 26) to rgb(11 12 18); rgb(7 7 10) to rgb(5 5 7). Trees and roofs take their ridge's top value. Town windows rgb(255 207 143 / 0.92); the town glow is the season tint, eight anchors around the year (spring green, summer amber, autumn rust, winter blue). Moon disc #fbf6e8 to #c7bea9 with soft grey maria; its night side rgb(10 14 28 / 0.86).
 
+### The sky as an image
+
+`/sky.svg` (`apps/web/worker/sky-image.ts`) is the home page's sky over Kyoto at the moment it is asked for, 1200 by 520, for the repository's README. It takes its colors, hills, stars and bodies from the same code as the canvas and keeps the same rules: honest daylight, One Sky Tag names, no Ember. Names keep off one another and off the Sun's path. Its letters are Ysabeau italic outlines, because an image can't load a font. The social cards (`pnpm --filter @yuhd/web cards`) set "One sky, three readings." on the ground under that same sky, with the mark.
+
 ### Paper inks (the keepsake only)
 
 The printed keepsake is ink on white (#fff): text #1b1b1f, cover lines and section heads #4a4740, notes #2e2c28, the colophon and unchecked marks #5d5a52, rules and the cover's orbit #d8d4cb. Its one warm ink, #8a6a3a, carries the marks, their note numbers and the constellation's lines; a tag not in the chart prints in rust (#9a4a1c). None of these appears on screen. These seven are the keepsake's own values, set in its print style and nowhere else; they are not tokens of the screen system.

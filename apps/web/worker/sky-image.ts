@@ -15,7 +15,7 @@ import { seasonTint } from '../src/scripts/sky/season.ts';
 import { seeded } from '../src/scripts/sky/stardust.ts';
 import { FIGURES, STARS } from '../src/scripts/sky/stars.ts';
 import { GATE_SPAN, GATE_START, lahiriAyanamsa, NAKSHATRA_SPAN } from '../src/scripts/sky/traditions.ts';
-import font from './sky-letters.json';
+import font from './sky-letters.json' with { type: 'json' };
 
 /**
  * The home page's sky as an SVG, for the README: the same bodies, stars, hills and colors, from the same code. An image
@@ -228,8 +228,8 @@ function drawMoon(at: Point, sun: Point, elongation: number): string {
   return `<g data-body="Moon" transform="translate(${n(at.x)} ${n(at.y)})"><circle r="${r * 6}" fill="url(#halo)" opacity="${n(0.3 + lit)}"/><g clip-path="url(#disc)"><circle r="${r}" fill="url(#moon)"/><g filter="url(#soft)">${maria}</g><path d="${night}" transform="rotate(${n(towardSun)})" fill="#0a0e1c" fill-opacity=".86" filter="url(#soft)"/></g></g>`;
 }
 
-/** The sky over Kyoto at a moment, 1200 by 520. */
-export function skyImage(at: Date): string {
+/** The sky over Kyoto at a moment, 1200 by 520. The social cards leave out what is written on the ground. */
+export function skyImage(at: Date, { ground = true }: { ground?: boolean } = {}): string {
   const lst = localSiderealDegrees(at, SKY_PLACE.lon);
   const stand = (ra: number, dec: number): Horizontal => horizontal(ra, dec, lst, SKY_PLACE.lat);
   const marks = bodies(at).map((body) => {
@@ -271,15 +271,7 @@ export function skyImage(at: Date): string {
   }
 
   const { time, date } = clockAt(at);
-  const caption = `the real sky over ${SKY_PLACE.name} at ${time}`;
-  names.add(caption, 24, [{ x: WIDTH / 2, y: HEIGHT - 20 }], 0.78);
-  for (const [text, az] of [
-    ['E', 90],
-    ['S', 180],
-    ['W', 270],
-  ] as const)
-    names.add(text, 19, [{ x: project({ alt: 0, az }).x, y: HORIZON + 34 }], 0.58);
-
+  if (ground) nameGround(names, time);
   nameSunsPath(path, names);
   const stars = starlight > 0.1 ? drawStars(stand, starlight, names) : '';
   return [
@@ -375,6 +367,17 @@ function drawStars(stand: (ra: number, dec: number) => Horizontal, starlight: nu
     drawn.join(''),
     '</g>',
   ].join('');
+}
+
+/** What is written on the ground: the place and its clock, and the compass points. */
+function nameGround(names: Names, time: string): void {
+  names.add(`the real sky over ${SKY_PLACE.name} at ${time}`, 24, [{ x: WIDTH / 2, y: HEIGHT - 20 }], 0.78);
+  for (const [text, az] of [
+    ['E', 90],
+    ['S', 180],
+    ['W', 270],
+  ] as const)
+    names.add(text, 19, [{ x: project({ alt: 0, az }).x, y: HORIZON + 34 }], 0.58);
 }
 
 /** The Sun's path is named beside itself, on the inner side of its curve. */

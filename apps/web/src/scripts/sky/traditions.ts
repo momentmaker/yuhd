@@ -1,4 +1,4 @@
-import { type Body, bodies, bodyNamed, equationOfTimeMinutes, julianDay, rev } from './astro';
+import { type Body, bodies, bodyNamed, equationOfTimeMinutes, julianDay, rev } from './astro.ts';
 
 // ---- Jyotish
 
