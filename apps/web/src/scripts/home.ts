@@ -1,14 +1,15 @@
 import { wheelPoint } from '../components/wheel-geometry';
-import { type BirthPlace, offsetAt } from '../lib/birth/resolve';
+import { offsetAt } from '../lib/birth/resolve';
 import { chartHref } from '../lib/chart/chart-link';
 import { onProfilesChange } from '../lib/storage/device';
 import { migrateKeptSky } from '../lib/storage/migrate-kept-sky';
 import { openProfileStore, type Profile } from '../lib/storage/profiles';
-import type { Answers } from './answered-sky';
+import { type Answers, momentLine, type SkyAsked } from './answered-sky';
 import { type BirthConfirmed, prefillBirthForm } from './birth-form';
 import { editIdFromHash, type HomeProfiles, homeProfiles, keptSkyOf } from './home-profile';
 import { type Body, type BodyName, bodies } from './sky/astro';
 import { type SkyEvent, upcomingEvents } from './sky/calendar';
+import { clockTime, shortDate, timeIn } from './sky/clock-words';
 import type { KeptSky } from './sky/kept-sky';
 import { findCity, type Place, placeForTimeZone } from './sky/places';
 import { seasonTint } from './sky/season';
@@ -50,6 +51,7 @@ import {
 import { closePasses } from './sky/transits';
 import type { Step } from './sky/travel';
 import { skyAnswers } from './sky-answers';
+import { skyBand } from './sky-band';
 
 /** Tonight, the sky the birth sentence asks for so far, the way to a confirmed birth, and the birth itself. */
 type Mode = 'now' | 'asked' | 'rewinding' | 'born';
@@ -105,16 +107,8 @@ function must<T extends Element>(root: ParentNode, selector: string): T {
   return el;
 }
 
-function timeIn(date: Date, timeZone: string, options: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat('en-GB', { timeZone, ...options }).format(date);
-}
-
-const clockTime = (date: Date, tz: string): string =>
-  timeIn(date, tz, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const longDate = (date: Date, tz: string): string =>
   timeIn(date, tz, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-const shortDate = (date: Date, tz: string): string =>
-  timeIn(date, tz, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const weekday = (date: Date, tz: string): string => timeIn(date, tz, { weekday: 'long' });
 const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -643,9 +637,11 @@ export function startHome(): void {
       const x = clamp(info.sun.x, Number(el.dataset['w']) + 16, width - 16);
       const h = Number(el.dataset['h']);
       const rows = isNarrow() ? [skyFloor() - h - 4, skyFloor() - 2 * h - 12] : [horizon - h - 10, horizon + 30];
-      let r = put(el, x, rows[0] ?? horizon, show, true);
-      if (used.some((u) => overlaps(u, r))) r = put(el, x, rows[1] ?? horizon, show, true);
-      keep(r, 'sun');
+      const free = rows.find((row) => {
+        const r = put(el, x, row, show, true);
+        return !used.some((u) => overlaps(u, r));
+      });
+      if (free !== undefined) keep(put(el, x, free, show, true), 'sun');
     }
 
     if (info.sigil && info.sigil.alpha > 0) {
@@ -1231,7 +1227,8 @@ export function startHome(): void {
     renderer.resetPan();
     showMark(false);
     renderer.setNatal(null);
-    if (followed) await sky.arrive(b.at, b.place);
+    if (isNarrow()) await band.arrive(b.at, b.place);
+    else if (followed) await sky.arrive(b.at, b.place);
     else if (!reducedMotion) await rewind(new Date(b.at), b.place);
 
     birth = b;
@@ -1286,9 +1283,8 @@ export function startHome(): void {
 
   // ---- the sky answers the birth sentence
 
-  let askedPlace: BirthPlace | null = null;
-  let askedTimeSure = true;
-  const tonight = (): { at: number; place: Place } => ({ at: baseNow().getTime(), place: homePlace });
+  let asked: Answers | null = null;
+  const tonight = (): SkyAsked => ({ at: baseNow().getTime(), place: homePlace });
   const sky = skyAnswers({
     tonight,
     now: Date.now,
@@ -1296,13 +1292,12 @@ export function startHome(): void {
     show: showAsked,
     still: reducedMotion,
   });
+  const band = skyBand(form, { tonight, still: reducedMotion, onView: runSkies });
 
   form.addEventListener('yuhd:answers', (event) => {
-    if (mode === 'rewinding' || isNarrow()) return;
-    const answers = (event as CustomEvent<Answers>).detail;
-    askedPlace = answers.place;
-    askedTimeSure = answers.time.kind === 'exact';
-    sky.follow(answers);
+    if (mode === 'rewinding') return;
+    asked = (event as CustomEvent<Answers>).detail;
+    (isNarrow() ? band : sky).follow(asked);
   });
 
   /** The readings, the ruler and their threads tell of one moment; they step aside while the sky is on its way. */
@@ -1329,20 +1324,12 @@ export function startHome(): void {
     renderer.setSkyFade(step.light);
     renderer.setTrails(moving);
     renderer.setMoment(moment, place, new Date(step.turnedTo));
-    writeText(askedLine, askedWords());
+    writeText(askedLine, momentLine({ at: step.at, place }, asked));
     if (moving) return;
     facts = factsFor(moment, place.lon);
     applySeason();
     updateLiftControl();
     partAroundText();
-  }
-
-  /** The moment and place on show, on the birthplace's own clock, local mean time included. */
-  function askedWords(): string {
-    const shownAt = moment.getTime();
-    const local = askedPlace ? new Date(shownAt + offsetAt(askedPlace, shownAt) * 1000) : moment;
-    const zone = askedPlace ? 'UTC' : place.timeZone;
-    return `${shortDate(local, zone)}, ${askedTimeSure ? '' : 'about '}${clockTime(local, zone)} · ${place.name}`;
   }
 
   /** The kept row names the profile this confirmation saved, and the rings come from it. */
@@ -1395,10 +1382,9 @@ export function startHome(): void {
 
   /** Back to tonight the way the sky came, unless a new answer turns it elsewhere first. */
   async function returnToTonight(): Promise<void> {
-    askedPlace = null;
-    askedTimeSure = true;
+    asked = null;
     const { at, place: home } = tonight();
-    if (isNarrow() || (await sky.arrive(at, home))) showTonight();
+    if (await (isNarrow() ? band.returnToTonight() : sky.arrive(at, home))) showTonight();
   }
 
   back.addEventListener('click', () => {
@@ -1505,8 +1491,9 @@ export function startHome(): void {
 
   hero.querySelector('.jump')?.addEventListener('click', (e) => {
     e.preventDefault();
-    form.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
+    // A date field takes the middle of the screen when it gets focus, preventScroll or not; the glide comes after it.
     must<HTMLInputElement>(form, '#born-date').focus({ preventScroll: true });
+    form.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: isNarrow() ? 'start' : 'center' });
   });
 
   let drag: { id: number; x: number } | null = null;
@@ -1541,6 +1528,13 @@ export function startHome(): void {
 
   // ---- keep it alive, and quiet when hidden
 
+  /** One sky draws at a time: the form's while it is on the screen, else the page's; none in a hidden tab. */
+  function runSkies(): void {
+    band.run(!document.hidden);
+    if (document.hidden || band.inView()) renderer.stop();
+    else renderer.start();
+  }
+
   let timer = 0;
   /** The present moves on; a moved time stays the moment it was left at. */
   const tick = (): void => {
@@ -1551,19 +1545,24 @@ export function startHome(): void {
     requestRulerDraw();
   };
   const wake = (): void => {
+    runSkies();
     if (document.hidden) {
-      renderer.stop();
       clearInterval(timer);
     } else {
-      renderer.start();
       tick();
       timer = window.setInterval(tick, 20_000);
     }
   };
   document.addEventListener('visibilitychange', wake);
 
-  new ResizeObserver(() => layout()).observe(document.documentElement);
-  new MutationObserver(partAroundText).observe(form, {
+  new ResizeObserver(() => {
+    if (mode === 'asked' && isNarrow()) showTonight();
+    else layout();
+  }).observe(document.documentElement);
+  const inBand = (change: MutationRecord): boolean => (change.target as Element).closest?.('[data-band]') != null;
+  new MutationObserver((changes) => {
+    if (!changes.every(inBand)) partAroundText();
+  }).observe(form, {
     subtree: true,
     childList: true,
     characterData: true,

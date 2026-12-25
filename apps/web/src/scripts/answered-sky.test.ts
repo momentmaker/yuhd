@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type BirthPlace, resolveBirth, type TimeMode } from '../lib/birth/resolve.ts';
-import { type Answers, answeredSky } from './answered-sky.ts';
+import { type Answers, answeredSky, momentLine } from './answered-sky.ts';
 
 const placeOf = (name: string, lat: number, lon: number, timeZone: string): BirthPlace => ({
   name,
@@ -71,5 +71,38 @@ describe('the sky the answers ask for so far', () => {
       sky({ date: '2011-12-30', time: exact('10:00'), place: APIA }),
       sky({ date: '2027-02-01', time: exact('10:00'), place: KYOTO }),
     ]).toEqual([null, null]);
+  });
+});
+
+describe('the line that says what the sky shows', () => {
+  const line = (answers: Partial<Answers> | null) => {
+    const whole = answers && { date: '', time: exact(''), place: null, ...answers };
+    const asked = whole ? answeredSky(whole, TONIGHT, TONIGHT.at) : TONIGHT;
+    return asked && momentLine(asked, whole);
+  };
+
+  it('gives tonight before anything is answered', () => {
+    expect(line(null)).toBe('Thu, 24 Dec 2026, 21:00 · Kyoto');
+  });
+
+  it('gives the birth as it was answered', () => {
+    expect(line({ date: '1990-12-30', time: exact('22:49'), place: NEW_YORK })).toBe(
+      'Sun, 30 Dec 1990, 22:49 · New York',
+    );
+  });
+
+  it('says about for a time that is a guess at the middle of a window', () => {
+    expect(line({ date: '1990-12-30', time: { kind: 'unknown' }, place: KYOTO })).toBe(
+      'Sun, 30 Dec 1990, about 12:00 · Kyoto',
+    );
+  });
+
+  it('does not say about for tonight, whose time is known', () => {
+    expect(line({ time: { kind: 'unknown' }, place: KYOTO })).toBe('Thu, 24 Dec 2026, 21:00 · Kyoto');
+  });
+
+  it('keeps to the birthplace’s own clock from before time zones', () => {
+    const place = { ...NEW_YORK, lmtUntil: Date.parse('1883-11-18T17:00:00Z') };
+    expect(line({ date: '1850-03-14', time: exact('06:30'), place })).toBe('Thu, 14 Mar 1850, 06:30 · New York');
   });
 });

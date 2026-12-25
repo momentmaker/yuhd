@@ -109,6 +109,8 @@ const easeOut = (t: number): number => 1 - (1 - clamp(t)) ** 3;
 const wrap = (d: number): number => ((d + 540) % 360) - 180;
 const css = (c: Rgb, a = 1): string => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`;
 
+/** A sky lower than this, in pixels, is slim: it shows the whole dome, so its frame never follows the bodies. */
+const SLIM_HORIZON = 240;
 /** The Sun's glow by its share of the radius: bright at the disc and quickly gone, as glare falls off in a clear sky. */
 const SUN_GLOW = [
   [0, 0.8],
@@ -192,12 +194,14 @@ export class SkyRenderer {
   }
 
   setMoment(at: Date, place: Place, orientationAt: Date = at): void {
+    const facing = this.facing();
     this.at = at;
     this.orientationAt = orientationAt;
     this.place = place;
     this.list = bodies(at);
+    if (facing !== this.facing()) this.trails.clear();
+    if (!this.trailMode || facing !== this.facing()) this.frameView();
     if (this.trailMode) this.recordTrails();
-    else this.frameView();
     this.drawOnce();
   }
 
@@ -326,9 +330,12 @@ export class SkyRenderer {
    * the edges, then add the visitor's own panning.
    */
   private frameView(): void {
-    const { width } = this.layout;
+    const { width, horizonY } = this.layout;
     if (!width) return;
-    if (width >= 600) {
+    if (horizonY < SLIM_HORIZON) {
+      this.layout.scale = (horizonY - 14) / 90;
+      this.layout.az0 = this.facing() + this.pan;
+    } else if (width >= 600) {
       this.layout.scale = clamp(width / 280, 3.1, 7.2);
       this.layout.az0 = this.facing() + this.pan;
     } else {

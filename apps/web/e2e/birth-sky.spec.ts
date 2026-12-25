@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { SEED_ID, seedProfile } from './helpers';
 
 /** A fixed night over Kyoto, so "tonight" is the same sky in every run. */
 const TONIGHT = '/?at=2026-12-24T12:00:00Z&place=Kyoto';
@@ -68,6 +69,29 @@ test.describe('on a wide screen the page’s own sky answers', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('The sky when you arrived.');
     await expect(readings(page)).toBeVisible();
     await expect(page.locator('[data-clock]')).toBeEmpty();
+    await expect(page.locator('[data-sigil-caption]')).toHaveCSS('opacity', '1');
+  });
+
+  test('a profile opened for editing brings its sky once its details are looked at', async ({ page }) => {
+    await seedProfile(page);
+    await page.goto(`${TONIGHT}#edit-${SEED_ID}`);
+    await expect(page.locator('#born-date')).toBeFocused();
+    await page.locator('#born-place').focus();
+    await expect(asked(page)).toHaveText(/30 Dec 1990, 22:49 · Tokyo/);
+  });
+
+  test('confirming from tonight’s sky runs the years back to the birth', async ({ page }) => {
+    await page.goto(TONIGHT);
+    await page.locator('#born-date').fill('1990-12-30');
+    await page.locator('#born-time').fill('22:49');
+    await pickSydney(page);
+    await expect(readings(page)).toBeHidden();
+    await page.getByRole('button', { name: 'Back to tonight' }).click();
+    await expect(readings(page)).toBeVisible();
+    await page.getByRole('button', { name: 'Read my sky' }).click();
+    await page.getByRole('button', { name: 'Looks right' }).click();
+    await expect(page.locator('[data-clock]')).toHaveText(/Sydney/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('The sky when you arrived.', { timeout: 20_000 });
   });
 
   test('a new answer around a confirmed birth leaves it for the sky that is asked for', async ({ page }) => {
@@ -96,4 +120,86 @@ test('the button stays under the pointer when leaving a blank shortens the sente
   await page.getByRole('button', { name: 'Read my sky' }).click();
   await expect(page.getByRole('button', { name: 'Looks right' })).toBeVisible();
   await expect.poll(() => sentence.evaluate((el) => el.getBoundingClientRect().height)).toBeLessThan(typing);
+});
+
+/** Counts what each sky draws, by its canvas, from the page's first script on. */
+async function countDrawing(page: Page): Promise<() => Promise<{ page: number; band: number }>> {
+  await page.addInitScript(() => {
+    const drawn = { page: 0, band: 0 };
+    Object.assign(window, { drawn });
+    const drawImage = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (...given: unknown[]) {
+      const canvas = this.canvas as HTMLCanvasElement;
+      if (canvas.dataset?.['sky'] !== undefined) drawn.page += 1;
+      if (canvas.dataset?.['bandSky'] !== undefined) drawn.band += 1;
+      drawImage.apply(this, given as Parameters<typeof drawImage>);
+    };
+  });
+  return () => page.evaluate(() => ({ ...(window as unknown as { drawn: { page: number; band: number } }).drawn }));
+}
+
+test.describe('on a phone the form has a slim sky of its own', () => {
+  test.beforeEach(({ page: _ }, info) => {
+    test.skip(!info.project.name.startsWith('phone'), 'a wide page moves its own sky');
+  });
+
+  const band = (page: Page) => page.locator('[data-band]');
+  const bandLine = (page: Page) => page.locator('[data-band-line]');
+
+  test('it follows the answers, and the page above stays tonight’s', async ({ page }) => {
+    await page.goto(TONIGHT);
+    await page.locator('#born-date').fill('1990-12-30');
+    await page.locator('#born-time').fill('22:49');
+    await pickSydney(page);
+    await expect(bandLine(page)).toHaveText(/30 Dec 1990, 22:49 · Sydney/);
+    await expect(readings(page)).toBeVisible();
+  });
+
+  test('it holds at the top of the screen and never covers the blank being filled', async ({ page }) => {
+    await page.goto(TONIGHT);
+    for (const id of ['#born-date', '#born-how', '#born-time', '#born-place']) {
+      await page.locator(id).focus();
+      await expect
+        .poll(async () => {
+          const [sky, blank] = await Promise.all([band(page).boundingBox(), page.locator(id).boundingBox()]);
+          return sky && blank ? blank.y - (sky.y + sky.height) : null;
+        })
+        .toBeGreaterThanOrEqual(0);
+    }
+    await page.locator('#born-place').fill('sydney');
+    const first = page.getByRole('listbox', { name: 'Places' }).getByRole('option').first();
+    await expect(first).toBeInViewport();
+  });
+
+  test('“Read my sky” at the top glides to the form, its sky flush with the top of the screen', async ({ page }) => {
+    await page.goto(TONIGHT);
+    await page.locator('#hero').getByRole('link', { name: 'Read my sky' }).click();
+    await expect(page.locator('#born-date')).toBeFocused();
+    await expect.poll(async () => Math.round((await band(page).boundingBox())?.y ?? -1)).toBe(0);
+  });
+
+  test('only one sky draws at a time: the page’s at the top, the form’s at the form', async ({ page }) => {
+    const drawn = await countDrawing(page);
+    await page.goto(TONIGHT);
+    await expect.poll(async () => (await drawn()).page).toBeGreaterThan(10);
+    expect((await drawn()).band).toBe(0);
+    await page.locator('#born-date').scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await drawn()).band).toBeGreaterThan(10);
+    const before = await drawn();
+    await expect.poll(async () => (await drawn()).band).toBeGreaterThan(before.band + 10);
+    expect((await drawn()).page).toBe(before.page);
+  });
+
+  test('confirming rises to the birth’s own sky, with its readings', async ({ page }) => {
+    await page.goto(TONIGHT);
+    await page.locator('#born-date').fill('1990-12-30');
+    await page.locator('#born-time').fill('22:49');
+    await pickSydney(page);
+    await page.getByRole('button', { name: 'Read my sky' }).click();
+    await page.getByRole('button', { name: 'Looks right' }).click();
+    const title = page.getByRole('heading', { level: 1 });
+    await expect(title).toHaveText('The sky when you arrived.');
+    await expect(title).toBeInViewport();
+    await expect(page.locator('[data-clock]')).toBeEmpty();
+  });
 });

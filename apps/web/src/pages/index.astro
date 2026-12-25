@@ -102,6 +102,11 @@ import Base from '../layouts/Base.astro';
       </div>
 
       <form class="yours" id="yours" data-form novalidate aria-labelledby="yours-title">
+        <div class="band" data-band aria-hidden="true" hidden>
+          <canvas data-band-sky></canvas>
+          <canvas class="hills" data-band-hills></canvas>
+          <p data-band-line></p>
+        </div>
         <h2 id="yours-title" data-form-title>Now read yours.</h2>
         <p class="sentence" data-sentence>
           <label for="born-date">I was born on</label>{' '}

@@ -1,12 +1,17 @@
-import { type BirthPlace, EARLIEST_DATE, type Resolved, resolveBirth, type TimeMode } from '../lib/birth/resolve.ts';
+import {
+  type BirthPlace,
+  EARLIEST_DATE,
+  offsetAt,
+  type Resolved,
+  resolveBirth,
+  type TimeMode,
+} from '../lib/birth/resolve.ts';
+import { clockTime, shortDate } from './sky/clock-words.ts';
 import type { Place } from './sky/places.ts';
 
 /** What the birth sentence says so far; an unanswered blank is empty, or null for the city. */
 export type Answers = { date: string; time: TimeMode; place: BirthPlace | null };
 export type SkyAsked = { at: number; place: Place };
-
-const clockIn = (at: number, timeZone: string): string =>
-  new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
 
 function momentOf(resolved: Resolved): number | null {
   if (resolved.status === 'ok') return Math.round((resolved.start.utcMs + resolved.end.utcMs) / 2);
@@ -23,7 +28,9 @@ export function answeredSky(answers: Answers, tonight: SkyAsked, nowMs: number):
   if (!/^\d{4}-\d{2}-\d{2}$/.test(answers.date) || answers.date < EARLIEST_DATE)
     return answers.place ? { at: tonight.at, place } : null;
   const untimed = 'time' in answers.time && answers.time.time === '';
-  const time: TimeMode = untimed ? { kind: 'exact', time: clockIn(tonight.at, tonight.place.timeZone) } : answers.time;
+  const time: TimeMode = untimed
+    ? { kind: 'exact', time: clockTime(new Date(tonight.at), tonight.place.timeZone) }
+    : answers.time;
   const details = { place: answers.place ?? { ...place, label: name, lmtUntil: null }, time, fold: null };
   let resolved = resolveBirth({ ...details, date: answers.date }, nowMs);
   if (resolved.status === 'skipped')
@@ -33,4 +40,16 @@ export function answeredSky(answers: Answers, tonight: SkyAsked, nowMs: number):
     );
   const at = momentOf(resolved);
   return at === null ? null : { at, place };
+}
+
+/**
+ * The moment and place the sky shows, in one line, on the birthplace's own clock, local mean time included. The time
+ * is only "about" when the answers give a window and the sky stands at its middle.
+ */
+export function momentLine(shown: SkyAsked, answers: Answers | null): string {
+  const born = answers?.place;
+  const local = new Date(born ? shown.at + offsetAt(born, shown.at) * 1000 : shown.at);
+  const zone = born ? 'UTC' : shown.place.timeZone;
+  const about = answers && answers.date !== '' && answers.time.kind !== 'exact' ? 'about ' : '';
+  return `${shortDate(local, zone)}, ${about}${clockTime(local, zone)} · ${shown.place.name}`;
 }
