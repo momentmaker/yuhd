@@ -1,6 +1,6 @@
 # yuhd v1.1: where you belong
 
-Draft for the maintainer's review, 2026-12-25. The direction was agreed in conversation the same day: the question comes first and the map is the answer. Builds on the overview (`2026-12-17-yuhd-v1-overview-design.md` §3, §4.3) and the readings spec (`2026-12-21-yuhd-readings-3b-design.md`).
+Approved by the maintainer, 2026-12-25: the question comes first and the map is the answer. Builds on the overview (`2026-12-17-yuhd-v1-overview-design.md` §3, §4.3) and the readings spec (`2026-12-21-yuhd-readings-3b-design.md`).
 
 ## 1. What this is
 
@@ -159,9 +159,7 @@ yuhd doesn't use that word as a name for its own map. Lewis's US trademarks on "
 
 **Not doing:** a "best cities" score, advice to move, lines for Uranus, Neptune and Pluto, the lunar nodes, transits moving over the map, or a page in the navigation.
 
-## 14. For the maintainer to decide
-
-Each has a recommendation, already written into the sections above.
+## 14. Decided with the maintainer
 
 1. **Seven strong lines, not all 28, in readings** (§4). It keeps to what the three traditions say. The cost: people who know astrocartography will look for lines a reading doesn't mention, which is why "Show every line" exists.
 2. **"Close" is 200 km** (§4). Stricter than usual, so many people will hear "no strong line is close to Lisbon". That answer is honest, and the rising sign, the direction and the sky from there still give the page something to say.
