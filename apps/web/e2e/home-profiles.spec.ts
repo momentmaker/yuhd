@@ -10,7 +10,8 @@ test('editing birth details rewrites the same profile', async ({ page }) => {
   await page.locator('[data-kept-row]').getByRole('link', { name: 'Your profiles' }).click();
   await page.getByRole('link', { name: 'Edit birth details' }).click();
 
-  await expect(page.locator('#born-date')).toHaveValue('1990-12-30');
+  // The saved birth is read between drawings of the sky, which take half a second each on a CI runner with no GPU.
+  await expect(page.locator('#born-date')).toHaveValue('1990-12-30', { timeout: 30_000 });
   await expect(page.locator('#born-time')).toHaveValue('22:49');
   await expect(page.locator('#born-place')).toHaveValue(/^Kyoto/);
   await expect(page.locator('#born-sex')).toHaveValue('female');
