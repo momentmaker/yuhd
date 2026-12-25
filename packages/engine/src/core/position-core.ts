@@ -5,6 +5,7 @@ import {
   BODY_ID,
   FULL_PRECISION_END_JD,
   FULL_PRECISION_START_JD,
+  SEFLG_EQUATORIAL,
   SEFLG_MOSEPH,
   SEFLG_SIDEREAL,
   SEFLG_SPEED,
@@ -56,6 +57,12 @@ export function createPositionCore(backend: SwissBackend, files: readonly Loaded
       const { xx, retflag, error } = backend.calcUt(jdUt, BODY_ID[body], flags);
       if (retflag < 0) throw new EngineError('swiss-error', `swe_calc_ut(${body}) failed: ${error}`, { jdUt, body });
       return { lon: xx[0], lat: xx[1], speed: xx[3], source: sourceOf(retflag, jdUt, `swe_calc_ut(${body})`, error) };
+    },
+    equatorial(jdUt, body) {
+      const { xx, retflag, error } = backend.calcUt(jdUt, BODY_ID[body], SEFLG_SWIEPH | SEFLG_SPEED | SEFLG_EQUATORIAL);
+      if (retflag < 0) throw new EngineError('swiss-error', `swe_calc_ut(${body}) failed: ${error}`, { jdUt, body });
+      sourceOf(retflag, jdUt, `swe_calc_ut(${body})`, error);
+      return { ra: xx[0], dec: xx[1] };
     },
     ayanamsa(jdUt, mode) {
       backend.setSidMode(SIDEREAL_MODE[mode]);

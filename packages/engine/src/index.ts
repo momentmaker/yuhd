@@ -1,6 +1,13 @@
 export { EngineError, type EngineErrorCode } from './core/errors.ts';
 export { loadRuntime } from './core/runtime.ts';
 export type { Body, Position, Runtime, Zodiac } from './core/types.ts';
+export {
+  type EarthBody,
+  type EarthReport,
+  earth,
+  type GeoPoint,
+  type OverheadPoint,
+} from './earth/earth.ts';
 export { DEFAULT_CONVENTIONS } from './envelope/conventions.ts';
 export { buildChart } from './envelope/envelope.ts';
 export type {

@@ -142,3 +142,6 @@ export const HD_CHANNELS: readonly (readonly [number, number])[] = [
   [42, 53],
   [47, 64],
 ];
+
+/** The seven bodies whose places over the Earth a reading may cite, as `sky:strong:<body>` and its kin. */
+export const EARTH_BODIES = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'] as const;

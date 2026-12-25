@@ -58,6 +58,12 @@ describe('engine client over a message port', () => {
     expect(second.status === 'ok' && second.value.input.sex).toBe('female');
   });
 
+  it('returns the Earth under a birth sky, with the sign rising at a place', async () => {
+    const outcome = await engine.earth(gandhi, [{ lat: 28.65, lon: 77.23 }]);
+    expect(outcome.status === 'ok' && outcome.value.overhead).toHaveLength(7);
+    expect(outcome.status === 'ok' && outcome.value.rising).toHaveLength(1);
+  });
+
   it('returns positions for the living sky', async () => {
     const outcome = await engine.positions('2026-12-17T12:00:00Z', ['sun', 'moon'], { kind: 'tropical' });
     expect(outcome.status === 'ok' && outcome.value.map((p) => p.source)).toEqual(['swiss', 'swiss']);

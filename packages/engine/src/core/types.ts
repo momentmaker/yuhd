@@ -24,6 +24,8 @@ export interface PositionCore {
   toJulian(utc: UtcParts): { jdUt: number; jdTt: number };
   deltaTSeconds(jdUt: number): number;
   position(jdUt: number, body: Body, zodiac: Zodiac): Position;
+  /** Apparent right ascension and declination in degrees, of the true equator and equinox of date. */
+  equatorial(jdUt: number, body: Body): { ra: number; dec: number };
   ayanamsa(jdUt: number, mode: Ayanamsa): number;
   ascendant(jdUt: number, lat: number, lon: number, zodiac: Zodiac): { asc: number; mc: number };
   sunCrossing(targetLon: number, jdUtFrom: number): number;

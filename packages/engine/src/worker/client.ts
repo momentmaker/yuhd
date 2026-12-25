@@ -1,5 +1,6 @@
 import { EngineError, messageOf } from '../core/errors.ts';
 import type { Body, Position, SwissInfo, Zodiac } from '../core/types.ts';
+import type { EarthReport, GeoPoint } from '../earth/earth.ts';
 import type { BirthInput, ChartEnvelope, ConventionsOverride, Sensitivity } from '../envelope/types.ts';
 import type { TimingReport } from '../timing/types.ts';
 import type { Request, Response } from './protocol.ts';
@@ -20,6 +21,7 @@ export type EngineClient = {
   sensitivity(input: BirthInput, conventions?: ConventionsOverride): Promise<Outcome<Sensitivity | null>>;
   timing(envelope: ChartEnvelope, asOfUtc: string, horizonYears?: number): Promise<Outcome<TimingReport>>;
   positions(utc: string, bodies: Body[], zodiac: Zodiac): Promise<Outcome<Position[]>>;
+  earth(input: BirthInput, places: GeoPoint[], conventions?: ConventionsOverride): Promise<Outcome<EarthReport>>;
   terminate(): void;
 };
 type Pending = {
@@ -94,6 +96,7 @@ export function createEngine(port: EnginePort): EngineClient {
     sensitivity: (input, conventions) => send({ type: 'sensitivity', input, conventions }),
     timing: (envelope, asOfUtc, horizonYears) => send({ type: 'timing', envelope, asOfUtc, horizonYears }),
     positions: (utc, bodies, zodiac) => send({ type: 'positions', utc, bodies, zodiac }),
+    earth: (input, places, conventions) => send({ type: 'earth', input, places, conventions }),
     terminate: () => {
       port.terminate?.();
       closed ??= new EngineError('internal', 'the engine was terminated');

@@ -3,6 +3,7 @@ import type { Ayanamsa, Body } from './types.ts';
 export const SEFLG_SWIEPH = 2;
 export const SEFLG_MOSEPH = 4;
 export const SEFLG_SPEED = 256;
+export const SEFLG_EQUATORIAL = 2_048;
 export const SEFLG_SIDEREAL = 65_536;
 export const SE_GREG_CAL = 1;
 export const J2000_JD = 2451545.0;

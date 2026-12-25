@@ -2,6 +2,7 @@ import { invalid, isRecord } from '../core/errors.ts';
 import { AYANAMSAS, BODIES } from '../core/swiss-constants.ts';
 import { parseUtc } from '../core/time.ts';
 import type { Body, Position, Runtime, Zodiac } from '../core/types.ts';
+import { earth } from '../earth/earth.ts';
 import { buildChart } from '../envelope/envelope.ts';
 import { computeSensitivity } from '../sensitivity/sensitivity.ts';
 import { timing } from '../timing/timing.ts';
@@ -9,7 +10,7 @@ import { type Request, type Response, toErrorPayload } from './protocol.ts';
 
 export type Handler = (request: unknown) => Promise<Response>;
 
-const TYPES = ['init', 'chart', 'sensitivity', 'timing', 'positions'];
+const TYPES = ['init', 'chart', 'sensitivity', 'timing', 'positions', 'earth'];
 
 export function positionsAt(runtime: Runtime, utc: string, bodies: unknown, zodiac: unknown): Position[] {
   const parts = parseUtc(utc, 'utc');
@@ -52,6 +53,8 @@ export function createRequestHandler(load: () => Promise<Runtime>, now: () => Da
         return timing(rt, request.envelope, request.asOfUtc, request.horizonYears);
       case 'positions':
         return positionsAt(rt, request.utc, request.bodies, request.zodiac);
+      case 'earth':
+        return earth(rt, request.input, request.places, request.conventions);
     }
   };
   return (raw) => {
