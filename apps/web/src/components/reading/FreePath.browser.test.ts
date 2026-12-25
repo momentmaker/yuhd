@@ -99,7 +99,7 @@ describe('the free path (free-reading spec §2)', () => {
     await expect
       .element(
         page.getByText(
-          'Your chart passes through our server to Anthropic or OpenAI, which writes the reading under its API terms, and isn’t kept. We keep a hashed email and the date for 30 days, a hashed internet address for the day, and a hash of the chart for 7 days.',
+          'Your chart, your question and any places you name pass through our server to Anthropic or OpenAI, which writes the reading under its API terms, and aren’t kept. We keep a hashed email and the date for 30 days, a hashed internet address for the day, and a hash of the chart for 7 days.',
           { exact: false },
         ),
       )

@@ -50,7 +50,7 @@ let {
 const uid = $props.id();
 
 const DATA_NOTE =
-  'Your chart passes through our server to Anthropic or OpenAI, which writes the reading under its API terms, and isn’t kept. We keep a hashed email and the date for 30 days, a hashed internet address for the day, and a hash of the chart for 7 days.';
+  'Your chart, your question and any places you name pass through our server to Anthropic or OpenAI, which writes the reading under its API terms, and aren’t kept. We keep a hashed email and the date for 30 days, a hashed internet address for the day, and a hash of the chart for 7 days.';
 /** The Worker's free-reading code, so what the note says can be checked. */
 const SERVER_CODE = 'https://github.com/momentmaker/yuhd/tree/main/apps/web/worker/free';
 const CHECK_FAILED = 'The check that keeps robots out couldn’t run. Try again.';
