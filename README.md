@@ -6,7 +6,7 @@
 
 The picture above is live. It shows the sky over Kyoto as it stands now, drawn when this page asked for it.
 
-Whether these traditions mean anything is yours to judge. What you can check is our part: that the sky is right, and that a reading says only what its chart holds.
+Whether these traditions mean anything is yours to judge. What you can check is our part: that the sky is right, and that a reading cites only what is in its chart.
 
 ## Check our math
 
