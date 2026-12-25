@@ -1,6 +1,6 @@
 import '../../styles/global.css';
 import { describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { presetById } from '../../lib/reading/own-key/presets';
 import type { ThreadTurn } from '../../lib/reading/record';
@@ -23,6 +23,7 @@ type Over = Partial<{
   waiting: string | null;
   still: boolean;
   closed: string | null;
+  onplace: () => void;
 }>;
 async function questions(over: Over = {}) {
   const onask = vi.fn();
@@ -41,6 +42,7 @@ async function questions(over: Over = {}) {
     onstop,
     timeZone: 'UTC',
     closed: over.closed ?? null,
+    onplace: over.onplace,
   });
   return { view, onask, onstop };
 }
@@ -51,6 +53,20 @@ const box = () => page.getByRole('textbox', { name: 'Ask about this reading' });
 const ask = () => page.getByRole('button', { name: 'Ask', exact: true });
 
 describe('Your questions', () => {
+  it('points a question about a place to a new reading that can read the map', async () => {
+    const onplace = vi.fn();
+    await questions({ onplace });
+    const start = page.getByRole('button', { name: 'Start one' });
+    await box().fill('Why am I so tired?');
+    await expect.element(start).not.toBeInTheDocument();
+    await box().fill('Should I move to Lisbon?');
+    await expect.element(start).toBeVisible();
+    // Pressed by key: a pointer left here would rest on the edge of the next test's Ask, which lifts under it.
+    (start.element() as HTMLElement).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onplace).toHaveBeenCalledOnce();
+  });
+
   it('says what the page is for, under its heading (comps decision 11)', async () => {
     await questions({ thread: [] });
     await expect

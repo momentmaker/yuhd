@@ -4,12 +4,14 @@ import {
   MAX_TICKS,
   QUESTION_MAX,
   type ReadingRequest,
+  type RequestPlaces,
   type TickId,
   ticksFor,
   VOICES,
   type Voice,
 } from '../../lib/reading/menu';
 import type { PromptFact } from '../../lib/reading/notes';
+import { asksAboutPlace } from '../../lib/reading/place-question';
 import { whatItReads } from '../../lib/reading/reads';
 import HanText from '../chart/HanText.svelte';
 import Mark from './Mark.svelte';
@@ -47,6 +49,10 @@ type Props = {
   /** The voice and the visitor's question, bound so they outlast the menu while a reading is written. */
   voice?: Voice;
   question?: string;
+  /** The places named for "Where you belong", which go with the request only while it is chosen. */
+  places?: RequestPlaces;
+  /** That question's sentence, globe and lines, shown while it is chosen (where-you-belong spec §2). */
+  belong?: Snippet;
   /** A second path, the own key's, handed the menu's request to read when it asks (own-key comps decision 1). */
   path?: Snippet<[() => ReadingRequest]>;
   /** The second path leads the menu's foot, set before "Take it to a chat" (own-key comps decision 5). */
@@ -67,6 +73,8 @@ let {
   ticks = $bindable([]),
   voice = $bindable('gentle'),
   question = $bindable(''),
+  places = { home: null, wonder: [] },
+  belong,
   path,
   pathLeads = false,
   free,
@@ -95,7 +103,25 @@ function toggle(id: TickId): void {
   else if (!full) ticks = [...ticks, id];
 }
 
-const request = (): ReadingRequest => ({ ticks: [...ticks], voice, question: question.trim(), child });
+const belongs = $derived(ticks.includes('belong'));
+/** A question about a place is offered the map, never given it unasked. */
+const offered = $derived(!child && !belongs && asksAboutPlace(question));
+let earth = $state<HTMLElement | null>(null);
+
+async function addTheMap(): Promise<void> {
+  toggle('belong');
+  await tick();
+  earth?.focus({ preventScroll: true });
+  earth?.scrollIntoView({ block: 'start' });
+}
+
+const request = (): ReadingRequest => ({
+  ticks: [...ticks],
+  voice,
+  question: question.trim(),
+  child,
+  ...(belongs ? { places } : {}),
+});
 
 async function copy(): Promise<void> {
   const made = await oncopy(request());
@@ -173,6 +199,22 @@ async function download(): Promise<void> {
     bind:value={question}
   />
 </label>
+<div class="offer" aria-live="polite">
+  {#if offered}
+    <p>
+      This sounds like a question about a place.
+      {#if full}
+        Unchoose one above to add the map of your birth sky.
+      {:else}
+        <button type="button" class="quiet" onclick={() => void addTheMap()}>Add the map of your birth sky</button>
+      {/if}
+    </p>
+  {/if}
+</div>
+
+{#if belong && belongs}
+  <section class="belong" aria-label="Where you belong" tabindex="-1" bind:this={earth}>{@render belong()}</section>
+{/if}
 
 <fieldset class="field">
   <legend class="label">In what voice</legend>
@@ -384,6 +426,28 @@ async function download(): Promise<void> {
 
   .line-input:focus {
     border-color: var(--arc);
+  }
+
+  .offer p {
+    max-width: 62ch;
+    margin: -18px 0 30px;
+    font-size: 16px;
+    font-style: italic;
+    color: var(--ink-2);
+  }
+
+  .offer .quiet {
+    min-height: 44px;
+    font-size: inherit;
+    font-style: normal;
+    color: var(--ink);
+    text-decoration-color: var(--arc-soft);
+  }
+
+  .belong {
+    margin: 0 0 40px;
+    outline: none;
+    scroll-margin-top: 24px;
   }
 
   .voices {

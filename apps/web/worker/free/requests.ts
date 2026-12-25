@@ -122,10 +122,10 @@ export function chartOf(value: unknown): PromptInput | null {
     engineText(conventions);
   const asked = requestOf(request);
   if (!shaped || !asked) return null;
-  // Where the birth sky lies on the Earth comes with the question that reads it, and with no other.
-  const wanted = asked.ticks.includes('belong');
+  // Where the birth sky lies on the Earth comes only with the question that reads it, which may come without it: a page
+  // that couldn't work it out asks for a reading that says so.
   const belonging = value['belonging'] === undefined ? undefined : belongingFrom(value['belonging']);
-  if (belonging === null || wanted !== (belonging !== undefined)) return null;
+  if (belonging === null || (belonging && !asked.ticks.includes('belong'))) return null;
   return { ...(value as PromptInput), request: asked, ...(belonging ? { belonging } : {}) };
 }
 

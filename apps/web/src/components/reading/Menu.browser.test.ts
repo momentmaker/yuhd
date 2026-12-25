@@ -1,9 +1,9 @@
 import '../../styles/global.css';
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, type Snippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import type { ReadingRequest } from '../../lib/reading/menu';
+import type { ReadingRequest, RequestPlaces } from '../../lib/reading/menu';
 import { promptFacts } from '../../lib/reading/notes';
 import Menu from './Menu.svelte';
 
@@ -16,6 +16,8 @@ type Over = Partial<{
   copied: boolean;
   downloaded: boolean;
   ondownload: (request: ReadingRequest) => Promise<boolean>;
+  belong: Snippet;
+  places: RequestPlaces;
 }>;
 
 async function open(over: Over = {}) {
@@ -30,17 +32,75 @@ async function open(over: Over = {}) {
     quiet: over.quiet ?? false,
     oncopy,
     ondownload,
+    ...(over.belong ? { belong: over.belong } : {}),
+    ...(over.places ? { places: over.places } : {}),
   });
   return { ...rendered, oncopy, ondownload };
 }
 
 const tick = (name: string) => page.getByRole('button', { name: new RegExp(`^${name}`) });
 
+const PLACES = {
+  home: { name: 'Chicago', label: 'Chicago, Illinois, United States', lat: 41.85, lon: -87.65 },
+  wonder: [],
+};
+const offer = () => page.getByRole('button', { name: 'Add the map of your birth sky' });
+const question = () => page.getByRole('textbox', { name: 'One question of your own' });
+
+describe('where you belong, on the menu', () => {
+  const belong = createRawSnippet(() => ({ render: () => '<p>The globe.</p>' }));
+
+  it('opens its sentence and globe once chosen, and sends its places with the request', async () => {
+    const { oncopy } = await open({ belong, places: PLACES });
+    await expect.element(page.getByText('The globe.')).not.toBeInTheDocument();
+    await tick('Where you belong').click();
+    await expect.element(page.getByText('The globe.')).toBeVisible();
+    await page.getByRole('button', { name: 'Copy prompt' }).click();
+    expect(oncopy.mock.lastCall?.[0]).toMatchObject({ ticks: ['belong'], places: PLACES });
+  });
+
+  it('sends no place with a reading that does not ask about one', async () => {
+    const { oncopy } = await open({ belong, places: PLACES });
+    await tick('Your gifts').click();
+    await page.getByRole('button', { name: 'Copy prompt' }).click();
+    expect(oncopy.mock.lastCall?.[0]).not.toHaveProperty('places');
+  });
+
+  it('offers the map for a typed question about a place, and adds it only when pressed', async () => {
+    await open({ belong, places: PLACES });
+    await question().fill('What should I learn next?');
+    await expect.element(offer()).not.toBeInTheDocument();
+    await question().fill('Should I move to Lisbon?');
+    await expect.element(tick('Where you belong')).toHaveAttribute('aria-pressed', 'false');
+    // #when the offer is taken
+    await offer().click();
+    // #then the question is chosen, its sentence has the focus, and the offer is gone
+    await expect.element(tick('Where you belong')).toHaveAttribute('aria-pressed', 'true');
+    await expect.element(page.getByRole('region', { name: 'Where you belong' })).toHaveFocus();
+    await expect.element(offer()).not.toBeInTheDocument();
+  });
+
+  it('says to unchoose one when three are chosen already', async () => {
+    await open({ belong, places: PLACES });
+    for (const name of ['Your gifts', 'This chapter', 'Purpose']) await tick(name).click();
+    await question().fill('Which city suits me?');
+    await expect.element(page.getByText(/Unchoose one above to add the map/)).toBeVisible();
+    await expect.element(offer()).not.toBeInTheDocument();
+  });
+
+  it('is never offered for a child', async () => {
+    await open({ child: true, belong, places: PLACES });
+    await question().fill('Should we move to Lisbon?');
+    await expect.element(page.getByText(/question about a place/)).not.toBeInTheDocument();
+    await expect.element(tick('Where you belong')).not.toBeInTheDocument();
+  });
+});
+
 describe('the menu', () => {
-  it('opens with the core line and the thirteen questions, none chosen', async () => {
+  it('opens with the core line and the fourteen questions, none chosen', async () => {
     const { container } = await open();
     await expect.element(page.getByText(/^Every reading begins with who you are/)).toBeVisible();
-    expect(container.querySelectorAll('.tick')).toHaveLength(13);
+    expect(container.querySelectorAll('.tick')).toHaveLength(14);
     expect(container.querySelectorAll('.tick[aria-pressed="true"]')).toHaveLength(0);
   });
 

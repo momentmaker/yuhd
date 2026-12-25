@@ -120,9 +120,17 @@ describe('the real places file', () => {
     expect(real.largest(1500)).toHaveLength(1500);
   });
 
-  it('finds the place nearest a point, across the date line too', () => {
-    expect(real.nearest({ lat: 41.85, lon: -87.65 })?.name).toBe('Chicago');
-    expect(real.nearest({ lat: -18.1, lon: -178.5 })?.timeZone).toBe('Pacific/Fiji');
+  it('names the city at a point, never one of its quarters, and the nearest place when none is close', () => {
+    expect(real.cityAt({ lat: 35.68, lon: 139.69 })?.name).toBe('Tokyo');
+    expect(real.cityAt({ lat: 38.72, lon: -9.13 })?.name).toBe('Lisbon');
+    expect(real.cityAt({ lat: -18.1, lon: -178.5 })?.timeZone).toBe('Pacific/Fiji');
+  });
+
+  it('names a small place by itself when the point is its own', () => {
+    // #given a quarter of Lisbon, which has a listing of its own
+    const quarter = real.search('São Jorge de Arroios')[0];
+    if (!quarter) throw new Error('no such place');
+    expect(real.cityAt(quarter)?.name).toBe('São Jorge de Arroios');
   });
 
   it.each([

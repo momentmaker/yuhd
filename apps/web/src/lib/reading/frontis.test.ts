@@ -28,6 +28,11 @@ describe('frontispieces', () => {
     expect(list[4]).toEqual({ kind: 'question', text: 'Why do I keep starting over?' });
   });
 
+  it('opens "Where you belong" with the Earth as it was at the birth', () => {
+    const list = frontispieces(pagesOf(['The core', 'Where you belong']), asked(['belong']), EXACT);
+    expect(kinds(list)).toEqual(['key', 'earth', 'then']);
+  });
+
   it('draws the three charts for a question the comps gave no figure of its own', () => {
     const list = frontispieces(pagesOf(['The core', 'The shadow']), asked(['shadow']), EXACT);
     expect(kinds(list)).toEqual(['key', 'charts', 'then']);

@@ -28,6 +28,10 @@ type Props = {
   after?: { title: string; render: Snippet };
   /** The figure that opens a page, by its number ("Then and now" is the last). */
   figure?: Snippet<[number]>;
+  /** What stands under a page's words, by its number, as the globe's lines do. */
+  below?: Snippet<[number]>;
+  /** Shows a tag on the page's globe; only while the page open has one. */
+  globe?: (id: string, go: boolean) => void;
   page?: number;
   facts: ReadonlyMap<string, readonly PromptFact[]>;
   place: (id: string) => Place;
@@ -45,6 +49,8 @@ let {
   lastTitle = LAST_PAGE,
   after,
   figure,
+  below,
+  globe,
   page = $bindable(0),
   facts,
   place,
@@ -117,7 +123,8 @@ function key(event: KeyboardEvent): void {
       <!-- The figure is read after the heading focus lands on, and drawn above it (`order`). -->
       <div class="figure">{@render figure?.(page)}</div>
       {#if page < pages.length}
-        <Prose blocks={pages[page]?.blocks ?? []} {facts} {place} {href} {unchecked} />
+        <Prose blocks={pages[page]?.blocks ?? []} {facts} {place} {href} {globe} {unchecked} />
+        {@render below?.(page)}
       {:else}
         {#if page === pages.length}{@render last()}{:else}{@render after?.render()}{/if}
       {/if}

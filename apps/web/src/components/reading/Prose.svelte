@@ -15,6 +15,8 @@ type Props = {
   facts: ReadonlyMap<string, readonly PromptFact[]>;
   place: (id: string) => Place;
   href: (id: string) => string;
+  /** Shows a tag on the page's globe, bringing it into view when `go`; only a page that has one passes it. */
+  globe?: (id: string, go: boolean) => void;
   /** The reading's IDs couldn't be rebuilt on this device: its tags are drawn, unchecked. */
   unchecked?: boolean;
   /** The reading is still being written: its words so far end with the writing point (own-key comps decision 8). */
@@ -22,7 +24,7 @@ type Props = {
   /** No motion (`?still` or reduced motion): the writing point rests instead of breathing. */
   still?: boolean;
 };
-let { blocks, facts, place, href, unchecked = false, writing = false, still = false }: Props = $props();
+let { blocks, facts, place, href, globe, unchecked = false, writing = false, still = false }: Props = $props();
 
 type Run = { nodes: Gathered[]; marks: MarkNode[] };
 type Drawn =
@@ -70,14 +72,27 @@ const held = untrack(() => points.length);
 
 let open = $state.raw<MarkNode | null>(null);
 
+/** Opens a mark's note, or closes it; what it names on the page's globe lights as it opens. */
+function touch(mark: MarkNode): void {
+  open = open === mark ? null : mark;
+  if (open && mark.status === 'found') for (const id of mark.ids.slice(0, 1)) globe?.(id, false);
+}
+
 const nameOf = (mark: MarkNode): string =>
   unchecked ? `A tag this device can't check: ⟦${mark.raw}⟧` : markName(mark, facts);
 </script>
 
-{#snippet inline(nodes: Gathered[])}{#each nodes as node, i (i)}{#if node.kind === 'text'}{node.text}{:else if node.kind === 'strong'}<strong>{@render inline(node.children)}</strong>{:else if node.kind === 'em'}<em>{@render inline(node.children)}</em>{:else}<button type="button" class="pt" class:arriving={writing && !still && (order.get(node) ?? 0) >= held} class:missing={!unchecked && node.status !== 'found'} class:unchecked aria-expanded={open === node} aria-label={nameOf(node)} data-ids={node.ids.join(' ')} data-status={node.status} onclick={() => (open = open === node ? null : node)}><Mark tradition={node.tradition} /></button>{#if !unchecked && node.status === 'not-in-chart'}<span class="flag">not in your chart</span>{:else if !unchecked && node.status === 'malformed'}<span class="flag">not a citation yuhd can read</span>{/if}{/if}{/each}{/snippet}
+{#snippet inline(nodes: Gathered[])}{#each nodes as node, i (i)}{#if node.kind === 'text'}{node.text}{:else if node.kind === 'strong'}<strong>{@render inline(node.children)}</strong>{:else if node.kind === 'em'}<em>{@render inline(node.children)}</em>{:else}<button type="button" class="pt" class:arriving={writing && !still && (order.get(node) ?? 0) >= held} class:missing={!unchecked && node.status !== 'found'} class:unchecked aria-expanded={open === node} aria-label={nameOf(node)} data-ids={node.ids.join(' ')} data-status={node.status} onclick={() => touch(node)}><Mark tradition={node.tradition} /></button>{#if !unchecked && node.status === 'not-in-chart'}<span class="flag">not in your chart</span>{:else if !unchecked && node.status === 'malformed'}<span class="flag">not a citation yuhd can read</span>{/if}{/if}{/each}{/snippet}
 
 {#snippet note(marks: MarkNode[])}
-  {#if open && marks.includes(open)}<FactNote mark={open} {facts} {place} {href} {unchecked} />{/if}
+  {#if open && marks.includes(open)}<FactNote
+      mark={open}
+      {facts}
+      {place}
+      {href}
+      {unchecked}
+      globe={globe && ((id) => globe(id, true))}
+    />{/if}
 {/snippet}
 
 <div class="prose">

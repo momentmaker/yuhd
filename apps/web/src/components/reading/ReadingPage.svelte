@@ -2,6 +2,7 @@
 import type { ChartEnvelope, TimingReport } from '@yuhd/engine';
 import { ENGINE_VERSION } from '@yuhd/engine/version';
 import { onMount, tick, untrack } from 'svelte';
+import placesUrl from '../../data/places.json?url';
 import type { EclipticPositions } from '../../lib/chart/birth-sky';
 import { chartLights, chartTarget, litHref } from '../../lib/chart/chart-link';
 import { openChart, skyAt, skyPositions, timingNow } from '../../lib/chart/chart-session';
@@ -9,9 +10,13 @@ import { birthDate } from '../../lib/chart/header-text';
 import type { SkyBody } from '../../lib/chart/links';
 import { startMeanings } from '../../lib/chart/meanings';
 import { PHONE_MAX_WIDTH } from '../../lib/chart/sky-view';
+import { type Belonging, belongingIds } from '../../lib/earth/belonging';
+import { bornIn, type Earth, earthOf } from '../../lib/earth/earth-session';
+import type { EarthBody } from '../../lib/earth/strong-lines';
 import { engineFailureMessage } from '../../lib/engine/engine-messages';
 import { type EngineHandle, engineHandle } from '../../lib/engine/engine-store';
 import { MARK_PATHS, MARK_SUN, MARK_VIEW_BOX } from '../../lib/mark';
+import { type Place as City, loadPlaces, type PlaceIndex } from '../../lib/places/places';
 import { bandOf, citedBodies, movingBodies } from '../../lib/reading/band';
 import { bookOf, citationsOf, LAST_PAGE, pageTitles } from '../../lib/reading/book';
 import { checkCitations, countCitations, readingIds } from '../../lib/reading/citations';
@@ -51,11 +56,12 @@ import {
   CHILD_UNDER,
   localDate,
   type ReadingRequest,
+  type RequestPlaces,
   type TickId,
   VOICES,
   type Voice,
 } from '../../lib/reading/menu';
-import { type Place, placeNow, promptFacts, readingFacts } from '../../lib/reading/notes';
+import { isOfTheEarth, onGlobe, type Place, placeNow, promptFacts, readingFacts } from '../../lib/reading/notes';
 import { type OwnKeyChoice, ownKeyChoice } from '../../lib/reading/own-key/choice';
 import { followUpWith, QUESTIONS_TITLE, threadPage, withAnswer } from '../../lib/reading/own-key/follow-ups';
 import { KeyRing } from '../../lib/reading/own-key/keys';
@@ -77,7 +83,7 @@ import {
 } from '../../lib/reading/own-key/writing';
 import { buildPrompt, type PromptInput } from '../../lib/reading/prompt';
 import { whatItReads } from '../../lib/reading/reads';
-import { type ReadingChart, readingChart } from '../../lib/reading/rebuild';
+import { type ReadingChart, readingChart, sameBirth } from '../../lib/reading/rebuild';
 import { newestFirst, type ReadingRecord } from '../../lib/reading/record';
 import {
   answeredRecord,
@@ -102,6 +108,7 @@ import {
 import { saveBlob } from '../../lib/storage/yuhd-file';
 import EngineFailure from '../chart/EngineFailure.svelte';
 import Gather from '../chart/Gather.svelte';
+import type { BirthEarth } from '../earth';
 import BackMatter from './BackMatter.svelte';
 import Contents from './Contents.svelte';
 import FollowUps, { type Answering, type FreeAsking } from './FollowUps.svelte';
@@ -158,6 +165,8 @@ type Props = {
   search?: () => string;
   /** Turnstile's check for a free reading's code, loaded only when the free path is opened; a stand-in in tests. */
   check?: (into: HTMLElement, siteKey: string) => Promise<Check>;
+  /** The list of cities, loaded only when "Where you belong" is chosen or read. */
+  places?: () => Promise<PlaceIndex>;
 };
 
 /** The engine's downloads start after the page has loaded, so they never compete with its first paint. */
@@ -190,6 +199,7 @@ let {
   fetch: fetcher = (request: Request, init?: RequestInit) => globalThis.fetch(request, init),
   search = () => location.search,
   check = turnstileCheck,
+  places: loadCities = () => loadPlaces(placesUrl),
 }: Props = $props();
 
 const CHECKING = "Checking this reading's tags on this device…";
@@ -229,6 +239,22 @@ let menuTicks = $state<TickId[]>([]);
 /** The menu's voice and question, kept here so they outlast the menu while a reading is written. */
 let menuVoice = $state<Voice>('gentle');
 let menuQuestion = $state('');
+const NO_PLACES: RequestPlaces = { home: null, wonder: [] };
+let menuPlaces = $state.raw<RequestPlaces>(NO_PLACES);
+/** What "Where you belong" needs, loaded the first time it is chosen or read: the cities, and what draws the globe. */
+type EarthKit = { cities: PlaceIndex; parts: typeof import('../earth') };
+let earthKit = $state.raw<EarthKit | null>(null);
+let kitAsked: Promise<EarthKit> | null = null;
+/** The menu's birth sky over the Earth, with the chart and places it was worked out for. */
+let menuEarth = $state.raw<{ earth: Earth; chart: ChartEnvelope; places: RequestPlaces } | null>(null);
+/** It couldn't be worked out, so a prompt goes without it, and says so. */
+let menuEarthOut = $state(false);
+/** The open reading's own, from the birth it was written for; `earth` is null when it couldn't be worked out. */
+let openEarth = $state.raw<{ reading: string; earth: Earth | null } | null>(null);
+const ownEarths = new Map<string, Promise<Earth | null>>();
+let earthFigure = $state<ReturnType<typeof BirthEarth> | null>(null);
+let earthBody = $state<EarthBody | null>(null);
+let earthEvery = $state(false);
 let status = $state<Status>('loading');
 let failure = $state('');
 let trouble = $state('');
@@ -300,6 +326,15 @@ const ready = $derived(status === 'ready' && envelope !== null && timing !== nul
 const here = $derived<ReadonlySet<string>>(envelope && timing ? new Set(readingIds(envelope, timing)) : new Set());
 /** The IDs the chart page can light, so a note links only to a chart with its placement lit. */
 const lights = $derived<ReadonlySet<string>>(envelope && timing ? chartLights(envelope, timing) : new Set());
+const belongs = $derived(menuTicks.includes('belong') && !child);
+/** The map the menu's request goes with: none while it is being worked out, or when it couldn't be. */
+const menuBelonging = $derived<Belonging | null>(
+  belongs && menuEarth !== null && menuEarth.chart === envelope && menuEarth.places === menuPlaces
+    ? menuEarth.earth.belonging
+    : null,
+);
+/** A prompt waits for its map, so it never goes without one that is a moment away. */
+const canAsk = $derived(ready && (!belongs || menuBelonging !== null || menuEarthOut));
 const kept = $derived(readings.filter((r) => r.state === 'kept'));
 const waiting = $derived(readings.filter((r) => r.state === 'waiting'));
 const open = $derived(kept.find((r) => r.id === openId) ?? null);
@@ -413,12 +448,25 @@ const frontis = $derived(openBook && envelope ? frontispieces(openBook.pages, op
 const year = $derived(open && openPrompt ? { events: yearEvents(openPrompt), asOfUtc: open.asOfUtc } : null);
 /** The found tags of a page, for the parts of its figure they light. */
 const foundOn = (at: number): string[] => foundIn(openBook?.pages[at]?.blocks ?? []);
+/** The open reading's globe, once it is worked out and what draws it is loaded. */
+const pageEarth = $derived(openEarth !== null && openEarth.reading === open?.id ? openEarth.earth : null);
+const earthOut = $derived(openEarth !== null && openEarth.reading === open?.id && openEarth.earth === null);
+/**
+ * The tags of the birth sky over the Earth that a reading, or a prompt still waiting for one, was made with. The chart
+ * page has no row for them, and they change only with the birth, so while that is the same they still stand.
+ */
+const earthTags = $derived.by<ReadonlySet<string>>(() => {
+  const owner = profile;
+  if (!owner) return new Set();
+  const made = [...(open ? [open] : []), ...waiting].filter((r) => sameBirth(r, owner)).flatMap((r) => r.ids ?? []);
+  return new Set([...made, ...(asking?.made.ids ?? [])].filter(isOfTheEarth));
+});
 const name = $derived(profile ? displayName(profile) : '');
 const keptOn = (record: ReadingRecord): string =>
   birthDate(localDate(new Date(record.keptAt ?? record.createdAt), timeZone));
 
 function place(id: string): Place {
-  return ready ? placeNow(id, here, lights) : 'here';
+  return ready && !earthTags.has(id) ? placeNow(id, here, lights) : 'here';
 }
 
 function href(id: string): string {
@@ -523,6 +571,7 @@ async function backFromSignIn(): Promise<string | null> {
     menuTicks = [...finished.request.ticks];
     menuVoice = finished.request.voice;
     menuQuestion = finished.request.question;
+    menuPlaces = finished.request.places ?? NO_PLACES;
   }
   replaceHash(`/reading#${finished.profileId}`);
   return finished.profileId;
@@ -650,8 +699,111 @@ $effect(() => {
     menuTicks = [];
     menuVoice = 'gentle';
     menuQuestion = '';
+    menuPlaces = NO_PLACES;
   });
 });
+
+/** The cities and the globe's own code, asked for once; a failed load is asked for again the next time. */
+function askKit(): Promise<EarthKit> {
+  if (!kitAsked) {
+    kitAsked = Promise.all([loadCities(), import('../earth')]).then(([cities, parts]) => ({ cities, parts }));
+    kitAsked.then(
+      (kit) => {
+        earthKit = kit;
+      },
+      () => {
+        kitAsked = null;
+      },
+    );
+  }
+  return kitAsked;
+}
+
+async function drawMenuEarth(places: RequestPlaces): Promise<void> {
+  const [owner, chart, year] = [profile, envelope, timing];
+  if (!owner || !chart || !year) return;
+  const current = (): boolean => envelope === chart && menuPlaces === places;
+  menuEarthOut = false;
+  try {
+    const { cities } = await askKit();
+    if (!current()) return;
+    const born = bornIn(owner.input, owner.details.place, cities);
+    const earth = await inTurn(() =>
+      earthOf(engine, cities, { envelope: chart, timing: year, conventions: owner.conventions, born, places }),
+    );
+    if (!current()) return;
+    if (earth) menuEarth = { earth, chart, places };
+    else menuEarthOut = true;
+  } catch (error) {
+    console.warn('yuhd: the birth sky over the Earth could not be worked out', error);
+    if (current()) menuEarthOut = true;
+  }
+}
+
+$effect(() => {
+  const places = menuPlaces;
+  if (!belongs || !ready || openId !== null) return;
+  untrack(() => void drawMenuEarth(places));
+});
+
+const readsTheEarth = (reading: ReadingRecord): boolean => reading.request?.ticks.includes('belong') ?? false;
+
+/** The birth sky over the Earth a reading was written for, from its own birth and places; null when it can't be. */
+function earthFor(reading: ReadingRecord): Promise<Earth | null> {
+  const asked = ownEarths.get(reading.id);
+  if (asked) return asked;
+  const pending = (async (): Promise<Earth | null> => {
+    const { cities } = await askKit();
+    const chart = await chartFor(reading);
+    if (!chart || !profile) return null;
+    const born = bornIn(reading.input, profile.details.place, cities);
+    const places = reading.request?.places ?? NO_PLACES;
+    return inTurn(() => earthOf(engine, cities, { ...chart, conventions: reading.conventions, born, places }));
+  })().catch((error: unknown) => {
+    console.warn('yuhd: the birth sky a reading was written for could not be drawn', error);
+    return null;
+  });
+  ownEarths.set(reading.id, pending);
+  void pending.then((earth) => {
+    if (!earth) ownEarths.delete(reading.id);
+  });
+  return pending;
+}
+
+$effect(() => {
+  const reading = open;
+  if (!reading || !ready || !readsTheEarth(reading) || openEarth?.reading === reading.id) return;
+  untrack(() => {
+    void earthFor(reading).then((earth) => {
+      if (openId === reading.id) openEarth = { reading: reading.id, earth };
+    });
+  });
+});
+
+// A line lit on one page's globe isn't still lit when the page is opened again.
+$effect(() => {
+  void page;
+  void openId;
+  untrack(() => {
+    earthBody = null;
+    earthEvery = false;
+  });
+});
+
+/** Lights what a tag names on the page's globe; pressed in its note, it brings the globe into view. */
+function showOnGlobe(id: string, go: boolean): void {
+  const named = onGlobe(id);
+  if (named?.kind === 'line') void earthFigure?.light(named.body, { bring: go });
+  else if (named && go) void earthFigure?.stand(named.slot);
+}
+
+/** A new reading that asks where they belong, from a question about a place on a kept one's last page. */
+async function askWhere(): Promise<void> {
+  leaveReading();
+  openId = null;
+  menuTicks = ['belong'];
+  await focusTitle();
+}
 
 $effect(() => {
   const utc = open?.asOfUtc;
@@ -682,7 +834,7 @@ function chartFor(reading: ReadingRecord): Promise<ReadingChart | null> {
 }
 
 /** A reading's prompt as yuhd would make it from the chart and moment it was written for, to name its facts. */
-function rebuiltPrompt(reading: ReadingRecord, chart: ReadingChart, owner: Profile): string {
+function rebuiltPrompt(reading: ReadingRecord, chart: ReadingChart, earth: Earth | null, owner: Profile): string {
   const then = ageOn(owner.details.date, reading.promptDate);
   return buildPrompt({
     envelope: chart.envelope,
@@ -693,17 +845,21 @@ function rebuiltPrompt(reading: ReadingRecord, chart: ReadingChart, owner: Profi
     timeZone,
     conventions: reading.conventions,
     returning: false,
+    ...(earth ? { belonging: earth.belonging } : {}),
   });
 }
 
-function keepRebuilt(reading: ReadingRecord, chart: ReadingChart): void {
-  if (profile) rebuilt = new Map([...rebuilt, [reading.id, rebuiltPrompt(reading, chart, profile)]]);
+function keepRebuilt(reading: ReadingRecord, chart: ReadingChart, earth: Earth | null): void {
+  if (profile) rebuilt = new Map([...rebuilt, [reading.id, rebuiltPrompt(reading, chart, earth, profile)]]);
 }
+
+const earthIfRead = (reading: ReadingRecord): Promise<Earth | null> =>
+  readsTheEarth(reading) ? earthFor(reading) : Promise.resolve(null);
 
 async function nameFacts(reading: ReadingRecord): Promise<void> {
   try {
     const chart = await chartFor(reading);
-    if (chart) keepRebuilt(reading, chart);
+    if (chart) keepRebuilt(reading, chart, await earthIfRead(reading));
   } catch (error) {
     console.warn('yuhd: the chart a reading was written for could not be rebuilt', error);
   }
@@ -722,8 +878,13 @@ async function rebuildImported(source: ProfileStore, profileId: string): Promise
   for (const reading of readings.filter((r) => r.state === 'kept' && r.ids === null)) {
     try {
       const chart = await chartFor(reading);
-      if (chart) keepRebuilt(reading, chart);
-      const ids = chart ? readingIds(chart.envelope, chart.timing) : null;
+      const earth = chart ? await earthIfRead(reading) : null;
+      if (chart) keepRebuilt(reading, chart, earth);
+      // Without its lines and places, a reading about them can't be told right from wrong: it stays unchecked.
+      const whole = chart !== null && (earth !== null || !readsTheEarth(reading));
+      const ids = whole
+        ? [...readingIds(chart.envelope, chart.timing), ...(earth ? belongingIds(earth.belonging) : [])]
+        : null;
       // Set on the record as it is now: one deleted meanwhile, here or in another tab, stays deleted.
       if (!ids || forgotten || !(await source.setReadingIds(reading.id, ids))) failed.add(reading.id);
     } catch (error) {
@@ -752,9 +913,11 @@ async function save(record: ReadingRecord): Promise<void> {
   }
 }
 
-function made(): PromptMade | null {
+/** The chart a prompt is made from, with every tag its reading may cite. */
+function made(request: ReadingRequest | null = null): PromptMade | null {
   if (!profile || !envelope || !timing) return null;
-  return { profile, envelope, timing, ids: [...here], today, now: now() };
+  const earth = request?.ticks.includes('belong') && menuBelonging ? belongingIds(menuBelonging) : [];
+  return { profile, envelope, timing, ids: [...here, ...earth], today, now: now() };
 }
 
 /** The chart data a prompt is built from: a free reading sends it, and the Worker builds the same prompt (spec §3). */
@@ -768,6 +931,7 @@ function inputFor(owner: Profile, from: PromptMade, request: ReadingRequest): Pr
     timeZone,
     conventions: owner.conventions,
     returning: kept.length > 0,
+    ...(request.ticks.includes('belong') && menuBelonging ? { belonging: menuBelonging } : {}),
   };
 }
 
@@ -781,7 +945,7 @@ async function keepWaiting(from: PromptMade, request: ReadingRequest, prompt: st
 }
 
 async function copy(request: ReadingRequest): Promise<{ copied: boolean; prompt: string }> {
-  const from = made();
+  const from = made(request);
   if (!from || !profile) return { copied: false, prompt: '' };
   const prompt = promptFor(profile, from, request);
   let copied = true;
@@ -796,7 +960,7 @@ async function copy(request: ReadingRequest): Promise<{ copied: boolean; prompt:
 
 /** Saves the prompt with the three chart images, the Jyotish chart in the style last chosen on the chart page. */
 async function downloadPrompt(request: ReadingRequest): Promise<boolean> {
-  const from = made();
+  const from = made(request);
   if (!from || !profile) return false;
   const name = downloadName(displayName(profile), today);
   const prompt = promptFor(profile, from, request);
@@ -837,7 +1001,7 @@ async function keep(text: string, answering: ReadingRecord | null): Promise<void
  * menu with what went wrong; one that ends early waits on the visitor's Keep it, or Write it again with a key.
  */
 async function write(writer: Writer, request: ReadingRequest): Promise<void> {
-  const from = made();
+  const from = made(request);
   if (!from || !profile || forgotten) return;
   asking?.stop.abort();
   const input = inputFor(profile, from, request);
@@ -1290,7 +1454,17 @@ onMount(() => {
 
 {#snippet figure(at: number)}
   {@const shown = frontis[at]}
-  {#if shown && envelope}
+  {#if shown?.kind === 'earth' && !earthOut}
+    <!-- The globe opens as itself; until it is worked out its place is kept, so the words never jump. -->
+    {#if pageEarth && earthKit}
+      {@const { BirthEarth } = earthKit.parts}
+      <div class="earth-figure">
+        <BirthEarth bind:this={earthFigure} bind:selected={earthBody} earth={pageEarth} every={earthEvery} {still} />
+      </div>
+    {:else}
+      <div class="earth-figure earth-room"></div>
+    {/if}
+  {:else if shown && envelope}
     <!-- Each page's figure gathers from stardust as the page comes in (the comps' decision 6). -->
     <Gather {still} seed={at + 1} duration={FIGURE_GATHER_MS}>{@render drawn(shown, at)}</Gather>
   {/if}
@@ -1306,11 +1480,49 @@ onMount(() => {
       <FrontisChapter {envelope} asOfUtc={open.asOfUtc} />
     {:else if shown.kind === 'year' && year}
       <FrontisYear events={year.events} asOfUtc={year.asOfUtc} cited={new Set(foundOn(at))} />
+    {:else if shown.kind === 'earth'}
+      <FrontisCharts {envelope} light={chartLight(foundOn(at), envelope)} key={false} />
     {:else if shown.kind === 'question'}
       <FrontisQuestion text={shown.text} />
     {:else if shown.kind === 'then'}
       <FrontisThen birth={positions} day={daySky?.utc === open?.asOfUtc ? (daySky?.positions ?? null) : null} {lit} />
     {/if}
+  {/if}
+{/snippet}
+
+{#snippet lines(at: number)}
+  {#if frontis[at]?.kind === 'earth' && pageEarth && earthKit}
+    {@const { StrongLines } = earthKit.parts}
+    <section class="earth-lines" aria-label="The seven lines">
+      <h3>The seven lines</h3>
+      <StrongLines
+        belonging={pageEarth.belonging}
+        selected={earthBody}
+        bind:every={earthEvery}
+        onchoose={(body) => earthFigure?.choose(body)}
+      />
+    </section>
+  {/if}
+{/snippet}
+
+{#snippet belong()}
+  {#if menuEarthOut}
+    <p class="earth-out" role="alert">
+      The lines of your birth sky couldn’t be drawn. A prompt can still ask the question, and its reading will say what
+      it leaves out.
+      <button type="button" onclick={() => void drawMenuEarth(menuPlaces)}>Try again</button>
+    </p>
+  {:else if earthKit}
+    {@const { cities, parts } = earthKit}
+    <parts.EarthMenu
+      places={menuPlaces}
+      onplaces={(places) => (menuPlaces = places)}
+      search={async (query): Promise<City[]> => cities.search(query)}
+      earth={menuEarth?.chart === envelope ? menuEarth.earth : null}
+      {still}
+    />
+  {:else}
+    <p class="earth-out" role="status">Drawing the lines of your birth sky…</p>
   {/if}
 {/snippet}
 
@@ -1332,6 +1544,7 @@ onMount(() => {
       bind:draft={followDraft}
       unchecked={open.ids === null}
       closed={openClosed}
+      onplace={child ? undefined : () => void askWhere()}
     />
   {/if}
 {/snippet}
@@ -1354,7 +1567,7 @@ onMount(() => {
     ring={keys}
     choice={ownChoice}
     list={(preset, key, signal) => listModels(preset, key, { fetch: fetcher, signal })}
-    {ready}
+    ready={canAsk}
     leading={keyLeads}
     problem={ownProblem}
     quiet={pasted || freeLeads}
@@ -1374,7 +1587,7 @@ onMount(() => {
   {#if freeNow}
     <FreePath
       status={freeNow}
-      {ready}
+      ready={canAsk}
       quiet={pasted || ownLeads}
       held={freeHeld}
       problem={freeProblem}
@@ -1566,6 +1779,8 @@ onMount(() => {
               last={back}
               after={{ title: QUESTIONS_TITLE, render: questions }}
               {figure}
+              below={lines}
+              globe={frontis[page]?.kind === 'earth' && pageEarth ? showOnGlobe : undefined}
               facts={openFacts}
               {place}
               {href}
@@ -1579,7 +1794,7 @@ onMount(() => {
             {age}
             rough={profile ? !profile.input.time.known : false}
             returning={kept.length > 0}
-            {ready}
+            ready={canAsk}
             quiet={pasted || ownReady || freeActive || freeHeld !== null}
             oncopy={copy}
             ondownload={downloadPrompt}
@@ -1587,6 +1802,8 @@ onMount(() => {
             bind:ticks={menuTicks}
             bind:voice={menuVoice}
             bind:question={menuQuestion}
+            places={menuPlaces}
+            {belong}
             path={ownPath}
             pathLeads={keyLeads}
             free={freePath}
@@ -1633,6 +1850,49 @@ onMount(() => {
 {/if}
 
 <style>
+  .earth-figure {
+    margin-bottom: 34px;
+  }
+
+  /* As tall as the globe and its words will be. */
+  .earth-room {
+    min-height: min(520px, 73vw);
+  }
+
+  .earth-lines {
+    margin-top: 48px;
+  }
+
+  .earth-lines h3 {
+    margin: 0;
+    font: 600 15px/1.3 var(--face-caps);
+    letter-spacing: 0.16em;
+    text-transform: lowercase;
+    color: var(--ink-2);
+  }
+
+  .earth-out {
+    max-width: 58ch;
+    margin: 0;
+    font-size: 17px;
+    font-style: italic;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  .earth-out button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--ink-4);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    cursor: pointer;
+  }
+
   .skip {
     position: absolute;
     left: -9999px;

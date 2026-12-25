@@ -25,14 +25,14 @@ const refOf = ({ name, label, lat, lon }: Place | PlaceRef): PlaceRef => ({ name
 const samePoint = (a: GeoPoint, b: GeoPoint): boolean => a.lat === b.lat && a.lon === b.lon;
 
 /**
- * The birthplace a chart was cast for, by name: the profile's own when it is still there, or the nearest listed place
- * for a kept reading whose profile has been moved since.
+ * The birthplace a chart was cast for, by name: the profile's own while it is still there, or the listed city for a
+ * kept reading whose profile has been moved since.
  */
 export function bornIn(birth: GeoPoint, profilePlace: PlaceRef, index: PlaceIndex): PlaceRef {
   if (samePoint(birth, profilePlace)) return refOf(profilePlace);
-  const nearest = index.nearest(birth);
-  return nearest
-    ? { ...refOf(nearest), lat: birth.lat, lon: birth.lon }
+  const city = index.cityAt(birth);
+  return city
+    ? { ...refOf(city), lat: birth.lat, lon: birth.lon }
     : { name: 'your birthplace', label: 'your birthplace', lat: birth.lat, lon: birth.lon };
 }
 
@@ -70,7 +70,7 @@ function drawnFrom(
       name,
       lat,
       lon,
-      timeZone: index.nearest({ lat, lon })?.timeZone ?? 'UTC',
+      timeZone: index.cityAt({ lat, lon })?.timeZone ?? 'UTC',
     })),
     lights,
   };

@@ -18,6 +18,16 @@ function canonical(value: unknown): string {
   );
 }
 
+/** Whether a reading was made from this birth, under these conventions: a profile's birth can be edited after it. */
+export function sameBirth(
+  reading: Pick<ReadingRecord, 'input' | 'conventions'>,
+  held: Pick<HeldChart, 'input' | 'conventions'>,
+): boolean {
+  return (
+    canonical(held.input) === canonical(reading.input) && canonical(held.conventions) === canonical(reading.conventions)
+  );
+}
+
 /**
  * The chart and year a reading was written for, rebuilt with the engine as it is now (spec §6.2: nothing in a file is
  * trusted): the profile's own chart when the reading was made from the same birth and conventions, as most are, else
@@ -29,11 +39,10 @@ export async function readingChart(
   reading: ReadingRecord,
   held: HeldChart | null,
 ): Promise<ReadingChart | null> {
-  const same =
-    held !== null &&
-    canonical(held.input) === canonical(reading.input) &&
-    canonical(held.conventions) === canonical(reading.conventions);
-  const envelope = same ? held.envelope : await computeEnvelope(engine, reading.input, reading.conventions);
+  const envelope =
+    held && sameBirth(reading, held)
+      ? held.envelope
+      : await computeEnvelope(engine, reading.input, reading.conventions);
   if (!envelope) return null;
   const year = await engine.run((client) => client.timing(envelope, reading.asOfUtc));
   return year.status === 'ok' ? { envelope, timing: year.value } : null;

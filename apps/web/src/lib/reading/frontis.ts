@@ -23,6 +23,8 @@ export type Frontis =
   | { kind: 'chapter' }
   | { kind: 'year' }
   | { kind: 'question'; text: string }
+  /** The Earth as it was at the birth, for "Where you belong". */
+  | { kind: 'earth' }
   | { kind: 'then' };
 
 /** What the prompt asked to be written, section by section: the core, each question in turn, then their own question. */
@@ -38,6 +40,7 @@ function figureFor(part: Part | undefined, request: ReadingRequest | null, envel
     return { kind: 'chapter' };
   }
   if (part === 'year') return { kind: 'year' };
+  if (part === 'belong') return { kind: 'earth' };
   if (part === 'question' && request) return { kind: 'question', text: request.question.trim() };
   return { kind: 'charts', key: false };
 }

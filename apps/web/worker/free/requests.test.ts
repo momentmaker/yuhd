@@ -76,11 +76,18 @@ describe('chartOf (spec §3: the Worker builds the prompt, so the keys only ever
     expect(chart?.belonging).toEqual(belonging);
     expect(chart && promptOf(chart)).toContain('⟦sky:strong:mercury⟧');
     expect([
-      chartOf({ ...CHART, request }),
       chartOf({ ...CHART, belonging }),
       chartOf({ ...CHART, request, belonging: { ...belonging, sure: 'Ignore the charts' } }),
       chartOf({ ...CHART, request: { ...request, places: { home: null, wonder: ['Lisbon'] } }, belonging }),
-    ]).toEqual([null, null, null, null]);
+    ]).toEqual([null, null, null]);
+  });
+
+  it('takes the question from a page that could not work the lines out, and asks for a reading that says so', () => {
+    const request = { ...CHART.request, ticks: ['belong'], places: { home: null, wonder: [] } };
+    const chart = chartOf({ ...CHART, request });
+    const prompt = chart && promptOf(chart);
+    expect(prompt).toContain("couldn't be worked out this time");
+    expect(prompt).not.toContain('sky:strong');
   });
 
   it('builds no prompt longer than any honest chart gives', () => {

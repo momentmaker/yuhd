@@ -185,6 +185,22 @@ describe('a kept reading, as a book', () => {
     await expect.element(page.getByText('2 of 3')).toBeVisible();
   });
 
+  it('never turns with a swipe across a globe on the page, which turns the Earth', async () => {
+    // #given a page whose figure keeps its own drags
+    const { container } = await open();
+    const globe = document.createElement('div');
+    globe.dataset['ownDrag'] = '';
+    container.querySelector('.leaf')?.append(globe);
+    const at = (type: string, x: number) =>
+      globe.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', clientX: x, clientY: 200, bubbles: true }));
+    // #when a finger is drawn across it
+    at('pointerdown', 300);
+    at('pointerup', 100);
+    // #then the page stays
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await expect.element(page.getByText('1 of 3')).toBeVisible();
+  });
+
   it('keeps a sideways drag for turning, and leaves scrolling and zoom to the browser', async () => {
     // #given the book
     const { container } = await open();

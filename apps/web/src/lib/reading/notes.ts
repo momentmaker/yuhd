@@ -1,6 +1,8 @@
-import { extractCitations } from '@yuhd/engine/ids';
+import { EARTH_BODIES, extractCitations } from '@yuhd/engine/ids';
 import { WHAT_THIS_IS, type WhatKind } from '../../content/what-this-is.ts';
 import { GRAHA_NAMES, isKey, nakshatraName, SIGN_NAMES } from '../chart/names.ts';
+import type { PlaceSlot } from '../earth/belonging.ts';
+import type { EarthBody } from '../earth/strong-lines.ts';
 
 export type Tradition = 'hd' | 'jy' | 'bz' | 'sky';
 
@@ -134,6 +136,21 @@ export function placeNow(id: string, here: ReadonlySet<string>, lit: ReadonlySet
     (system === 'jy' && (field === 'transit' || field === 'contact' || (field === 'dasha' && parts.length > 3)));
   return ofTheYear ? 'past' : 'changed';
 }
+
+/** What a tag names on the globe of "Where you belong": a body's line, or the sky from one of the visitor's places. */
+export type OnGlobe = { kind: 'line'; body: EarthBody } | { kind: 'place'; slot: PlaceSlot };
+const PLACE_SLOTS: readonly PlaceSlot[] = ['born', 'home', 'one', 'two', 'three'];
+
+export function onGlobe(id: string): OnGlobe | null {
+  const [system, field, first, second] = id.split(':');
+  const body = EARTH_BODIES.find((name) => name === (field === 'near' ? second : first));
+  const slot = PLACE_SLOTS.find((name) => name === first);
+  if (system === 'sky' && field && Object.hasOwn(SKY_KINDS, field) && body) return { kind: 'line', body };
+  return system === 'jy' && field === 'rising-at' && slot ? { kind: 'place', slot } : null;
+}
+
+/** Whether a tag is one of the birth sky over the Earth: it changes only with the birth or its conventions. */
+export const isOfTheEarth = (id: string): boolean => onGlobe(id) !== null || id.startsWith('bz:direction:');
 
 /** Where today's chart prompt's line numbers start, so its rows never share a number with a reading's own prompt. */
 const CHART_LINES = 1_000_000;

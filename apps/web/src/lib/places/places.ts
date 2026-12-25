@@ -14,9 +14,14 @@ export type PlaceIndex = {
   search(query: string, limit?: number): Place[];
   /** The most populous places, largest first. */
   largest(count: number): Place[];
-  /** The place nearest a point, for a name and a time zone where only coordinates were kept. */
-  nearest(point: { lat: number; lon: number }): Place | null;
+  /**
+   * The city at a point, for its name and time zone where only coordinates were kept: the listed place itself, else
+   * the largest within 10 km rather than one of its quarters, else the nearest.
+   */
+  cityAt(point: { lat: number; lon: number }): Place | null;
 };
+
+const SAME_CITY_KM = 10;
 
 type Entry = { place: Place; names: string[]; context: string[] };
 
@@ -86,13 +91,16 @@ export function indexPlaces(file: PlacesFile): PlaceIndex {
         .map((hit) => hit.place);
     },
     largest: (count) => all.slice(0, count).map((entry) => entry.place),
-    nearest(point) {
-      let best: { place: Place; km: number } | null = null;
+    cityAt(point) {
+      let nearest: { place: Place; km: number } | null = null;
+      let largest: Place | null = null;
       for (const { place } of all) {
+        if (place.lat === point.lat && place.lon === point.lon) return place;
         const km = kmBetween(point, place);
-        if (best === null || km < best.km) best = { place, km };
+        if (largest === null && km <= SAME_CITY_KM) largest = place;
+        if (nearest === null || km < nearest.km) nearest = { place, km };
       }
-      return best?.place ?? null;
+      return largest ?? nearest?.place ?? null;
     },
   };
 }

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { meaningFor } from '../../lib/chart/meanings';
 import type { Mark as MarkNode } from '../../lib/reading/gather';
-import { type Place, type PromptFact, TRADITION_NAMES, whatThisIs } from '../../lib/reading/notes';
+import { onGlobe, type Place, type PromptFact, TRADITION_NAMES, whatThisIs } from '../../lib/reading/notes';
 import Mark from './Mark.svelte';
 
 /**
@@ -15,8 +15,10 @@ type Props = {
   place: (id: string) => Place;
   href: (id: string) => string;
   unchecked: boolean;
+  /** Shows a tag on the page's globe, when the page has one. */
+  globe?: (id: string) => void;
 };
-let { mark, facts, place, href, unchecked }: Props = $props();
+let { mark, facts, place, href, unchecked, globe }: Props = $props();
 
 const rows = $derived(
   mark.ids.map((id) => ({
@@ -27,6 +29,7 @@ const rows = $derived(
   })),
 );
 const linked = $derived(rows.find((row) => row.place === 'link')?.id ?? null);
+const seen = $derived(globe ? (mark.ids.find((id) => onGlobe(id) !== null) ?? null) : null);
 const heading = $derived(rows[0]?.line?.section || (mark.tradition ? TRADITION_NAMES[mark.tradition] : ''));
 </script>
 
@@ -52,6 +55,11 @@ const heading = $derived(rows[0]?.line?.section || (mark.tradition ? TRADITION_N
       {#if row.what && row.what !== rows[i + 1]?.what}<p>{row.what}</p>{/if}
     {/each}
     {#if linked}<a class="quiet" href={href(linked)}>See it on the chart</a>{/if}
+    {#if seen}
+      <button type="button" class="quiet" onclick={() => globe?.(seen)}
+        >{onGlobe(seen)?.kind === 'place' ? 'See the sky from there' : 'See it on the globe'}</button
+      >
+    {/if}
   {/if}
 </div>
 
@@ -119,7 +127,12 @@ const heading = $derived(rows[0]?.line?.section || (mark.tradition ? TRADITION_N
 
   .quiet {
     display: inline-block;
-    margin-top: 6px;
+    margin: 6px 20px 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
     font-size: 16px;
     color: var(--ink-2);
     text-decoration: underline;

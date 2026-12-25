@@ -39,7 +39,7 @@ describe('bornIn', () => {
     expect(bornIn({ lat: TOKYO.lat, lon: TOKYO.lon }, TOKYO, PLACES)).toEqual(TOKYO);
   });
 
-  it("is the nearest listed place to a reading's own birthplace, after the profile moved", () => {
+  it("is the listed city at a reading's own birthplace, after the profile moved", () => {
     const born = bornIn({ lat: CHICAGO.lat, lon: CHICAGO.lon }, TOKYO, PLACES);
     expect([born.name, born.lat, born.lon]).toEqual(['Chicago', CHICAGO.lat, CHICAGO.lon]);
   });

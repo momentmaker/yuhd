@@ -5,7 +5,17 @@ import { EXACT, WINDOW } from '../chart/testing.ts';
 import { readingIds } from './citations.ts';
 import exactTimingJson from './fixtures/exact-timing-1y.json';
 import windowTimingJson from './fixtures/window-timing-1y.json';
-import { isTradition, labelOf, placeNow, promptFacts, readingFacts, traditionOf, whatThisIs } from './notes.ts';
+import {
+  isOfTheEarth,
+  isTradition,
+  labelOf,
+  onGlobe,
+  placeNow,
+  promptFacts,
+  readingFacts,
+  traditionOf,
+  whatThisIs,
+} from './notes.ts';
 
 const snapshot = (name: string): string => readFileSync(new URL(`./__prompts__/${name}.md`, import.meta.url), 'utf8');
 const EXACT_PROMPT = snapshot('exact');
@@ -196,6 +206,27 @@ describe('the facts of where a birth sky belongs', () => {
     expect(whatThisIs('jy:rising-at:one:aries')).toMatch(/eastern horizon/);
     expect(whatThisIs('bz:direction:east')).toMatch(/direction/);
     expect(whatThisIs('sky:saturn-return:1')).toMatch(/Turning points/);
+  });
+
+  it('stands on the globe as a line or a place, and nowhere on it when it is neither', () => {
+    expect([
+      onGlobe('sky:strong:mercury'),
+      onGlobe('sky:overhead:moon'),
+      onGlobe('sky:near:one:venus'),
+      onGlobe('jy:rising-at:home:sagittarius'),
+    ]).toEqual([
+      { kind: 'line', body: 'mercury' },
+      { kind: 'line', body: 'moon' },
+      { kind: 'line', body: 'venus' },
+      { kind: 'place', slot: 'home' },
+    ]);
+    expect(['bz:direction:center', 'sky:saturn-return:1', 'jy:mercury:sign:sagittarius'].map(onGlobe)).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    expect(['bz:direction:center', 'sky:strong:mercury'].every(isOfTheEarth)).toBe(true);
+    expect(['bz:favorable:earth', 'jy:mercury:sign:sagittarius'].some(isOfTheEarth)).toBe(false);
   });
 
   it('is here while the chart still gives it, and reads differently, not past, once the birth is changed', () => {

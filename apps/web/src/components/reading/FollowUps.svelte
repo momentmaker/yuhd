@@ -7,6 +7,7 @@ import type { Place, PromptFact } from '../../lib/reading/notes';
 import { askedOn, type FollowUpWith } from '../../lib/reading/own-key/follow-ups';
 import { type AnswerEnd, answerWords, type Problem } from '../../lib/reading/own-key/problems';
 import { shownText } from '../../lib/reading/own-key/writing';
+import { asksAboutPlace } from '../../lib/reading/place-question';
 import type { ThreadTurn } from '../../lib/reading/record';
 import Prose from './Prose.svelte';
 
@@ -49,6 +50,8 @@ type Props = {
   unchecked?: boolean;
   /** Why this reading can't be asked about here, said in place of how to get a key: a free reading's questions closed. */
   closed?: string | null;
+  /** Starts a new reading with "Where you belong", offered under a question about a place; none for a child's. */
+  onplace?: (() => void) | undefined;
 };
 let {
   thread,
@@ -66,6 +69,7 @@ let {
   draft = $bindable(''),
   unchecked = false,
   closed = null,
+  onplace,
 }: Props = $props();
 const uid = $props.id();
 
@@ -183,6 +187,14 @@ function submit(event: SubmitEvent): void {
     bind:value={draft}
     bind:this={box}
   ></textarea>
+  <div aria-live="polite">
+    {#if onplace && asksAboutPlace(draft)}
+      <p class="of-a-place">
+        This sounds like a question about a place. A new reading with “Where you belong” can read the map of your birth
+        sky. <button type="button" onclick={onplace}>Start one</button>
+      </p>
+    {/if}
+  </div>
   {#if asking}
     <!-- While an answer is written, Stop takes Ask's place, so nothing moves when the answer is kept. -->
     <div class="ask-act">
@@ -311,6 +323,29 @@ function submit(event: SubmitEvent): void {
   /* The question being answered stays in the box, quiet, to ask again should the answer fail. */
   textarea.asked {
     color: var(--ink-3);
+  }
+
+  .of-a-place {
+    max-width: 58ch;
+    margin: 0 0 18px;
+    font-size: 16px;
+    font-style: italic;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  .of-a-place button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-style: normal;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--arc-soft);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    cursor: pointer;
   }
 
   .ask-act {
