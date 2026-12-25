@@ -1030,11 +1030,11 @@ Built natively. All 15 tasks complete; 24 families, 537 meanings, every one read
 **Deferred minors** from the final review:
 
 - M1: Review Focus 5's test covers meaningLookup, which meaningFor does not call.
-- M2: all families arrive together, so one stalled chunk holds back the rest (the spec says each as it arrives).
-- M3: the load warning drops the reason, and nothing retries after a total failure until reload.
+- M2: all families arrive together, so one stalled chunk holds back the rest (the spec says each as it arrives). **Fixed 2026-12-24:** each family shows as soon as it arrives.
+- M3: the load warning drops the reason, and nothing retries after a total failure until reload. **Fixed 2026-12-24:** the warning names each failed family and its reason; failed families are tried again when the browser comes back online or after 15 s, three times at most (stable Safari still caches a failed import, so there the retry fails at once).
 - M4: the review page hides a stray key (the content test still catches it).
 - M5: five new files start with a path comment from the plan; the engine one names src/ids wrongly.
-- M7: the banned-topic list lacks health, sick, dead, died and fatal.
+- M7: the banned-topic list lacks health, sick, dead, died and fatal. **Fixed 2026-12-24:** added; no shipped meaning used them.
 - M8: no test ties the family table to the engine's ID shapes, or checks keys are unique across families.
 - M9: meaning-families casts the pillar to [never, never] where names.ts has Stem and Branch.
 - M10: spec §7 gives meanings:review with one family; the script takes an output path and several; the README does not list it.

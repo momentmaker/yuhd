@@ -95,6 +95,27 @@ describe('a facts list', () => {
     expect(before).toBe(0);
   });
 
+  it('shows a family’s meaning as soon as it arrives, while another family is still on its way (3c spec §5)', async () => {
+    // #given the Human Design facts
+    const { container } = await render(FactsList, {
+      group: groupOf(EXACT, 'human-design'),
+      folds: FOLDS['human-design'],
+      lit: none,
+    });
+    // #when the authorities' family arrives and the profiles' never does
+    void loadMeanings({
+      'hd-profiles.json': () => new Promise(() => {}),
+      'hd-authorities.json': async () => ({
+        family: 'hd-authorities',
+        meanings: { 'hd:authority:ego-manifested': 'An arrived meaning.' },
+      }),
+    });
+    // #then the authority's row shows its meaning without waiting
+    await expect
+      .poll(() => container.querySelector('[data-fact="hd.authority"] .meaning')?.textContent)
+      .toBe('An arrived meaning.');
+  });
+
   it('marks the Han names in a window fact as Chinese', async () => {
     const day = WINDOW.windowVariation?.['bz.day'];
     if (!day) throw new Error('no bz.day variation in the window fixture');
