@@ -254,6 +254,17 @@ export function horizontal(
   return { alt, az };
 }
 
+/**
+ * The way the Moon's lit side faces, as a screen angle in radians (0 right, π/2 down) under a sky drawn zenith up with
+ * azimuth running right. It is the great circle toward the Sun, not the line between their drawn places: a flat map of
+ * the sky bends that line, by more than 90° at times.
+ */
+export function towardSun(moon: { alt: number; az: number }, sun: { alt: number; az: number }): number {
+  const across = cos(sun.alt) * sin(sun.az - moon.az);
+  const up = cos(moon.alt) * sin(sun.alt) - sin(moon.alt) * cos(sun.alt) * cos(sun.az - moon.az);
+  return Math.atan2(-up, across);
+}
+
 export function galacticToEquatorial(l: number, b: number): { ra: number; dec: number } {
   const ra0 = 192.85948;
   const dec0 = 27.12825;

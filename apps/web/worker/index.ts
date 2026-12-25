@@ -4,7 +4,7 @@ import type { FreeLedger } from './free/ledger-object.ts';
 import { type FreeDeps, handleFree, type LedgerApi } from './free/routes.ts';
 import { headersFor } from './headers.ts';
 import { routeFor } from './routes.ts';
-import { skyImage } from './sky-image.ts';
+import { skyNow } from './sky-image.ts';
 
 export interface Env extends FreeVars, Partial<FreeSecrets> {
   ASSETS: { fetch(input: Request | URL | string): Promise<Response> };
@@ -52,7 +52,7 @@ function skyResponse(): Response {
   const headers = headersFor('image/svg+xml; charset=utf-8');
   headers.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'");
   headers.set('Cache-Control', 'no-cache');
-  return new Response(skyImage(new Date()), { headers });
+  return new Response(skyNow(Date.now()), { headers });
 }
 
 /** Runs only for requests no static file matched, and first for everything under /api/. */

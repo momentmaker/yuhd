@@ -28,7 +28,7 @@ export type BirthSky = {
   placements: Partial<Record<SkyBody, Placement>>;
   /**
    * The Moon's lit fraction, 0 at new and 1 at full; null until the engine answers. Its lit limb faces the Sun,
-   * at the angle sky-view's towardSun gives.
+   * at the angle the sky's towardSun gives.
    */
   moonLit: number | null;
 };

@@ -35,7 +35,6 @@ import {
   TAG_NAME_HEIGHT,
   TAG_SUB_HEIGHT,
   theBody,
-  towardSun,
   WORDS_ARC_RUN,
   wordLines,
   wrapDegrees,
@@ -513,40 +512,6 @@ describe('words and shapes on the sky', () => {
 
   it('turns the shading with the Sun: half a turn, and the terminator is tilted with it', () => {
     expect(moonPhasePath({ x: 0, y: 0 }, 10, 0.25, Math.PI)).toBe('M0 10 A10 10 0 0 0 0 -10 A5 10 180 0 0 0 10Z');
-  });
-});
-
-describe('the way from the Moon to the Sun', () => {
-  it('is the direction between the two as the view draws them', () => {
-    const layout = skyLayout(DESKTOP, base);
-    const moon = { az: 206.52, alt: 79.64 };
-    const sun = { az: 313.14, alt: -72.83 };
-    const [m, s] = [project(layout, moon), project(layout, sun)];
-    expect(towardSun(layout, moon, sun)).toBeCloseTo(Math.atan2(s.y - m.y, s.x - m.x), 6);
-  });
-
-  it('is the direction as drawn in a sky the guard draws closer together', () => {
-    const layout = skyLayout(DESKTOP, { ...base, over: 284, peak: 77.7, rise: (DESKTOP.width / 268) * 0.6 });
-    const moon = { az: 206.52, alt: 79.64 };
-    const sun = { az: 313.14, alt: -72.83 };
-    const [m, s] = [project(layout, moon), project(layout, sun)];
-    expect(towardSun(layout, moon, sun)).toBeCloseTo(Math.atan2(s.y - m.y, s.x - m.x), 6);
-  });
-
-  it('is the direction as drawn from a point over the bodies’ band, on the sky’s upper scale', () => {
-    // #given a point 86° up, over the band, in a 1440x900 sky drawn closer together, and the Sun up beside it
-    const layout = skyLayout(DESKTOP, { ...base, over: 284, peak: 77.7, rise: (DESKTOP.width / 268) * 0.6 });
-    const moon = { az: 206.52, alt: 86 };
-    const sun = { az: 240, alt: 40 };
-    // #when the way from the Moon to the Sun is worked out
-    const [m, s] = [project(layout, moon), project(layout, sun)];
-    // #then it points from the Moon's drawn place to the Sun's
-    expect(towardSun(layout, moon, sun)).toBeCloseTo(Math.atan2(s.y - m.y, s.x - m.x), 6);
-  });
-
-  it('goes the short way round when the view’s edge falls between them', () => {
-    const layout = skyLayout(DESKTOP, base);
-    expect(towardSun(layout, { az: 300, alt: 20 }, { az: 30, alt: -10 })).toBeCloseTo(Math.atan2(30, 90), 6);
   });
 });
 

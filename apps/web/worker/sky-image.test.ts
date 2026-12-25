@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bodies, bodyNamed, horizontal, localSiderealDegrees } from '../src/scripts/sky/astro.ts';
-import { SKY_PLACE, skyImage } from './sky-image.ts';
+import { SKY_PLACE, skyImage, skyNow } from './sky-image.ts';
 
 /** 21:00 in Kyoto at the winter solstice, when the Moon, Jupiter and Saturn are up; and noon the same day. */
 const NIGHT = new Date('2026-12-21T12:00:00Z');
@@ -34,6 +34,13 @@ describe('the README’s live sky', () => {
       expect.closeTo(600 + (az - 180) * (1200 / 280), 0),
       expect.closeTo(430 - alt * (1200 / 280), 0),
     ]);
+  });
+
+  it('lights the Moon from the Sun’s side after midnight too, when the Sun has passed due north', () => {
+    // #given 03:00 in Kyoto, a waxing Moon sinking in the west and the Sun under the horizon beyond it
+    const svg = skyImage(new Date('2026-12-21T18:00:00Z'));
+    // #then its lit side faces down and slightly right, not back up the sky
+    expect(Number(/transform="rotate\((-?[\d.]+)\)"/.exec(svg)?.[1])).toBeCloseTo(65, -1);
   });
 
   it('is honestly blue by day: no stars, and the Sun named', () => {
@@ -73,5 +80,20 @@ describe('the README’s live sky', () => {
 
   it('loads nothing and runs nothing: no script, link, font or outside image', () => {
     expect(skyImage(NIGHT)).not.toMatch(/<script|<image|<foreignObject|@import|@font-face|href="(?!#)|url\((?!#)/);
+  });
+});
+
+describe('the sky as it is served', () => {
+  it('is drawn once a minute at most, however often it is asked for', () => {
+    // #given a sky asked for twice in one minute and once in the next
+    const draw = vi.fn((at: Date) => at.toISOString());
+    const minute = Date.parse('2027-01-12T17:00:00Z');
+    // #when each is served
+    const served = [minute + 5_000, minute + 59_000, minute + 60_000].map((now) => skyNow(now, draw));
+    // #then the first two are one drawing, of the minute they fall in
+    expect([served, draw.mock.calls.length]).toEqual([
+      ['2027-01-12T17:00:00.000Z', '2027-01-12T17:00:00.000Z', '2027-01-12T17:01:00.000Z'],
+      2,
+    ]);
   });
 });

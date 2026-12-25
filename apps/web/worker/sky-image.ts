@@ -6,6 +6,7 @@ import {
   galacticToEquatorial,
   horizontal,
   localSiderealDegrees,
+  towardSun,
 } from '../src/scripts/sky/astro.ts';
 import { hillShapes, townAt } from '../src/scripts/sky/hills.ts';
 import { MARIA } from '../src/scripts/sky/moon.ts';
@@ -215,17 +216,16 @@ const softLight = (id: string, color: string, middle: number): string =>
   `<radialGradient id="${id}"><stop stop-color="${color}" stop-opacity="${middle}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>`;
 
 /** The Moon at its phase: the lit side toward the Sun, the night side faintly lit by earthshine. */
-function drawMoon(at: Point, sun: Point, elongation: number): string {
+function drawMoon(at: Point & Horizontal, sun: Horizontal, elongation: number): string {
   const r = MOON_RADIUS;
   const edge = r + 2;
   const terminator = r * Math.cos(elongation * DEG);
-  const towardSun = Math.atan2(sun.y - at.y, sun.x - at.x) / DEG;
   const night = `M0 -${edge}A${edge} ${edge} 0 0 0 0 ${edge}A${n(Math.abs(terminator))} ${edge} 0 0 ${terminator > 0 ? 0 : 1} 0 -${edge}Z`;
   const maria = MARIA.map(
     ([x, y, size]) => `<circle cx="${n(x * r)}" cy="${n(y * r)}" r="${n(size * r)}" fill="url(#maria)"/>`,
   ).join('');
   const lit = (1 - Math.cos(elongation * DEG)) / 2;
-  return `<g data-body="Moon" transform="translate(${n(at.x)} ${n(at.y)})"><circle r="${r * 6}" fill="url(#halo)" opacity="${n(0.3 + lit)}"/><g clip-path="url(#disc)"><circle r="${r}" fill="url(#moon)"/><g filter="url(#soft)">${maria}</g><path d="${night}" transform="rotate(${n(towardSun)})" fill="#0a0e1c" fill-opacity=".86" filter="url(#soft)"/></g></g>`;
+  return `<g data-body="Moon" transform="translate(${n(at.x)} ${n(at.y)})"><circle r="${r * 6}" fill="url(#halo)" opacity="${n(0.3 + lit)}"/><g clip-path="url(#disc)"><circle r="${r}" fill="url(#moon)"/><g filter="url(#soft)">${maria}</g><path d="${night}" transform="rotate(${n(towardSun(at, sun) / DEG)})" fill="#0a0e1c" fill-opacity=".86" filter="url(#soft)"/></g></g>`;
 }
 
 /** The sky over Kyoto at a moment, 1200 by 520. The social cards leave out what is written on the ground. */
@@ -432,4 +432,13 @@ function drawPath(at: Date, path: readonly PathPoint[], pathAt: (lon: number) =>
     `<path d="${ticks}" stroke="#ffe2b4" stroke-opacity=".58" stroke-linecap="butt"/>`,
     '</g>',
   ].join('');
+}
+
+let kept: { minute: number; image: string } | null = null;
+
+/** The sky as of this minute, drawn once however often it is asked for: a busy README costs one drawing a minute. */
+export function skyNow(nowMs: number, draw: (at: Date) => string = skyImage): string {
+  const minute = Math.floor(nowMs / 60_000);
+  if (kept?.minute !== minute) kept = { minute, image: draw(new Date(minute * 60_000)) };
+  return kept.image;
 }

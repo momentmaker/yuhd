@@ -32,7 +32,6 @@ import {
   TAG_SUB_CHAR,
   TAG_SUB_HEIGHT,
   type TagLine,
-  towardSun,
 } from '../../lib/chart/sky-view';
 import {
   type Area,
@@ -43,6 +42,7 @@ import {
   textHoles,
   wordBox,
 } from '../../lib/chart/text-holes';
+import { towardSun } from '../../scripts/sky/astro';
 import { dragSky, selectBody } from './actions';
 
 type Props = {
@@ -190,7 +190,7 @@ const bodies = $derived(
 const moonShade = $derived.by((): string | null => {
   const { moon, sun } = sky.placements;
   if (!moon || !sun || sky.moonLit === null) return null;
-  return moonPhasePath(project(layout, moon), moonRadius, sky.moonLit, towardSun(layout, moon, sun));
+  return moonPhasePath(project(layout, moon), moonRadius, sky.moonLit, towardSun(moon, sun));
 });
 const runs = $derived(arcRuns(layout, sky.ecliptic));
 /** Where the arc is parted around words: its ticks and spans leave those stretches too. */

@@ -8,6 +8,7 @@ import {
   horizontal,
   localSiderealDegrees,
   rev,
+  towardSun,
 } from './astro';
 import { paintHills } from './hills';
 import { MANSION_STARS, NAKSHATRA_STARS } from './lore';
@@ -960,16 +961,7 @@ export class SkyRenderer {
       const dim = this.focus && this.focus !== m.name ? 0.6 : 1;
       if (m.name === 'Moon' && sun) {
         const r = this.layout.width < 700 ? 13 : 17;
-        drawMoon(
-          ctx,
-          this.moon,
-          m.x,
-          m.y,
-          r,
-          Math.atan2(sun.y - m.y, sun.x - m.x),
-          m.body.elongation ?? 90,
-          ignite * dim,
-        );
+        drawMoon(ctx, this.moon, m.x, m.y, r, towardSun(m, sun), m.body.elongation ?? 90, ignite * dim);
       } else if (m.name === 'Sun') {
         const glowR = 60 + 90 * day;
         const glow = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, glowR);

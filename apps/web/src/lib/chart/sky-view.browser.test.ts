@@ -1,14 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { towardSun } from '../../scripts/sky/astro.ts';
 import type { Horizontal } from './birth-sky.ts';
-import { moonPhasePath, type Point, skyLayout, towardSun } from './sky-view.ts';
+import { moonPhasePath, type Point } from './sky-view.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const CENTER: Point = { x: 60, y: 60 };
 const R = 40;
-const LAYOUT = skyLayout(
-  { width: 1440, height: 900 },
-  { lat: 35.68, selected: null, failed: false, window: false, pan: 0 },
-);
 
 function shadingFor(
   lit: number,
@@ -17,7 +14,7 @@ function shadingFor(
 ): { shaded: (at: Point) => boolean; sunward: number } {
   const svg = document.createElementNS(SVG, 'svg');
   const path = document.createElementNS(SVG, 'path');
-  const sunward = towardSun(LAYOUT, moon, sun);
+  const sunward = towardSun(moon, sun);
   path.setAttribute('d', moonPhasePath(CENTER, R, lit, sunward));
   svg.append(path);
   document.body.append(svg);

@@ -684,20 +684,8 @@ const DEGREES_PER_RADIAN = 180 / Math.PI;
 const hundredths = (v: number): number => Math.round(v * 100) / 100;
 
 /**
- * The screen angle, in radians, from the Moon toward the Sun as the view draws them. It equals
- * Math.atan2(sun.y - moon.y, sun.x - moon.x) for their projected points, except that it goes the short way round
- * in azimuth when the view's edge falls between them. The placements hold the Sun whenever they hold the Moon.
- */
-export function towardSun(layout: SkyLayout, moon: Horizontal, sun: Horizontal): number {
-  return Math.atan2(
-    altitudeY(layout, sun.alt) - altitudeY(layout, moon.alt),
-    wrapDegrees(sun.az - moon.az) * layout.scale,
-  );
-}
-
-/**
  * The unlit part of the Moon's disc, for a lit fraction from 0 (new) to 1 (full), with the lit limb turned toward
- * `sunward` (screen radians, from towardSun), as the home page's drawMoon turns it. The points come already turned
+ * `sunward` (screen radians, from the sky's towardSun), as the home page's drawMoon turns it. The points come already turned
  * and the terminator's ellipse is tilted by the same angle, so the path needs no transform.
  */
 export function moonPhasePath(center: Point, r: number, lit: number, sunward: number): string {
