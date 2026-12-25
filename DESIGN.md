@@ -165,7 +165,7 @@ components:
 
 yuhd is a field at night, far from town. The page is the real sky over the visitor at this moment, computed in the browser: deep blue-black from the zenith down to a horizon glow tinted by the season, the Milky Way and bright stars at their true positions and in their true colors, planets steady, the Moon textured and at its true phase with earthshine on its dark side. Four painted ridges close the sky, stepping from hazy blue to near black, with a treeline, a few roofs and a far town's lit windows, all under a fine grain. In daylight the sky is honestly blue and the stars are gone until the visitor lifts the daylight away. Everything below the hills is ground: the place where three traditions read what is above.
 
-Light is information, never decoration. The one warm arc across the sky is the Sun's path, named in two lines ("the Sun's path" over its three scales) and carrying three tick scales (27 nakshatras, 64 gates, 24 solar terms); where a body sits, its mansion, gate and term light as thin measured spans on those scales. Hovering a reading shows how that tradition draws the same sky: junction stars, the Han lunar mansions, or gate numbers. The meridian comes down through the hills as the needle of a ruler of moments, and hairline threads run from each reading to the needle's base, so every sentence visibly points to the sky, and the time, it came from. A submitted birth moment rewinds the sky, then gathers stardust into the visitor's mark, and a kept sky returns as dashed rings on today's arc. The page rejects the category default: a gold zodiac wheel on a decorative starfield promising a cosmic blueprint.
+Light is information, never decoration. The one warm arc across the sky is the Sun's path, named in two lines ("the Sun's path" over its three scales) and carrying three tick scales (27 nakshatras, 64 gates, 24 solar terms); where a body sits, its mansion, gate and term light as thin measured spans on those scales. Hovering a reading shows how that tradition draws the same sky: junction stars, the Han lunar mansions, or gate numbers. The meridian comes down through the hills as the needle of a ruler of moments, and hairline threads run from each reading to the needle's base, so every sentence visibly points to the sky, and the time, it came from. Each answer in the birth sentence takes the sky to that moment and place; confirmed, it gathers stardust into the visitor's mark, and a kept sky returns as dashed rings on today's arc. The page rejects the category default: a gold zodiac wheel on a decorative starfield promising a cosmic blueprint.
 
 The chart page (`/chart`) opens under the sky at the visitor's birth, drawn from the engine's positions in the same language: the selected body (the Sun at first) is ringed and breathing, and three short readings of it, one per tradition, are threaded up to it from under the hills. Below, the three charts are drawn as light, each beside its facts list, and selecting any body lights it in the sky, in all three charts and in their facts at once.
 
@@ -242,7 +242,7 @@ The printed keepsake is ink on white (#fff): text #1b1b1f, cover lines and secti
 - **Display** (300, clamp 50 to 92px, 0.98, -0.02em, balanced): the one hero headline.
 - **Headline** (300, clamp 40 to 72px, 1.0): "Three ways to read one sky"; "How yuhd reads" (clamp 36 to 56px) and "Coming up in the sky" (clamp 32 to 48px) run a step down. The rewind clock uses the same weight at clamp 34 to 64px.
 - **Title** (320, clamp 36 to 54px, 1.02): each tradition's name, with a meta-caps line beneath it.
-- **Sentence** (330, 24px, 1.85): the birth sentence; 21px under 1100px.
+- **Sentence** (330, 24px, 1.85): the birth sentence; 21px under 1100px, clamp 23 to 27px (1.72) under 860px.
 - **Lead / Now** (italic, 18 to 21px): hero prose, "Now read yours." (34px italic 380), each tradition's "Right now..." line (21px), the for-you line (20px).
 - **Reading** (380, 18 to 21px, 1.38, pretty wrap): the three readings under the hills. Event text is 21px Starlight Ink.
 - **Body** (380, 19px, 1.5; 18px under 860px; measure 56 to 58ch).
@@ -271,7 +271,7 @@ The reading page is a book, centered: a 220px contents column, then the page (up
 
 The Saints & Sages index is centered at up to 1440px (padding 28px over 40px between the gutters; header 40px down, with no band). Its intro is a 5:7 grid (gap clamp 28 to 56px), the title and lede (46ch) at the left and the lives ruler at the right, bottom-aligned; under it the signs' row (22px), then the entries, each a full-width sky (72px tall; 64px under 860px) over the same 5:7 grid of name and dates at the left, the reading's title and opening line at the right. "Also in the series" follows 56px down. Under 860px every 5:7 grid becomes one column (gap 14px). A master's page takes the reading book's layout unchanged.
 
-Breakpoints: 1100px narrows the form; 860px stacks everything into one column, hides nav except Source, moves the form below the readings, centers the ruler's needle and drops the threads, moves the daylight words right after the ruler, shows the ember jump link in the hero and shows only lit wheel labels. Coarse pointers get the "Drag the sky to look around" hint.
+Breakpoints: 1100px narrows the form; 860px stacks everything into one column, hides nav except Source, moves the form below the readings and gives it a slim sky of its own, centers the ruler's needle and drops the threads, moves the daylight words right after the ruler, shows the ember jump link in the hero and shows only lit wheel labels. Coarse pointers get the "Drag the sky to look around" hint.
 
 ## Elevation & Depth
 
@@ -305,7 +305,23 @@ Inherited color, 1px underline in Hairline at 0.22em offset; hover turns the und
 
 ### Sentence Form
 
-The birth moment is written as one sentence ("I was born on __ at __ in __") at Sentence size in Ink 2. Each input is the value itself: italic 420 Starlight Ink, transparent, a 1px Ink 3 bottom rule, Arc Light caret. Hover strengthens the rule to Ink 2; focus turns it Arc Light with a faint arc wash (0.06). Native picker icons are hidden. Below it: the time mode (exact, roughly or "I don't know"), the actions row (gap 18px), the kept row ("Kept on this device." with "Your profiles" and "Forget it", 16px Ink 3), a privacy line in italic Ink 3, and the error line in Error.
+The birth moment is written as one sentence, "I was born on *date* at exactly *time* in *city*.", at Sentence size in Ink 2 (clamp 23 to 27px on a 1.72 line under 860px). How sure the time is becomes words in it: "at exactly", "at about … give or take an hour", "in the morning", "in the afternoon", "in the evening", "at night", "at a time I don't know".
+
+- **A blank** waits with its word (italic Ink 3 over a 1px Ink 3 rule), then shows its answer in the visitor's own date and clock format (italic 420, Starlight Ink) at the answer's own width. **A choice** shows its words over a dotted rule with a small drawn chevron. The native date, time, select and text fields lie over them unseen, so a tap opens the device's own wheel or list; a field typed into shows itself, with an Arc Light caret. Hover strengthens a rule to Ink 2; focus turns it Arc Light with a faint arc wash (0.06). Without the script the native fields stand as they are.
+- **The sentence whole:** its rules let go over 0.6s, the full stop appears, and the pill, outlined in Hairline until then, turns Ember. Pressed early it says what is missing, in Error, and goes to that blank.
+- **The confirm step** takes the pill's place: the birthplace in full, the time zone the time was read in (21px italic), then two lines at 19px that are asked for nowhere else, "My BaZi luck pillars: *leave them out*" (or "as female", "as male"; "This only sets which way they run.") and "Call this sky *a name, if you like*", then "Looks right" and a quiet "Change".
+- Below: the kept row ("Kept on this device." with "Your profiles" and "Forget it", 16px Ink 3), a privacy line in italic Ink 3, and the error line in Error.
+
+### The Sky Answers
+
+Each settled answer takes the sky there: the date sends the bodies to their places, the time turns the dome, the city tilts it to that horizon. It moves once per answer, never while someone types, and stands exactly where "Looks right" will find it.
+
+- **The way** takes 2s on an ease in and out, from wherever the sky stands. The dome turns the short way however many years go by, and the bodies leave their trails. Crossing the equator the view turns to face the other pole, so the sky goes dark for a moment at the middle.
+- **On a wide screen the page's own sky moves.** The prose, the ruler, the readings and their threads tell of tonight, so they fade out over 0.5s and one line stands under the hills, "sun, 30 dec 1990, 22:49 · sydney" (meta caps 15px, Arc Light Soft; "about 12:00" for a time that isn't known). The daylight words move up under the title. "Back to tonight" is there from the first answer and takes the sky home the same way.
+- **On a phone the form has a slim sky of its own** (196px, edge to edge, the whole dome over its hills, its line at the foot in meta caps 13px), held at the top of the screen while the sentence is filled in. It never covers the blank being filled or the list of places; with the keyboard up, or the phone on its side, only its foot stays (84px). One sky draws at a time.
+- **Bodies dim behind words** (to 0.12 of their light; 0.5 behind the title's large letters), whole again 40px clear of them, so the Sun never washes out the sentence. By day Ink 2 and Ink 3 over the sky rise to 1 and 0.94, and the small lines take a closer day halo (3, 9 and 18px).
+- **Confirming** where the sky already stands only changes the words: the title becomes "The sky when you arrived.", the readings return as the birth's, and the mark gathers; on a phone the page rises to it. Confirmed from tonight's sky on a wide screen, the years run back to the birth first, over 7.7s, under the rewind clock.
+- A sky that can't be drawn is logged, and the sentence goes on without it.
 
 ### Ruler of Moments
 
@@ -337,7 +353,7 @@ An SVG layer over the hero. One 1px curve from each reading's top-left corner up
 
 ### Birth Sigil
 
-After the rewind, stardust (560 points; 320 under 700px wide) gathers over 2600ms into the visitor's mark: the orbit, its axis, and the seven birth bodies placed on the orbit by longitude and joined in zodiac order. An italic 15px Ink 2 caption sits under it, centered, max 300px, placed before the sky tags so they find room around it. Settled stardust fades fully wherever it lies under text or a control. Moving the ruler away from the birth clears the mark; coming back gathers it again.
+Once the sky stands at a confirmed birth, stardust (560 points; 320 under 700px wide) gathers over 2600ms into the visitor's mark: the orbit, its axis, and the seven birth bodies placed on the orbit by longitude and joined in zodiac order. An italic 15px Ink 2 caption sits under it, centered, max 300px, placed before the sky tags so they find room around it. Settled stardust fades fully wherever it lies under text or a control. Moving the ruler away from the birth clears the mark; coming back gathers it again.
 
 ### Kept Sky
 
