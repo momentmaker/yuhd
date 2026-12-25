@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Where you belong sketch</title>
+<meta name="claude:search" content="An interactive design sketch for yuhd.com. A globe shows the Earth lit as it was at a birth moment, circled by the seven planets on the Sun's path, with seven lines of light where each planet was strongest. A person turns the globe, picks a line, and drops down to a city to see the sky from there.">
+<style>
+/*FONTS*/
+:root{--night-0:#03050b;--ground:#050507;--ink:#f1ead9;--ink-2:rgb(241 234 217/.78);--ink-3:rgb(241 234 217/.6);--ink-4:rgb(241 234 217/.3);--hair:rgb(241 234 217/.1);--arc:#ffe2b4;--arc-soft:rgb(255 226 180/.74);--ember:#f2a65a;--out:cubic-bezier(.16,1,.3,1);--gutter:clamp(20px,4.4vw,64px);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{background:var(--ground);scrollbar-color:rgb(241 234 217/.25) var(--ground)}
+body{margin:0;background:var(--ground);color:var(--ink);font:380 19px/1.5 Y,Optima,Candara,sans-serif;font-feature-settings:"lnum","tnum";overflow-x:clip}
+button,input{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+p,h1,h2,ul{margin:0}ul{list-style:none;padding:0}
+:focus-visible{outline:1px solid var(--arc);outline-offset:4px;border-radius:2px}
+::selection{background:rgb(255 226 180/.24)}
+.meta{font:520 13px/1.5 YSC,Y,sans-serif;letter-spacing:.11em;text-transform:lowercase;color:var(--ink-3)}
+.label{font:600 15px/1.5 YSC,Y,sans-serif;letter-spacing:.16em;text-transform:lowercase;color:var(--ink-2)}
+
+/* the sketch's own controls, not part of the design */
+.bar{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;padding:8px var(--gutter);font-size:16px;color:var(--ink-3);border-bottom:1px solid var(--hair);background:#000}
+.bar button{min-height:40px;border-bottom:1px solid transparent}.bar button[aria-pressed=true]{color:var(--ink);border-color:var(--ink-3)}
+.bar .set{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center}.bar .set+.set{margin-left:auto}
+details{flex-basis:100%}summary{cursor:pointer;min-height:36px;display:inline-flex;align-items:center}
+#own{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;padding:4px 0 12px}#own label{display:grid;font-size:15px;position:relative}
+#own input{background:none;border:0;border-bottom:1px solid var(--ink-3);padding:6px 0;font-size:18px;color:var(--ink);min-height:40px}#own button{color:var(--ink);text-decoration:underline;text-underline-offset:.22em}
+
+#band{position:relative;height:64px;background:linear-gradient(var(--night-0) 82%,transparent);overflow:hidden}#band svg{display:block}
+#band text{font:italic 400 15px Y;fill:var(--arc);text-anchor:middle}
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:20px;padding:22px var(--gutter) 0}.head .brand{display:inline-flex;gap:10px;align-items:center;font-size:24px;font-weight:420}.head svg{width:24px;height:27px}
+.head .run{font-size:16px;font-style:italic;color:var(--ink-3)}
+.book{display:grid;grid-template-columns:220px minmax(0,660px);gap:0 92px;justify-content:center;padding:36px var(--gutter) 96px}
+.contents{font-size:18px;color:var(--ink-3);display:grid;gap:16px;align-content:start}.contents .on{color:var(--ink)}.contents li{padding-left:18px;position:relative}.contents .on::before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--arc);box-shadow:0 0 10px rgb(255 226 180/.7)}
+.page{position:relative}
+.if-picked{display:none}.picked .if-picked{display:block}.picked #offer-line{display:none}[data-tab=menu] .if-page,[data-tab=reading] .if-menu{display:none}
+.braid{position:absolute;left:-78px;top:0;bottom:0;width:64px}.braid i{position:absolute;top:14px;bottom:0;width:1px;background:rgb(241 234 217/.24)}.braid i:nth-of-type(1){left:14px}.braid i:nth-of-type(2){left:32px}.braid i:nth-of-type(3){left:50px}.braid svg{position:absolute;top:-8px;left:0}
+
+/* the figure */
+#figure{margin:0}
+#stage{position:relative;overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;margin:0 -24px}
+/* On a wide page the sky has no edge: it fades into the ground on every side, so it never reads as a box. */
+@media(min-width:861px){#stage{-webkit-mask:linear-gradient(90deg,transparent,#000 110px calc(100% - 110px),transparent),linear-gradient(transparent,#000 90px);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 110px calc(100% - 110px),transparent),linear-gradient(transparent,#000 90px);mask-composite:intersect}}
+#stage:active{cursor:grabbing}.standing #stage{cursor:default}
+#stage canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+#names{position:absolute;inset:0;pointer-events:none}
+#names span{position:absolute;left:0;top:0;white-space:nowrap;font-size:15px;line-height:20px;font-style:italic;color:var(--ink-2);text-shadow:0 0 3px #03050b,0 0 8px #03050b,0 0 16px #03050b;transition:opacity .3s var(--out);will-change:transform}
+#names .on{color:var(--arc)}#names .mine{color:var(--ink);font-size:16px}#names .near{color:var(--arc);font-size:14px}#names .line{font-size:14px;color:var(--arc-soft)}#names .line.on{color:var(--arc);font-size:16px}#names .sky{font-size:17px;color:var(--ink);text-shadow:0 0 3px rgb(10 28 58),0 0 9px rgb(10 28 58),0 0 18px rgb(10 28 58)}
+#cap{margin-top:10px;text-align:center}
+#say{margin:8px auto 0;max-width:46ch;min-height:3em;font-size:18px;font-style:italic;line-height:1.45;text-align:center;text-wrap:balance;color:var(--ink-2)}
+#ways{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 24px;margin-top:10px;font-size:17px}
+#ways button{min-height:44px;color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--ink-4);text-underline-offset:.24em;transition:color .25s,text-decoration-color .25s}#ways button:hover{color:var(--ink);text-decoration-color:var(--arc)}
+.standing #ways .word{text-decoration:none;color:var(--ink-3);border-bottom:1px solid transparent;font-size:19px}.standing #ways .word[aria-pressed=true]{color:var(--ink);border-color:var(--arc)}
+#lines{display:grid;grid-template-columns:1fr 1fr;gap:2px 28px;margin-top:10px}#page-more{margin-top:64px}#menu-figure #lines{margin-top:26px}
+.tick{position:relative;display:flex;flex-direction:column;justify-content:flex-start;width:100%;height:100%;padding:10px 0 12px 18px;border-top:1px solid rgb(241 234 217/.08)}
+.tick::before{content:"";position:absolute;left:0;top:19px;width:7px;height:7px;border-radius:50%;border:1px solid var(--ink-4);transition:.3s var(--out)}
+.tick b{font-weight:400;font-size:18px;transition:color .25s}.tick span{display:block;font-size:15px;line-height:1.4;font-style:italic;color:var(--ink-3)}.tick .cities{font-style:normal;color:var(--ink-2)}
+.tick .tag{margin-left:10px;font:520 13px/1 YSC,Y,sans-serif;letter-spacing:.08em;text-transform:lowercase;color:var(--arc-soft);white-space:nowrap}
+.tick:hover b{color:var(--arc)}.tick[aria-pressed=true]::before{background:var(--arc);border-color:var(--arc);box-shadow:0 0 10px rgb(255 226 180/.7)}.tick[aria-pressed=true] b{color:var(--arc)}
+.under{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;margin-top:14px;font-size:15px;font-style:italic;color:var(--ink-3)}.under label{display:inline-flex;gap:10px;align-items:center;min-height:40px;cursor:pointer}.under input{accent-color:var(--arc);width:15px;height:15px}
+#places{margin-top:24px;display:grid;gap:8px;font-size:16px;line-height:1.5;color:var(--ink-2)}#places b{font-weight:500;color:var(--ink)}
+
+/* the page */
+h1{font-size:clamp(40px,5vw,58px);font-weight:300;line-height:1.04;letter-spacing:-.012em}h2{margin-top:44px;font-size:clamp(30px,3.6vw,42px);font-weight:300;line-height:1.08;letter-spacing:-.01em}
+.prose{max-width:62ch;margin-top:22px;display:grid;gap:22px;font-size:clamp(18px,1.5vw,21px);line-height:1.58;color:rgb(241 234 217/.88);text-wrap:pretty}
+.mark{display:inline-block;vertical-align:middle;width:18px;height:14px;position:relative;margin:0 1px}.mark::after{content:"";position:absolute;inset:-12px -6px}.mark svg{display:block;margin:auto;transition:.3s;overflow:visible}.mark path,.mark circle{fill:var(--arc-soft)}.mark:hover path,.mark:hover circle,.mark[aria-pressed=true] path,.mark[aria-pressed=true] circle{fill:var(--arc)}.mark[aria-pressed=true] svg{filter:drop-shadow(0 0 3px rgb(255 226 180/.9))}
+.nw{white-space:nowrap}.go-there{color:var(--ink);text-decoration:underline;text-decoration-color:var(--ink-4);text-underline-offset:.2em}.go-there:hover{text-decoration-color:var(--arc)}
+.sample{margin-top:34px;font-size:15px;font-style:italic;color:var(--ink-3)}.own .prose,.own .head .run{display:none}body:not(.own) .own-only{display:none}
+/* the menu */
+.sub{margin-top:8px;max-width:46ch;font-size:18px;font-style:italic;color:var(--ink-2)}.menu-label{margin-top:44px}
+.qs{display:grid;grid-template-columns:1fr 1fr;gap:2px 28px;margin-top:8px}.qs .tick{cursor:default}
+.ask{display:block;width:100%;margin-top:8px;padding:8px 0;background:none;border:0;border-bottom:1px solid var(--ink-3);border-radius:0;font-size:20px;font-style:italic;color:var(--ink);outline:0}.ask:focus{border-color:var(--arc);background:rgb(255 226 180/.05)}
+#offer-line{margin-top:10px;font-size:16px;font-style:italic;color:var(--ink-2)}#offer-line button{min-height:44px;font-style:normal;color:var(--ink);text-decoration:underline;text-decoration-color:var(--arc-soft);text-underline-offset:.22em}
+#sentence{margin-top:40px;font-size:clamp(23px,3vw,28px);font-weight:330;line-height:1.7;color:var(--ink-2)}
+.blank{position:relative;display:inline-block;line-height:1.25;border-bottom:1px solid var(--ink-3);padding:0 3px 2px;min-width:3em;transition:border-color .4s}.blank .said{font-style:italic;color:var(--ink-3)}.blank.has{min-width:0}.blank.has .said{color:var(--ink);font-weight:420}.blank:hover{border-color:var(--ink)}.blank:focus-within{border-color:var(--arc);min-width:7em}.blank input{position:absolute;inset:0;width:100%;padding:0 3px;border:0;background:none;outline:0;opacity:0;font-style:italic;caret-color:var(--arc)}.blank:focus-within .said{visibility:hidden}.blank:focus-within input{opacity:1}
+.list{position:absolute;z-index:5;left:0;top:100%;display:grid;min-width:240px;background:var(--ground);border-left:1px solid var(--ink-4);padding-left:12px;font-size:18px;font-style:italic;font-weight:380;line-height:1.4}.list:empty{display:none}.hit{padding:8px 0;color:var(--ink-2);white-space:nowrap}.hit:hover{color:var(--ink)}
+.reads{margin:36px 0 10px}
+.go{display:inline-flex;align-items:center;gap:12px;margin-top:40px;padding:11px 26px 13px;border-radius:999px;background:var(--ember);color:#20140a;font-size:24px;font-weight:520;box-shadow:0 8px 24px -10px rgb(242 166 90/.6)}
+@media(max-width:1080px){.book{grid-template-columns:minmax(0,660px)}.contents{display:none}}
+@media(max-width:860px){.book{padding:26px 20px 72px}.braid{display:none}.head .run{display:none}#stage{margin:0 -20px;-webkit-mask:linear-gradient(transparent,#000 60px);mask:linear-gradient(transparent,#000 60px)}.qs,#lines{grid-template-columns:1fr}#lines{gap:0}.bar .set+.set{margin-left:0}#names span{font-size:14px}#say{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body data-tab="reading">
+<div class="bar"><div class="set"><button type="button" data-tab-to="reading">In the reading</button><button type="button" data-tab-to="menu">Choosing the question</button></div>
+<div class="set"><span>Birth time:</span><button type="button" data-sure="exact">exact</button><button type="button" data-sure="near">within 15 minutes</button><button type="button" data-sure="unknown">not known</button></div>
+<details><summary>Try your own birth</summary><form id="own" novalidate><label>Date <input id="own-date" type="date" min="1800-01-01" max="2100-01-01"></label><label>Time <input id="own-time" type="time"></label><label>City <input id="own-city" autocomplete="off" spellcheck="false"><span class="list" id="own-city-list"></span></label><button type="submit">Show my Earth</button><button type="button" id="example">Back to the example</button><span id="own-note" role="status"></span></form></details></div>
+<div id="band"></div>
+<div class="head"><span class="brand"><svg viewBox="0 0 100 108" fill="none" stroke="#f1ead9" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 20V77Q14 82 18 74.500L39.300 39.500A28.500 27 0 0 1 91.200 44.800 28.500 27 0 0 1 52.100 77.500"/><path d="M54 10V100"/><circle cx="54" cy="27.700" r="7" fill="#f2a65a" stroke="none"/></svg>yuhd</span><span class="run if-page">Tokyo test · The Deer Who Builds a House</span><span class="run if-menu">Tokyo test · a new reading</span></div>
+<div class="book"><ul class="contents"><li class="if-page">The core</li><li class="if-page">Your gifts</li><li class="if-page on">Where you belong</li><li class="if-page">The question</li><li class="if-page">Then and now</li><li class="if-page">Your questions</li><li class="if-menu on">A new reading</li></ul>
+<main class="page"><div class="braid if-page" aria-hidden="true"><i></i><i></i><i></i><svg width="64" height="16" fill="#ffe2b4"><path d="M14 3.500 18.700 11.300H9.300Z"/><path d="M32 3.500 36.500 8 32 12.500 27.500 8Z"/><rect x="48" y="3.400" width="4" height="9.200" rx="1.400"/></svg></div>
+<section class="if-menu"><h1>A new reading</h1><p class="sub">Every reading begins with who you are, and where the three traditions agree and pull apart.</p>
+<p class="label menu-label">Choose up to three</p><div class="qs"><div class="tick"><b>Turning points</b><span>Which big shifts are behind you, and which are ahead?</span></div><div class="tick"><b>Purpose</b><span>What does your life seem oriented toward?</span></div><button type="button" class="tick" id="belong" aria-pressed="false"><b>Where you belong</b><span>Where on Earth does your chart come alive?</span></button></div>
+<p class="label menu-label">One question of your own</p><input class="ask" id="ask" value="Should I move to Lisbon?" aria-label="One question of your own"><p id="offer-line">This sounds like a question about a place. <button type="button" id="offer">Add the map of your birth sky</button></p>
+<div class="if-picked"><p id="sentence">I live in <span class="blank"><span class="said" id="home-said"></span><input id="home" autocomplete="off" spellcheck="false" aria-label="Where you live"><span class="list" id="home-list"></span></span>, and I wonder about <span class="blank"><span class="said" id="wonder-said"></span><input id="wonder" autocomplete="off" spellcheck="false" aria-label="A place you wonder about"><span class="list" id="wonder-list"></span></span>.</p>
+<p class="label reads">What it will read</p><div id="menu-figure"></div></div><button type="button" class="go">Copy prompt <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.800" aria-hidden="true"><path d="M3 10h13M11 4.500 16.500 10 11 15.500"/></svg></button></section>
+<section class="if-page"><div id="page-figure"></div><h2>Where you belong</h2>
+<div class="prose"><p>The planet that speaks for you is Mercury, ruler of your Virgo <span class="nw">rising <button class="mark" type="button" data-mark="Mercury" aria-label="Jyotish: Virgo rising, ruled by Mercury"><svg width="14" height="14" viewBox="-7 -7 14 14"><path d="M0-4.500 4.500 0 0 4.500-4.500 0Z"/></svg></button>.</span> As you were born it was coming up over the coast of Southern California, and the horizon is where Jyotish counts Mercury <span class="nw">strongest <button class="mark" type="button" data-mark="Mercury" aria-label="The sky: Mercury’s strong line"><svg width="14" height="14" viewBox="-7 -7 14 14"><circle r="3"/></svg></button>.</span> If one line on this map is yours, it’s this one: a place for words, study and trade.</p>
+<p>The chapter you’re in belongs to Jupiter until 2029, and its line runs through Dhaka and far north to <span class="nw">Omsk <button class="mark" type="button" data-mark="Jupiter" aria-label="The sky: Jupiter’s strong line"><svg width="14" height="14" viewBox="-7 -7 14 14"><circle r="3"/></svg></button>.</span> Teaching, faith and growth are what it speaks of there.</p>
+<p>You asked about Lisbon. No strong line comes close to it. What Lisbon would have given you is a different sky: <a class="go-there" href="#lisbon" role="button" data-stand="Lisbon">the Sun already up, and Aries rising</a> where Tokyo had Virgo. The tradition would read that as a quicker, bolder first step than the careful one you were born with.</p>
+<p>BaZi answers another way. Your favorable element is earth, and earth is the center: it reads as staying near where you began. So the two pull apart, one across an ocean and one toward home, and Human Design doesn’t take a side.</p></div>
+<p class="own-only sample">Your own reading would be written here, from the facts above. BaZi’s direction needs the real chart, which this sketch doesn’t compute.</p>
+<div id="page-more"></div><p class="sample">Sample words, written for the sketch. The sky, the lines, the cities and the distances are computed.</p></section>
+</main></div>
+<figure id="figure"><div id="stage" tabindex="0" role="group" aria-label="The Earth at your birth. Arrow keys turn it."><canvas id="sky" aria-hidden="true" style="opacity:0"></canvas><canvas id="globe" aria-hidden="true"></canvas><canvas id="hills" aria-hidden="true" style="opacity:0"></canvas><div id="names" aria-hidden="true"></div></div>
+<p id="cap" class="meta"></p><p id="say" role="status"></p><div id="ways"></div></figure>
+<div id="more"><p class="label if-page">The seven lines</p><ul id="lines" aria-label="Your seven strong lines"></ul>
+<div class="under"><span>Close means within 200 km. About one large city in twelve is. The city lights are today’s.</span><label><input type="checkbox" id="every">Show every line</label></div><ul id="places" aria-label="Your places"></ul></div>
+<script>/*SCRIPT*/</script></body></html>
