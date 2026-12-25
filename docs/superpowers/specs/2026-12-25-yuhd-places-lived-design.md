@@ -1,6 +1,6 @@
 # yuhd v1.1: places you've lived
 
-**Status:** approved by the maintainer, 2026-12-25, with the question "Which felt most like home?". Built on the local branch `places-lived`, 2026-12-25; not merged yet. Part 2 of "Where you belong" (`2026-12-25-yuhd-where-you-belong-design.md` §13). Design and build plan in one page, since it adds to what is live.
+**Status:** approved by the maintainer, 2026-12-25, with the question "Which felt most like home?". Built, reviewed and merged to main, 2026-12-25. Part 2 of "Where you belong" (`2026-12-25-yuhd-where-you-belong-design.md` §13). Design and build plan in one page, since it adds to what is live.
 
 ## 1. What this is
 
