@@ -87,7 +87,8 @@ function pick(place: Place, input?: HTMLInputElement | null): void {
   const { name, label, lat, lon } = place;
   close();
   if (blank > 0 && places.wonder.some((w, i) => i !== blank - 1 && w.lat === lat && w.lon === lon)) {
-    typed = '';
+    // Back to what the blank held: left empty, it would let that place go.
+    typed = valueAt(blank)?.name ?? '';
     note = `${name} is already here.`;
     return;
   }

@@ -48,7 +48,10 @@ function lineOf(v: unknown): StrongLine {
     angle: oneOf(line['angle'], [STRONG_ANGLE[of]]),
     over: point(fields(line['over'])),
     ruler: flag(line['ruler']),
-    chapterUntil: orNull(line['chapterUntil'], instant),
+    chapterUntil: orNull(line['chapterUntil'], (until) => ({
+      earliestUtc: instant(fields(until)['earliestUtc']),
+      latestUtc: instant(fields(until)['latestUtc']),
+    })),
     cities: list(line['cities'], CITIES_MOST, (c): LineCity => ({ ...place(c), agrees: flag(fields(c)['agrees']) })),
     nearest: orNull(line['nearest'], (n) => ({ ...named(n), km: number(fields(n)['km'], 0, HALF_THE_EARTH_KM) })),
     above: orNull(line['above'], named),

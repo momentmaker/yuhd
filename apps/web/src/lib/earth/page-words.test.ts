@@ -88,9 +88,14 @@ describe('the list', () => {
     expect(exact.lines.filter((line) => line.chapterUntil).map(lineTag)).toEqual([
       expect.stringMatching(/^your chapter until \d{4}$/),
     ]);
-    expect(lineTag({ ...lineOf(exact, 'mercury'), chapterUntil: '2046-05-01T00:00:00Z' })).toBe(
+    const until = (earliestUtc: string, latestUtc: string) => ({ earliestUtc, latestUtc });
+    const mercury = lineOf(exact, 'mercury');
+    expect(lineTag({ ...mercury, chapterUntil: until('2046-05-01T00:00:00Z', '2046-05-01T00:00:00Z') })).toBe(
       'your ruling planet, and your chapter until 2046',
     );
+    expect(
+      lineTag({ ...mercury, ruler: false, chapterUntil: until('2028-11-01T00:00:00Z', '2029-02-01T00:00:00Z') }),
+    ).toBe('your chapter until 2028 or 2029');
     expect(lineTag(lineOf(exact, 'venus'))).toBeNull();
   });
 

@@ -191,8 +191,10 @@ export class EarthView {
   }
 
   /** Turns to a place as it is added to the sentence. */
-  lookAtPlace(at: GeoPoint): Promise<void> {
-    return this.standing ? Promise.resolve() : this.lookTo(eased(at));
+  async lookAtPlace(at: GeoPoint): Promise<void> {
+    if (this.standing) return;
+    this.finishOpening();
+    await this.lookTo(eased(at));
   }
 
   turnBy(lat: number, lon: number): void {

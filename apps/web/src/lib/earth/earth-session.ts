@@ -2,7 +2,7 @@ import type { ChartEnvelope, ConventionsOverride, EarthReport, TimingReport } fr
 import { skyMoment } from '../chart/birth-sky.ts';
 import type { EngineHandle } from '../engine/engine-store.ts';
 import type { Place, PlaceIndex } from '../places/places.ts';
-import type { PlaceRef, RequestPlaces } from '../reading/menu.ts';
+import { type PlaceRef, placeRefFrom, type RequestPlaces } from '../reading/menu.ts';
 import { type Belonging, belongingOf, LARGE_CITIES, type PlaceSlot, placesAsked } from './belonging.ts';
 import type { GeoPoint } from './sphere.ts';
 
@@ -26,10 +26,12 @@ const samePoint = (a: GeoPoint, b: GeoPoint): boolean => a.lat === b.lat && a.lo
 
 /**
  * The birthplace a chart was cast for, by name: the profile's own while it is still there, or the listed city for a
- * kept reading whose profile has been moved since.
+ * kept reading whose profile has been moved since. A profile can come from a file and the name goes into a prompt, so
+ * one no place could have gives way to the listed city's too.
  */
 export function bornIn(birth: GeoPoint, profilePlace: PlaceRef, index: PlaceIndex): PlaceRef {
-  if (samePoint(birth, profilePlace)) return refOf(profilePlace);
+  const own = samePoint(birth, profilePlace) ? placeRefFrom(profilePlace) : null;
+  if (own) return own;
   const city = index.cityAt(birth);
   return city
     ? { ...refOf(city), lat: birth.lat, lon: birth.lon }

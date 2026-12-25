@@ -95,6 +95,19 @@ describe('the place sentence', () => {
     await expect.element(page.getByText('Lisbon is already here.')).toBeVisible();
   });
 
+  it('keeps the place a blank had when another already here is picked for it', async () => {
+    // #given two places, the first about to become the second
+    const onchange = await open({ home: null, wonder: [LISBON, TOKYO] });
+    await userEvent.fill(wonder(), 'tokyo');
+    await userEvent.click(page.getByRole('option', { name: 'Tokyo, Japan' }));
+    await expect.element(page.getByText('Tokyo is already here.')).toBeVisible();
+    // #when the visitor goes on
+    await userEvent.tab();
+    // #then both are still there
+    expect(onchange).not.toHaveBeenCalled();
+    await expect.element(wonder()).toHaveValue('Lisbon');
+  });
+
   it('says when the list of places did not load, and tries again on the next letter', async () => {
     const find = vi.fn(search).mockRejectedValueOnce(new Error('offline'));
     await open(NONE, find);

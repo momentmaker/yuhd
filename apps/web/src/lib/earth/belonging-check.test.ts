@@ -47,7 +47,7 @@ describe('belongingFrom, for what a device sends the free path', () => {
     ['a sign that isn’t one', ['places', 0, 'rising'], 'ophiuchus'],
     ['a distance that isn’t a number', ['places', 1, 'nearest', 'km'], 'far'],
     ['a direction that isn’t the element’s', ['direction', 'toward'], 'east'],
-    ['a date that isn’t one', ['lines', 1, 'chapterUntil'], 'soon'],
+    ['a date that isn’t one', ['lines', 1, 'chapterUntil', 'latestUtc'], 'soon'],
     ['no birthplace', ['places'], []],
     ['a slot of its own', ['places', 1, 'slot'], 'ten'],
     ['how sure it is, in its own words', ['sure'], 'very'],

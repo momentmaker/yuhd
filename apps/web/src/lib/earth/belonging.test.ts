@@ -44,7 +44,8 @@ describe('where a birth sky belongs on the Earth', () => {
     const { lines } = from();
     expect(lines.map((line) => line.body)).toEqual(['mercury', 'jupiter', 'sun', 'mars', 'moon', 'venus', 'saturn']);
     expect(lines.map((line) => line.ruler)).toEqual([true, false, false, false, false, false, false]);
-    expect(lines[1]?.chapterUntil?.slice(0, 4)).toBe('2029');
+    expect(lines[1]?.chapterUntil?.latestUtc.slice(0, 4)).toBe('2029');
+    expect(lines[1]?.chapterUntil?.earliestUtc).toBe(lines[1]?.chapterUntil?.latestUtc);
     expect(lines.filter((line) => line.chapterUntil !== null)).toHaveLength(1);
   });
 
@@ -109,6 +110,31 @@ describe('where a birth sky belongs on the Earth', () => {
         .lines.flatMap((line) => line.cities)
         .some((city) => city.agrees),
     ).toBe(false);
+  });
+
+  describe('the chapter of a birth known within a range', () => {
+    // #given Jupiter's maha dasha ending at a time that moves with the birth
+    const endingBetween = (earliestUtc: string, latestUtc: string): ChartEnvelope => {
+      const dashas = (EXACT.jyotish.dashas ?? []).map((dasha, i, all) =>
+        all[i - 1]?.lord === 'jupiter'
+          ? { ...dasha, startUtc: earliestUtc, startRange: { earliestUtc, latestUtc } }
+          : dasha,
+      );
+      return { ...EXACT, jyotish: { ...EXACT.jyotish, dashas } };
+    };
+
+    it('gives the span its end could fall in', () => {
+      const [earliestUtc, latestUtc] = ['2029-03-02T00:00:00.000Z', '2029-08-20T00:00:00.000Z'];
+      const { lines } = from({ envelope: endingBetween(earliestUtc, latestUtc), report: EARTH.range });
+      const jupiter = lines.find((line) => line.body === 'jupiter');
+      expect(jupiter?.chapterUntil).toEqual({ earliestUtc, latestUtc });
+    });
+
+    it('is no planet’s when the birth time decides which chapter runs now', () => {
+      const envelope = endingBetween('2026-10-01T00:00:00.000Z', '2027-03-01T00:00:00.000Z');
+      const { lines } = from({ envelope, report: EARTH.range });
+      expect(lines.every((line) => line.chapterUntil === null)).toBe(true);
+    });
   });
 
   it('says close only where it holds for a whole birth range, and names no nearest line', () => {

@@ -116,7 +116,24 @@ describe('buildPrompt', () => {
   it('never promises lines it doesn’t carry', () => {
     const prompt = buildPrompt(input({ request: request({ ticks: ['belong'] }) }));
     expect(prompt).toContain("couldn't be worked out");
-    expect(prompt).not.toContain('### The birth sky over the Earth');
+    // #then nothing in it sends the model to a section, a line or a sign that isn't there
+    expect(prompt).not.toContain('The birth sky over the Earth');
+    expect(prompt).not.toMatch(/Read: [^\n]*(the seven strong lines and|the sign rising at each place)/);
+  });
+
+  it('says the span the current chapter could end in, when the birth time moves it', () => {
+    const about = request({ ticks: ['belong'], places: { home: null, wonder: [] } });
+    const ending = (earliestUtc: string, latestUtc: string): string => {
+      const belonging = tokyoBelonging({ report: EARTH.range });
+      const lines = belonging.lines.map((line) =>
+        line.body === 'jupiter' ? { ...line, chapterUntil: { earliestUtc, latestUtc } } : line,
+      );
+      return buildPrompt(input({ request: about, belonging: { ...belonging, lines } }));
+    };
+    expect(ending('2029-03-02T00:00:00Z', '2029-08-20T00:00:00Z')).toContain(
+      'current chapter, until some time from March 2029 to August 2029',
+    );
+    expect(ending('2029-08-02T00:00:00Z', '2029-08-20T00:00:00Z')).toContain('current chapter, until August 2029');
   });
 
   it('stays within about 8K tokens with three ticks and the longest question', () => {

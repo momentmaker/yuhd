@@ -60,9 +60,14 @@ export function lineCitiesWords(line: StrongLine, belonging: Belonging): string 
   return `${listed(line.cities.map((city) => city.name))}${both}`;
 }
 
+function yearsOf({ earliestUtc, latestUtc }: NonNullable<StrongLine['chapterUntil']>): string {
+  const [from, to] = [new Date(earliestUtc).getUTCFullYear(), new Date(latestUtc).getUTCFullYear()];
+  return from === to ? String(from) : `${from} or ${to}`;
+}
+
 /** Why a line comes first: it is the ruling planet's, the current chapter's, or both. */
 export function lineTag(line: StrongLine): string | null {
-  const chapter = line.chapterUntil ? `your chapter until ${new Date(line.chapterUntil).getUTCFullYear()}` : null;
+  const chapter = line.chapterUntil ? `your chapter until ${yearsOf(line.chapterUntil)}` : null;
   if (!line.ruler) return chapter;
   return chapter ? `your ruling planet, and ${chapter}` : 'your ruling planet';
 }

@@ -17,10 +17,15 @@ const possessive = (name: string): string => `${name}'s`;
 const monthOf = (iso: string): string =>
   new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', timeZone: 'UTC' });
 
+function untilWords({ earliestUtc, latestUtc }: NonNullable<StrongLine['chapterUntil']>): string {
+  const [from, to] = [monthOf(earliestUtc), monthOf(latestUtc)];
+  return from === to ? to : `some time from ${from} to ${to}`;
+}
+
 function lineFact(line: StrongLine, belonging: Belonging): string {
   const leads = [
     ...(line.ruler ? ['the ruling planet, lord of the ascendant'] : []),
-    ...(line.chapterUntil ? [`the planet of their current chapter, until ${monthOf(line.chapterUntil)}`] : []),
+    ...(line.chapterUntil ? [`the planet of their current chapter, until ${untilWords(line.chapterUntil)}`] : []),
   ];
   const fact = `${lineName(line)}, for ${LINE_FOR[line.body]}${leads.length > 0 ? `; ${leads.join(' and ')}` : ''}`;
   const agreeing = line.cities.filter((city) => city.agrees).map((city) => city.name);
@@ -105,6 +110,6 @@ export const EARTH_RULES: readonly string[] = [
   "- Never make a claim about a place's safety, politics, health, cost or people.",
   '- When no strong line is close to a place, say so plainly. Never stretch a distant line to reach it.',
 ];
-/** Said in the question's own instructions when the page couldn't work the lines out. */
-export const EARTH_MISSING =
-  " The lines and the places couldn't be worked out this time: say so in a line, and read only the lord of the ascendant and the favorable element.";
+/** What the question reads when the page couldn't work the lines out, in place of lines and signs that aren't there. */
+export const READS_WITHOUT_EARTH =
+  "Jyotish: the lord of the ascendant. BaZi: the favorable element. The lines of their birth sky and the sign each place would have given couldn't be worked out this time: say so in a line, and name no line, sign or direction for any place.";

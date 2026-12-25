@@ -108,6 +108,88 @@ describe('the Earth at a birth', () => {
     await expect.element(page.getByRole('button', { name: /^Stand in/ })).not.toBeInTheDocument();
   });
 
+  describe('while its places change', () => {
+    /** The globe's places with the ones wondered about changed: each a slot, a place and its clock. */
+    const wondering = (...places: [typeof LISBON, string][]): Earth => {
+      const slots = ['one', 'two', 'three'] as const;
+      const belonging = tokyoBelonging({ places: { home: null, wonder: places.map(([place]) => place) } });
+      const clocks = ['Asia/Tokyo', ...places.map(([, zone]) => zone)];
+      return {
+        ...earth(),
+        belonging,
+        places: belonging.places.map(({ name, lat, lon }, i) => ({
+          key: i === 0 ? 'born' : (slots[i - 1] ?? 'three'),
+          name,
+          lat,
+          lon,
+          timeZone: clocks[i] ?? 'UTC',
+        })),
+      };
+    };
+    const lisbon: [typeof LISBON, string] = [LISBON, 'Europe/Lisbon'];
+    const chicago: [typeof LISBON, string] = [CHICAGO, 'America/Chicago'];
+    /** The drawn sky, as a string that changes with it. */
+    const skyThere = (): string => document.querySelector<HTMLCanvasElement>('.sky-there')?.toDataURL() ?? '';
+    const caption = (words: RegExp) => page.getByText(words);
+
+    it('turns the sky to the new place when the one stood in is changed for another', async () => {
+      const { rerender } = await render(BirthEarth, { earth: wondering(lisbon), still: true });
+      await userEvent.click(page.getByRole('button', { name: 'Stand in Lisbon' }));
+      await expect.element(caption(/^Lisbon, 1:49.PM/)).toBeVisible();
+      const overLisbon = skyThere();
+      // #when that blank becomes Chicago
+      await rerender({ earth: wondering(chicago) });
+      // #then the sky is Chicago's too, not only the words
+      await expect.element(caption(/^Chicago, 7:49.AM/)).toBeVisible();
+      await expect.poll(() => skyThere() !== overLisbon).toBe(true);
+    });
+
+    it('stays where it stood when an earlier place is taken out, though its blank moves up', async () => {
+      const { rerender } = await render(BirthEarth, { earth: wondering(chicago, lisbon), still: true });
+      await userEvent.click(page.getByRole('button', { name: 'Stand in Lisbon' }));
+      const overLisbon = skyThere();
+      await rerender({ earth: wondering(lisbon) });
+      await expect.element(caption(/^Lisbon, 1:49.PM/)).toBeVisible();
+      expect(skyThere()).toBe(overLisbon);
+    });
+
+    it('comes back to the Earth when the place it stood in is taken out', async () => {
+      const { rerender } = await render(BirthEarth, { earth: wondering(lisbon, chicago), still: true });
+      await userEvent.click(page.getByRole('button', { name: 'Stand in Lisbon' }));
+      await rerender({ earth: wondering(chicago) });
+      await expect.element(caption(/^the earth as you were born/)).toBeVisible();
+    });
+
+    it('shows its lines when a place is named while it is still opening', async () => {
+      // #given the globe mid-opening, with motion
+      const { rerender } = await render(BirthEarth, { earth: wondering(), still: false });
+      await expect.poll(() => drawn('.globe')).toBe(true);
+      // #when a place is named, and the globe has turned to it
+      await rerender({ earth: wondering(lisbon) });
+      await expect.poll(() => Math.abs(facing() - LISBON.lon) < 2, { timeout: 5000 }).toBe(true);
+      // #then its lines are named on it, as they are once an opening has played
+      await expect
+        .poll(() =>
+          [...document.querySelectorAll<HTMLElement>('.names .line')].some((name) => name.style.opacity === '1'),
+        )
+        .toBe(true);
+    });
+  });
+
+  it('goes to the ground when asked before it was ever on the screen', async () => {
+    // #given a globe far below the fold, with motion, so its opening still waits to be seen
+    const { component, container } = await render(BirthEarth, { earth: earth(), still: false });
+    container.style.marginTop = '4000px';
+    scrollTo({ top: 0, behavior: 'instant' });
+    // #when a note asks for the sky from Lisbon
+    void component.stand('one');
+    // #then the globe is brought into view and gives way to that sky
+    await expect.element(page.getByText(/^Lisbon, 1:49.PM/)).toBeInViewport();
+    await expect
+      .poll(() => getComputedStyle(document.querySelector('.sky-there') as Element).opacity, { timeout: 8000 })
+      .toBe('1');
+  });
+
   it('plays its opening and its way down, and a line chosen on the way is lit at once', async () => {
     // #given motion is welcome
     const { component } = await render(BirthEarth, { earth: earth(), still: false });

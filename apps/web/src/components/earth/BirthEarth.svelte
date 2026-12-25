@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onMount, untrack } from 'svelte';
 import type { PlaceSlot } from '../../lib/earth/belonging';
-import type { Earth } from '../../lib/earth/earth-session';
+import type { Earth, EarthPlace } from '../../lib/earth/earth-session';
 import { globeCaption, globeWords, skyWords, standingCaption } from '../../lib/earth/page-words';
 import { skyThere } from '../../lib/earth/sky-there';
 import type { GeoPoint } from '../../lib/earth/sphere';
@@ -48,15 +48,15 @@ const words = $derived(ground ? skyWords(ground, belonging) : globeWords(belongi
 const grounds = $derived(
   belonging.sure === 'day'
     ? []
-    : earth.places.filter(
-        (place, i) => earth.places.findIndex((p) => p.lat === place.lat && p.lon === place.lon) === i,
-      ),
+    : earth.places.filter((place, i) => earth.places.findIndex((p) => samePoint(p, place)) === i),
 );
 const facingWords = $derived.by(() => {
   const degrees = (value: number, over: string, under: string): string =>
     `${Math.abs(Math.round(value))}° ${value < 0 ? under : over}`;
   return `Facing ${degrees(facing.lat, 'north', 'south')}, ${degrees(facing.lon, 'east', 'west')}`;
 });
+
+const samePoint = (a: GeoPoint, b: GeoPoint): boolean => a.lat === b.lat && a.lon === b.lon;
 
 const BRING_CHECK_MS = 800;
 
@@ -77,8 +77,17 @@ function bring(): void {
   }, BRING_CHECK_MS);
 }
 
+/** Asked for something before it was ever on the screen, the globe is drawn as it is once its opening has played. */
+function skipOpening(): void {
+  if (!view || shown) return;
+  shown = earth;
+  opened = true;
+  void view.show(earth, false);
+}
+
 /** Lights a body's line and turns the Earth to it; from the ground, it comes back up first. Null lets the line go. */
 export async function light(body: EarthBody | null, options: { bring?: boolean; turn?: boolean } = {}): Promise<void> {
+  skipOpening();
   selected = body;
   if (options.bring) bring();
   if (standing !== null && body !== null) await leave();
@@ -93,6 +102,7 @@ export function choose(body: EarthBody): void {
 export async function stand(slot: PlaceSlot): Promise<void> {
   const place = earth.places.find((p) => p.key === slot);
   if (!place || belonging.sure === 'day') return;
+  skipOpening();
   standing = slot;
   bring();
   await view?.stand(place);
@@ -170,11 +180,23 @@ $effect(() => {
     shown = next;
     void showing.show(next, true);
     if (!before) return;
-    if (standing !== null && !next.places.some((place) => place.key === standing)) void leave();
-    const added = next.places.find((place) => !before.places.some((p) => p.lat === place.lat && p.lon === place.lon));
-    if (added) void showing.lookAtPlace(added);
+    const added = next.places.find((place) => !before.places.some((p) => samePoint(p, place)));
+    if (standing !== null) followGround(before, next, added);
+    else if (added) void showing.lookAtPlace(added);
   });
 });
+
+/**
+ * Keeps the ground under the visitor as the sentence changes: the place they stand in may have moved up a blank when an
+ * earlier one was taken out; changed for another, the sky turns to that one; taken out, they come back up.
+ */
+function followGround(before: Earth, next: Earth, added: EarthPlace | undefined): void {
+  const was = before.places.find((place) => place.key === standing);
+  const moved = was && next.places.find((place) => samePoint(place, was));
+  if (moved) standing = moved.key;
+  else if (added && added.key === standing) void view?.stand(added);
+  else void leave();
+}
 
 $effect(() => view?.showEvery(every));
 </script>

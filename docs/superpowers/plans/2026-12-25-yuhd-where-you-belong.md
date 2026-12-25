@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. The maintainer's standing choice is native execution: one session, one fresh review at the end.
 
-**Status:** in progress since 2026-12-25 on the local branch `where-you-belong`. Spec and sketch approved the same day; the maintainer said to build.
+**Status:** built 2026-12-25 on the local branch `where-you-belong`, reviewed, the review's seven findings fixed. Waiting for the maintainer's word to merge and push. Spec and sketch approved the same day; the maintainer said to build.
 
 **Goal:** a reading question, "Where you belong", answered by a globe of the visitor's birth sky, its seven strong lines, and the sky from any city.
 
@@ -70,4 +70,4 @@ export function belongingIds(b: Belonging): string[];
 - [x] **5. The globe.** `apps/web/src/scripts/earth/` from the sketch: camera, light, land, lines, bodies; `apps/web/src/data/land.json` packed by `scripts/land.ts`. Tests: a point goes to the screen and back; land is land and sea is sea from many sides (browser).
 - [x] **6. The figure and the sentence.** `BirthEarth.svelte`, `StrongLines.svelte`, `PlaceSentence.svelte`, standing under the sky with `SkyRenderer`. Browser tests: choosing a line, standing and coming back, places typed and cleared, keyboard, reduced motion.
 - [x] **7. The reading page.** The menu shows the sentence, globe and list once chosen, and offers them for a typed question; prompts and checks carry the belonging; the book's page opens with the globe; imported readings rebuild it; "Your questions" points to a new reading. Browser and e2e tests, axe, CSP, offline.
-- [ ] **8. Words and finish.** DESIGN.md, PRODUCT.md, the overview's scope row, README, THIRD_PARTY_NOTICES (Natural Earth); full checks, Lighthouse, a fresh review, fixes. Then ask to merge and push.
+- [x] **8. Words and finish.** DESIGN.md, PRODUCT.md, the overview's scope row, README, THIRD_PARTY_NOTICES (Natural Earth); full checks, Lighthouse, a fresh review, fixes. Then ask to merge and push.

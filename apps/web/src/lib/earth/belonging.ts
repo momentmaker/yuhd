@@ -1,5 +1,6 @@
 import type { ChartEnvelope, EarthReport, TimingReport } from '@yuhd/engine';
 import type { Element } from '../chart/names.ts';
+import { periodHolding } from '../chart/periods.ts';
 import { MAX_WONDER, type PlaceRef, type RequestPlaces } from '../reading/menu.ts';
 import { type GeoPoint, headingTo, kmBetween, wrapLon } from './sphere.ts';
 import { CLOSE_KM, type EarthBody, farthestKm, kmToLine, type LineAngle, STRONG_ANGLE } from './strong-lines.ts';
@@ -17,8 +18,11 @@ export type StrongLine = {
   over: GeoPoint;
   /** The Jyotish ascendant's lord. */
   ruler: boolean;
-  /** When the maha dasha this body rules ends, if it is the one running now. */
-  chapterUntil: string | null;
+  /**
+   * When the maha dasha this body rules ends, if it is the one running now whatever the birth time in its range: the
+   * same instant twice for an exact time.
+   */
+  chapterUntil: { earliestUtc: string; latestUtc: string } | null;
   /** The largest cities close to it, largest first. */
   cities: LineCity[];
   /** With no large city close, the nearest one. */
@@ -74,6 +78,18 @@ function quarterFrom(born: GeoPoint, place: GeoPoint): Exclude<Toward, 'center'>
   return QUARTERS[Math.round(headingTo(born, place) / 90) % 4] ?? null;
 }
 
+/** The maha dasha running at a moment, and the span its end could fall in; none when the birth time decides which it is. */
+function chapterAt(envelope: ChartEnvelope, ms: number): { lord: string; until: StrongLine['chapterUntil'] } | null {
+  const dashas = envelope.jyotish.dashas ?? [];
+  const now = periodHolding(dashas, ms);
+  if (!now) return null;
+  const next = dashas[dashas.indexOf(now) + 1];
+  return {
+    lord: now.lord,
+    until: next?.startRange ?? { earliestUtc: now.endUtc, latestUtc: now.endUtc },
+  };
+}
+
 export function belongingOf(from: {
   envelope: ChartEnvelope;
   timing: TimingReport;
@@ -87,7 +103,7 @@ export function belongingOf(from: {
   const { envelope, timing, report, born, cities } = from;
   const sure = report.sweepDeg === 0 ? 'exact' : report.sweepDeg <= BAND_SWEEP_DEG ? 'range' : 'day';
   const ruler = envelope.jyotish.houseLords?.find((house) => house.house === 1)?.lord;
-  const maha = timing.current.dasha;
+  const chapter = chapterAt(envelope, Date.parse(timing.asOfUtc));
   const favorable = envelope.bazi.balance?.favorable;
   const direction = favorable ? directionOf(favorable) : null;
   const inDirection = (place: GeoPoint): boolean => direction !== null && quarterFrom(born, place) === direction.toward;
@@ -115,15 +131,14 @@ export function belongingOf(from: {
         angle,
         over: { lat: over.lat, lon: wrapLon(over.lon) },
         ruler: ruler === body,
-        chapterUntil: maha?.maha === body ? maha.mahaPeriod.endUtc : null,
+        chapterUntil: chapter?.lord === body ? chapter.until : null,
         cities: near.map(({ name, label, lat, lon }) => ({ name, label, lat, lon, agrees: inDirection({ lat, lon }) })),
         nearest: nearest && { name: nearest.place.name, km: nearest.km },
         above: above && above.km <= CLOSE_KM ? { name: above.place.name } : null,
       },
     ];
   };
-  const chapter = maha?.maha;
-  const leads = [ruler, chapter].filter(isEarthBody);
+  const leads = [ruler, chapter?.lord].filter(isEarthBody);
   const ordered = [...new Set([...leads, ...ORDER])];
   const lines = sure === 'day' ? [] : ordered.flatMap(strongLine);
 

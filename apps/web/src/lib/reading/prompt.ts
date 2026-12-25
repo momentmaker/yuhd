@@ -15,7 +15,7 @@ import { nowStrip } from '../chart/now.ts';
 import { startYearSpan } from '../chart/periods.ts';
 import type { Belonging } from '../earth/belonging.ts';
 import { ageOn, type ReadingRequest, ticksFor, VOICES, type Voice } from './menu.ts';
-import { EARTH_MISSING, EARTH_RULES, earthSection } from './prompt-earth.ts';
+import { EARTH_RULES, earthSection, READS_WITHOUT_EARTH } from './prompt-earth.ts';
 import { lateIds, type Pronoun, type Remembered } from './remembered.ts';
 
 /** Saved with each reading; raise it whenever the prompt's text changes. */
@@ -364,12 +364,10 @@ function whatToWrite(input: PromptInput): string[] {
     : `**The core.** ${who}, and where the three traditions agree and where they pull apart. Name at least two places where they agree and one where they pull apart, with the facts behind each. About ${CORE_WORDS} words.`;
   return writeSection([
     core,
-    ...ticks.map(
-      (tick) =>
-        `**${tick.label}.** ${tick.question} Read: ${tick.reads}${missingNote(input.envelope, tick.reads)}${
-          tick.id === 'belong' && !input.belonging ? EARTH_MISSING : ''
-        } About ${250 + extra} words.`,
-    ),
+    ...ticks.map((tick) => {
+      const reads = tick.id === 'belong' && !input.belonging ? READS_WITHOUT_EARTH : tick.reads;
+      return `**${tick.label}.** ${tick.question} Read: ${reads}${missingNote(input.envelope, reads)} About ${250 + extra} words.`;
+    }),
     ...(asked ? [`**The question.** Answer the question below from the charts. About ${200 + extra} words.`] : []),
   ]);
 }
