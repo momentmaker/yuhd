@@ -575,7 +575,7 @@ export function startHome(): void {
       .map(({ name, x, y }) => ({ name, left: x - 20, top: y - 20, right: x + 20, bottom: y + 20 }));
     const onDisc = (r: Rect, own?: BodyName): boolean => discs.some((d) => d.name !== own && overlaps(d, r));
 
-    // The mark's caption has a fixed place under the mark, so the tags find theirs around it.
+    // The mark and its caption have fixed places, so the tags find theirs around them.
     if (info.sigil) {
       const { x, y, size } = info.sigil;
       const w = sigilCaption.offsetWidth;
@@ -584,6 +584,7 @@ export function startHome(): void {
       sigilCaption.style.transform = `translate(${(x - w / 2).toFixed(1)}px, ${top.toFixed(1)}px)`;
       sigilCaption.style.opacity = String(info.sigil.alpha);
       keep({ left: x - w / 2, top, right: x + w / 2, bottom: top + h }, 'sigil-caption');
+      used.push({ left: x - size * 0.5, top: y - size * 0.5, right: x + size * 0.5, bottom: y + size * 0.5 });
     } else {
       sigilCaption.style.opacity = '0';
     }
@@ -650,11 +651,6 @@ export function startHome(): void {
         return !used.some((u) => overlaps(u, r));
       });
       if (free !== undefined) keep(put(el, x, free, show, true), 'sun');
-    }
-
-    if (info.sigil) {
-      const { x, y, size } = info.sigil;
-      used.push({ left: x - size * 0.5, top: y - size * 0.5, right: x + size * 0.5, bottom: y + size * 0.5 });
     }
 
     if (info.arcPoints.length && mode !== 'rewinding') {

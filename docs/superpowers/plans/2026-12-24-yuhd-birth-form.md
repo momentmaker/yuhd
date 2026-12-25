@@ -1,6 +1,6 @@
 # The birth form: the sky answers
 
-Design and plan in one, 2026-12-24. Status: approved by the maintainer on 2026-12-24; built through task 6, in review (task 7).
+Design and plan in one, 2026-12-24. Status: approved by the maintainer on 2026-12-24; built and reviewed the same day; waiting for the maintainer to try it on a real phone before it is pushed.
 Sketch: `docs/design/birth-form/` ("The sky answers" is the version chosen).
 
 ## What a visitor gets
