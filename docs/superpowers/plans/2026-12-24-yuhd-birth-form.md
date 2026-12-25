@@ -1,6 +1,6 @@
 # The birth form: the sky answers
 
-Design and plan in one, 2026-12-24. Status: approved by the maintainer on 2026-12-24; built and reviewed the same day; the maintainer approved the push on 2026-12-25, with one line of wording changed ("Which way they run depends on this").
+Design and plan in one, 2026-12-24. Status: approved by the maintainer on 2026-12-24; built and reviewed the same day; live on yuhd.com since 2026-12-25 (4a28790), with one line of wording changed ("Which way they run depends on this").
 Sketch: `docs/design/birth-form/` ("The sky answers" is the version chosen).
 
 ## What a visitor gets

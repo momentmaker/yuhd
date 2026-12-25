@@ -165,6 +165,9 @@ test('the button stays under the pointer when leaving a blank shortens the sente
   await expect.poll(() => sentence.evaluate((el) => el.getBoundingClientRect().height)).toBeLessThan(typing);
 });
 
+/** Enough drawings to show a sky is running, and few enough for WebKit on a CI runner with no GPU, which drew 10 in 5 s. */
+const RUNNING = 3;
+
 /** Counts what each sky draws, by its canvas, from the page's first script on. */
 async function countDrawing(page: Page): Promise<() => Promise<{ page: number; band: number }>> {
   await page.addInitScript(() => {
@@ -238,12 +241,12 @@ test.describe('on a phone the form has a slim sky of its own', () => {
   test('only one sky draws at a time: the page’s at the top, the form’s at the form', async ({ page }) => {
     const drawn = await countDrawing(page);
     await page.goto(TONIGHT);
-    await expect.poll(async () => (await drawn()).page).toBeGreaterThan(10);
+    await expect.poll(async () => (await drawn()).page).toBeGreaterThan(RUNNING);
     expect((await drawn()).band).toBe(0);
     await page.locator('#born-date').scrollIntoViewIfNeeded();
-    await expect.poll(async () => (await drawn()).band).toBeGreaterThan(10);
+    await expect.poll(async () => (await drawn()).band).toBeGreaterThan(RUNNING);
     const before = await drawn();
-    await expect.poll(async () => (await drawn()).band).toBeGreaterThan(before.band + 10);
+    await expect.poll(async () => (await drawn()).band).toBeGreaterThan(before.band + RUNNING);
     expect((await drawn()).page).toBe(before.page);
   });
 
