@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>yuhd birth form sketch</title>
+<meta name="claude:search" content="An interactive sketch of a new birth form for yuhd.com under a live night sky. A person fills one sentence, I was born on a date at a time in a city, and compares two versions: the sentence alone, and one where the sky moves as each blank is filled.">
+<style>
+/*FONTS*/
+:root{--night-0:#03050b;--ink:#f1ead9;--ink-2:rgb(241 234 217/.78);--ink-3:rgb(241 234 217/.58);--ink-4:rgb(241 234 217/.3);--arc:#ffe2b4;--arc-soft:rgb(255 226 180/.72);--ember:#f2a65a;--halo:0 0 18px var(--night-0),0 0 40px var(--night-0);--out:cubic-bezier(.16,1,.3,1);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#050507;color:var(--ink);font:19px/1.5 Y,Optima,Candara,sans-serif;font-feature-settings:"lnum","tnum";overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.bar{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:12px 20px;font-size:16px;color:var(--ink-3);border-bottom:1px solid rgb(241 234 217/.1)}
+.bar button{background:none;border:0;padding:8px 0;min-height:40px;cursor:pointer;color:var(--ink-3);border-bottom:1px solid transparent}
+.bar button[aria-pressed=true]{color:var(--ink);border-color:var(--arc)}.bar #example{margin-left:auto;color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--ink-4);text-underline-offset:.22em}
+.hero{position:relative}
+#stage{position:relative;overflow:hidden;background:var(--night-0)}#stage canvas{position:absolute;left:0;top:0}
+#names span{position:absolute;left:0;top:0;font-size:17px;font-style:italic;color:var(--ink-2);text-shadow:var(--halo);white-space:nowrap}
+h1{position:absolute;left:20px;top:22px;margin:0;font-size:40px;font-weight:300;line-height:1;letter-spacing:-.02em;text-shadow:var(--halo)}
+#moment{position:absolute;left:20px;right:20px;bottom:10px;margin:0;font:600 13px/1.4 YSC,Y,sans-serif;letter-spacing:.12em;text-transform:lowercase;color:var(--arc-soft)}
+form{padding:22px 20px 60px}
+h2{margin:0;font-size:32px;font-style:italic;font-weight:380;line-height:1.1}
+#sentence{margin:14px 0 0;font-size:clamp(23px,6.5vw,27px);font-weight:330;line-height:1.72;color:var(--ink-2);text-wrap:pretty}
+.blank,.word{position:relative;display:inline-block;line-height:1.25;border-bottom:1px solid var(--ink-3);transition:border-color .6s var(--out)}
+.blank{padding:0 4px 2px;margin:0 2px;min-width:3.4em}.blank .said{font-style:italic;color:var(--ink-3);white-space:nowrap}
+#date-blank{min-width:4.6em}#time-blank{min-width:2.5em}#city-blank{min-width:3.4em}.blank.has{min-width:0!important;padding-inline:1px;margin-inline:0}.blank.has .said{color:var(--ink);font-weight:420}
+.word{border-bottom:1px dotted var(--ink-3);padding:0 0 2px}.word .said::after{content:"";display:inline-block;width:.34em;height:.34em;margin:0 .12em .14em .3em;border:solid var(--ink-3);border-width:0 1.4px 1.4px 0;transform:rotate(45deg)}
+.blank input,.word select{position:absolute;inset:-6px 0;width:100%;height:calc(100% + 12px);opacity:0;border:0;padding:0 4px;margin:0;background:none;cursor:pointer;appearance:none;-webkit-appearance:none}
+.word select option{background:#070b17;color:var(--ink)}
+.blank:hover,.word:hover{border-color:var(--ink-2)}.blank:focus-within,.word:focus-within{border-color:var(--arc)}
+#city-blank:focus-within{min-width:7em}#city-blank:focus-within .said{visibility:hidden}#city-blank:focus-within input{opacity:1;font-style:italic;inset:0;height:100%;outline:0;caret-color:var(--arc)}
+@media(pointer:fine){#date-blank:focus-within{min-width:6.6em}#time-blank:focus-within{min-width:4.6em}.blank:focus-within .said{visibility:hidden}.blank:focus-within input{opacity:1;font-style:italic;inset:0;height:100%;outline:0}input::-webkit-calendar-picker-indicator{filter:invert(.8)}}
+.done .blank:not(:focus-within):not(:hover){border-color:transparent}.done .word:not(:focus-within):not(:hover){border-color:rgb(241 234 217/.16)}
+.stop{opacity:0;transition:opacity .6s}.done .stop{opacity:1}
+#cities{margin:4px 0 0;padding-left:12px;border-left:1px solid var(--ink-4)}#cities button{display:block;background:none;border:0;padding:6px 0;min-height:40px;font-size:20px;font-style:italic;color:var(--ink-2);cursor:pointer}#cities button:hover{color:var(--ink)}
+.go{display:inline-flex;align-items:center;gap:12px;margin-top:26px;padding:11px 26px 13px;min-height:52px;border-radius:999px;border:1px solid var(--ink-4);background:none;color:var(--ink-2);font-size:24px;cursor:pointer;transition:background .7s var(--out),color .4s,border-color .7s,box-shadow .7s}
+.done .go,.go.lit{background:var(--ember);border-color:var(--ember);color:#20140a;font-weight:520;box-shadow:0 8px 24px -10px rgb(242 166 90/.6)}.go svg{width:20px;height:20px}
+.quiet{background:none;border:0;padding:10px 0;min-height:44px;font-size:18px;color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--ink-4);text-underline-offset:.22em;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:0 20px;align-items:baseline}.note{margin:14px 0 0;font-size:16px;font-style:italic;color:var(--ink-3)}
+#read-as{margin:20px 0 0;font-size:21px;font-style:italic;line-height:1.4}.small{margin:14px 0 0;font-size:21px;font-weight:330;line-height:1.7;color:var(--ink-2)}
+form:not([data-step=say]) .if-say,form:not([data-step=check]) .if-check,form:not([data-step=yours]) .if-yours{display:none}
+.if-check,.if-yours{animation:in .7s var(--out) both}@keyframes in{from{opacity:0;transform:translateY(6px)}}
+form:not([data-step=say]) #sentence{pointer-events:none}
+:focus-visible{outline:1px solid var(--arc);outline-offset:4px}
+@media(max-width:899px){[data-version=b] #stage{position:sticky;top:0;z-index:2}[data-version=b] h1{display:none}form:not([data-step=say]) h2{display:none}form:not([data-step=say]) #sentence{margin-top:0}#read-as{margin-top:12px}}
+@media(min-width:900px){h1{left:56px;top:92px;font-size:84px;line-height:.98}form{position:absolute;right:56px;top:74px;width:430px;padding:0;text-shadow:var(--halo)}.go,.go *{text-shadow:none}#moment{left:56px;bottom:26px;font-size:15px}#sentence{font-size:28px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<div class="bar"><button type="button" data-version="a">The sentence</button><button type="button" data-version="b">The sky answers</button><button type="button" id="example">Fill in an example</button></div>
+<main class="hero"><div id="stage"><canvas id="sky" aria-hidden="true"></canvas><canvas id="hills" aria-hidden="true"></canvas><div id="names" aria-hidden="true"></div><h1 id="title">One sky,<br>three readings.</h1><p id="moment" role="status"></p></div>
+<form id="form" data-step="say" novalidate><h2 id="ask">Now read yours.</h2>
+<p id="sentence">I was born on <span class="blank" id="date-blank"><span class="said">date</span><input id="date" type="date" min="1800-01-01" max="2100-01-01" aria-label="Date of birth"></span> <span class="word"><span class="said">at exactly</span><select id="how" aria-label="How sure you are of the time"><option value="exactly">at exactly</option><option value="about">at about</option><option value="morning">in the morning</option><option value="afternoon">in the afternoon</option><option value="evening">in the evening</option><option value="night">at night</option><option value="unknown">at a time I don’t know</option></select></span> <span class="blank" id="time-blank"><span class="said">time</span><input id="time" type="time" aria-label="Time of birth"></span><span id="within-part" hidden>, give or take <span class="word"><span class="said">an hour</span><select id="within" aria-label="Give or take"><option>15 minutes</option><option selected>an hour</option><option>3 hours</option></select></span>,</span> in <span class="blank" id="city-blank"><span class="said">city</span><input id="city" type="text" autocomplete="off" spellcheck="false" aria-label="City of birth"></span><span class="stop">.</span></p>
+<div id="cities" hidden></div>
+<div class="if-say"><button class="go" type="submit">Read my sky <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10h13M11 4.5 16.5 10 11 15.5"/></svg></button><p class="note">Your chart stays in this browser.</p></div>
+<div class="if-check"><p id="read-as"></p>
+<p class="small">For BaZi luck pillars, I’m <span class="word"><span class="said">leaving this out</span><select id="sex" aria-label="For BaZi luck pillars"><option>leaving this out</option><option>female</option><option>male</option></select></span>.</p><p class="note" style="margin-top:2px">This only sets which way they run.</p>
+<p class="small">Call this sky <span class="blank" id="name-blank"><span class="said">a name, if you like</span><input id="name" type="text" maxlength="60" autocomplete="off" aria-label="A name for this sky"></span></p>
+<div class="row"><button class="go lit" type="button" id="yes">Looks right</button><button class="quiet" type="button" id="change">Change</button></div></div>
+<div class="if-yours"><p class="note">From here it goes on as it does today: your three charts, and your reading.</p><button class="quiet" type="button" id="again">Start over</button></div>
+</form></main>
+<script>/*SCRIPT*/</script></body></html>
