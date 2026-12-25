@@ -47,19 +47,11 @@ const image = 'https://yuhd.com/og.png';
     <meta name="twitter:image" content={image} />
     <link rel="preload" href={ysabeauNormal} as="font" type="font/woff2" crossorigin />
     <link rel="preconnect" href="https://analytics.walktalkmeditate.org" />
-    <script
-      is:inline
-      defer
-      src="https://analytics.walktalkmeditate.org/script.js"
-      data-website-id="eb1b5920-d138-4b0a-b110-8b5ab11bc090"
-      data-domains="yuhd.com"
-      data-exclude-search="true"
-      data-exclude-hash="true"
-      data-do-not-track="true"></script>
   </head>
   <body>
     <slot />
     <script>
+      import '../scripts/analytics';
       import '../scripts/register-sw';
     </script>
   </body>

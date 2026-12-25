@@ -24,6 +24,39 @@ test('the landing page never loads the engine', async ({ page, context }) => {
   expect(seen.filter((request) => request.path.startsWith('/engine/'))).toEqual([]);
 });
 
+test('the page works while the analytics server hangs, as it might under a spike', async ({ page }) => {
+  // #given an analytics server that takes the request for its script and never answers
+  await page.route('https://analytics.walktalkmeditate.org/**', () => {});
+  // #when a visitor enters a birth
+  await enterBirth(page, KYOTO);
+  // #then the page goes on as it does with analytics up: the time zone confirmed, then the chart and its meanings
+  await page.getByRole('button', { name: 'Looks right' }).click();
+  await page.locator('[data-kept-row]').getByRole('link', { name: 'Open my charts' }).click();
+  await expect(page.locator('[data-fact="hd.type"] .meaning')).toContainText('Human Design', { timeout: 30_000 });
+});
+
+test('a page view is still counted, once the page has loaded', async ({ page }) => {
+  // #given the analytics script, answered here so no real view is counted
+  const asked: string[] = [];
+  await page.route('https://analytics.walktalkmeditate.org/**', (route) => {
+    asked.push(route.request().url());
+    return route.fulfill({ contentType: 'text/javascript', body: '' });
+  });
+  // #when a page is opened
+  await page.goto('/');
+  // #then its script is asked for, set for this site and to keep the search and the hash out of the count
+  await expect.poll(() => asked).toEqual(['https://analytics.walktalkmeditate.org/script.js']);
+  expect(
+    await page.locator('script[data-website-id]').evaluate((tag) => ({ ...(tag as HTMLElement).dataset })),
+  ).toEqual({
+    websiteId: 'eb1b5920-d138-4b0a-b110-8b5ab11bc090',
+    domains: 'yuhd.com',
+    excludeSearch: 'true',
+    excludeHash: 'true',
+    doNotTrack: 'true',
+  });
+});
+
 test('the landing page’s request watch sees the service worker’s own fetches', async ({ page, context }, info) => {
   test.skip(info.project.name === 'phone-webkit', 'service workers are checked in Chromium');
   // #given the request watch the engine check uses

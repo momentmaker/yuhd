@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { ANALYTICS_ORIGIN } from './analytics.ts';
 import { presetOrigins } from './reading/own-key/presets.ts';
-import { ANALYTICS_ORIGIN, contentSecurityPolicy, SECURITY_HEADERS, TURNSTILE_ORIGIN } from './security-headers.ts';
+import { contentSecurityPolicy, SECURITY_HEADERS, TURNSTILE_ORIGIN } from './security-headers.ts';
 
 describe('content security policy', () => {
   it('allows the engine, Umami and nothing inline by default', () => {

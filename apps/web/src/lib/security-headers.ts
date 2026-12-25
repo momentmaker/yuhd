@@ -1,7 +1,6 @@
+import { ANALYTICS_ORIGIN } from './analytics.ts';
 import { presetOrigins } from './reading/own-key/presets.ts';
 
-export const ANALYTICS_ORIGIN = 'https://analytics.walktalkmeditate.org';
-export const UMAMI_WEBSITE_ID = 'eb1b5920-d138-4b0a-b110-8b5ab11bc090';
 /** Turnstile's origin (free-reading spec §6): its script, loaded only when the free path opens, and its check's frame. */
 export const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
 
