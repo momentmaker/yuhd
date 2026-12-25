@@ -205,13 +205,16 @@ $effect(() => view?.showEvery(every));
   <p class="saying" role="status">{words}</p>
   {#if grounds.length > 0}
     <div class="stands">
+      {#if !ground}<span aria-hidden="true">Stand in</span>{/if}
       {#each grounds as place (place.key)}
         {#if ground}
           <button type="button" class="stand-place" aria-pressed={standing === place.key} onclick={() => void stand(place.key)}
             >{place.name}</button
           >
         {:else}
-          <button type="button" class="quiet" onclick={() => void stand(place.key)}>Stand in {place.name}</button>
+          <button type="button" class="quiet" aria-label="Stand in {place.name}" onclick={() => void stand(place.key)}
+            >{place.name}</button
+          >
         {/if}
       {/each}
       {#if ground}
@@ -349,9 +352,13 @@ $effect(() => view?.showEvery(every));
   .stands {
     display: flex;
     flex-wrap: wrap;
-    gap: 2px 24px;
+    gap: 2px 20px;
+    align-items: baseline;
     justify-content: center;
     margin-top: 10px;
+    font-size: 17px;
+    font-style: italic;
+    color: var(--ink-3);
   }
 
   .stands button {
@@ -360,7 +367,7 @@ $effect(() => view?.showEvery(every));
     border: 0;
     background: none;
     font: inherit;
-    font-size: 17px;
+    font-style: normal;
     color: var(--ink-2);
     cursor: pointer;
     transition:

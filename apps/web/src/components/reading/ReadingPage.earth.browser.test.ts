@@ -213,6 +213,10 @@ describe('where you belong, in a kept reading', () => {
     // #then the globe is Tokyo's, by its own name
     expect(engine.calls.earth.at(-1)?.input.lat).toBe(EXACT.input.lat);
     await expect.element(page.getByText(/^the earth as you were born, 10:49.PM in Tokyo$/)).toBeVisible();
+    // #and a claim about it is not said to read differently now
+    await page.getByRole('button', { name: /^The sky: Mercury rising/ }).click();
+    await expect.element(page.getByRole('button', { name: 'See it on the globe' })).toBeVisible();
+    await expect.element(page.getByText('Your chart now reads this differently.')).not.toBeInTheDocument();
   });
 
   it('checks one from a file against its own lines and places', async () => {

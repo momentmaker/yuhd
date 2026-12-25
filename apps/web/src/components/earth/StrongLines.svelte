@@ -36,7 +36,7 @@ const places = $derived(
     {#each belonging.latitudes as { body, south, north } (body)}
       <li>
         <button type="button" class="line" aria-pressed={selected === body} onclick={() => onchoose(body)}
-          ><b>{earthBodyLabel(body)}</b><span>For {LINE_FOR[body]}</span><span class="where">{passed(south, north)}</span></button
+          ><strong><b>{earthBodyLabel(body)}</b></strong><span>For {LINE_FOR[body]}</span><span class="where">{passed(south, north)}</span></button
         >
       </li>
     {/each}
@@ -45,7 +45,7 @@ const places = $derived(
       {@const tag = lineTag(line)}
       <li>
         <button type="button" class="line" aria-pressed={selected === line.body} onclick={() => onchoose(line.body)}
-          ><b>{lineName(line)}</b>{#if tag}<i>{tag}</i>{/if}<span>For {LINE_FOR[line.body]}</span><span class="where"
+          ><strong><b>{lineName(line)}</b>{#if tag}<i>{tag}</i>{/if}</strong><span>For {LINE_FOR[line.body]}</span><span class="where"
             >{lineCitiesWords(line, belonging)}</span
           ></button
         >
@@ -107,7 +107,10 @@ const places = $derived(
 
   .line {
     position: relative;
-    display: block;
+    /* A button centers its words in a row taller than they are; these start at the top. */
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
     width: 100%;
     height: 100%;
     padding: 10px 0 12px 18px;
@@ -130,6 +133,10 @@ const places = $derived(
     border-radius: 50%;
     content: '';
     transition: 0.3s var(--ease-out);
+  }
+
+  .line strong {
+    font-weight: 400;
   }
 
   .line b {

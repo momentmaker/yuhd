@@ -6,7 +6,6 @@ import { readingIds } from './citations.ts';
 import exactTimingJson from './fixtures/exact-timing-1y.json';
 import windowTimingJson from './fixtures/window-timing-1y.json';
 import {
-  isOfTheEarth,
   isTradition,
   labelOf,
   onGlobe,
@@ -197,8 +196,6 @@ describe('isTradition', () => {
 });
 
 describe('the facts of where a birth sky belongs', () => {
-  const HERE = new Set(['sky:strong:mercury', 'jy:rising-at:one:aries']);
-
   it('says in a plain line what each kind is', () => {
     expect(whatThisIs('sky:strong:mercury')).toMatch(/strongest/);
     expect(whatThisIs('sky:near:one:mercury')).toMatch(/200 km/);
@@ -225,15 +222,16 @@ describe('the facts of where a birth sky belongs', () => {
       null,
       null,
     ]);
-    expect(['bz:direction:center', 'sky:strong:mercury'].every(isOfTheEarth)).toBe(true);
-    expect(['bz:favorable:earth', 'jy:mercury:sign:sagittarius'].some(isOfTheEarth)).toBe(false);
   });
 
-  it('is here while the chart still gives it, and reads differently, not past, once the birth is changed', () => {
-    expect(placeNow('sky:strong:mercury', HERE, new Set())).toBe('here');
-    expect(placeNow('sky:near:one:mercury', HERE, new Set())).toBe('changed');
-    expect(placeNow('jy:rising-at:one:virgo', HERE, new Set())).toBe('changed');
-    expect(placeNow('sky:saturn-return:1', HERE, new Set())).toBe('past');
+  it('says nothing of the chart as it is now: the globe beside the reading is of its own birth', () => {
+    const none = new Set<string>();
+    expect(
+      ['sky:strong:mercury', 'sky:near:one:mercury', 'jy:rising-at:one:virgo', 'bz:direction:center'].map((id) =>
+        placeNow(id, none, none),
+      ),
+    ).toEqual(['here', 'here', 'here', 'here']);
+    expect(placeNow('sky:saturn-return:1', none, none)).toBe('past');
   });
 
   it('is read from the prompt line that states it', () => {

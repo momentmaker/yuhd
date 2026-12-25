@@ -123,15 +123,16 @@ export type Place = 'link' | 'here' | 'changed' | 'past';
  * Where a cited placement stands in the chart as it is now (spec §3.5), given today's IDs and the ones the chart page
  * can light: only those get a link, so "See it on the chart" never opens a chart with nothing lit. A transit, a contact,
  * a year pillar, a turning point and an antar or pratyantar dasha were the sky of their time, so a missing one is past;
- * any other missing placement means the chart now reads it differently, as after a convention change.
+ * any other missing placement means the chart now reads it differently, as after a convention change. The birth sky
+ * over the Earth is drawn beside the reading from its own birth, so nothing is said of today's chart.
  */
 export function placeNow(id: string, here: ReadonlySet<string>, lit: ReadonlySet<string>): Place {
   if (lit.has(id)) return 'link';
-  if (here.has(id)) return 'here';
+  if (here.has(id) || isOfTheEarth(id)) return 'here';
   const parts = id.split(':');
   const [system, field] = parts;
   const ofTheYear =
-    (system === 'sky' && !(field && Object.hasOwn(SKY_KINDS, field))) ||
+    system === 'sky' ||
     (system === 'bz' && field === 'annual') ||
     (system === 'jy' && (field === 'transit' || field === 'contact' || (field === 'dasha' && parts.length > 3)));
   return ofTheYear ? 'past' : 'changed';
@@ -149,8 +150,8 @@ export function onGlobe(id: string): OnGlobe | null {
   return system === 'jy' && field === 'rising-at' && slot ? { kind: 'place', slot } : null;
 }
 
-/** Whether a tag is one of the birth sky over the Earth: it changes only with the birth or its conventions. */
-export const isOfTheEarth = (id: string): boolean => onGlobe(id) !== null || id.startsWith('bz:direction:');
+/** Whether a tag is one of the birth sky over the Earth, which the reading's own globe shows. */
+const isOfTheEarth = (id: string): boolean => onGlobe(id) !== null || id.startsWith('bz:direction:');
 
 /** Where today's chart prompt's line numbers start, so its rows never share a number with a reading's own prompt. */
 const CHART_LINES = 1_000_000;

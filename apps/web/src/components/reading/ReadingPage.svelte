@@ -61,7 +61,7 @@ import {
   VOICES,
   type Voice,
 } from '../../lib/reading/menu';
-import { isOfTheEarth, onGlobe, type Place, placeNow, promptFacts, readingFacts } from '../../lib/reading/notes';
+import { onGlobe, type Place, placeNow, promptFacts, readingFacts } from '../../lib/reading/notes';
 import { type OwnKeyChoice, ownKeyChoice } from '../../lib/reading/own-key/choice';
 import { followUpWith, QUESTIONS_TITLE, threadPage, withAnswer } from '../../lib/reading/own-key/follow-ups';
 import { KeyRing } from '../../lib/reading/own-key/keys';
@@ -83,7 +83,7 @@ import {
 } from '../../lib/reading/own-key/writing';
 import { buildPrompt, type PromptInput } from '../../lib/reading/prompt';
 import { whatItReads } from '../../lib/reading/reads';
-import { type ReadingChart, readingChart, sameBirth } from '../../lib/reading/rebuild';
+import { type ReadingChart, readingChart } from '../../lib/reading/rebuild';
 import { newestFirst, type ReadingRecord } from '../../lib/reading/record';
 import {
   answeredRecord,
@@ -451,22 +451,12 @@ const foundOn = (at: number): string[] => foundIn(openBook?.pages[at]?.blocks ??
 /** The open reading's globe, once it is worked out and what draws it is loaded. */
 const pageEarth = $derived(openEarth !== null && openEarth.reading === open?.id ? openEarth.earth : null);
 const earthOut = $derived(openEarth !== null && openEarth.reading === open?.id && openEarth.earth === null);
-/**
- * The tags of the birth sky over the Earth that a reading, or a prompt still waiting for one, was made with. The chart
- * page has no row for them, and they change only with the birth, so while that is the same they still stand.
- */
-const earthTags = $derived.by<ReadonlySet<string>>(() => {
-  const owner = profile;
-  if (!owner) return new Set();
-  const made = [...(open ? [open] : []), ...waiting].filter((r) => sameBirth(r, owner)).flatMap((r) => r.ids ?? []);
-  return new Set([...made, ...(asking?.made.ids ?? [])].filter(isOfTheEarth));
-});
 const name = $derived(profile ? displayName(profile) : '');
 const keptOn = (record: ReadingRecord): string =>
   birthDate(localDate(new Date(record.keptAt ?? record.createdAt), timeZone));
 
 function place(id: string): Place {
-  return ready && !earthTags.has(id) ? placeNow(id, here, lights) : 'here';
+  return ready ? placeNow(id, here, lights) : 'here';
 }
 
 function href(id: string): string {
