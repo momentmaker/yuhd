@@ -55,7 +55,7 @@ Your charts, profiles and readings are kept in your browser. There are no accoun
 
 - **Copying the prompt:** you decide where it goes.
 - **Your own key:** your browser sends the prompt straight to the provider. Our server never sees the key or the chart.
-- **A free reading:** the chart passes through our server to Anthropic or OpenAI, and we don't keep it. To share the readings fairly we keep keyed hashes: of your email, with the date, for 30 days; of your internet address, for that day; and of the chart, for 7 days, so its follow-up questions can be matched to it.
+- **A free reading:** the chart, your question and any places you named pass through our server to Anthropic or OpenAI, and we don't keep them. To share the readings fairly we keep keyed hashes: of your email, with the date, for 30 days; of your internet address, for that day; and of the chart, for 7 days, so its follow-up questions can be matched to it.
 
 The site counts page views without cookies, and tracks nothing else.
 

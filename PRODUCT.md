@@ -45,7 +45,7 @@ Success means:
 
 **v1:** sky engine for the three systems with birth-time sensitivity and stated conventions; birth details with time-zone confirmation; chart pages with plain-language meanings (built, 2026-12-24); profiles on the device with export, import and "forget everything"; the reading menu, voice options and child mode; one shared prompt builder; three AI paths; citations with fact-checking and paste-back; print keepsake; live-sky design.
 
-**v1.1:** astrocartography; the public reference library (one page per gate, nakshatra, day master and channel).
+**v1.1:** "Where you belong", a birth sky's seven strong lines over the Earth, reached only by its question on the reading menu or by asking about a place (built, 2026-12-25; places you've lived come next); the public reference library (one page per gate, nakshatra, day master and channel).
 
 **Not doing:** accounts; storing charts or readings on our servers; readings framed as about another adult (profiles may hold anyone's birth details, and a reading for another adult's profile is written to that person as "you"); payments in v1; celebrity pages. Saints & Sages pages, readings of masters from the series who have died, written about them rather than to a visitor, are not celebrity pages; they are the one exception to readings framed as about another adult, and a visitor's own reading is still always written to "you".
 
@@ -53,13 +53,14 @@ Success means:
 
 - Each AI path states plainly where data goes. "Nothing leaves your device" is said only where it is true.
 - The Content Security Policy allows only the site's origin, the Umami analytics origin, the preset AI providers and `localhost`. Adding a provider takes a pull request.
+- A reading about a place describes what the traditions say there. It never recommends moving, staying or avoiding, never ranks places, and says nothing of their safety, politics, health, cost or people. It is left out of child mode.
 - Readings never cover lifespan or death timing, medical claims, pregnancy or fertility predictions, or investment advice. Crisis-like messages get care and support resources.
 - Engine at most about 2.5 MB gzipped, loaded lazily; first chart within 1 s of the engine loading on a mid-range phone.
 - Mobile-first and smooth on mid-range phones; animation pauses when the page is hidden; text stays readable before WebGL arrives.
 - English only in v1, in American spelling. Translations come later.
 - Page views are counted with Umami, without cookies; nothing else tracks.
 
-**Terminology:** _chart envelope_ (the versioned chart JSON), _conventions_, _sensitivity window_, _ticks_ (reading menu choices, at most 3), _voice_ (gentle, straight talk, poetic), _the three paths_ (copy, your own key, free reading), _follow-ups_ (a reading's questions and answers, on its last page "Your questions"), _stopped early_ (a reading kept before its end), _citation tags_ such as `⟦hd:gate:34.2⟧`, _paste-back_, _keepsake_, _profile_.
+**Terminology:** _chart envelope_ (the versioned chart JSON), _conventions_, _sensitivity window_, _ticks_ (reading menu choices, at most 3), _voice_ (gentle, straight talk, poetic), _the three paths_ (copy, your own key, free reading), _follow-ups_ (a reading's questions and answers, on its last page "Your questions"), _stopped early_ (a reading kept before its end), _strong line_ (where on Earth a planet stood at its strongest at a birth), _citation tags_ such as `⟦hd:gate:34.2⟧`, _paste-back_, _keepsake_, _profile_.
 
 **Undecided:** which "yu" glyph is the mark (ゆ, 宇 or 結; phase 2); Vimshottari year length and repository layout (phase 1); free-path effort level (phase 4: the evals set it before free readings are switched on).
 

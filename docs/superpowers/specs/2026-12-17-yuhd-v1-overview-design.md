@@ -36,7 +36,7 @@ yuhd reads a person's birth moment through three traditions at once: **Jyotish**
 | | Included |
 |---|---|
 | **v1** | Sky engine for the three systems, birth-time sensitivity, stated conventions; birth details with time-zone confirmation; chart pages with plain-language meanings (built in phase 3c, 2026-12-24); profiles on the device with export, import and "forget everything"; the reading menu, voice options and child mode; the shared prompt builder; three AI paths (copy, your own key with many providers, free Opus); every sentence linked to the sky, with fact-checking and paste-back; print keepsake; live-sky design |
-| **v1.1** | Astrocartography with three-tradition geography; the reference library (one public page per gate, nakshatra, day master and channel) |
+| **v1.1** | "Where you belong": astrocartography with three-tradition geography, reached only by its question (`2026-12-25-yuhd-where-you-belong-design.md`; part 1 built 2026-12-25); the reference library (one public page per gate, nakshatra, day master and channel) |
 | **Later** | Gallery of notable people who have passed away, read through the exact public pipeline; Pairs (two charts across three systems); your sigil share card; chart as sound; turning-points calendar export; "Ask the three"; engine on npm plus an MCP server; donations (sliding-scale); translations |
 | **Not doing** | Accounts; storing charts or readings on our servers; readings framed as about another adult (profiles may hold anyone's birth details, and a reading for another adult's profile is written to that person as "you"); payments in v1; celebrity pages. Saints & Sages pages, readings of masters from the series who have died, written about them rather than to a visitor, are not celebrity pages; they are the one exception to readings framed as about another adult, and a visitor's own reading is still always written to "you". |
 
@@ -145,7 +145,7 @@ The result is shown in plain words, for example: "your HD type holds if your bir
 | The year ahead | What opens in the next 12 months, and what asks for care? | upcoming dasha changes · next annual pillar · transits |
 | Turning points | Which big shifts are behind you, and which are ahead? | dasha and luck-pillar changes · Saturn returns, Uranus opposition |
 | Purpose | What does your life seem oriented toward? | HD incarnation cross · Rahu/Ketu axis · favorable element |
-| Where you belong | Where on Earth does your chart come alive? (v1.1) | astrocartography and three-tradition geography |
+| Where you belong | Where on Earth does your chart come alive? (v1.1) | the seven strong lines of the birth sky over the Earth, the rising sign at each place named, BaZi's direction |
 
 **Child mode** applies from age alone: a person under 16 on the prompt's date. It is typically a parent reading for their child; the site never asks whose chart it is.
 - The reading speaks to the parent: "understanding your child".

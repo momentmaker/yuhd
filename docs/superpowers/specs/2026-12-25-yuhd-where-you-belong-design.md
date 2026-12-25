@@ -1,6 +1,6 @@
 # yuhd v1.1: where you belong
 
-Approved by the maintainer, 2026-12-25: the question comes first and the map is the answer. Builds on the overview (`2026-12-17-yuhd-v1-overview-design.md` §3, §4.3) and the readings spec (`2026-12-21-yuhd-readings-3b-design.md`).
+Approved by the maintainer, 2026-12-25: the question comes first and the map is the answer. Part 1 is built (plan `2026-12-25-yuhd-where-you-belong.md`). Builds on the overview (`2026-12-17-yuhd-v1-overview-design.md` §3, §4.3) and the readings spec (`2026-12-21-yuhd-readings-3b-design.md`).
 
 ## 1. What this is
 
