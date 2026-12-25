@@ -447,7 +447,19 @@ a:hover {
   font-size: 15px;
   font-style: italic;
   color: var(--ink-2);
-  text-shadow: 0 0 16px var(--night-0);
+}
+
+/* The two smallest notes stand on open sky, so their halo is layered close: thin italics need the dark at their edge. */
+.lift-line,
+.stays {
+  --note-halo: var(--night-0);
+  text-shadow:
+    0 0 2px var(--note-halo),
+    0 0 5px var(--note-halo),
+    0 0 5px var(--note-halo),
+    0 0 12px var(--note-halo),
+    0 0 12px var(--note-halo),
+    0 0 24px var(--note-halo);
 }
 
 .lift-line[hidden] {
@@ -461,6 +473,7 @@ a:hover {
   background: none;
   font: inherit;
   color: var(--ink);
+  text-shadow: inherit;
   text-decoration: underline;
   text-decoration-color: var(--ink-4);
   text-underline-offset: 0.22em;
@@ -948,7 +961,7 @@ a:hover {
   margin-top: 12px;
   font-size: 16px;
   font-style: italic;
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 
 @media (pointer: coarse) {
@@ -1352,7 +1365,11 @@ a:hover {
   --ink-3: rgb(241 234 217 / 0.94);
 }
 
-.hero.is-day :is(.lift-line, .stays, .back, .place-note, .confirm-place, .extras) {
+.hero.is-day :is(.lift-line, .stays) {
+  --note-halo: rgb(10 28 58);
+}
+
+.hero.is-day :is(.back, .place-note, .confirm-place, .extras) {
   text-shadow:
     0 0 3px rgb(10 28 58 / 0.7),
     0 0 9px rgb(10 28 58 / 0.9),
@@ -1828,6 +1845,11 @@ a:hover {
 
   .ground > .lift-line {
     margin: -8px 0 30px;
+  }
+
+  /* Here both notes stand on the black ground, where a halo would only show as a smudge. */
+  .stays,
+  .ground > .lift-line {
     text-shadow: none;
   }
 
