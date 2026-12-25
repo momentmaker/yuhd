@@ -1,6 +1,6 @@
 # The birth form: the sky answers
 
-Design and plan in one, 2026-12-24. Status: approved by the maintainer on 2026-12-24; built and reviewed the same day; waiting for the maintainer to try it on a real phone before it is pushed.
+Design and plan in one, 2026-12-24. Status: approved by the maintainer on 2026-12-24; built and reviewed the same day; the maintainer approved the push on 2026-12-25, with one line of wording changed ("Which way they run depends on this").
 Sketch: `docs/design/birth-form/` ("The sky answers" is the version chosen).
 
 ## What a visitor gets
@@ -12,7 +12,7 @@ One sentence, and a sky that moves to each answer: the date sends the Moon and p
 ## Decisions
 
 1. **First step, the sentence alone.** How sure the time is becomes words in it: "at exactly", "at about … give or take an hour" (15 minutes, an hour, 3 hours), "in the morning", "in the afternoon", "in the evening", "at night", "at a time I don't know". These are today's choices, reworded; what they compute does not change.
-2. **Second step, beside "Looks right".** Today's time-zone line stays word for word. Under it: "My BaZi luck pillars: *leave them out*" (or *as female*, *as male*), with "This only sets which way they run", and "Call this sky *a name, if you like*". Leaving them out stays the default, and no direction is ever assumed.
+2. **Second step, beside "Looks right".** Today's time-zone line stays word for word. Under it: "My BaZi luck pillars: *leave them out*" (or *as female*, *as male*), with "Which way they run depends on this", and "Call this sky *a name, if you like*". Leaving them out stays the default, and no direction is ever assumed.
 3. **Blanks show their word, then their answer.** *date*, *time* and *city* give way to the visitor's own date and clock format. Their lines fade once the sentence is complete, the full stop appears, and the button turns Ember. Pressed early, it says what is missing, as now, and goes to that blank.
 4. **The sky moves once per finished answer.** Not while someone types: it waits for a year from 1800 on and a short pause (iPhone date wheels report every notch), and a new answer carries on from where the sky stands.
 5. **It lands exactly where "Looks right" will.** The preview asks the same `resolveBirth` as the chart, so an unknown time or "in the morning" shows the middle of its window, and the clock changes of the day are respected.
