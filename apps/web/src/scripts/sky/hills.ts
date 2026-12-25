@@ -1,4 +1,5 @@
 type Rgb = readonly [number, number, number];
+type Point = readonly [x: number, y: number];
 
 interface Ridge {
   /** Height of the ridge line above the horizon, in px, at its mean. */
@@ -37,6 +38,79 @@ function fractal(seed: number): (x: number) => number {
   return (x: number) => n(x / 140) * 0.55 + n(x / 52 + 17) * 0.28 + n(x / 19 + 41) * 0.12 + n(x / 7 + 3) * 0.05;
 }
 
+/** One ridge as shapes: its line, the trees and roofs that stand on it, and the town's lit windows, 2px square. */
+export interface RidgeShapes {
+  /** Where the ridge's shading starts, and the color it runs from and to. */
+  shadeTop: number;
+  top: Rgb;
+  bottom: Rgb;
+  line: Point[];
+  trees: Point[][];
+  roofs: Point[][];
+  windows: Point[];
+}
+
+/** Where the far town stands, across the view. */
+export const townAt = (width: number): number => width * 0.36;
+
+/** The four ridges, far to near, for a view of this width and horizon. Pure: the same view gives the same hills. */
+export function hillShapes(width: number, horizon: number): RidgeShapes[] {
+  return RIDGES.map((ridge, index) => {
+    const f = fractal(ridge.seed);
+    const line: Point[] = [];
+    for (let x = -4; x <= width + 4; x += 3) line.push([x, horizon - ridge.rise - f(x) * ridge.roughness * 2.2]);
+    const yAt = (x: number): number =>
+      line[Math.max(0, Math.min(line.length - 1, Math.round((x + 4) / 3)))]?.[1] ?? horizon;
+
+    const trees: Point[][] = [];
+    if (ridge.trees > 0) {
+      const rnd = noise1d(ridge.seed + 7);
+      for (let x = 0; x < width; x += 4 + rnd(x) * 7) {
+        if (rnd(x * 0.013 + ridge.seed) > ridge.trees + 0.35) continue;
+        const h = 5 + rnd(x * 1.7) * (index === 2 ? 13 : 8);
+        const w = h * (0.32 + rnd(x * 2.3) * 0.12);
+        const base = yAt(x) + 1;
+        trees.push([
+          [x - w, base],
+          [x, base - h],
+          [x + w, base],
+        ]);
+      }
+    }
+
+    const roofs: Point[][] = [];
+    const windows: Point[] = [];
+    if (index === 1) {
+      for (let k = 0; k < 14; k++) {
+        const x = townAt(width) - 80 + k * 12 + (k % 3) * 2;
+        const base = yAt(x) + 2;
+        const w = 8 + (k % 2) * 3;
+        const h = 6 + (k % 3);
+        roofs.push([
+          [x - 1, base],
+          [x - 1, base - h],
+          [x + w / 2, base - h - 3.5],
+          [x + w + 1, base - h],
+          [x + w + 1, base],
+        ]);
+        if (k % 3 !== 1) {
+          windows.push([x + 2, base - h + 1.5]);
+          if (k % 4 === 0) windows.push([x + w - 3, base - h + 1.5]);
+        }
+      }
+    }
+    return {
+      shadeTop: horizon - ridge.rise - ridge.roughness * 2.2,
+      top: ridge.top,
+      bottom: ridge.bottom,
+      line,
+      trees,
+      roofs,
+      windows,
+    };
+  });
+}
+
 const rgb = (c: Rgb, a = 1): string => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
 /**
@@ -60,7 +134,7 @@ export function paintHills(
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.clearRect(0, 0, width, height);
 
-  const townX = width * 0.36;
+  const townX = townAt(width);
   const town = c.createRadialGradient(townX, horizon - 4, 0, townX, horizon - 4, Math.max(160, width * 0.16));
   town.addColorStop(0, rgb(glow, 0.55));
   town.addColorStop(0.45, rgb(glow, 0.16));
@@ -68,64 +142,27 @@ export function paintHills(
   c.fillStyle = town;
   c.fillRect(0, horizon - 220, width, 260);
 
-  RIDGES.forEach((ridge, index) => {
-    const f = fractal(ridge.seed);
-    const line: number[] = [];
-    for (let x = -4; x <= width + 4; x += 3) line.push(horizon - ridge.rise - f(x) * ridge.roughness * 2.2);
-    const yAt = (x: number): number => line[Math.max(0, Math.min(line.length - 1, Math.round((x + 4) / 3)))] ?? horizon;
-
+  const fillShape = (points: readonly Point[]): void => {
     c.beginPath();
-    c.moveTo(-4, height);
-    for (const [i, y] of line.entries()) c.lineTo(-4 + i * 3, y);
-    c.lineTo(width + 4, height);
+    for (const [i, [x, y]] of points.entries()) {
+      if (i === 0) c.moveTo(x, y);
+      else c.lineTo(x, y);
+    }
     c.closePath();
-    const g = c.createLinearGradient(0, horizon - ridge.rise - ridge.roughness * 2.2, 0, height);
+    c.fill();
+  };
+  for (const ridge of hillShapes(width, horizon)) {
+    const g = c.createLinearGradient(0, ridge.shadeTop, 0, height);
     g.addColorStop(0, rgb(ridge.top));
     g.addColorStop(0.35, rgb(ridge.bottom));
     g.addColorStop(1, rgb(ridge.bottom));
     c.fillStyle = g;
-    c.fill();
-
-    if (ridge.trees > 0) {
-      const rnd = noise1d(ridge.seed + 7);
-      c.fillStyle = rgb(ridge.top);
-      for (let x = 0; x < width; x += 4 + rnd(x) * 7) {
-        if (rnd(x * 0.013 + ridge.seed) > ridge.trees + 0.35) continue;
-        const h = 5 + rnd(x * 1.7) * (index === 2 ? 13 : 8);
-        const w = h * (0.32 + rnd(x * 2.3) * 0.12);
-        const base = yAt(x) + 1;
-        c.beginPath();
-        c.moveTo(x - w, base);
-        c.lineTo(x, base - h);
-        c.lineTo(x + w, base);
-        c.closePath();
-        c.fill();
-      }
-    }
-
-    if (index === 1) {
-      for (let k = 0; k < 14; k++) {
-        const x = townX - 80 + k * 12 + (k % 3) * 2;
-        const base = yAt(x) + 2;
-        const w = 8 + (k % 2) * 3;
-        const h = 6 + (k % 3);
-        c.fillStyle = rgb(ridge.top);
-        c.beginPath();
-        c.moveTo(x - 1, base);
-        c.lineTo(x - 1, base - h);
-        c.lineTo(x + w / 2, base - h - 3.5);
-        c.lineTo(x + w + 1, base - h);
-        c.lineTo(x + w + 1, base);
-        c.closePath();
-        c.fill();
-        if (k % 3 !== 1) {
-          c.fillStyle = 'rgba(255,207,143,.92)';
-          c.fillRect(x + 2, base - h + 1.5, 2, 2);
-          if (k % 4 === 0) c.fillRect(x + w - 3, base - h + 1.5, 2, 2);
-        }
-      }
-    }
-  });
+    fillShape([[-4, height], ...ridge.line, [width + 4, height]]);
+    c.fillStyle = rgb(ridge.top);
+    for (const shape of [...ridge.trees, ...ridge.roofs]) fillShape(shape);
+    c.fillStyle = 'rgba(255,207,143,.92)';
+    for (const [x, y] of ridge.windows) c.fillRect(x, y, 2, 2);
+  }
 
   const grain = c.createImageData(Math.ceil(width * dpr), Math.ceil(height * dpr));
   const data = grain.data;

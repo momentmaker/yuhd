@@ -131,3 +131,22 @@ describe('the Worker', () => {
     expect(fetched).toEqual([]);
   });
 });
+
+describe('the README’s live sky (/sky.svg)', () => {
+  it('is an SVG that a proxy must ask for again each time, so a README shows the sky as it is now', async () => {
+    const { env, fetched } = fakeEnv();
+    const response = await handle(new Request('https://yuhd.com/sky.svg'), env);
+    expect([
+      response.status,
+      response.headers.get('Content-Type'),
+      response.headers.get('Cache-Control'),
+      (await response.text()).startsWith('<svg xmlns="http://www.w3.org/2000/svg"'),
+      fetched,
+    ]).toEqual([200, 'image/svg+xml; charset=utf-8', 'no-cache', true, []]);
+  });
+
+  it('may use its own inline styles and nothing else, when opened as a page', async () => {
+    const response = await handle(new Request('https://yuhd.com/sky.svg'), fakeEnv().env);
+    expect(response.headers.get('Content-Security-Policy')).toBe("default-src 'none'; style-src 'unsafe-inline'");
+  });
+});

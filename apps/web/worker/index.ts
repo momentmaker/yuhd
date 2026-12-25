@@ -4,6 +4,7 @@ import type { FreeLedger } from './free/ledger-object.ts';
 import { type FreeDeps, handleFree, type LedgerApi } from './free/routes.ts';
 import { headersFor } from './headers.ts';
 import { routeFor } from './routes.ts';
+import { skyImage } from './sky-image.ts';
 
 export interface Env extends FreeVars, Partial<FreeSecrets> {
   ASSETS: { fetch(input: Request | URL | string): Promise<Response> };
@@ -43,6 +44,17 @@ function freeDeps(env: Env, context: Context | undefined): FreeDeps {
   };
 }
 
+/**
+ * The README's live sky. GitHub's image proxy keeps an image until its headers say to ask again, so this one always
+ * does; its policy lets it use its own inline styles when someone opens it as a page.
+ */
+function skyResponse(): Response {
+  const headers = headersFor('image/svg+xml; charset=utf-8');
+  headers.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'");
+  headers.set('Cache-Control', 'no-cache');
+  return new Response(skyImage(new Date()), { headers });
+}
+
 /** Runs only for requests no static file matched, and first for everything under /api/. */
 export async function handle(request: Request, env: Env, context?: Context): Promise<Response> {
   const url = new URL(request.url);
@@ -53,6 +65,7 @@ export async function handle(request: Request, env: Env, context?: Context): Pro
     headers.set('Location', new URL(route.location, url).toString());
     return new Response(null, { status: 301, headers });
   }
+  if (route.kind === 'sky') return skyResponse();
   const page = await env.ASSETS.fetch(new URL(route.kind === 'gone' ? '/gone' : '/404', url));
   return new Response(page.body, {
     status: route.kind === 'gone' ? 410 : 404,

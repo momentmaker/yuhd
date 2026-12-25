@@ -1,4 +1,4 @@
-export type Route = { kind: 'moved'; location: string } | { kind: 'gone' } | { kind: 'not-found' };
+export type Route = { kind: 'moved'; location: string } | { kind: 'gone' } | { kind: 'sky' } | { kind: 'not-found' };
 
 /** Old-site pages with a direct new home. */
 const MOVED: Readonly<Record<string, string>> = {
@@ -37,6 +37,7 @@ const GONE: readonly string[] = [
 
 export function routeFor(pathname: string): Route {
   const path = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  if (path === '/sky.svg') return { kind: 'sky' };
   const moved = MOVED[path];
   if (moved) return { kind: 'moved', location: moved };
   const gone = GONE.some((entry) => {

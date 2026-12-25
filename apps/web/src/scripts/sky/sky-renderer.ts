@@ -13,6 +13,7 @@ import { paintHills } from './hills';
 import { MANSION_STARS, NAKSHATRA_STARS } from './lore';
 import { activeShowers } from './meteors';
 import { drawMoon, moonTexture } from './moon';
+import { clamp, daylightAt, mix, mixRgb, NAMED_STARS, type Rgb, skyStops, starColor } from './palette';
 import type { Place } from './places';
 import { seasonTint } from './season';
 import { sigilFor, sigilTargets } from './sigil';
@@ -99,61 +100,12 @@ interface Meteor {
   text: string | null;
 }
 
-type Rgb = [number, number, number];
-
-const NAMED_STARS = new Set([
-  'Sirius',
-  'Canopus',
-  'Arcturus',
-  'Vega',
-  'Capella',
-  'Rigel',
-  'Procyon',
-  'Betelgeuse',
-  'Altair',
-  'Aldebaran',
-  'Antares',
-  'Spica',
-  'Pollux',
-  'Fomalhaut',
-  'Deneb',
-  'Regulus',
-  'Alcyone',
-]);
 const BREATH_MS = 9600;
 const INTRO_MS = 3400;
 const TAU = Math.PI * 2;
-const NIGHT: Rgb[] = [
-  [3, 5, 11],
-  [7, 11, 23],
-  [18, 22, 40],
-  [40, 36, 50],
-];
-const DAY: Rgb[] = [
-  [22, 58, 110],
-  [34, 80, 138],
-  [60, 108, 164],
-  [108, 140, 180],
-];
-
-const clamp = (v: number, lo = 0, hi = 1): number => Math.min(hi, Math.max(lo, v));
 const easeOut = (t: number): number => 1 - (1 - clamp(t)) ** 3;
 const wrap = (d: number): number => ((d + 540) % 360) - 180;
-const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
-const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 const css = (c: Rgb, a = 1): string => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`;
-
-function starColor(colorIndex: number): Rgb {
-  const stops: Rgb[] = [
-    [175, 198, 255],
-    [248, 246, 240],
-    [255, 216, 164],
-    [255, 176, 116],
-  ];
-  const t = clamp((colorIndex + 0.3) / 2.1) * 3;
-  const i = Math.min(2, Math.floor(t));
-  return mixRgb(stops[i] as Rgb, stops[i + 1] as Rgb, t - i).map(Math.round) as Rgb;
-}
 
 export class SkyRenderer {
   private readonly ctx: CanvasRenderingContext2D;
@@ -469,7 +421,7 @@ export class SkyRenderer {
 
   /** How much daylight shows, after the visitor's lift. */
   private daylight(sunAlt: number): number {
-    return clamp((sunAlt + 8) / 14) * (1 - this.lift);
+    return daylightAt(sunAlt) * (1 - this.lift);
   }
 
   // ---- deep layer: sky color, Milky Way, faint stars
@@ -497,8 +449,7 @@ export class SkyRenderer {
     const c = this.deep.getContext('2d');
     if (!c) return;
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    const night = NIGHT.map((n, i) => (i === 3 ? mixRgb(n, tint, 0.16) : n));
-    const stops = night.map((n, i) => css(mixRgb(n, DAY[i] as Rgb, day)));
+    const stops = skyStops(day, tint).map((stop) => css(stop));
     const g = c.createLinearGradient(0, 0, 0, horizonY);
     g.addColorStop(0, stops[0] ?? '#000');
     g.addColorStop(0.55, stops[1] ?? '#000');

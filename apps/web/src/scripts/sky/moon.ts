@@ -1,5 +1,5 @@
 /** Dark seas of the near side, as [x, y, radius] on a unit disc, north up. Placed after the real maria. */
-const MARIA: ReadonlyArray<[number, number, number]> = [
+export const MARIA: ReadonlyArray<[number, number, number]> = [
   [-0.28, -0.38, 0.24],
   [0.1, -0.32, 0.16],
   [0.3, -0.05, 0.2],
