@@ -118,3 +118,18 @@ test('every page’s footer leads to the index, and the sitemap lists it and eac
     expect(sitemap).toContain(`<loc>https://yuhd.com/${path}</loc>`);
   }
 });
+
+test('a shared link shows the page’s own card: his for a master, all of them for the index, the site’s elsewhere', async ({
+  request,
+}) => {
+  const cardOf = async (path: string): Promise<string | undefined> =>
+    /<meta property="og:image" content="([^"]+)"/.exec(await (await request.get(path)).text())?.[1];
+  const cards = [await cardOf('/saints-and-sages/yogananda'), await cardOf('/saints-and-sages'), await cardOf('/')];
+  expect(cards).toEqual([
+    'https://yuhd.com/og/yogananda.png',
+    'https://yuhd.com/og/saints-and-sages.png',
+    'https://yuhd.com/og.png',
+  ]);
+  const served = await Promise.all(cards.map((card) => request.get(new URL(card as string).pathname)));
+  expect(served.map((response) => response.headers()['content-type'])).toEqual(['image/png', 'image/png', 'image/png']);
+});

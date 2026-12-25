@@ -13,6 +13,7 @@ const blind = blindWords(sharedPronoun(masterPages().map((page) => page.master))
   title="Saints & Sages · yuhd"
   description={`Readings of masters from the Saints & Sages series, each written blind from ${blind.sky}.`}
   path="/saints-and-sages"
+  card="/og/saints-and-sages.png"
 >
   <SaintsIndex client:load entries={indexEntries(masterPages())} undated={undatedMasters()} />
   <SiteFooter />

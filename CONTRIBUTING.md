@@ -45,7 +45,7 @@ pnpm --filter @yuhd/web eval:readings      # reading evals
 pnpm --filter @yuhd/web write:masters      # Saints & Sages readings: drafts, and keeps the approved one
 pnpm --filter @yuhd/web checklist:own-key  # the own-key checklist's terminal half
 pnpm --filter @yuhd/web update:disposable  # refresh the disposable-email blocklist free readings refuse
-pnpm --filter @yuhd/web cards              # redraw the social cards
+pnpm --filter @yuhd/web cards              # redraw the social cards, after pnpm build
 uv run tools/letters/outline.py            # redraw the letters in the README's sky
 ```
 

@@ -215,7 +215,7 @@ Ridges, far to near: top rgb(50 58 86) to rgb(34 39 60); rgb(30 34 51) to rgb(21
 
 ### The sky as an image
 
-`/sky.svg` (`apps/web/worker/sky-image.ts`) is the home page's sky over Kyoto at the moment it is asked for, 1200 by 520, for the repository's README. It takes its colors, hills, stars and bodies from the same code as the canvas and keeps the same rules: honest daylight, One Sky Tag names, no Ember. Names keep off one another and off the Sun's path. Its letters are Ysabeau italic outlines, because an image can't load a font. The social cards (`pnpm --filter @yuhd/web cards`) set "One sky, three readings." on the ground under that same sky, with the mark.
+`/sky.svg` (`apps/web/worker/sky-image.ts`) is the home page's sky over Kyoto at the moment it is asked for, 1200 by 520, for the repository's README. It takes its colors, hills, stars and bodies from the same code as the canvas and keeps the same rules: honest daylight, One Sky Tag names, no Ember. Names keep off one another and off the Sun's path. Its letters are Ysabeau italic outlines, because an image can't load a font. The social cards (`pnpm --filter @yuhd/web cards`) set "One sky, three readings." on the ground under that same sky, with the mark. Each Saints & Sages page has its own, taken from the index: the master's birth sky with his reading's constellation lit, over his name, the reading's title and his years; the index's card stacks all of them.
 
 ### Paper inks (the keepsake only)
 

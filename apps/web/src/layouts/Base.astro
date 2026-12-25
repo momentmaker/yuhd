@@ -12,11 +12,13 @@ interface Props {
   /** The page's own path, for the canonical and social URLs. */
   path?: string;
   noindex?: boolean;
+  /** The page's own social card, by its path; pages without one share the site's. */
+  card?: string;
 }
 
-const { title, description, path = '/', noindex = false } = Astro.props;
+const { title, description, path = '/', noindex = false, card = '/og.png' } = Astro.props;
 const canonical = new URL(path, 'https://yuhd.com').toString();
-const image = 'https://yuhd.com/og.png';
+const image = new URL(card, 'https://yuhd.com').toString();
 ---
 
 <!doctype html>

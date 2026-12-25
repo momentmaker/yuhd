@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { masterPages, masterPagesFrom, parseUndated, undatedMasters } from './load.ts';
 
@@ -74,5 +74,13 @@ describe('the undated masters', () => {
     ).toThrow(
       'saints-and-sages-undated.json: entry 1 has no episode under https://walktalkmeditate.com/saints-and-sages/',
     );
+  });
+});
+
+describe('the social cards of Saints & Sages', () => {
+  it('has one drawn for the index and for every master: a new master needs pnpm build, then pnpm cards', () => {
+    const drawn = (slug: string): boolean => existsSync(new URL(`../../../public/og/${slug}.png`, import.meta.url));
+    const pages = ['saints-and-sages', ...masterPages().map((page) => page.master.slug)];
+    expect(pages.filter((slug) => !drawn(slug))).toEqual([]);
   });
 });
