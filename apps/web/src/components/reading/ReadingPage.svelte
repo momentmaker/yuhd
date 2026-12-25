@@ -690,6 +690,8 @@ $effect(() => {
     menuVoice = 'gentle';
     menuQuestion = '';
     menuPlaces = NO_PLACES;
+    // Drawn again with the places it starts from, so the menu shows every one that goes with its prompt.
+    menuEarth = null;
   });
 });
 

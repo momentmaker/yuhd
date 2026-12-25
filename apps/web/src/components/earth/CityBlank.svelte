@@ -75,13 +75,16 @@ function pick({ name, label, lat, lon }: Place): void {
     onnote(refusal);
     return;
   }
-  typed = name;
   onnote('');
+  // Left before the field is: what it holds was picked, so `leave` has nothing to say of it.
+  active = false;
+  typed = '';
   input?.blur();
 }
 
 /** Emptied, a blank lets its place go; left half typed, it keeps the one it had. */
 function leave(): void {
+  if (!active) return;
   const left = typed.trim();
   active = false;
   typed = '';

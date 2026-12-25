@@ -1,5 +1,7 @@
 <script lang="ts">
 import { onMount, tick, untrack } from 'svelte';
+import { PLACE_ROLE } from '../../lib/earth/line-words';
+import { nameApart, yearsOf } from '../../lib/earth/lived';
 import type { Place } from '../../lib/places/places';
 import {
   type FeltPlace,
@@ -17,17 +19,14 @@ import CityBlank from './CityBlank.svelte';
  */
 type Props = {
   places: RequestPlaces;
-  /** The birthplace's name, for the question. */
-  born: string;
+  born: Pick<PlaceRef, 'name' | 'lat' | 'lon'>;
   /** The years there are to live in: the birth's and this one. */
   years: { first: number; last: number };
   search: (query: string) => Promise<Place[]>;
-  /** The cities whose rows are whole, and the answer; undefined with none. */
+  /** The cities whose rows are whole, and the answer once there is one; undefined with none. */
   onchange: (lived: Lived | undefined) => void;
-  /** The question has been answered, or passed over by "I can't say". */
-  onanswer: (answered: boolean) => void;
 };
-let { places, born, years, search, onchange, onanswer }: Props = $props();
+let { places, born, years, search, onchange }: Props = $props();
 const uid = $props.id();
 
 /** `left`: its years have been left, so what is wrong with them can be said; never while they are being typed. */
@@ -50,7 +49,7 @@ let note = $state('');
 let blanks = $state<CityBlank[]>([]);
 
 function answered(lived: Lived | undefined): Answer | null {
-  if (!lived) return null;
+  if (lived?.felt === undefined) return null;
   if (lived.felt === null) return 'none';
   if (lived.felt === 'born' || lived.felt === 'home') return lived.felt;
   return rows[LIVED_SLOTS.indexOf(lived.felt)]?.id ?? 'none';
@@ -65,30 +64,34 @@ const isWhole = (row: Row): row is Whole => {
   return row.city !== null && from !== null && to !== null && from <= to;
 };
 const whole = $derived(rows.filter(isWhole));
-const choices = $derived<{ value: Answer; name: string }[]>([
-  { value: 'born', name: born },
-  ...(places.home ? [{ value: 'home' as const, name: places.home.name }] : []),
-  ...whole.map((row) => ({ value: row.id, name: row.city.name })),
+type Choice = Pick<PlaceRef, 'name' | 'lat' | 'lon'> & { value: Exclude<Answer, 'none'>; role: string };
+const choices = $derived<Choice[]>([
+  { ...born, value: 'born', role: PLACE_ROLE.born },
+  ...(places.home ? [{ ...places.home, value: 'home' as const, role: PLACE_ROLE.home }] : []),
+  ...whole.map(({ id, city, from, to }) => ({
+    ...city,
+    value: id,
+    role: yearsOf({ from: Number(from), to: Number(to) }),
+  })),
 ]);
-/** Each place once by name: a visitor may live where they were born, or have gone back to a city. */
-const offered = $derived(choices.filter((choice, i) => choices.findIndex(({ name }) => name === choice.name) === i));
+/** Each place once: a visitor may live where they were born, or have gone back to a city. */
+const offered = $derived(choices.filter((choice, i) => choices.findIndex((other) => isSamePlace(other, choice)) === i));
+const chosen = $derived(choices.find(({ value }) => value === answer) ?? null);
 
-const answerName = $derived(choices.find(({ value }) => value === answer)?.name ?? null);
-
-function feltPlace(): FeltPlace | null {
-  if (answer === 'born') return 'born';
-  if (answer === 'home') return places.home ? 'home' : null;
-  const at = whole.findIndex((row) => row.id === answer);
-  return LIVED_SLOTS[at] ?? null;
+/** Undefined until there is an answer, and while its city's years are being put right. */
+function feltPlace(): FeltPlace | null | undefined {
+  if (answer === 'none') return null;
+  if (answer === null || answer === 'born' || answer === 'home') return answer ?? undefined;
+  return LIVED_SLOTS[whole.findIndex((row) => row.id === answer)];
 }
 
 function tell(): void {
-  // An answer whose place has gone is no answer: the question is asked again.
-  if (answer !== null && answer !== 'none' && !choices.some(({ value }) => value === answer)) answer = null;
-  if (whole.length === 0) answer = null;
+  // An answer whose city has gone is no answer: the question is asked again.
+  if (rows.length === 0) answer = null;
+  if (typeof answer === 'number' && !rows.some(({ id, city }) => id === answer && city)) answer = null;
   const stays = whole.map(({ city, from, to }) => ({ ...city, from: Number(from), to: Number(to) }));
-  onchange(stays.length > 0 ? { stays, felt: feltPlace() } : undefined);
-  onanswer(answer !== null);
+  const felt = feltPlace();
+  onchange(stays.length > 0 ? { stays, ...(felt === undefined ? {} : { felt }) } : undefined);
 }
 
 /** What is wrong with a row's years, once both are written; empty while there is nothing to put right. */
@@ -178,10 +181,10 @@ function choose(value: Answer): void {
     <fieldset>
       <legend>Which felt most like home?</legend>
       <div class="choices">
-        {#each offered as { value, name } (value)}
-          {@render choice(value, name)}
+        {#each offered as place (place.value)}
+          {@render choice(place.value, nameApart(place, place.role, offered), chosen !== null && isSamePlace(chosen, place))}
         {/each}
-        {@render choice('none', 'I can’t say')}
+        {@render choice('none', 'I can’t say', answer === 'none')}
       </div>
     </fieldset>
   {/if}
@@ -206,13 +209,13 @@ function choose(value: Answer): void {
   />
 {/snippet}
 
-{#snippet choice(value: Answer, name: string)}
+{#snippet choice(value: Answer, name: string, checked: boolean)}
   <label
     ><input
       class="visually-hidden"
       type="radio"
       name="{uid}-felt"
-      checked={value === 'none' ? answer === 'none' : answerName === name}
+      {checked}
       onchange={() => choose(value)}
     />{name}</label
   >

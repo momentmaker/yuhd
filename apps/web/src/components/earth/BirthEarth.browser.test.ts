@@ -145,6 +145,25 @@ describe('the Earth at a birth', () => {
       await expect.poll(() => skyThere() !== overLisbon).toBe(true);
     });
 
+    it('turns the sky to a city lived in, when the one stood in becomes that city', async () => {
+      const life = [{ name: CHICAGO.name, lat: CHICAGO.lat, lon: CHICAGO.lon }];
+      const { rerender } = await render(BirthEarth, { earth: { ...wondering(lisbon), life }, still: true });
+      await userEvent.click(page.getByRole('button', { name: 'Stand in Lisbon' }));
+      await rerender({ earth: { ...wondering(chicago), life } });
+      await expect.element(caption(/^Chicago, 7:49.AM/)).toBeVisible();
+    });
+
+    it('names two cities of one name, and one city once', async () => {
+      const life = [
+        { name: 'Tokyo', lat: 12, lon: 118 },
+        { name: 'Tokyo', lat: 35.68, lon: 139.69 },
+      ];
+      await render(BirthEarth, { earth: { ...wondering(), life }, still: true });
+      const named = (): number =>
+        [...document.querySelectorAll('.names .mine')].filter((name) => name.textContent === 'Tokyo').length;
+      await expect.poll(named).toBe(2);
+    });
+
     it('stays where it stood when an earlier place is taken out, though its blank moves up', async () => {
       const { rerender } = await render(BirthEarth, { earth: wondering(chicago, lisbon), still: true });
       await userEvent.click(page.getByRole('button', { name: 'Stand in Lisbon' }));

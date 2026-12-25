@@ -102,6 +102,7 @@ function livedFrom(v: unknown, hasHome: boolean): LivedLife {
     return fields((lived['stays'] as unknown[])[i])['slot'] === slot ? { ...stay, slot } : refuse();
   });
   if (stays.length === 0) return refuse();
+  if (lived['felt'] === undefined) return { stays };
   return { stays, felt: orNull(lived['felt'], (f) => (isFeltPlace(f, stays.length, hasHome) ? f : refuse())) };
 }
 

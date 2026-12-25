@@ -44,6 +44,11 @@ describe('belongingFrom, for what a device sends the free path', () => {
     expect(belongingFrom(JSON.parse(JSON.stringify(real(report))))).toEqual(real(report));
   });
 
+  it('takes a question of theirs not answered yet, and one they can’t say', () => {
+    expect(belongingFrom(forged(['lived', 'felt'], undefined))?.lived).not.toHaveProperty('felt');
+    expect(belongingFrom(forged(['lived', 'felt'], null))?.lived?.felt).toBeNull();
+  });
+
   it('keeps only its own fields, at every depth', () => {
     expect(belongingFrom(forged(['note'], 'x'))).toEqual(real('exact'));
     expect(belongingFrom(forged(['lines', 0, 'note'], 'x'))).toEqual(real('exact'));

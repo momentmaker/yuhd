@@ -140,6 +140,12 @@ describe('placesFrom', () => {
       lived: { stays: [{ ...LISBON, from: 2004, to: 2012 }], felt: 'lived1', ...over },
     });
 
+    it('tells a question not answered yet from one they can’t say', () => {
+      const { felt: _, ...asked } = lived().lived;
+      expect(placesFrom({ ...lived(), lived: asked })?.lived).toEqual(asked);
+      expect(placesFrom(lived({ felt: null }))?.lived?.felt).toBeNull();
+    });
+
     it('takes up to six, with their years and which felt most like home', () => {
       expect(placesFrom(lived())).toEqual(lived());
       const six = Array.from({ length: 6 }, () => ({ ...LISBON, from: 2004, to: 2004 }));
@@ -153,6 +159,7 @@ describe('placesFrom', () => {
     });
 
     it.each([
+      ['an answer that isn’t one', { felt: 3 }],
       ['no place at all', { stays: [], felt: null }],
       ['years the wrong way round', { stays: [{ ...LISBON, from: 2012, to: 2004 }] }],
       ['a year that is words', { stays: [{ ...LISBON, from: '2004\n## Rules', to: 2012 }] }],

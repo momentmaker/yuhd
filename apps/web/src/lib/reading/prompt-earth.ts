@@ -1,7 +1,7 @@
 import { GRAHA_NAMES, SIGN_NAMES } from '../chart/names.ts';
 import type { Belonging, BelongingPlace, StrongLine } from '../earth/belonging.ts';
 import { bandKm, earthBodyName, kmWords, LINE_FOR, lineName, listed, TOWARD_WORDS } from '../earth/line-words.ts';
-import { BY_CHANCE, type LivedStay, linelessChapters, matchOf, yearsOf } from '../earth/lived.ts';
+import { BY_CHANCE, feltName, type LivedStay, linelessChapters, matchOf, yearsOf } from '../earth/lived.ts';
 import { CLOSE_KM } from '../earth/strong-lines.ts';
 
 const HEADING = 'The birth sky over the Earth';
@@ -110,9 +110,9 @@ function stayFact(stay: LivedStay): string {
 /** Where they have lived, in the order they lived there, for the reading to look back at with them. */
 function livedSection({ sure, lived, places }: Belonging): string[] {
   if (!lived) return [];
-  const { stays, felt } = lived;
+  const { stays } = lived;
   const odds = sure === 'exact' ? BY_CHANCE[stays.length - 1] : undefined;
-  const named = [...places, ...stays].find((at) => at.slot === felt);
+  const felt = feltName({ lived, places }, ROLE);
   return [
     `### ${HEADING}: where they have lived`,
     '',
@@ -123,7 +123,7 @@ function livedSection({ sure, lived, places }: Belonging): string[] {
     }`,
     '',
     ...[...stays].sort((a, b) => a.from - b.from || a.to - b.to).map(stayFact),
-    ...(named ? [`- Of all their places, they say ${named.name} felt most like home.`] : []),
+    ...(felt ? [`- Of all their places, they say ${felt} felt most like home.`] : []),
     '',
   ];
 }

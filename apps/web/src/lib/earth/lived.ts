@@ -1,8 +1,16 @@
 import type { ChartEnvelope } from '@yuhd/engine';
 import type { Graha } from '../chart/names.ts';
 import type { Period } from '../chart/periods.ts';
-import { type FeltPlace, LIVED_SLOTS, type Lived, type LivedSlot, type Stay } from '../reading/menu.ts';
-import type { Belonging } from './belonging.ts';
+import {
+  type FeltPlace,
+  isSamePlace,
+  LIVED_SLOTS,
+  type Lived,
+  type LivedSlot,
+  type PlaceRef,
+  type Stay,
+} from '../reading/menu.ts';
+import type { Belonging, BelongingPlace } from './belonging.ts';
 import { CLOSE_KM, type EarthBody, farthestKm, kmToLine } from './strong-lines.ts';
 
 /** A city lived in, with the strong lines close to it and the chapters of life its years fell in. */
@@ -15,7 +23,7 @@ export type LivedStay = Stay & {
   /** The maha dashas it surely covered, whatever the birth time in its range and the days it began and ended. */
   chapters: Graha[];
 };
-export type LivedLife = { stays: LivedStay[]; felt: FeltPlace | null };
+export type LivedLife = { stays: LivedStay[]; felt?: FeltPlace | null };
 type Maha = Period & { lord: Graha };
 
 const yearStart = (year: number): number => Date.UTC(year, 0, 1);
@@ -25,13 +33,14 @@ const yearStart = (year: number): number => Date.UTC(year, 0, 1);
  * January, so only the years between count, and a stay within one year has a chapter only when it held all year.
  */
 export function chaptersOf(dashas: readonly Maha[], from: number, to: number): Graha[] {
-  const [begins, ends] = to > from ? [yearStart(from + 1), yearStart(to)] : [yearStart(from), yearStart(from + 1)];
+  const oneYear = from === to;
+  const [begins, ends] = oneYear ? [yearStart(from), yearStart(from + 1)] : [yearStart(from + 1), yearStart(to)];
   const covered = dashas.filter((maha, i) => {
     const latestStart = Date.parse(maha.startRange?.latestUtc ?? maha.startUtc);
     const earliestEnd = Date.parse(dashas[i + 1]?.startRange?.earliestUtc ?? maha.endUtc);
+    if (oneYear) return latestStart <= begins && earliestEnd >= ends;
     return latestStart <= begins ? earliestEnd > begins : latestStart < ends;
   });
-  if (to === from && covered.length > 1) return [];
   return covered.map((maha) => maha.lord);
 }
 
@@ -58,7 +67,30 @@ export function livedOf(
       chapters: chaptersOf(dashas ?? [], stay.from, stay.to),
     };
   });
-  return { stays, felt: lived.felt };
+  return { stays, ...(lived.felt === undefined ? {} : { felt: lived.felt }) };
+}
+
+/** A place by its name, and by what it is to them too when another of theirs is a different place of that name. */
+export function nameApart(
+  place: Pick<PlaceRef, 'name' | 'lat' | 'lon'>,
+  role: string,
+  all: readonly Pick<PlaceRef, 'name' | 'lat' | 'lon'>[],
+): string {
+  const shared = all.some((other) => other.name === place.name && !isSamePlace(other, place));
+  return shared ? `${place.name} (${role})` : place.name;
+}
+
+/** The place they say felt most like home, by name; null when they haven't said. */
+export function feltName(
+  { lived, places }: Pick<Belonging, 'lived' | 'places'>,
+  roles: Readonly<Record<BelongingPlace['slot'], string>>,
+): string | null {
+  const all = [
+    ...places.map((place) => ({ ...place, role: roles[place.slot] })),
+    ...(lived?.stays ?? []).map((stay) => ({ ...stay, role: yearsOf(stay) })),
+  ];
+  const felt = all.find(({ slot }) => slot === lived?.felt);
+  return felt ? nameApart(felt, felt.role, all) : null;
 }
 
 /** The line that is close to a stay and ruled by a chapter it covered: the match few lives have by chance. */

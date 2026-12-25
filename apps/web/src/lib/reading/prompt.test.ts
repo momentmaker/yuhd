@@ -145,6 +145,15 @@ describe('buildPrompt', () => {
       expect(prompt).toContain('they say Chicago felt most like home');
     });
 
+    it('says which of two cities of one name felt most like home', () => {
+      const lived = { stays: [{ ...DHAKA, name: 'Tokyo', from: 2015, to: 2019 }], felt: 'born' as const };
+      const about = request({ ticks: ['belong'], places: { home: null, wonder: [], lived } });
+      const built = buildPrompt(
+        input({ request: about, belonging: tokyoBelonging({ places: { home: null, wonder: [], lived } }) }),
+      );
+      expect(built).toContain('they say Tokyo (where they were born) felt most like home');
+    });
+
     it('says nothing of the past in a reading that named none', () => {
       expect(buildPrompt(CASES['belong'] ?? input())).not.toMatch(/lived in|felt most like home/);
     });

@@ -33,6 +33,17 @@ describe('the chapters a stay covered', () => {
     expect(chaptersOf(moving, 2012, 2014)).toEqual([]);
     expect(chaptersOf(moving, 2010, 2017)).toEqual(['rahu', 'jupiter']);
   });
+
+  it('leave out one a single year may have shared, when the birth time puts the change in it or the next', () => {
+    const range = { earliestUtc: '2012-11-01T00:00:00Z', latestUtc: '2013-02-01T00:00:00Z' };
+    const moving = DASHAS.map((maha) => (maha.lord === 'jupiter' ? { ...maha, startRange: range } : maha));
+    expect([2011, 2012, 2013, 2014].map((year) => chaptersOf(moving, year, year))).toEqual([
+      ['rahu'],
+      [],
+      [],
+      ['jupiter'],
+    ]);
+  });
 });
 
 describe('livedOf', () => {

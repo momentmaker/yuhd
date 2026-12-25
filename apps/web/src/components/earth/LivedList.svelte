@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Belonging } from '../../lib/earth/belonging';
-import { earthBodyLabel } from '../../lib/earth/line-words';
-import { matchOf } from '../../lib/earth/lived';
+import { earthBodyLabel, PLACE_ROLE } from '../../lib/earth/line-words';
+import { feltName, matchOf } from '../../lib/earth/lived';
 import { chanceWords, stayWords } from '../../lib/earth/page-words';
 import type { EarthBody } from '../../lib/earth/strong-lines';
 
@@ -18,9 +18,7 @@ const ordered = $derived(
     (a, b) => Number(matchOf(b) !== null) - Number(matchOf(a) !== null) || a.from - b.from || a.to - b.to,
   ),
 );
-const felt = $derived(
-  [...belonging.places, ...stays].find((place) => place.slot === belonging.lived?.felt)?.name ?? null,
-);
+const felt = $derived(feltName(belonging, PLACE_ROLE));
 </script>
 
 <ul aria-label="Places you’ve lived">

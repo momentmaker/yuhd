@@ -186,6 +186,8 @@ test('the own-key section, opened with a key and its models, passes axe', async 
   await pasteAnthropicKey(page);
   await page.getByRole('button', { name: /^Model: / }).click();
   await page.getByRole('checkbox', { name: 'Remember on this device' }).click();
+  // The pill fades in as the models arrive; its contrast is judged once it is there.
+  await expect(page.getByRole('button', { name: 'Write my reading' })).toHaveCSS('opacity', '1');
   const results = await new AxeBuilder({ page }).include('.path').analyze();
   expect(results.violations).toEqual([]);
 });

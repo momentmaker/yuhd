@@ -25,14 +25,11 @@ let { places, onplaces, search, earth, years, still }: Props = $props();
 let globe = $state<BirthEarth>();
 let selected = $state<EarthBody | null>(null);
 let every = $state(false);
-/** What the lines say of the places lived in waits until the visitor has said which felt most like home. */
-let answered = $state(false);
-
 /** A home that has changed is no longer the one that felt most like home. */
 function settle(next: RequestPlaces): void {
   const { home, lived } = next;
   const moved = lived?.felt === 'home' && !isSamePlace(home, places.home);
-  onplaces(moved ? { ...next, lived: { ...lived, felt: null } } : next);
+  onplaces(moved ? { ...next, lived: { stays: lived.stays } } : next);
 }
 
 function live(lived: Lived | undefined): void {
@@ -43,16 +40,16 @@ function live(lived: Lived | undefined): void {
 </script>
 
 <PlaceSentence {places} onchange={settle} {search} />
-{#if earth && earth.belonging.sure !== 'day'}
+{#if earth?.places[0] && earth.belonging.sure !== 'day'}
   <LivedPlaces
     {places}
-    born={earth.places[0]?.name ?? 'Where you were born'}
+    born={earth.places[0]}
     {years}
     {search}
     onchange={live}
-    onanswer={(done) => (answered = done)}
   />
-  {#if answered && earth.belonging.lived}
+  <!-- What the lines say of them waits until the visitor has said which felt most like home. -->
+  {#if earth.belonging.lived?.felt !== undefined}
     <div class="looking-back">
       <LivedList belonging={earth.belonging} onchoose={(body) => void globe?.light(body, { bring: true })} />
     </div>

@@ -28,7 +28,8 @@ export const LIVED_SLOTS = ['lived1', 'lived2', 'lived3', 'lived4', 'lived5', 'l
 export type LivedSlot = (typeof LIVED_SLOTS)[number];
 /** Which of a visitor's places felt most like home, of those they were born in, live in or have lived in. */
 export type FeltPlace = 'born' | 'home' | LivedSlot;
-export type Lived = { stays: Stay[]; felt: FeltPlace | null };
+/** `felt` is null when they can't say, and left out until they have answered. */
+export type Lived = { stays: Stay[]; felt?: FeltPlace | null };
 export type RequestPlaces = { home: PlaceRef | null; wonder: PlaceRef[]; lived?: Lived };
 export type ReadingRequest = {
   ticks: TickId[];
@@ -279,7 +280,9 @@ export function stayFrom(value: unknown): Stay | null {
   return isYear(from) && isYear(to) && from <= to ? { ...place, from, to } : null;
 }
 
-export function isSamePlace(a: PlaceRef | null, b: PlaceRef | null): boolean {
+type Point = Pick<PlaceRef, 'lat' | 'lon'>;
+
+export function isSamePlace(a: Point | null, b: Point | null): boolean {
   return a?.lat === b?.lat && a?.lon === b?.lon;
 }
 
@@ -298,8 +301,9 @@ function livedFrom(value: unknown, hasHome: boolean): Lived | null | undefined {
   if (!Array.isArray(stays) || stays.length === 0 || stays.length > LIVED_SLOTS.length) return null;
   const read = stays.map(stayFrom);
   if (read.some((stay) => stay === null)) return null;
-  if (felt !== null && !isFeltPlace(felt, stays.length, hasHome)) return null;
-  return { stays: read.filter((stay) => stay !== null), felt };
+  const answer = { stays: read.filter((stay) => stay !== null) };
+  if (felt === undefined) return answer;
+  return felt === null || isFeltPlace(felt, stays.length, hasHome) ? { ...answer, felt } : null;
 }
 
 /** Whole years from a local birth date to a local date, both YYYY-MM-DD: a birthday counts from its own day. */

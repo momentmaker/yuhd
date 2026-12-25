@@ -180,9 +180,9 @@ $effect(() => {
     shown = next;
     void showing.show(next, true);
     if (!before) return;
-    const isNew = (place: GeoPoint): boolean => ![...before.places, ...before.life].some((p) => samePoint(p, place));
-    const added = next.places.find(isNew);
-    const toSee = added ?? next.life.find(isNew);
+    const isNewTo = (known: readonly GeoPoint[]) => (place: GeoPoint) => !known.some((p) => samePoint(p, place));
+    const added = next.places.find(isNewTo(before.places));
+    const toSee = added ?? next.life.find(isNewTo([...before.places, ...before.life]));
     if (standing !== null) followGround(before, next, added);
     else if (toSee) void showing.lookAtPlace(toSee);
   });

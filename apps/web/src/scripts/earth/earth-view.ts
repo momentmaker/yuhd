@@ -3,6 +3,7 @@ import type { Earth, EarthPlace } from '../../lib/earth/earth-session.ts';
 import { earthBodyName, lineName } from '../../lib/earth/line-words.ts';
 import { clamp, DEG, type GeoPoint, kmBetween, vecOf, wrapLon } from '../../lib/earth/sphere.ts';
 import { type EarthBody, kmToLine } from '../../lib/earth/strong-lines.ts';
+import { isSamePlace } from '../../lib/reading/menu.ts';
 import { moonTexture } from '../sky/moon.ts';
 import { type BodyMark, type FrameInfo, SkyRenderer } from '../sky/sky-renderer.ts';
 import { Camera, facingRing, mix, RING, smooth, type View } from './camera.ts';
@@ -449,7 +450,7 @@ export class EarthView {
     }
     birth.life.forEach((place, i) => {
       // A city lived in twice, or named above already, is named once.
-      const named = [...birth.places, ...birth.life.slice(0, i)].some(({ name }) => name === place.name);
+      const named = [...birth.places, ...birth.life.slice(0, i)].some((other) => isSamePlace(other, place));
       const at = camera.at(vecOf(place));
       if (!named && at.z > 0.06) {
         names.push({ key: `lived-${i}`, text: place.name, kind: 'mine lived', x: at.x, y: at.y, gap: 8 });

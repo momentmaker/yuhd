@@ -28,6 +28,13 @@ describe('places lived in, in words', () => {
     await expect.element(page.getByText('You said Chicago felt most like home.')).toBeVisible();
   });
 
+  it('says which of two cities of one name felt most like home', async () => {
+    const stays = [{ ...DHAKA, name: 'Tokyo', from: 2015, to: 2019 }];
+    const places = { home: null, wonder: [], lived: { stays, felt: 'lived1' as const } };
+    await render(LivedList, { belonging: tokyoBelonging({ places }), onchoose: vi.fn() });
+    await expect.element(page.getByText('You said Tokyo (2015 to 2019) felt most like home.')).toBeVisible();
+  });
+
   it('shows a close line on the globe when asked', async () => {
     const onchoose = vi.fn();
     await render(LivedList, { belonging: belonging(), onchoose });

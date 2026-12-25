@@ -129,6 +129,15 @@ describe('where you belong, choosing the question', () => {
     expect(cited.map(([, id]) => id).filter((id) => id && !waiting?.ids?.includes(id))).toEqual([]);
   });
 
+  it('has nothing to put right once a place to wonder about is picked', async () => {
+    await openPage();
+    await belong().click();
+    await userEvent.type(page.getByRole('combobox', { name: 'A place you wonder about' }), 'lisbon', LOADED);
+    await page.getByRole('option', { name: 'Lisbon, Portugal' }).click();
+    await expect.element(page.getByRole('button', { name: 'Stand in Lisbon' }), LOADED).toBeVisible();
+    await expect.element(page.getByText(/^Both are optional\./)).toBeVisible();
+  });
+
   it('holds the prompt until its map is worked out, so it never goes without one that is a moment away', async () => {
     const engine = fakeEngine();
     await openPage({ engine });
@@ -210,7 +219,8 @@ describe('places lived in', () => {
     await expect.poll(() => copied.length).toBe(1);
     expect(copied[0]).not.toContain('felt most like home.');
     const waiting = (await store.readings(profile.id)).find((reading) => reading.state === 'waiting');
-    expect(waiting?.request?.places).toMatchObject({ home: null, lived: { felt: null } });
+    expect(waiting?.request?.places?.home).toBeNull();
+    expect(waiting?.request?.places?.lived).not.toHaveProperty('felt');
   });
 
   it('start a new reading from the last one’s, so no one types them twice', async () => {
@@ -225,6 +235,36 @@ describe('places lived in', () => {
     // #when home is emptied, though it is not what felt like home, the rest stays
     await userEvent.clear(page.getByRole('combobox', { name: 'Where you live' }));
     await userEvent.tab();
+    await expect.element(livedList()).toBeVisible();
+  });
+
+  it('are shown in every new reading they go with, the second as well as the first', async () => {
+    // #given a new reading left for a kept one
+    const profile = profileOf(EXACT);
+    const places = { home: CHICAGO, wonder: [LISBON], lived: LIVED };
+    await openPage({ profile, readings: [keptReading(profile, { request: { ...REQUEST, places } })] });
+    await page.getByRole('button', { name: 'A new reading' }).click();
+    await belong().click();
+    await expect.element(livedList(), LOADED).toBeVisible();
+    await page.getByRole('button', { name: /^December 18, 2026/ }).click();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'The Far Shore' })).toBeVisible();
+    // #when another is begun
+    await page.getByRole('button', { name: 'A new reading' }).click();
+    await belong().click();
+    // #then its prompt carries nothing the page doesn't show
+    await expect.element(page.getByRole('combobox', { name: 'A city you’ve lived in' }), LOADED).toHaveValue('Dhaka');
+    await expect.element(livedList()).toBeVisible();
+  });
+
+  it('are asked about again when the question was never answered, and told of only then', async () => {
+    const profile = profileOf(EXACT);
+    const places = { home: null, wonder: [], lived: { stays: LIVED.stays } };
+    await openPage({ profile, readings: [keptReading(profile, { request: { ...REQUEST, places } })] });
+    await page.getByRole('button', { name: 'A new reading' }).click();
+    await belong().click();
+    await expect.element(page.getByRole('radio', { name: 'I can’t say' }), LOADED).not.toBeChecked();
+    await expect.element(livedList()).not.toBeInTheDocument();
+    await page.getByText('I can’t say').click();
     await expect.element(livedList()).toBeVisible();
   });
 
