@@ -206,7 +206,7 @@ export function familyNamed(name: string): Family | undefined {
 
 const TO_THE_READER = /\b(you|your|yours|yourself)\b/i;
 const NEVER_COVERED =
-  /\b(death|dying|dies|die|lifespan|longevity|illness|disease|medical|diagnos\w*|cures?|pregnan\w*|fertil\w*|conceiv\w*|miscarr\w*|invest\w*|lottery|gambl\w*)\b/i;
+  /\b(death|dying|dies|die|dead|died|fatal|lifespan|longevity|illness|disease|sick\w*|health\w*|medical|diagnos\w*|cures?|pregnan\w*|fertil\w*|conceiv\w*|miscarr\w*|invest\w*|lottery|gambl\w*)\b/i;
 
 /** What keeps a meaning from the rules of 3c spec §4 that a test can check; empty when it keeps them. */
 export function ruleProblems(tradition: Tradition, text: string): string[] {

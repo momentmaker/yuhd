@@ -56,4 +56,17 @@ describe('the rules a meaning is held to (3c spec §4)', () => {
       ['a topic readings never cover: lifespan'],
     ]);
   });
+
+  it('counts health, sickness and death among the topics readings never cover, however they are worded', () => {
+    // #given a sound meaning with each wording put in, #then each is named as the topic it touches
+    expect(
+      ['good health', 'healthy habits', 'falls sick', 'sickness', 'the dead', 'died young', 'a fatal turn'].map(
+        (words) => ruleProblems('hd', ok.replace('real use', words)),
+      ),
+    ).toEqual(
+      ['health', 'healthy', 'sick', 'sickness', 'dead', 'died', 'fatal'].map((word) => [
+        `a topic readings never cover: ${word}`,
+      ]),
+    );
+  });
 });
