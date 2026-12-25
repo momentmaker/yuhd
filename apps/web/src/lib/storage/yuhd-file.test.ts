@@ -340,6 +340,24 @@ describe('importProfiles', () => {
     expect(parsed.ok && parsed.profiles[0]?.readings[0]?.request?.places).toEqual({ home: null, wonder: [lisbon] });
   });
 
+  it('carries the places lived in, their years, and which felt most like home', () => {
+    const dhaka = { name: 'Dhaka', label: 'Dhaka, Dhaka Division, Bangladesh', lat: 23.71, lon: 90.41 };
+    const stay = { ...dhaka, from: 2015, to: 2019 };
+    const request = { ticks: ['belong' as const], voice: 'gentle' as const, question: '', child: false };
+    const lived = { stays: [{ ...stay, note: 'the flat over the bakery' } as typeof stay], felt: 'lived1' as const };
+    const places = { home: null, wonder: [], lived };
+    const file = exportProfiles([profile], NOW, [
+      readingOf({ profileId: profile.id, request: { ...request, places } }),
+    ]);
+    const parsed = parseYuhdFile(file, NOW.getTime());
+    expect(file).not.toContain('bakery');
+    expect(parsed.ok && parsed.profiles[0]?.readings[0]?.request?.places).toEqual({
+      home: null,
+      wonder: [],
+      lived: { stays: [stay], felt: 'lived1' },
+    });
+  });
+
   it("keeps a question's words, not the spaces padding it", async () => {
     // #given a reading whose short question is padded with two million spaces
     const store = memoryProfileStore();

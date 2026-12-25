@@ -176,7 +176,7 @@ describe('places lived in', () => {
     await expect.element(livedList()).not.toBeInTheDocument();
     await page.getByRole('group', { name: 'Which felt most like home?' }).getByText('Dhaka').click();
     // #and its answer brings the line and the chapter that met there
-    await expect.element(livedList(), LOADED).toMatchTextContent(/in your Jupiter chapter, and Jupiter's line runs/);
+    await expect.element(livedList(), LOADED).toMatchTextContent(/in your Jupiter chapter, and Jupiter’s line runs/);
     await expect.element(copy()).toBeEnabled();
     await copy().click();
     await expect.poll(() => copied.length).toBe(1);

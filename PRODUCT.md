@@ -45,7 +45,7 @@ Success means:
 
 **v1:** sky engine for the three systems with birth-time sensitivity and stated conventions; birth details with time-zone confirmation; chart pages with plain-language meanings (built, 2026-12-24); profiles on the device with export, import and "forget everything"; the reading menu, voice options and child mode; one shared prompt builder; three AI paths; citations with fact-checking and paste-back; print keepsake; live-sky design.
 
-**v1.1:** "Where you belong", a birth sky's seven strong lines over the Earth, reached only by its question on the reading menu or by asking about a place (built, 2026-12-25; places you've lived come next); the public reference library (one page per gate, nakshatra, day master and channel).
+**v1.1:** "Where you belong", a birth sky's seven strong lines over the Earth, reached only by its question on the reading menu or by asking about a place (built, 2026-12-25), and the places you've lived held against those lines and the chapters of your life (built, 2026-12-25); the public reference library (one page per gate, nakshatra, day master and channel).
 
 **Not doing:** accounts; storing charts or readings on our servers; readings framed as about another adult (profiles may hold anyone's birth details, and a reading for another adult's profile is written to that person as "you"); payments in v1; celebrity pages. Saints & Sages pages, readings of masters from the series who have died, written about them rather than to a visitor, are not celebrity pages; they are the one exception to readings framed as about another adult, and a visitor's own reading is still always written to "you".
 

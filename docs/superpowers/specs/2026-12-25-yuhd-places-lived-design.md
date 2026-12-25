@@ -1,6 +1,6 @@
 # yuhd v1.1: places you've lived
 
-**Status:** approved by the maintainer, 2026-12-25, with the question "Which felt most like home?". Being built on the local branch `places-lived`. Part 2 of "Where you belong" (`2026-12-25-yuhd-where-you-belong-design.md` §13). Design and build plan in one page, since it adds to what is live.
+**Status:** approved by the maintainer, 2026-12-25, with the question "Which felt most like home?". Built on the local branch `places-lived`, 2026-12-25; not merged yet. Part 2 of "Where you belong" (`2026-12-25-yuhd-where-you-belong-design.md` §13). Design and build plan in one page, since it adds to what is live.
 
 ## 1. What this is
 
@@ -28,7 +28,7 @@ Measured on 6,000 random births, each life cut into random stays from birth to n
 1. **One quiet line** under the place sentence: "Add places you've lived". Nothing opens unless it's pressed.
 2. **Rows in the sentence's own style:** "I lived in ___ from ___ to ___." Up to six, whole years, in any order; overlaps are fine.
 3. **One question before anything is shown:** "Which felt most like home?" One tap, or skip it. It comes first so the answer isn't shaped by the lines. It isn't a blind test, because the globe has already drawn them, and the page doesn't call it one.
-4. **On the globe:** a thin thread in ink joins the cities in the order they were lived in, from the birthplace to where they live now. Not Arc Light, which marks only what the sky supplies.
+4. **On the globe:** a thin thread sewn in ink joins the cities in the order they were lived in, from the birthplace to where they live now. Not Arc Light, which marks only what the sky supplies, and stitched, because the first pictures showed that an unbroken thread reads as one more line of the sky. The words under the globe say what it is.
 5. **In the list**, one line for each: "Chicago, 2004 to 2012, in your Rahu chapter. No strong line is close." When both meet: "Dhaka, 2015 to 2019, in your Jupiter chapter, and Jupiter's line runs 10 km away."
 6. **In the reading**, the "Where you belong" page gains a short passage that looks back, and asks rather than tells: does that fit what you remember?
 

@@ -111,7 +111,8 @@ describe("the menu's choices, across the trip", () => {
   it('carries the places “Where you belong” reads', async () => {
     const storage = memoryStorage();
     const lisbon = { name: 'Lisbon', label: 'Lisbon, Portugal', lat: 38.72, lon: -9.13 };
-    const about = { ...request, ticks: ['belong' as const], places: { home: null, wonder: [lisbon] } };
+    const lived = { stays: [{ ...lisbon, from: 2015, to: 2019 }], felt: 'lived1' as const };
+    const about = { ...request, ticks: ['belong' as const], places: { home: null, wonder: [lisbon], lived } };
     await startSignIn(PROFILE, CALLBACK, { storage, request: about });
     const finished = await finishSignIn('abc-123', { storage, fetch: async () => Response.json({ key: 'k' }) });
     expect(finished.ok && finished.request).toEqual(about);

@@ -41,10 +41,11 @@ export function globeWords(belonging: Belonging, selected: EarthBody | null): st
     const above = line.above ? ` It stood straight above ${line.above.name}.` : '';
     return `${upper(earthBodyName(line.body))} was ${ANGLE_WORDS[line.angle]} ${where}, where Jyotish counts it strongest: for ${LINE_FOR[line.body]}.${above}`;
   }
+  const thread = belonging.lived ? ' The stitched thread is yours: the cities of your life, in order.' : '';
   if (belonging.sure === 'range') {
-    return `The range of your birth time moves every line by up to ${bandKm(belonging)} each way, so each is drawn as wide as that. A city is called close only where the whole band is.`;
+    return `The range of your birth time moves every line by up to ${bandKm(belonging)} each way, so each is drawn as wide as that. A city is called close only where the whole band is.${thread}`;
   }
-  return 'Seven lines: where each planet stood at its strongest as you were born. Choose one, or turn the Earth.';
+  return `Seven lines: where each planet stood at its strongest as you were born.${thread} Choose ${thread ? 'a line' : 'one'}, or turn the Earth.`;
 }
 
 export function lineCitiesWords(line: StrongLine, belonging: Belonging): string {
@@ -75,7 +76,7 @@ export function lineTag(line: StrongLine): string | null {
 
 export function placeWords(place: BelongingPlace, belonging: Belonging): string {
   const rising = place.rising ? `${SIGN_NAMES[place.rising]} rising.` : 'Its rising sign depends on the birth time.';
-  const possessive = (body: EarthBody): string => `${earthBodyName(body)}'s line`;
+  const possessive = (body: EarthBody): string => `${earthBodyName(body)}’s line`;
   const [only] = place.close;
   const lines =
     place.close.length > 1
@@ -103,11 +104,11 @@ export function stayWords(stay: LivedStay): string {
         : `, across your ${listed(lords)} chapters`;
   const match = matchOf(stay);
   const runs = ({ body, km }: LivedStay['close'][number]): string =>
-    `${earthBodyName(body)}'s line runs ${km === null ? 'close by' : `${kmWords(km)} away`}`;
+    `${earthBodyName(body)}’s line runs ${km === null ? 'close by' : `${kmWords(km)} away`}`;
   const others = stay.close.filter((line) => line !== match).map((line) => `${upper(runs(line))}.`);
   const lineless = linelessChapters(stay).map((lord) => GRAHA_NAMES[lord]);
   return [
-    `${yearsOf(stay)}${chapter}${match ? `, and ${runs(match)}: the same planet’s` : ''}.`,
+    `${yearsOf(stay)}${chapter}${match ? `, and ${runs(match)}` : ''}.`,
     ...others,
     ...(stay.close.length === 0 ? ['No strong line is close.'] : []),
     ...(lineless.length > 0

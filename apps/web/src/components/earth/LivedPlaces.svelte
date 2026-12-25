@@ -232,8 +232,8 @@ function choose(value: Answer): void {
   }
 
   .year {
-    width: 2.8em;
-    padding: 0 3px 1px;
+    width: 2.4em;
+    padding: 0 2px 1px;
     border: 0;
     border-bottom: 1px solid var(--ink-3);
     border-radius: 0;
@@ -273,10 +273,6 @@ function choose(value: Answer): void {
     text-decoration-thickness: 1px;
     text-underline-offset: 0.24em;
     cursor: pointer;
-  }
-
-  .take-out {
-    margin-left: 8px;
   }
 
   .add-city {

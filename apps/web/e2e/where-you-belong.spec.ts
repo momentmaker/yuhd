@@ -91,6 +91,42 @@ test('a kept reading from a file draws its own globe and checks its tags against
   expect(await problems(page)).toEqual([]);
 });
 
+cspTest(
+  'places lived in are asked for only when wanted, and told after one question',
+  async ({ page, cspViolations }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await seedProfile(page);
+    await page.goto(`/reading#${SEED_ID}`);
+    await belong(page).click();
+    await expect(globe(page)).toBeVisible(ENGINE);
+    // #when a city and its years are named
+    await page.getByRole('button', { name: 'Add places you’ve lived' }).click();
+    await page.getByRole('combobox', { name: 'A city you’ve lived in' }).fill('dhaka');
+    await page
+      .getByRole('option', { name: /^Dhaka/ })
+      .first()
+      .click();
+    await page.getByRole('textbox', { name: 'From which year' }).fill('2015');
+    await page.getByRole('textbox', { name: 'To which year' }).fill('2019');
+    // #then nothing is said of them until the question is answered
+    const question = page.getByRole('group', { name: 'Which felt most like home?' });
+    await expect(question).toBeVisible();
+    const told = page.getByRole('list', { name: 'Places you’ve lived' });
+    await expect(told).toHaveCount(0);
+    expect(await problems(page)).toEqual([]);
+    await question.getByText('Dhaka').click();
+    await expect(told).toContainText('Dhaka, 2015 to 2019, in your Jupiter chapter, and Jupiter’s line runs');
+    await expect(page.getByText('You said Dhaka felt most like home.')).toBeVisible();
+    expect(await problems(page)).toEqual([]);
+    // #and its line can be seen on the globe
+    await page.getByRole('button', { name: 'Show Jupiter’s line' }).click();
+    await expect(page.getByText(/^Jupiter was rising everywhere on this line/)).toBeInViewport();
+    // #and nothing runs past the edge of the screen
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    expect(cspViolations).toEqual([]);
+  },
+);
+
 test('with a birth time known only within hours, it draws latitudes and claims no line', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await seedRoughProfile(page);
@@ -100,6 +136,7 @@ test('with a birth time known only within hours, it draws latitudes and claims n
   await expect(page.getByText(/there are no lines/)).toBeVisible();
   await expect(page.getByText(/^Passed straight over/).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /^Stand in/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add places you’ve lived' })).toHaveCount(0);
 });
 
 test('a finger on the globe turns the Earth, never the page of the book, and scrolls as ever', async ({

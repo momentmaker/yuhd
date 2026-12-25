@@ -53,6 +53,16 @@ describe('globeWords', () => {
     expect(globeWords(exact, 'sun')).toMatch(/^The Sun was at its highest everywhere on this line/);
   });
 
+  it('say what the stitched thread is, once there is a life to draw', () => {
+    const lived = { stays: [{ ...CHICAGO, from: 2004, to: 2012 }], felt: null };
+    const places = { home: null, wonder: [], lived };
+    const thread = 'The stitched thread is yours: the cities of your life, in order.';
+    expect(globeWords(tokyoBelonging({ places }), null)).toBe(
+      `Seven lines: where each planet stood at its strongest as you were born. ${thread} Choose a line, or turn the Earth.`,
+    );
+    expect(globeWords(tokyoBelonging({ report: EARTH.range, places }), null)).toContain(thread);
+  });
+
   it('name the large city a body stood straight above, only when there was one', () => {
     for (const line of exact.lines) {
       const words = globeWords(exact, line.body);
@@ -124,10 +134,10 @@ describe('places lived in', () => {
 
   it('say the years, the chapter and the line that was its planet’s', () => {
     expect(stayIn(dhaka, 2015, 2019)).toMatch(
-      /^2015 to 2019, in your Jupiter chapter, and Jupiter's line runs \d+\u00a0km away: the same planet’s\.$/,
+      /^2015 to 2019, in your Jupiter chapter, and Jupiter’s line runs \d+\u00a0km away\.$/,
     );
     expect(stayIn(LOS_ANGELES, 2010, 2018)).toMatch(
-      /^2010 to 2018, across your Rahu and Jupiter chapters\. Mercury's line runs \d+\u00a0km away\.$/,
+      /^2010 to 2018, across your Rahu and Jupiter chapters\. Mercury’s line runs \d+\u00a0km away\.$/,
     );
   });
 

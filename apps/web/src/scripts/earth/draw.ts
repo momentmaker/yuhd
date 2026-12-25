@@ -33,6 +33,8 @@ const ARC = '255 226 180';
 const INK = '241 234 217';
 const LAMP = '255 207 143';
 const FULL = Math.PI * 2;
+/** The running stitch of a life's thread: sewn, then under. */
+const STITCH = [5, 4];
 
 const SHADE_PX = 132;
 /** The shaded picture reaches a hair past the globe's edge, so its rim is never jagged. */
@@ -163,11 +165,13 @@ export class GlobePainter {
     if (scenery.timed && scenery.sun) this.drawLights(ctx, scenery, camera, scenery.sun.v, size);
     if (frame.lines > 0.01) this.drawLines(ctx, scenery, frame);
     if (scenery.thread.length > 0) {
-      // A life's own thread is drawn in ink: Arc Light marks only what the sky supplies.
+      // A life's own thread is sewn in ink: Arc Light and unbroken lines mark only what the sky supplies.
       trace(ctx, camera, scenery.thread);
-      ctx.lineWidth = 1.1;
-      ctx.strokeStyle = `rgb(${INK} / ${0.62 * frame.lines})`;
+      ctx.setLineDash(STITCH);
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = `rgb(${INK} / ${0.8 * frame.lines})`;
       ctx.stroke();
+      ctx.setLineDash([]);
     }
     ctx.restore();
 
